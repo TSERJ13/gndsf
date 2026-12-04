@@ -108,7 +108,6 @@ function PersonFields() {
         <label className={lab}>სახელი *<input name="firstName" required autoComplete="given-name" className={field} /></label>
         <label className={lab}>გვარი *<input name="lastName" required autoComplete="family-name" className={field} /></label>
         <label className={lab}>სტუდია / კლუბი *<input name="club" required className={field} /></label>
-        <label className={lab}>ელფოსტა (არასავალდებულო)<input name="email" type="email" autoComplete="email" className={field} /></label>
         <PhoneVerify />
       </div>
     </>
