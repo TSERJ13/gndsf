@@ -18,14 +18,17 @@ export default function PartnerToggle({ labelClass, fieldClass }: { labelClass: 
     );
   }
   return (
-    <label className={`${labelClass} sm:col-span-2`}>
-      <span className="flex items-center justify-between">
-        <span>პარტნიორი (სახელი გვარი)</span>
-        <button type="button" onClick={() => setOpen(false)} className="normal-case text-white/50 hover:text-white">
+    <div className="sm:col-span-2">
+      <div className="mb-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-white/60">
+        <span>პარტნიორი</span>
+        <button type="button" onClick={() => setOpen(false)} className="normal-case tracking-normal text-white/50 hover:text-white">
           ✕ მოხსნა
         </button>
-      </span>
-      <input name="partner" autoFocus className={fieldClass} />
-    </label>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className={labelClass}>პარტნიორის სახელი<input name="partnerFirst" autoFocus autoComplete="off" className={fieldClass} /></label>
+        <label className={labelClass}>პარტნიორის გვარი<input name="partnerLast" autoComplete="off" className={fieldClass} /></label>
+      </div>
+    </div>
   );
 }

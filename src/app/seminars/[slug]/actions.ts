@@ -97,7 +97,7 @@ export async function bookSlots(formData: FormData) {
             fullName: `${firstName} ${lastName}`,
             clubName,
             phone,
-            partnerName: str(formData, "partner") || null,
+            partnerName: [str(formData, "partnerFirst"), str(formData, "partnerLast")].filter(Boolean).join(" ") || null,
             note: str(formData, "note") || null,
           },
         });
