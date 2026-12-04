@@ -181,39 +181,46 @@ export default async function AdminSeminar({
         </div>
       </section>
 
-      {/* Registrations */}
-      <section id="registrations" className="space-y-3">
+      {/* Registrations — separate list per participant kind */}
+      <section id="registrations" className="space-y-6">
         <h2 className="text-lg font-semibold">
           რეგისტრაციები ({s.registrations.length}){pendingRegs > 0 && <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">{pendingRegs} განხილვაში</span>}
         </h2>
-        <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
-          <table className="w-full text-sm">
-            <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wider text-neutral-500">
-              <tr><th className="px-3 py-2">სახელი</th><th className="px-3 py-2">როლი</th><th className="px-3 py-2">სესია</th><th className="px-3 py-2">კლუბი</th><th className="px-3 py-2">კონტაქტი</th><th className="px-3 py-2">სტატუსი</th></tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-100">
-              {s.registrations.length === 0 && <tr><td colSpan={6} className="px-3 py-4 text-neutral-500">ჯერ არავინ დარეგისტრირებულა.</td></tr>}
-              {s.registrations.map((r) => (
-                <tr key={r.id}>
-                  <td className="px-3 py-2 font-medium">{r.fullName}</td>
-                  <td className="px-3 py-2 text-xs">{ROLE_LABELS[r.role]}</td>
-                  <td className="px-3 py-2">{r.session.title}<div className="text-xs text-neutral-500">{fmtDateTime(r.session.startsAt)}</div></td>
-                  <td className="px-3 py-2">{r.clubName ?? "—"}</td>
-                  <td className="px-3 py-2 text-xs">{r.email}<br />{r.phone}</td>
-                  <td className="px-3 py-2">
-                    <form action={setRegistrationStatus} className="flex items-center gap-2">
-                      <input type="hidden" name="id" value={r.id} />
-                      <select name="status" defaultValue={r.status} className={`rounded border px-2 py-1 text-xs ${REG_STATUS_STYLE[r.status]}`}>
-                        {Object.entries(REG_STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                      </select>
-                      <button className="text-xs underline">OK</button>
-                    </form>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {(["ATHLETE", "COACH", "JUDGE"] as const).map((role) => {
+          const list = s.registrations.filter((r) => r.role === role);
+          return (
+            <div key={role} className="space-y-2">
+              <h3 className="text-sm font-semibold text-neutral-700">{ROLE_LABELS[role]} <span className="font-normal text-neutral-500">({list.length})</span></h3>
+              <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
+                <table className="w-full text-sm">
+                  <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wider text-neutral-500">
+                    <tr><th className="px-3 py-2">სახელი</th><th className="px-3 py-2">კლუბი</th><th className="px-3 py-2">ტელეფონი</th><th className="px-3 py-2">სესია</th><th className="px-3 py-2">სტატუსი</th></tr>
+                  </thead>
+                  <tbody className="divide-y divide-neutral-100">
+                    {list.length === 0 && <tr><td colSpan={5} className="px-3 py-4 text-neutral-500">ჯერ არავინ დარეგისტრირებულა.</td></tr>}
+                    {list.map((r) => (
+                      <tr key={r.id}>
+                        <td className="px-3 py-2 font-medium">{r.fullName}</td>
+                        <td className="px-3 py-2">{r.clubName ?? "—"}</td>
+                        <td className="px-3 py-2 text-xs">{r.phone}</td>
+                        <td className="px-3 py-2">{r.session.title}<div className="text-xs text-neutral-500">{fmtDateTime(r.session.startsAt)}</div></td>
+                        <td className="px-3 py-2">
+                          <form action={setRegistrationStatus} className="flex items-center gap-2">
+                            <input type="hidden" name="id" value={r.id} />
+                            <select name="status" defaultValue={r.status} className={`rounded border px-2 py-1 text-xs ${REG_STATUS_STYLE[r.status]}`}>
+                              {Object.entries(REG_STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                            </select>
+                            <button className="text-xs underline">OK</button>
+                          </form>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          );
+        })}
       </section>
 
       {/* Private-lesson slots */}

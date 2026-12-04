@@ -53,7 +53,6 @@ export async function registerParticipant(formData: FormData) {
   const firstName = str(formData, "firstName");
   const lastName = str(formData, "lastName");
   const clubName = str(formData, "club");
-  const email = str(formData, "email") || null;
   const note = str(formData, "note") || null;
   const sessionIds = [...new Set(formData.getAll("session").map(String))];
   if (!firstName || !lastName || !clubName) redirect(back("error=fields"));
@@ -95,7 +94,6 @@ export async function registerParticipant(formData: FormData) {
         fullName,
         clubName,
         phone,
-        email,
         note,
         status,
         registeredById: user?.id ?? null,

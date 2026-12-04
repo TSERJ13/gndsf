@@ -17,7 +17,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     orderBy: [{ session: { startsAt: "asc" } }, { fullName: "asc" }],
   });
   const rows = [
-    ["სესია", "ტიპი", "დრო", "როლი", "სახელი გვარი", "GID", "კლუბი", "ელფოსტა", "ტელეფონი", "სტატუსი", "შენიშვნა"],
+    ["სესია", "ტიპი", "დრო", "როლი", "სახელი გვარი", "GID", "კლუბი", "ტელეფონი", "სტატუსი", "შენიშვნა"],
     ...regs.map((r) => [
       r.session.title,
       KIND_LABELS[r.session.kind],
@@ -26,7 +26,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       r.fullName,
       r.athlete?.gid ?? "",
       r.clubName ?? "",
-      r.email ?? "",
       r.phone ?? "",
       REG_STATUS_LABELS[r.status],
       r.note ?? "",
