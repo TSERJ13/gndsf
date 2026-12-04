@@ -11,6 +11,12 @@ export const KIND_LABELS: Record<SeminarSessionKind, string> = {
   QUALIFICATION_EXAM: "საკვალიფიკაციო გამოცდა",
 };
 
+export const ROLE_LABELS = {
+  ATHLETE: "ათლეტი",
+  COACH: "ტრენერი",
+  JUDGE: "მსაჯი",
+} as const;
+
 export const REG_STATUS_LABELS: Record<SeminarRegStatus, string> = {
   PENDING: "განხილვაში",
   CONFIRMED: "დადასტურებული",
