@@ -17,7 +17,7 @@ import {
   toTbilisiInput,
 } from "@/lib/seminars";
 import { registerParticipant, bookSlots } from "./actions";
-import PhoneVerify from "./PhoneVerify";
+import SmsForm from "./SmsForm";
 import SlotPicker, { type SlotView } from "./SlotPicker";
 import RegistrationTabs from "./RegistrationTabs";
 
@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 const MSG: Record<string, string> = {
   closed: "რეგისტრაცია დახურულია.",
   fields: "შეავსეთ სახელი, გვარი და სტუდია.",
-  sms: "ტელეფონის დადასტურება ვერ მოხერხდა. გააგზავნეთ SMS კოდი და შეიყვანეთ სწორად.",
+  sms: "SMS კოდი არასწორია ან ვადა გაუვიდა. დააჭირეთ რეგისტრაციას და სცადეთ თავიდან.",
   slot: "აირჩიეთ სულ მცირე ერთი დრო.",
   toomany: "ერთდროულად მაქსიმუმ 4 დროის არჩევა შეიძლება.",
   taken: "სამწუხაროდ, არჩეული დრო უკვე დაკავდა. აირჩიეთ სხვა.",
@@ -108,7 +108,7 @@ function PersonFields() {
         <label className={lab}>სახელი *<input name="firstName" required autoComplete="given-name" className={field} /></label>
         <label className={lab}>გვარი *<input name="lastName" required autoComplete="family-name" className={field} /></label>
         <label className={lab}>სტუდია / კლუბი *<input name="club" required className={field} /></label>
-        <PhoneVerify />
+        <label className={lab}>მობილური * <span className="normal-case text-white/40">(დასადასტურებლად მოგივა SMS კოდი)</span><input name="phone" type="tel" required inputMode="tel" autoComplete="tel" placeholder="5XX XXX XXX" className={field} /></label>
       </div>
     </>
   );
@@ -118,7 +118,7 @@ function ParticipantForm({
   slug, role, sessions, taken, button,
 }: { slug: string; role: SeminarParticipantRole; sessions: Sess[]; taken: Map<string, number>; button: string }) {
   return (
-    <form action={registerParticipant} className="space-y-6">
+    <SmsForm action={registerParticipant} className="space-y-6" buttonLabel={button} buttonClass={submit}>
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="role" value={role} />
       <div className={step}>1 · თქვენი მონაცემები</div>
@@ -127,8 +127,7 @@ function ParticipantForm({
         <div className={`${step} mb-3`}>2 · აირჩიეთ სესიები</div>
         <SessionPicker list={sessions} taken={taken} />
       </div>
-      <button className={submit}>{button}</button>
-    </form>
+    </SmsForm>
   );
 }
 
@@ -200,7 +199,7 @@ export default async function SeminarPage({
       ? [{
           id: "individual", label: "ინდივიდუალური", hint: "დაჯავშნეთ დრო ლექტორთან",
           node: (
-            <form action={bookSlots} className="space-y-6">
+            <SmsForm action={bookSlots} className="space-y-6" buttonLabel="დროის დაჯავშნა" buttonClass={submit}>
               <input type="hidden" name="slug" value={slug} />
               <div className={step}>1 · თქვენი მონაცემები</div>
               <PersonFields />
@@ -217,8 +216,7 @@ export default async function SeminarPage({
                 <label className={lab}>პარტნიორი (სახელი გვარი)<input name="partner" className={field} /></label>
               </div>
               <label className={`${lab} block`}>შენიშვნა<textarea name="note" rows={2} className={field} /></label>
-              <button className={submit}>დროის დაჯავშნა</button>
-            </form>
+            </SmsForm>
           ),
         }]
       : []),
