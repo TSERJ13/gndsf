@@ -23,21 +23,21 @@ export async function registerAthletes(formData: FormData) {
   if (!user) redirect("/login");
   const staff = isStaff(user);
   const seminar = await loadOpenSeminar(slug, staff);
-  const back = `/seminars/${slug}/register`;
+  const back = `/seminars/${slug}`;
 
-  if (!seminar.registrationOpen && !staff) redirect(`${back}?error=closed`);
-  if (closed(seminar, staff)) redirect(`${back}?error=closed`);
+  if (!seminar.registrationOpen && !staff) redirect(`${back}?error=closed#register`);
+  if (closed(seminar, staff)) redirect(`${back}?error=closed#register`);
 
   const athleteIds = [...new Set(formData.getAll("athlete").map(String))];
   const sessionIds = [...new Set(formData.getAll("session").map(String))];
   const phone = String(formData.get("phone") ?? "").trim() || null;
   const note = String(formData.get("note") ?? "").trim() || null;
-  if (!athleteIds.length || !sessionIds.length) redirect(`${back}?error=choose`);
+  if (!athleteIds.length || !sessionIds.length) redirect(`${back}?error=choose#register`);
 
   const sessions = await db.seminarSession.findMany({
     where: { id: { in: sessionIds }, seminarId: seminar.id },
   });
-  if (sessions.length !== sessionIds.length) redirect(`${back}?error=choose`);
+  if (sessions.length !== sessionIds.length) redirect(`${back}?error=choose#register`);
 
   const athletes = await db.athlete.findMany({
     where: { id: { in: athleteIds } },
@@ -46,7 +46,7 @@ export async function registerAthletes(formData: FormData) {
   let created = 0;
   let skipped = 0;
   for (const a of athletes) {
-    if (!(await canActForAthlete(user, a.id))) redirect(`${back}?error=forbidden`);
+    if (!(await canActForAthlete(user, a.id))) redirect(`${back}?error=forbidden#register`);
     for (const s of sessions) {
       const exists = await db.seminarRegistration.findUnique({
         where: { sessionId_athleteId: { sessionId: s.id, athleteId: a.id } },
@@ -92,7 +92,7 @@ export async function registerAthletes(formData: FormData) {
   });
   revalidatePath(`/seminars/${slug}`);
   revalidatePath(`/portal/seminars/${seminar.id}`);
-  redirect(`${back}?ok=${created}`);
+  redirect(`${back}?ok=${created}#register`);
 }
 
 // ── Judges / non-athletes (no account needed): judges' seminar + exam ──
@@ -101,7 +101,7 @@ export async function registerGuest(formData: FormData) {
   const user = await currentUser();
   const staff = isStaff(user);
   const seminar = await loadOpenSeminar(slug, staff);
-  const back = `/seminars/${slug}/register`;
+  const back = `/seminars/${slug}`;
 
   // honeypot: real people leave this empty
   if (String(formData.get("website") ?? "")) redirect(`${back}?ok=1#judges`);
