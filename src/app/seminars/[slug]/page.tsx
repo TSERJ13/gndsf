@@ -18,6 +18,8 @@ import {
   registrableAthletes,
 } from "@/lib/seminars";
 import { cancelRegistration, cancelRequest } from "./actions";
+import Banner from "./Banner";
+import RegistrationSection from "./RegistrationSection";
 
 export const dynamic = "force-dynamic";
 
@@ -32,10 +34,10 @@ export default async function SeminarPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ cancelled?: string }>;
+  searchParams: Promise<{ cancelled?: string; ok?: string; error?: string }>;
 }) {
   const { slug } = await params;
-  const { cancelled } = await searchParams;
+  const { cancelled, ok, error } = await searchParams;
   const user = await currentUser();
   const staff = isStaff(user);
 
@@ -118,13 +120,14 @@ export default async function SeminarPage({
       <div className="mt-3 text-gray-700">
         {seminar.city}{seminar.venue ? ` · ${seminar.venue}` : ""}
       </div>
-      {seminar.description && <p className="mt-4 max-w-3xl whitespace-pre-line text-gray-700">{seminar.description}</p>}
+      <Banner seminar={seminar} />
+      {seminar.description && <p className="mt-6 max-w-3xl whitespace-pre-line text-gray-700">{seminar.description}</p>}
 
       <div className="mt-8 flex flex-wrap gap-3">
         {regOpen ? (
-          <Link href={`/seminars/${slug}/register`} className="bg-black px-6 py-3 text-sm font-semibold uppercase tracking-wider text-white hover:bg-[#c49a5b]">
+          <a href="#register" className="bg-black px-6 py-3 text-sm font-semibold uppercase tracking-wider text-white hover:bg-[#c49a5b]">
             რეგისტრაცია
-          </Link>
+          </a>
         ) : (
           <span className="border border-gray-300 px-6 py-3 text-sm text-gray-500">რეგისტრაცია დახურულია</span>
         )}
@@ -184,6 +187,15 @@ export default async function SeminarPage({
               </div>
             ))}
           </div>
+        )}
+      </section>
+
+      <section className="mt-14 border-t border-gray-300 pt-10">
+        <h2 className="text-2xl font-light uppercase tracking-wide">რეგისტრაცია</h2>
+        {regOpen ? (
+          <RegistrationSection seminar={seminar} slug={slug} user={user} ok={ok} error={error} />
+        ) : (
+          <p className="mt-3 text-gray-500">რეგისტრაცია დახურულია.</p>
         )}
       </section>
 
