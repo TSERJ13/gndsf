@@ -47,8 +47,9 @@ export async function registerParticipant(formData: FormData) {
 
   const firstName = str(formData, "firstName");
   const lastName = str(formData, "lastName");
-  const clubName = str(formData, "club");
-  if (!firstName || !lastName || !clubName) redirect(back("error=fields"));
+  // judges register personally — no studio / club
+  const clubName = role === "JUDGE" ? "" : str(formData, "club");
+  if (!firstName || !lastName || (role !== "JUDGE" && !clubName)) redirect(back("error=fields"));
   const phone = await checkPhone(formData);
   if (!phone) redirect(back("error=sms"));
 
@@ -59,7 +60,7 @@ export async function registerParticipant(formData: FormData) {
   if (dup) redirect(back("ok=dup"));
 
   await db.seminarRegistration.create({
-    data: { seminarId: seminar.id, sessionId: null, role, fullName, clubName, phone, status: "CONFIRMED", registeredById: user?.id ?? null },
+    data: { seminarId: seminar.id, sessionId: null, role, fullName, clubName: clubName || null, phone, status: "CONFIRMED", registeredById: user?.id ?? null },
   });
   revalidatePath(`/portal/seminars/${seminar.id}`);
   revalidatePath(`/seminars/${slug}`);
@@ -84,9 +85,6 @@ export async function bookSlots(formData: FormData) {
   const phone = await checkPhone(formData);
   if (!phone) redirect(back("error=sms"));
 
-  const disciplineRaw = str(formData, "discipline");
-  const discipline = disciplineRaw === "STANDARD" || disciplineRaw === "LATIN" ? disciplineRaw : null;
-
   // Atomic: each slot is claimed with UPDATE ... WHERE bookedAt IS NULL; if any
   // slot was taken meanwhile, everything is rolled back.
   const booked = await db
@@ -100,7 +98,6 @@ export async function bookSlots(formData: FormData) {
             clubName,
             phone,
             partnerName: str(formData, "partner") || null,
-            discipline,
             note: str(formData, "note") || null,
           },
         });

@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 const MSG: Record<string, string> = {
   closed: "რეგისტრაცია დახურულია.",
-  fields: "შეავსეთ სახელი, გვარი და სტუდია.",
+  fields: "შეავსეთ სახელი, გვარი და (მსაჯის გარდა) სტუდია.",
   sms: "SMS კოდი არასწორია ან ვადა გაუვიდა. დააჭირეთ რეგისტრაციას და სცადეთ თავიდან.",
   slot: "აირჩიეთ სულ მცირე ერთი დრო.",
   toomany: "ერთდროულად მაქსიმუმ 4 დროის არჩევა შეიძლება.",
@@ -64,14 +64,14 @@ function groupByDay(list: Sess[]) {
   return [...m.entries()].sort(([a], [b]) => a.localeCompare(b));
 }
 
-function PersonFields() {
+function PersonFields({ club = true }: { club?: boolean }) {
   return (
     <>
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
       <div className="grid gap-4 sm:grid-cols-2">
         <label className={lab}>სახელი *<input name="firstName" required autoComplete="given-name" className={field} /></label>
         <label className={lab}>გვარი *<input name="lastName" required autoComplete="family-name" className={field} /></label>
-        <label className={lab}>სტუდია / კლუბი *<input name="club" required className={field} /></label>
+        {club && <label className={lab}>სტუდია / კლუბი *<input name="club" required className={field} /></label>}
         <label className={lab}>მობილური * <span className="normal-case text-white/40">(დასადასტურებლად მოგივა SMS კოდი)</span><input name="phone" type="tel" required inputMode="tel" autoComplete="tel" placeholder="5XX XXX XXX" className={field} /></label>
       </div>
     </>
@@ -83,7 +83,7 @@ function ParticipantForm({ slug, role, button }: { slug: string; role: SeminarPa
     <SmsForm action={registerParticipant} className="space-y-6" buttonLabel={button} buttonClass={submit}>
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="role" value={role} />
-      <PersonFields />
+      <PersonFields club={role !== "JUDGE"} />
     </SmsForm>
   );
 }
@@ -114,11 +114,15 @@ export default async function SeminarPage({
     coachId: x.coachId,
     dayKey: dayKey(x.startsAt),
     dayLabel: fmtDay(x.startsAt),
+    dayShort: new Intl.DateTimeFormat("ka-GE", { day: "numeric", month: "short", timeZone: "Asia/Tbilisi" }).format(x.startsAt),
+    weekday: new Intl.DateTimeFormat("ka-GE", { weekday: "short", timeZone: "Asia/Tbilisi" }).format(x.startsAt),
+    startMs: x.startsAt.getTime(),
+    endMs: x.endsAt.getTime(),
     time: `${fmtTime(x.startsAt)}–${fmtTime(x.endsAt)}`,
     booked: !!x.bookedAt,
     room: x.room,
   }));
-  const coachViews = seminar.coaches.filter((c) => slotRows.some((x) => x.coachId === c.id)).map((c) => ({ id: c.id, name: c.name, country: c.country }));
+  const coachViews = seminar.coaches.filter((c) => slotRows.some((x) => x.coachId === c.id)).map((c) => ({ id: c.id, name: c.name, country: c.country, discipline: c.discipline ? DISCIPLINE_GE[c.discipline] : null, photoUrl: c.photoUrl }));
 
   const deadlinePassed = !!seminar.registrationDeadline && seminar.registrationDeadline.getTime() < Date.now();
   const regOpen = seminar.registrationOpen && !deadlinePassed;
@@ -149,18 +153,9 @@ export default async function SeminarPage({
               <input type="hidden" name="slug" value={slug} />
               <div className={step}>თქვენი მონაცემები</div>
               <PersonFields />
-              <div className={step}>2 · აირჩიეთ ლექტორი და დრო</div>
+              <div className={step}>აირჩიეთ ლექტორი და დრო</div>
               <SlotPicker coaches={coachViews} slots={slotViews} />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className={lab}>მიმართულება
-                  <select name="discipline" defaultValue="" className={field}>
-                    <option value="">—</option>
-                    <option value="STANDARD">{DISCIPLINE_GE.STANDARD}</option>
-                    <option value="LATIN">{DISCIPLINE_GE.LATIN}</option>
-                  </select>
-                </label>
-                <label className={lab}>პარტნიორი (სახელი გვარი)<input name="partner" className={field} /></label>
-              </div>
+              <label className={`${lab} block`}>პარტნიორი (სახელი გვარი) — არასავალდებულო<input name="partner" className={field} /></label>
               <label className={`${lab} block`}>შენიშვნა<textarea name="note" rows={2} className={field} /></label>
             </SmsForm>
           ),
