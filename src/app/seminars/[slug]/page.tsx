@@ -64,42 +64,6 @@ function groupByDay(list: Sess[]) {
   return [...m.entries()].sort(([a], [b]) => a.localeCompare(b));
 }
 
-function SessionPicker({ list, taken }: { list: Sess[]; taken: Map<string, number> }) {
-  if (list.length === 0) return <p className="text-sm text-white/50">სესიები მალე დაემატება.</p>;
-  return (
-    <div className="space-y-4">
-      {groupByDay(list).map(([k, items]) => (
-        <div key={k}>
-          <div className="text-xs font-bold uppercase tracking-wider text-[#c49a5b]">{fmtDay(items[0].startsAt)}</div>
-          <ul className="mt-2 grid gap-2 md:grid-cols-2">
-            {items.map((s) => {
-              const full = s.capacity ? (taken.get(s.id) ?? 0) >= s.capacity : false;
-              return (
-                <li key={s.id}>
-                  <label className="flex h-full cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-black/30 px-4 py-3 transition-colors hover:border-[#c49a5b]/60 has-[:checked]:border-[#c49a5b] has-[:checked]:bg-[#c49a5b]/10">
-                    <input type="checkbox" name="session" value={s.id} className="peer sr-only" />
-                    <span
-                      aria-hidden
-                      className="relative mt-0.5 h-6 w-6 shrink-0 rounded-md border-2 border-white/35 bg-black/40 transition-colors peer-checked:border-[#c49a5b] peer-checked:bg-[#c49a5b] peer-focus-visible:ring-2 peer-focus-visible:ring-[#c49a5b]/60 after:absolute after:left-[7px] after:top-[2px] after:h-[12px] after:w-[6px] after:rotate-45 after:border-b-[3px] after:border-r-[3px] after:border-black after:opacity-0 after:content-[''] peer-checked:after:opacity-100"
-                    />
-                    <span className="text-sm">
-                      <span className="block text-base font-bold tabular-nums text-white">{fmtTime(s.startsAt)}–{fmtTime(s.endsAt)}</span>
-                      <span className="block text-white/90">{s.title}</span>
-                      <span className="block text-xs text-white/50">
-                        {s.coach?.name}{s.room ? ` · ${s.room}` : ""}{full ? " · ადგილები ამოიწურა (მომლოდინე სია)" : ""}
-                      </span>
-                    </span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function PersonFields() {
   return (
     <>
@@ -114,19 +78,12 @@ function PersonFields() {
   );
 }
 
-function ParticipantForm({
-  slug, role, sessions, taken, button,
-}: { slug: string; role: SeminarParticipantRole; sessions: Sess[]; taken: Map<string, number>; button: string }) {
+function ParticipantForm({ slug, role, button }: { slug: string; role: SeminarParticipantRole; button: string }) {
   return (
     <SmsForm action={registerParticipant} className="space-y-6" buttonLabel={button} buttonClass={submit}>
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="role" value={role} />
-      <div className={step}>1 · თქვენი მონაცემები</div>
       <PersonFields />
-      <div>
-        <div className={`${step} mb-3`}>2 · აირჩიეთ სესიები</div>
-        <SessionPicker list={sessions} taken={taken} />
-      </div>
     </SmsForm>
   );
 }
@@ -151,13 +108,6 @@ export default async function SeminarPage({
   });
   if (!seminar || (!seminar.isPublished && !staff)) notFound();
 
-  const counts = await db.seminarRegistration.groupBy({
-    by: ["sessionId"],
-    where: { seminarId: seminar.id, status: "CONFIRMED" },
-    _count: true,
-  });
-  const taken = new Map(counts.map((c) => [c.sessionId, c._count]));
-
   const slotRows = await db.seminarSlot.findMany({ where: { seminarId: seminar.id }, orderBy: { startsAt: "asc" } });
   const slotViews: SlotView[] = slotRows.map((x) => ({
     id: x.id,
@@ -174,26 +124,22 @@ export default async function SeminarPage({
   const regOpen = seminar.registrationOpen && !deadlinePassed;
   const indOpen = seminar.individualOpen && !deadlinePassed && coachViews.length > 0;
 
-  const group = seminar.sessions.filter((s) => s.kind === "GROUP_MASTERCLASS");
-  const judgeAll = seminar.sessions.filter((s) => s.kind !== "GROUP_MASTERCLASS");
-  const coachSessions = seminar.sessions.filter((s) => s.kind === "GROUP_MASTERCLASS" || s.kind === "JUDGES_SEMINAR");
-
   // day options for the individual request
   const days = new Set<string>();
   for (let t = +seminar.startDate; t <= +seminar.endDate; t += 864e5) days.add(toTbilisiInput(new Date(t), false));
 
   const tabs = [
     {
-      id: "athlete", label: "ათლეტი", hint: "ჯგუფური მასტერკლასები",
-      node: <ParticipantForm slug={slug} role="ATHLETE" sessions={group} taken={taken} button="ათლეტის რეგისტრაცია" />,
+      id: "athlete", label: "ათლეტი", hint: "მასტერკლასებში მონაწილეობა",
+      node: <ParticipantForm slug={slug} role="ATHLETE" button="ათლეტის რეგისტრაცია" />,
     },
     {
       id: "coach", label: "ტრენერი", hint: "მასტერკლასები და სემინარი",
-      node: <ParticipantForm slug={slug} role="COACH" sessions={coachSessions} taken={taken} button="ტრენერის რეგისტრაცია" />,
+      node: <ParticipantForm slug={slug} role="COACH" button="ტრენერის რეგისტრაცია" />,
     },
     {
       id: "judge", label: "მსაჯი", hint: "სემინარი და საკვალიფიკაციო გამოცდა",
-      node: <ParticipantForm slug={slug} role="JUDGE" sessions={judgeAll} taken={taken} button="მსაჯის რეგისტრაცია" />,
+      node: <ParticipantForm slug={slug} role="JUDGE" button="მსაჯის რეგისტრაცია" />,
     },
     ...(indOpen
       ? [{
@@ -201,7 +147,7 @@ export default async function SeminarPage({
           node: (
             <SmsForm action={bookSlots} className="space-y-6" buttonLabel="დროის დაჯავშნა" buttonClass={submit}>
               <input type="hidden" name="slug" value={slug} />
-              <div className={step}>1 · თქვენი მონაცემები</div>
+              <div className={step}>თქვენი მონაცემები</div>
               <PersonFields />
               <div className={step}>2 · აირჩიეთ ლექტორი და დრო</div>
               <SlotPicker coaches={coachViews} slots={slotViews} />

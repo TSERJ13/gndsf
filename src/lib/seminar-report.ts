@@ -13,7 +13,7 @@ export type Person = {
   club: string;
   phone: string;
   roles: Set<SeminarParticipantRole>;
-  regs: { id: string; sessionId: string; sessionTitle: string; startsAt: Date; status: SeminarRegStatus; role: SeminarParticipantRole }[];
+  regs: { id: string; status: SeminarRegStatus; role: SeminarParticipantRole; createdAt: Date }[];
   slots: { id: string; startsAt: Date; endsAt: Date; coach: string }[];
   firstSeen: Date;
 };
@@ -32,8 +32,7 @@ export async function loadReport(id: string) {
     where: { id },
     include: {
       coaches: { orderBy: { sortOrder: "asc" } },
-      sessions: { include: { coach: true }, orderBy: { startsAt: "asc" } },
-      registrations: { include: { session: true }, orderBy: [{ createdAt: "asc" }] },
+      registrations: { orderBy: [{ createdAt: "asc" }] },
       slots: { include: { coach: true }, orderBy: [{ startsAt: "asc" }] },
     },
   });
@@ -55,7 +54,7 @@ export async function loadReport(id: string) {
   for (const r of s.registrations) {
     const p = ensure(r.fullName, r.clubName, r.phone, r.createdAt);
     p.roles.add(r.role);
-    p.regs.push({ id: r.id, sessionId: r.sessionId, sessionTitle: r.session.title, startsAt: r.session.startsAt, status: r.status, role: r.role });
+    p.regs.push({ id: r.id, status: r.status, role: r.role, createdAt: r.createdAt });
   }
   for (const x of s.slots) {
     if (!x.bookedAt || !x.fullName) continue;
@@ -92,22 +91,6 @@ export async function loadReport(id: string) {
   const status = { CONFIRMED: 0, PENDING: 0, WAITLIST: 0, CANCELLED: 0 } as Record<SeminarRegStatus, number>;
   for (const r of s.registrations) status[r.status]++;
 
-  const sessions = s.sessions.map((x) => {
-    const regs = s.registrations.filter((r) => r.sessionId === x.id);
-    const active = regs.filter((r) => r.status !== "CANCELLED" && r.status !== "WAITLIST");
-    const roleCount = { ATHLETE: 0, COACH: 0, JUDGE: 0 } as Record<SeminarParticipantRole, number>;
-    for (const r of active) roleCount[r.role]++;
-    return {
-      ...x,
-      regs,
-      taken: active.length,
-      waitlist: regs.filter((r) => r.status === "WAITLIST").length,
-      pending: regs.filter((r) => r.status === "PENDING").length,
-      roleCount,
-      fill: x.capacity ? Math.round((active.length / x.capacity) * 100) : null,
-    };
-  });
-
   const slotsBooked = s.slots.filter((x) => x.bookedAt).length;
   const coachSlots = s.coaches.map((c) => {
     const list = s.slots.filter((x) => x.coachId === c.id);
@@ -131,14 +114,10 @@ export async function loadReport(id: string) {
   }
   const timeline = [...tl.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([day, v]) => ({ day, ...v }));
 
-  const capacitySum = sessions.reduce((n, x) => n + (x.capacity ?? 0), 0);
-  const takenSum = sessions.filter((x) => x.capacity).reduce((n, x) => n + x.taken, 0);
-
   return {
     seminar: s,
     people: peopleList,
     studios,
-    sessions,
     coachSlots,
     timeline,
     totals: {
@@ -149,7 +128,6 @@ export async function loadReport(id: string) {
       status,
       slotsTotal: s.slots.length,
       slotsBooked,
-      fill: capacitySum ? Math.round((takenSum / capacitySum) * 100) : null,
     },
   };
 }

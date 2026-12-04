@@ -1,15 +1,15 @@
 import PDFDocument from "pdfkit";
 import type { SeminarParticipantRole } from "@prisma/client";
 import { PDF_FONT_BOLD_B64, PDF_FONT_REGULAR_B64 } from "./fonts";
-import { DISCIPLINE_GE, KIND_LABELS, REG_STATUS_LABELS, ROLE_LABELS, dayKey, fmtDay, fmtDateTime, fmtTime } from "@/lib/seminars";
+import { DISCIPLINE_GE, REG_STATUS_LABELS, ROLE_LABELS, dayKey, fmtDay, fmtDateTime, fmtTime } from "@/lib/seminars";
 import type { Report } from "@/lib/seminar-report";
 
-export type PdfKind = "summary" | "participants" | "studios" | "sessions" | "slots" | "full";
+export type PdfKind = "summary" | "participants" | "studios" | "sheet" | "slots" | "full";
 export const PDF_TITLES: Record<PdfKind, string> = {
   summary: "ანალიტიკური ანგარიში",
   participants: "მონაწილეთა სია",
   studios: "სტუდიების ანგარიში",
-  sessions: "სესიების უწყისები",
+  sheet: "რეგისტრაციის უწყისი (ხელმოწერებით)",
   slots: "ინდივიდუალური გაკვეთილების გრაფიკი",
   full: "სრული ანგარიში",
 };
@@ -30,7 +30,7 @@ const dash = (v: string | null | undefined) => (v && v.trim() ? v : "—");
 export async function buildSeminarPdf(
   r: Report,
   kind: PdfKind,
-  opts: { role?: SeminarParticipantRole | null; sessionId?: string | null } = {},
+  opts: { role?: SeminarParticipantRole | null } = {},
 ): Promise<Buffer> {
   const doc = new PDFDocument({
     size: "A4",
@@ -161,9 +161,9 @@ export async function buildSeminarPdf(
       ["ტრენერი", String(t.byRole.COACH)],
       ["მსაჯი", String(t.byRole.JUDGE)],
       ["სტუდია / კლუბი", String(t.studios)],
-      ["რეგისტრაცია სესიებზე", String(t.regs)],
+      ["რეგისტრაცია სულ", String(t.regs)],
       ["ინდივიდ. დაჯავშნა", `${t.slotsBooked} / ${t.slotsTotal}`],
-      ["ჯგუფების შევსება", t.fill === null ? "—" : `${t.fill}%`],
+      ["თავისუფალი ლოტი", String(t.slotsTotal - t.slotsBooked)],
     ]);
     h2("რეგისტრაციების სტატუსი");
     table(
@@ -172,21 +172,6 @@ export async function buildSeminarPdf(
         REG_STATUS_LABELS[k],
         String(t.status[k]),
         t.regs ? `${Math.round((t.status[k] / t.regs) * 100)}%` : "—",
-      ]),
-    );
-    h2("სესიები", "შევსება ადგილების მიხედვით");
-    table(
-      [
-        { h: "სესია", w: 150 }, { h: "დრო", w: 95 }, { h: "ლექტორი", w: 85 },
-        { h: "ათლ/ტრ/მს", w: 55, align: "center" }, { h: "მოლოდ.", w: 40, align: "center" }, { h: "ადგილები", w: 90, align: "right" },
-      ],
-      r.sessions.map((x) => [
-        x.title,
-        fmtDateTime(x.startsAt),
-        dash(x.coach?.name),
-        `${x.roleCount.ATHLETE}/${x.roleCount.COACH}/${x.roleCount.JUDGE}`,
-        String(x.waitlist),
-        { text: x.capacity ? `${x.taken} / ${x.capacity}` : `${x.taken}`, bar: x.fill ?? undefined },
       ]),
     );
     h2("სტუდიები / კლუბები", "ტოპ 15 მონაწილეთა რაოდენობით");
@@ -201,7 +186,7 @@ export async function buildSeminarPdf(
     );
     h2("რეგისტრაციის დინამიკა დღეების მიხედვით");
     table(
-      [{ h: "დღე", w: 215 }, { h: "სესიებზე", w: 150, align: "right" }, { h: "ინდივიდუალური", w: 150, align: "right" }],
+      [{ h: "დღე", w: 215 }, { h: "რეგისტრაცია", w: 150, align: "right" }, { h: "ინდივიდუალური", w: 150, align: "right" }],
       r.timeline.map((x) => [fmtDay(new Date(`${x.day}T12:00:00+04:00`)), String(x.regs), String(x.slots)]),
     );
   }
@@ -213,16 +198,8 @@ export async function buildSeminarPdf(
       const list = r.people.filter((p) => p.roles.has(role));
       h2(ROLE_LABELS[role], `${list.length} ადამიანი`);
       table(
-        [{ h: "№", w: 28, align: "center" }, { h: "სახელი გვარი", w: 140 }, { h: "სტუდია / კლუბი", w: 120 }, { h: "ტელეფონი", w: 80 }, { h: "სესიები", w: 147 }],
-        list.map((p, i) => [
-          String(i + 1),
-          { text: p.name, bold: true },
-          dash(p.club),
-          dash(p.phone),
-          dash(
-            p.regs.filter((x) => x.role === role && x.status !== "CANCELLED").map((x) => x.sessionTitle).join("; "),
-          ),
-        ]),
+        [{ h: "№", w: 28, align: "center" }, { h: "სახელი გვარი", w: 170 }, { h: "სტუდია / კლუბი", w: 150 }, { h: "ტელეფონი", w: 85 }, { h: "რეგისტრაცია", w: 82 }],
+        list.map((p, i) => [String(i + 1), { text: p.name, bold: true }, dash(p.club), dash(p.phone), fmtDateTime(p.firstSeen).split(",")[0]]),
         { empty: "ჯერ არავინ" },
       );
     }
@@ -234,37 +211,31 @@ export async function buildSeminarPdf(
       ensure(70);
       h2(st.name, `${st.people.length} ადამიანი · ათლეტი ${st.byRole.ATHLETE} · ტრენერი ${st.byRole.COACH} · მსაჯი ${st.byRole.JUDGE}`);
       table(
-        [{ h: "№", w: 28, align: "center" }, { h: "სახელი გვარი", w: 170 }, { h: "როლი", w: 105 }, { h: "ტელეფონი", w: 85 }, { h: "სესია / გაკვეთილი", w: 127, align: "center" }],
+        [{ h: "№", w: 28, align: "center" }, { h: "სახელი გვარი", w: 170 }, { h: "როლი", w: 105 }, { h: "ტელეფონი", w: 85 }, { h: "ინდივიდ. გაკვეთილი", w: 127, align: "center" }],
         st.people.map((p, i) => [
           String(i + 1),
           { text: p.name, bold: true },
           [...p.roles].map((x) => ROLE_LABELS[x]).join(", "),
           dash(p.phone),
-          `${p.regs.filter((x) => x.status !== "CANCELLED").length} / ${p.slots.length}`,
+          String(p.slots.length),
         ]),
       );
     }
     if (r.studios.length === 0) doc.text("ჯერ არავინ დარეგისტრირებულა.", 40);
   }
 
-  function sessionSheets() {
-    const list = opts.sessionId ? r.sessions.filter((x) => x.id === opts.sessionId) : r.sessions;
-    list.forEach((x, idx) => {
-      if (idx > 0 || doc.y > 120) doc.addPage();
-      banner(x.title, `${KIND_LABELS[x.kind]} · ${fmtDateTime(x.startsAt)}–${fmtTime(x.endsAt)}${x.room ? ` · ${x.room}` : ""}${x.coach ? ` · ${x.coach.name}` : ""}`);
-      const active = x.regs.filter((q) => q.status !== "CANCELLED");
-      doc.font("R").fontSize(9).fillColor(MUTED).text(`დადასტურებული/განხილვაში: ${x.taken}${x.capacity ? ` / ${x.capacity}` : ""} · მოლოდინში: ${x.waitlist}`, 40);
-      doc.moveDown(0.5).fillColor(INK);
+  function sheet() {
+    const roles = opts.role ? [opts.role] : (["ATHLETE", "COACH", "JUDGE"] as SeminarParticipantRole[]);
+    roles.forEach((role, idx) => {
+      if (idx > 0) doc.addPage();
+      const list = r.people.filter((p) => p.roles.has(role));
+      banner(`${s.title}`, `${ROLE_LABELS[role]} · რეგისტრაციის უწყისი · ${sub}`);
       table(
-        [{ h: "№", w: 26, align: "center" }, { h: "სახელი გვარი", w: 130 }, { h: "სტუდია", w: 105 }, { h: "როლი", w: 55 }, { h: "ტელეფონი", w: 75 }, { h: "სტატუსი", w: 55 }, { h: "ხელმოწერა", w: 69 }],
-        active.map((q, i) => [String(i + 1), { text: q.fullName, bold: true }, dash(q.clubName), ROLE_LABELS[q.role], dash(q.phone), REG_STATUS_LABELS[q.status], ""]),
+        [{ h: "№", w: 26, align: "center" }, { h: "სახელი გვარი", w: 150 }, { h: "სტუდია", w: 120 }, { h: "ტელეფონი", w: 85 }, { h: "ხელმოწერა", w: 134 }],
+        list.map((p, i) => [String(i + 1), { text: p.name, bold: true }, dash(p.club), dash(p.phone), ""]),
         { empty: "რეგისტრირებული არ არის" },
       );
     });
-    if (list.length === 0) {
-      banner(PDF_TITLES.sessions);
-      doc.text("სესიები არ არის.", 40);
-    }
   }
 
   function slots() {
@@ -300,13 +271,13 @@ export async function buildSeminarPdf(
     case "summary": summary(); break;
     case "participants": participants(); break;
     case "studios": studios(); break;
-    case "sessions": sessionSheets(); break;
+    case "sheet": sheet(); break;
     case "slots": slots(); break;
     case "full":
       summary(); doc.addPage();
       participants(); doc.addPage();
       studios(); doc.addPage();
-      sessionSheets(); doc.addPage();
+      sheet(); doc.addPage();
       slots();
       break;
   }

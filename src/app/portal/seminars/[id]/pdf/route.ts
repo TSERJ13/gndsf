@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-const KINDS: PdfKind[] = ["summary", "participants", "studios", "sessions", "slots", "full"];
+const KINDS: PdfKind[] = ["summary", "participants", "studios", "sheet", "slots", "full"];
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
@@ -24,7 +24,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const report = await loadReport(id);
   if (!report) return new Response("Not found", { status: 404 });
 
-  const pdf = await buildSeminarPdf(report, kind, { role, sessionId: sp.get("session") });
+  const pdf = await buildSeminarPdf(report, kind, { role });
   const name = `gndsf-seminar-${kind}${role ? `-${role.toLowerCase()}` : ""}.pdf`;
   return new Response(new Uint8Array(pdf), {
     headers: {

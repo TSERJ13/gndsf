@@ -16,10 +16,8 @@ import {
 } from "@/lib/seminars";
 import {
   addCoach,
-  addSession,
   deleteCoach,
   deleteSeminar,
-  deleteSession,
   generateSlots,
   deleteSlot,
   freeSlot,
@@ -39,7 +37,6 @@ const TABS = [
   ["overview", "ანალიტიკა"],
   ["people", "მონაწილეები"],
   ["studios", "სტუდიები"],
-  ["sessions", "სესიები"],
   ["slots", "ინდივიდუალური"],
   ["manage", "მართვა"],
 ] as const;
@@ -114,7 +111,7 @@ export default async function AdminSeminar({
           <a className="rounded border border-neutral-300 px-3 py-1.5 hover:bg-neutral-50" href={pdf("summary")}>ანალიტიკური ანგარიში</a>
           <a className="rounded border border-neutral-300 px-3 py-1.5 hover:bg-neutral-50" href={pdf("participants")}>ყველა მონაწილე</a>
           <a className="rounded border border-neutral-300 px-3 py-1.5 hover:bg-neutral-50" href={pdf("studios")}>სტუდიები</a>
-          <a className="rounded border border-neutral-300 px-3 py-1.5 hover:bg-neutral-50" href={pdf("sessions")}>სესიების უწყისები</a>
+          <a className="rounded border border-neutral-300 px-3 py-1.5 hover:bg-neutral-50" href={pdf("sheet")}>ხელმოწერის უწყისი</a>
           <a className="rounded border border-neutral-300 px-3 py-1.5 hover:bg-neutral-50" href={pdf("slots")}>ინდივიდუალურის გრაფიკი</a>
           <a className="rounded bg-neutral-900 px-3 py-1.5 font-medium text-white hover:bg-neutral-700" href={pdf("full")}>სრული ანგარიში</a>
           <span className="mx-1 h-5 w-px bg-neutral-200" />
@@ -150,7 +147,7 @@ export default async function AdminSeminar({
             <Kpi label="სტუდია / კლუბი" value={t.studios} />
             <Kpi label="განხილვაში" value={pendingRegs} sub={`მოლოდინში: ${t.status.WAITLIST}`} />
             <Kpi label="ინდივიდუალური დაჯავშნა" value={`${t.slotsBooked} / ${t.slotsTotal}`} />
-            <Kpi label="ჯგუფების შევსება" value={t.fill === null ? "—" : `${t.fill}%`} />
+            <Kpi label="თავისუფალი ლოტი" value={t.slotsTotal - t.slotsBooked} sub="ინდივიდუალურზე" />
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
@@ -175,23 +172,6 @@ export default async function AdminSeminar({
                   </div>
                 ))}
               </div>
-            </div>
-          </div>
-
-          <div className={card}>
-            <h3 className="mb-3 font-semibold">სესიების შევსება</h3>
-            <div className="divide-y divide-neutral-100">
-              {r.sessions.length === 0 && <p className="py-2 text-sm text-neutral-500">სესიები არ არის.</p>}
-              {r.sessions.map((x) => (
-                <div key={x.id} className="grid gap-2 py-2.5 md:grid-cols-[1fr_200px_90px] md:items-center">
-                  <div>
-                    <div className="text-sm font-medium">{x.title}</div>
-                    <div className="text-xs text-neutral-500">{KIND_LABELS[x.kind]} · {fmtDateTime(x.startsAt)}{x.coach ? ` · ${x.coach.name}` : ""}</div>
-                  </div>
-                  {x.capacity ? <Bar pct={x.fill ?? 0} /> : <span className="text-xs text-neutral-400">ლიმიტის გარეშე</span>}
-                  <div className="text-right text-sm tabular-nums"><b>{x.taken}</b>{x.capacity ? ` / ${x.capacity}` : ""}{x.waitlist > 0 && <span className="ml-1 text-xs text-sky-700">+{x.waitlist} ლოდ.</span>}</div>
-                </div>
-              ))}
             </div>
           </div>
 
@@ -250,25 +230,18 @@ export default async function AdminSeminar({
         const q = (sp.q ?? "").trim().toLowerCase();
         const list = s.registrations.filter((x) =>
           (!sp.role || x.role === sp.role) &&
-          (!sp.session || x.sessionId === sp.session) &&
           (!sp.status || x.status === sp.status) &&
           (!q || `${x.fullName} ${x.clubName ?? ""} ${x.phone ?? ""}`.toLowerCase().includes(q)),
         ).sort((a, b) => a.fullName.localeCompare(b.fullName, "ka"));
         return (
           <section className="space-y-4">
-            <form className={`${card} grid gap-3 md:grid-cols-[1.4fr_1fr_1.4fr_1fr_auto] md:items-end`} action={`/portal/seminars/${s.id}`}>
+            <form className={`${card} grid gap-3 md:grid-cols-[1.6fr_1fr_1fr_auto] md:items-end`} action={`/portal/seminars/${s.id}`}>
               <input type="hidden" name="tab" value="people" />
               <label className={label}>ძებნა<input name="q" defaultValue={sp.q ?? ""} placeholder="სახელი, სტუდია, ტელეფონი" className={input} /></label>
               <label className={label}>როლი
                 <select name="role" defaultValue={sp.role ?? ""} className={input}>
                   <option value="">ყველა</option>
                   {ROLES.map((x) => <option key={x} value={x}>{ROLE_LABELS[x]}</option>)}
-                </select>
-              </label>
-              <label className={label}>სესია
-                <select name="session" defaultValue={sp.session ?? ""} className={input}>
-                  <option value="">ყველა</option>
-                  {r.sessions.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
                 </select>
               </label>
               <label className={label}>სტატუსი
@@ -288,10 +261,10 @@ export default async function AdminSeminar({
             <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
               <table className="w-full text-sm">
                 <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wider text-neutral-500">
-                  <tr><th className="px-3 py-2">#</th><th className="px-3 py-2">სახელი</th><th className="px-3 py-2">როლი</th><th className="px-3 py-2">სტუდია</th><th className="px-3 py-2">ტელეფონი</th><th className="px-3 py-2">სესია</th><th className="px-3 py-2">დრო</th><th className="px-3 py-2">სტატუსი</th></tr>
+                  <tr><th className="px-3 py-2">#</th><th className="px-3 py-2">სახელი</th><th className="px-3 py-2">როლი</th><th className="px-3 py-2">სტუდია</th><th className="px-3 py-2">ტელეფონი</th><th className="px-3 py-2">რეგისტრაცია</th><th className="px-3 py-2">სტატუსი</th></tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-100">
-                  {list.length === 0 && <tr><td colSpan={8} className="px-3 py-6 text-center text-neutral-500">ჩანაწერები ვერ მოიძებნა.</td></tr>}
+                  {list.length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-neutral-500">ჩანაწერები ვერ მოიძებნა.</td></tr>}
                   {list.map((x, i) => (
                     <tr key={x.id}>
                       <td className="px-3 py-2 text-xs text-neutral-400">{i + 1}</td>
@@ -299,8 +272,7 @@ export default async function AdminSeminar({
                       <td className="px-3 py-2"><span className={`rounded-full border px-2 py-0.5 text-xs ${ROLE_BADGE[x.role]}`}>{ROLE_LABELS[x.role]}</span></td>
                       <td className="px-3 py-2">{x.clubName ?? "—"}</td>
                       <td className="px-3 py-2 text-xs tabular-nums">{x.phone ?? "—"}</td>
-                      <td className="px-3 py-2">{x.session.title}</td>
-                      <td className="px-3 py-2 text-xs text-neutral-500 whitespace-nowrap">{fmtDateTime(x.session.startsAt)}</td>
+                      <td className="px-3 py-2 text-xs text-neutral-500 whitespace-nowrap">{fmtDateTime(x.createdAt)}</td>
                       <td className="px-3 py-2">
                         <form action={setRegistrationStatus} className="flex items-center gap-2">
                           <input type="hidden" name="id" value={x.id} />
@@ -349,47 +321,6 @@ export default async function AdminSeminar({
                     ))}
                   </tbody>
                 </table>
-              </div>
-            </details>
-          ))}
-        </section>
-      )}
-
-      {tab === "sessions" && (
-        <section className="space-y-4">
-          <div className="flex items-center justify-between text-sm text-neutral-600">
-            <span>{r.sessions.length} სესია</span>
-            <a className="underline" href={pdf("sessions")}>PDF · ყველა უწყისი</a>
-          </div>
-          {r.sessions.map((x) => (
-            <details key={x.id} className="rounded-lg border border-neutral-200 bg-white">
-              <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-4 py-3">
-                <div>
-                  <div className="font-semibold">{x.title}</div>
-                  <div className="text-xs text-neutral-500">{KIND_LABELS[x.kind]} · {fmtDateTime(x.startsAt)}–{fmtTime(x.endsAt)}{x.room ? ` · ${x.room}` : ""}{x.coach ? ` · ${x.coach.name}` : ""}</div>
-                </div>
-                <div className="flex items-center gap-3 text-xs">
-                  <span className="rounded-full bg-neutral-900 px-2.5 py-0.5 font-medium text-white tabular-nums">{x.taken}{x.capacity ? ` / ${x.capacity}` : ""}</span>
-                  {x.waitlist > 0 && <span className="rounded-full bg-sky-100 px-2 py-0.5 text-sky-800">მოლოდინში {x.waitlist}</span>}
-                  <a className="underline" href={pdf("sessions", `&session=${x.id}`)}>PDF უწყისი</a>
-                </div>
-              </summary>
-              <div className="border-t border-neutral-100 px-4 py-2">
-                {x.regs.length === 0 ? <p className="py-2 text-sm text-neutral-500">ჯერ არავინ.</p> : (
-                  <table className="w-full text-sm">
-                    <tbody className="divide-y divide-neutral-50">
-                      {x.regs.map((q, i) => (
-                        <tr key={q.id}>
-                          <td className="w-8 py-1.5 text-xs text-neutral-400">{i + 1}</td>
-                          <td className="py-1.5 pr-3 font-medium">{q.fullName}</td>
-                          <td className="py-1.5 pr-3">{q.clubName ?? "—"}</td>
-                          <td className="py-1.5 pr-3"><span className={`rounded-full border px-2 py-0.5 text-xs ${ROLE_BADGE[q.role]}`}>{ROLE_LABELS[q.role]}</span></td>
-                          <td className="py-1.5 text-xs"><span className={`rounded border px-2 py-0.5 ${REG_STATUS_STYLE[q.status]}`}>{REG_STATUS_LABELS[q.status]}</span></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
               </div>
             </details>
           ))}
@@ -514,61 +445,6 @@ export default async function AdminSeminar({
           </form>
         </div>
       </section>
-
-      {/* Sessions */}
-      <section id="sessions" className="space-y-3">
-        <h2 className="text-lg font-semibold">გრაფიკი (სესიები)</h2>
-        <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-          <ul className="h-fit divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
-            {s.sessions.length === 0 && <li className="px-4 py-4 text-sm text-neutral-500">სესიები ჯერ არ არის.</li>}
-            {s.sessions.map((x) => (
-              <li key={x.id} className="flex items-center justify-between gap-3 px-4 py-3">
-                <div>
-                  <div className="font-medium">{x.title}</div>
-                  <div className="text-xs text-neutral-500">
-                    {KIND_LABELS[x.kind]} · {fmtDateTime(x.startsAt)} · {(r.sessions.find((q) => q.id === x.id)?.taken ?? 0)} რეგისტრ.{x.capacity ? ` / ${x.capacity}` : ""}{x.coach ? ` · ${x.coach.name}` : ""}
-                  </div>
-                </div>
-                <form action={deleteSession}><input type="hidden" name="id" value={x.id} /><button className="text-xs text-red-700 underline">წაშლა</button></form>
-              </li>
-            ))}
-          </ul>
-          <form action={addSession} className={`${card} space-y-3`}>
-            <input type="hidden" name="seminarId" value={s.id} />
-            <label className={label}>სათაური *<input name="title" required placeholder="მაგ. Standard — ჯგუფი A" className={input} /></label>
-            <label className={label}>ტიპი
-              <select name="kind" className={input} defaultValue="GROUP_MASTERCLASS">
-                {Object.entries(KIND_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
-            </label>
-            <label className={label}>მიმართულება
-              <select name="discipline" className={input} defaultValue="">
-                <option value="">—</option>
-                <option value="STANDARD">{DISCIPLINE_GE.STANDARD}</option>
-                <option value="LATIN">{DISCIPLINE_GE.LATIN}</option>
-              </select>
-            </label>
-            <label className={label}>ლექტორი
-              <select name="coachId" className={input} defaultValue="">
-                <option value="">—</option>
-                {s.coaches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-            </label>
-            <div className="grid grid-cols-2 gap-3">
-              <label className={label}>დაწყება *<input name="startsAt" type="datetime-local" required defaultValue={toTbilisiInput(s.startDate).slice(0, 11) + "10:00"} className={input} /></label>
-              <label className={label}>დასრულება *<input name="endsAt" type="datetime-local" required defaultValue={toTbilisiInput(s.startDate).slice(0, 11) + "11:30"} className={input} /></label>
-            </div>
-            <div className="grid grid-cols-3 gap-3">
-              <label className={label}>დარბაზი<input name="room" className={input} /></label>
-              <label className={label}>ადგილები<input name="capacity" type="number" min="1" className={input} /></label>
-              <label className={label}>ფასი ₾<input name="priceGel" type="number" min="0" className={input} /></label>
-            </div>
-            <label className={label}>შენიშვნა<input name="notes" className={input} /></label>
-            <button className={btn}>დამატება</button>
-          </form>
-        </div>
-      </section>
-
 
       <form action={deleteSeminar} className="border-t border-neutral-200 pt-6">
         <input type="hidden" name="id" value={s.id} />
