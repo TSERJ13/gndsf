@@ -18,6 +18,7 @@ import {
 } from "@/lib/seminars";
 import { registerParticipant, bookSlots } from "./actions";
 import SmsForm from "./SmsForm";
+import PartnerToggle from "./PartnerToggle";
 import SlotPicker, { type SlotView } from "./SlotPicker";
 import RegistrationTabs from "./RegistrationTabs";
 
@@ -71,7 +72,7 @@ function PersonFields({ club = true, partner = false }: { club?: boolean; partne
       <div className="grid gap-4 sm:grid-cols-2">
         <label className={lab}>სახელი *<input name="firstName" required autoComplete="given-name" className={field} /></label>
         <label className={lab}>გვარი *<input name="lastName" required autoComplete="family-name" className={field} /></label>
-        {partner && <label className={`${lab} sm:col-span-2`}>პარტნიორი (სახელი გვარი) — არასავალდებულო<input name="partner" className={field} /></label>}
+        {partner && <PartnerToggle labelClass={lab} fieldClass={field} />}
         {club && <label className={lab}>სტუდია / კლუბი *<input name="club" required className={field} /></label>}
         <label className={lab}>მობილური * <span className="normal-case text-white/40">(დასადასტურებლად მოგივა SMS კოდი)</span><input name="phone" type="tel" required inputMode="tel" autoComplete="tel" placeholder="5XX XXX XXX" className={field} /></label>
       </div>
