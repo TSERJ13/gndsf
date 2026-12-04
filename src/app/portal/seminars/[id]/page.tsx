@@ -180,7 +180,7 @@ export default async function AdminSeminar({
               <h3 className="mb-3 font-semibold">ტოპ სტუდიები</h3>
               <div className="space-y-2.5">
                 {r.studios.length === 0 && <p className="text-sm text-neutral-500">ჯერ არავინ დარეგისტრირებულა.</p>}
-                {r.studios.slice(0, 8).map((st) => (
+                {r.studios.filter((x) => x.key !== "—").slice(0, 8).map((st) => (
                   <div key={st.key}>
                     <div className="mb-1 flex justify-between text-sm"><span className="truncate pr-2">{st.name}</span><span className="font-semibold tabular-nums">{st.people.length}</span></div>
                     <Bar pct={(st.people.length / (r.studios[0].people.length || 1)) * 100} />

@@ -68,7 +68,7 @@ export async function loadReport(id: string) {
   for (const p of peopleList) {
     const k = norm(p.club) || "—";
     const e: { names: Map<string, number>; people: Person[] } = studioMap.get(k) ?? { names: new Map<string, number>(), people: [] };
-    e.names.set(p.club || "—", (e.names.get(p.club || "—") ?? 0) + 1);
+    e.names.set(p.club || "კლუბის გარეშე", (e.names.get(p.club || "კლუბის გარეშე") ?? 0) + 1);
     e.people.push(p);
     studioMap.set(k, e);
   }
