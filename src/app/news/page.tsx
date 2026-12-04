@@ -34,7 +34,7 @@ export default async function NewsPage() {
                   <img
                     src={n.coverUrl}
                     alt={n.title}
-                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    className="h-full w-full object-cover object-[50%_62%] transition-transform duration-700 group-hover:scale-105"
                   />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center">
