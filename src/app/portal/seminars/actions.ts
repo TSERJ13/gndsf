@@ -165,6 +165,51 @@ export async function setRegistrationStatus(formData: FormData) {
   redirect(`/portal/seminars/${r.seminarId}?ok=saved#registrations`);
 }
 
+export async function generateSlots(formData: FormData) {
+  const user = await requireCapability("SEMINAR_MANAGE");
+  const seminarId = str(formData, "seminarId");
+  const coachId = str(formData, "coachId");
+  const day = str(formData, "day");
+  const from = str(formData, "from");
+  const to = str(formData, "to");
+  const minutes = Math.min(180, Math.max(10, parseInt(str(formData, "minutes"), 10) || 45));
+  const gap = Math.min(60, Math.max(0, parseInt(str(formData, "gap"), 10) || 0));
+  const start = parseTbilisi(`${day}T${from}`);
+  const end = parseTbilisi(`${day}T${to}`);
+  if (!coachId || !start || !end || end <= start) redirect(`/portal/seminars/${seminarId}?error=slots#slots`);
+  const rows: { seminarId: string; coachId: string; startsAt: Date; endsAt: Date; room: string | null }[] = [];
+  for (let t = start.getTime(); t + minutes * 60_000 <= end.getTime(); t += (minutes + gap) * 60_000) {
+    rows.push({ seminarId, coachId, startsAt: new Date(t), endsAt: new Date(t + minutes * 60_000), room: opt(formData, "room") });
+  }
+  if (rows.length === 0 || rows.length > 40) redirect(`/portal/seminars/${seminarId}?error=slots#slots`);
+  await db.seminarSlot.createMany({ data: rows });
+  await audit(user.id, "SEMINAR_SLOTS_ADD", seminarId, `${rows.length} slots`);
+  refresh(seminarId);
+  redirect(`/portal/seminars/${seminarId}?ok=slots#slots`);
+}
+
+export async function deleteSlot(formData: FormData) {
+  const user = await requireCapability("SEMINAR_MANAGE");
+  const id = str(formData, "id");
+  const x = await db.seminarSlot.delete({ where: { id } });
+  await audit(user.id, "SEMINAR_SLOT_DELETE", x.seminarId, x.fullName ?? "free slot");
+  refresh(x.seminarId);
+  redirect(`/portal/seminars/${x.seminarId}?ok=deleted#slots`);
+}
+
+// Cancel a booking but keep the slot (it becomes free again).
+export async function freeSlot(formData: FormData) {
+  const user = await requireCapability("SEMINAR_MANAGE");
+  const id = str(formData, "id");
+  const x = await db.seminarSlot.update({
+    where: { id },
+    data: { bookedAt: null, fullName: null, clubName: null, phone: null, partnerName: null, discipline: null, note: null },
+  });
+  await audit(user.id, "SEMINAR_SLOT_FREE", x.seminarId, id);
+  refresh(x.seminarId);
+  redirect(`/portal/seminars/${x.seminarId}?ok=saved#slots`);
+}
+
 export async function scheduleRequest(formData: FormData) {
   const user = await requireCapability("SEMINAR_MANAGE");
   const id = str(formData, "id");
