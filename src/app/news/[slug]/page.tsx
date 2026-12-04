@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { fmtDate } from "@/lib/labels";
+import ShareButtons from "./ShareButtons";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,16 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title: a.title,
     description: a.excerpt ?? a.body.slice(0, 160),
-    openGraph: { title: a.title, description: a.excerpt ?? undefined, type: "article" },
+    alternates: { canonical: `/news/${slug}` },
+    openGraph: {
+      title: a.title,
+      description: a.excerpt ?? a.body.slice(0, 160),
+      type: "article",
+      url: `/news/${slug}`,
+      publishedTime: a.publishedAt ? new Date(a.publishedAt).toISOString() : undefined,
+      images: a.coverUrl ? [{ url: a.coverUrl }] : undefined,
+    },
+    twitter: { card: a.coverUrl ? "summary_large_image" : "summary", title: a.title, images: a.coverUrl ? [a.coverUrl] : undefined },
   };
 }
 
@@ -30,11 +40,18 @@ export default async function NewsArticle({ params }: { params: Promise<{ slug: 
   }
   if (!article || !article.publishedAt) notFound();
   return (
-    <article className="mx-auto max-w-3xl px-4 pt-12">
+    <article className="mx-auto max-w-3xl px-4 pb-20 pt-12">
       <div className="text-xs uppercase tracking-[0.25em] text-wine">{fmtDate(article.publishedAt)}</div>
       <h1 className="mt-3 text-3xl font-bold leading-tight">{article.title}</h1>
-      {article.excerpt && <p className="mt-4 text-lg text-smoke">{article.excerpt}</p>}
+      {article.excerpt && !article.body.trimStart().startsWith(article.excerpt.trim()) && (
+        <p className="mt-4 text-lg text-smoke">{article.excerpt}</p>
+      )}
+      {article.coverUrl && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={article.coverUrl} alt={article.title} className="mt-8 w-full rounded-lg object-cover" />
+      )}
       <div className="mt-8 whitespace-pre-line leading-relaxed">{article.body}</div>
+      <ShareButtons url={`https://gndsf.ge/news/${article.slug}`} title={article.title} />
     </article>
   );
 }
