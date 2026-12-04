@@ -64,13 +64,14 @@ function groupByDay(list: Sess[]) {
   return [...m.entries()].sort(([a], [b]) => a.localeCompare(b));
 }
 
-function PersonFields({ club = true }: { club?: boolean }) {
+function PersonFields({ club = true, partner = false }: { club?: boolean; partner?: boolean }) {
   return (
     <>
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
       <div className="grid gap-4 sm:grid-cols-2">
         <label className={lab}>სახელი *<input name="firstName" required autoComplete="given-name" className={field} /></label>
         <label className={lab}>გვარი *<input name="lastName" required autoComplete="family-name" className={field} /></label>
+        {partner && <label className={`${lab} sm:col-span-2`}>პარტნიორი (სახელი გვარი) — არასავალდებულო<input name="partner" className={field} /></label>}
         {club && <label className={lab}>სტუდია / კლუბი *<input name="club" required className={field} /></label>}
         <label className={lab}>მობილური * <span className="normal-case text-white/40">(დასადასტურებლად მოგივა SMS კოდი)</span><input name="phone" type="tel" required inputMode="tel" autoComplete="tel" placeholder="5XX XXX XXX" className={field} /></label>
       </div>
@@ -152,10 +153,9 @@ export default async function SeminarPage({
             <SmsForm action={bookSlots} className="space-y-6" buttonLabel="დროის დაჯავშნა" buttonClass={submit}>
               <input type="hidden" name="slug" value={slug} />
               <div className={step}>თქვენი მონაცემები</div>
-              <PersonFields />
+              <PersonFields partner />
               <div className={step}>აირჩიეთ ლექტორი და დრო</div>
               <SlotPicker coaches={coachViews} slots={slotViews} />
-              <label className={`${lab} block`}>პარტნიორი (სახელი გვარი) — არასავალდებულო<input name="partner" className={field} /></label>
               <label className={`${lab} block`}>შენიშვნა<textarea name="note" rows={2} className={field} /></label>
             </SmsForm>
           ),
