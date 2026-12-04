@@ -1,119 +1,86 @@
-import { submitContact } from "./actions";
-
 export const metadata = { title: "კონტაქტი" };
 
-export default async function ContactPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ ok?: string; error?: string }>;
-}) {
-  const { ok, error } = await searchParams;
+const MAP_LINK = "https://maps.app.goo.gl/7LgAyKk9YMC1cfNQA";
+const MAP_EMBED =
+  "https://maps.google.com/maps?q=41.67914,44.87897&z=17&hl=ka&output=embed";
 
-  const input =
-    "mt-2 w-full rounded-md border border-gray-200 bg-white px-4 py-3 text-[15px] outline-none placeholder:text-gray-400 transition-all focus:border-[#c49a5b] focus:ring-4 focus:ring-[#c49a5b]/10 shadow-sm";
-  const label = "text-[12px] font-bold uppercase tracking-widest text-gray-500";
+const iconWrap =
+  "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-50 text-[#005eb8]";
+const cap = "text-[11px] font-bold uppercase tracking-wider text-gray-400";
 
+export default function ContactPage() {
   return (
     <div className="mx-auto max-w-[1200px] px-6 pt-16 lg:pt-24 pb-20 motion-fade-up">
       <h1 className="heading-display text-center text-4xl lg:text-5xl mb-14">კონტაქტი</h1>
 
-      <div className="grid gap-12 lg:grid-cols-[380px_1fr]">
-        <div className="motion-fade-up motion-delay-1">
-          <div className="rounded-xl border border-gray-100 bg-white p-8 shadow-sm">
-            <h2 className="text-xl font-bold text-black mb-4">GNDSF</h2>
-            <div className="space-y-4 text-[15px]">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-50 text-[#005eb8]">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="2" y="4" width="20" height="16" rx="2" />
-                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                  </svg>
-                </div>
-                <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-gray-400">ელფოსტა</div>
-                  <a href="mailto:contact@gndsf.ge" className="font-medium text-black hover:text-[#c49a5b] transition-colors">
-                    contact@gndsf.ge
-                  </a>
+      <div className="grid gap-8 lg:grid-cols-[380px_1fr]">
+        <div className="rounded-xl border border-gray-100 bg-white p-8 shadow-sm motion-fade-up motion-delay-1">
+          <h2 className="mb-6 text-xl font-bold text-black">
+            საქართველოს სპორტცეკვების ეროვნული ფედერაცია
+          </h2>
+          <div className="space-y-5 text-[15px]">
+            <div className="flex items-center gap-3">
+              <div className={iconWrap}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg>
+              </div>
+              <div>
+                <div className={cap}>მისამართი</div>
+                <div className="font-medium text-black">
+                  თბილისი, ო. ლორთქიფანიძის ქ. #2დ, 0168
                 </div>
               </div>
             </div>
-            
-            <hr className="my-6 border-gray-100" />
-            
-            <p className="text-sm leading-relaxed text-gray-500">
-              თქვენს წერილს ფედერაციის პასუხისმგებელი პირები იღებენ. უმოკლეს ვადაში დაგიკავშირდებით მითითებულ ელფოსტაზე.
-            </p>
+            <div className="flex items-center gap-3">
+              <div className={iconWrap}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                </svg>
+              </div>
+              <div>
+                <div className={cap}>ელფოსტა</div>
+                <a href="mailto:contact@gndsf.ge" className="font-medium text-black transition-colors hover:text-[#c49a5b]">
+                  contact@gndsf.ge
+                </a>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className={iconWrap}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z" />
+                </svg>
+              </div>
+              <div>
+                <div className={cap}>ტელეფონი / WhatsApp</div>
+                <a href="tel:+995599915818" className="font-medium text-black transition-colors hover:text-[#c49a5b]">
+                  +995 599 91 58 18
+                </a>
+              </div>
+            </div>
           </div>
+
+          <a
+            href={MAP_LINK}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-8 inline-block border border-gray-300 px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.15em] text-black transition-colors hover:border-wine hover:bg-wine hover:text-white"
+          >
+            რუკაზე გახსნა
+          </a>
         </div>
 
-        <div className="motion-fade-up motion-delay-2">
-          {ok && (
-            <div className="mb-8 rounded-xl border border-green-200 bg-green-50 p-6 shadow-sm">
-              <p className="text-[15px] font-bold text-green-700 flex items-center gap-2">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M20 6 9 17l-5-5" />
-                </svg>
-                შეტყობინება გაიგზავნა — მადლობა! პასუხს მითითებულ ელფოსტაზე მიიღებთ.
-              </p>
-            </div>
-          )}
-          {error && (
-            <div className="mb-8 rounded-xl border border-red-200 bg-red-50 p-6 shadow-sm">
-              <p className="text-[15px] font-bold text-red-600 flex items-center gap-2">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="10" />
-                  <line x1="12" y1="8" x2="12" y2="12" />
-                  <line x1="12" y1="16" x2="12.01" y2="16" />
-                </svg>
-                {error === "fields"
-                  ? "შეავსეთ ყველა ველი — შეტყობინება მინიმუმ 10 სიმბოლო."
-                  : error === "send"
-                    ? "გაგზავნა ვერ მოხერხდა — სცადეთ მოგვიანებით ან მოგვწერეთ პირდაპირ contact@gndsf.ge-ზე."
-                    : "ფორმა დროებით მიუწვდომელია — მოგვწერეთ პირდაპირ contact@gndsf.ge-ზე."}
-              </p>
-            </div>
-          )}
-
-          <form action={submitContact} className="space-y-6 rounded-xl border border-gray-100 bg-white p-8 shadow-sm">
-            {/* honeypot */}
-            <input
-              type="text"
-              name="website"
-              tabIndex={-1}
-              autoComplete="off"
-              className="absolute -left-[9999px] h-0 w-0 opacity-0"
-              aria-hidden="true"
-            />
-            <div className="grid gap-6 sm:grid-cols-2">
-              <div>
-                <label className={label} htmlFor="c-name">სახელი, გვარი</label>
-                <input id="c-name" name="name" required maxLength={100} className={input} />
-              </div>
-              <div>
-                <label className={label} htmlFor="c-email">ელფოსტა</label>
-                <input id="c-email" name="email" type="email" required className={input} />
-              </div>
-            </div>
-            <div>
-              <label className={label} htmlFor="c-subject">თემა / Subject</label>
-              <input id="c-subject" name="subject" required maxLength={150} className={input} />
-            </div>
-            <div>
-              <label className={label} htmlFor="c-message">შეტყობინება</label>
-              <textarea
-                id="c-message"
-                name="message"
-                rows={6}
-                required
-                minLength={10}
-                maxLength={5000}
-                className={`${input} resize-y min-h-[150px]`}
-              />
-            </div>
-            <button className="w-full md:w-auto rounded-full bg-[#005eb8] px-10 py-4 text-[15px] font-bold tracking-widest uppercase text-white shadow-md transition-transform hover:scale-[1.02] hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-[#005eb8]/20">
-              შეტყობინების გაგზავნა
-            </button>
-          </form>
+        <div className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm motion-fade-up motion-delay-2">
+          <iframe
+            title="GNDSF — მისამართი რუკაზე"
+            src={MAP_EMBED}
+            className="h-[360px] w-full border-0 lg:h-full lg:min-h-[420px]"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            allowFullScreen
+          />
         </div>
       </div>
     </div>
