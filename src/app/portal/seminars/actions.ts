@@ -55,7 +55,7 @@ export async function updateSeminar(formData: FormData) {
   const id = str(formData, "id");
   const start = parseTbilisi(str(formData, "startDate"));
   const end = parseTbilisi(str(formData, "endDate"));
-  if (!str(formData, "title") || !str(formData, "city") || !start || !end) redirect(`/portal/seminars/${id}?error=fields`);
+  if (!str(formData, "title") || !str(formData, "city") || !start || !end) redirect(`/portal/seminars/${id}?tab=manage&error=fields`);
   await db.seminar.update({
     where: { id },
     data: {
@@ -75,7 +75,7 @@ export async function updateSeminar(formData: FormData) {
   });
   await audit(user.id, "SEMINAR_UPDATE", id);
   refresh(id);
-  redirect(`/portal/seminars/${id}?ok=saved`);
+  redirect(`/portal/seminars/${id}?tab=manage&ok=saved`);
 }
 
 export async function deleteSeminar(formData: FormData) {
@@ -90,7 +90,7 @@ export async function deleteSeminar(formData: FormData) {
 export async function addCoach(formData: FormData) {
   const user = await requireCapability("SEMINAR_MANAGE");
   const seminarId = str(formData, "seminarId");
-  if (!str(formData, "name")) redirect(`/portal/seminars/${seminarId}?error=fields`);
+  if (!str(formData, "name")) redirect(`/portal/seminars/${seminarId}?tab=manage&error=fields`);
   const count = await db.seminarCoach.count({ where: { seminarId } });
   await db.seminarCoach.create({
     data: {
@@ -106,7 +106,7 @@ export async function addCoach(formData: FormData) {
   });
   await audit(user.id, "SEMINAR_COACH_ADD", seminarId, str(formData, "name"));
   refresh(seminarId);
-  redirect(`/portal/seminars/${seminarId}?ok=coach#coaches`);
+  redirect(`/portal/seminars/${seminarId}?tab=manage&ok=coach#coaches`);
 }
 
 export async function deleteCoach(formData: FormData) {
@@ -115,7 +115,7 @@ export async function deleteCoach(formData: FormData) {
   const c = await db.seminarCoach.delete({ where: { id } });
   await audit(user.id, "SEMINAR_COACH_DELETE", c.seminarId, c.name);
   refresh(c.seminarId);
-  redirect(`/portal/seminars/${c.seminarId}?ok=deleted#coaches`);
+  redirect(`/portal/seminars/${c.seminarId}?tab=manage&ok=deleted#coaches`);
 }
 
 export async function addSession(formData: FormData) {
@@ -123,7 +123,7 @@ export async function addSession(formData: FormData) {
   const seminarId = str(formData, "seminarId");
   const startsAt = parseTbilisi(str(formData, "startsAt"));
   const endsAt = parseTbilisi(str(formData, "endsAt"));
-  if (!str(formData, "title") || !startsAt || !endsAt || endsAt <= startsAt) redirect(`/portal/seminars/${seminarId}?error=session#sessions`);
+  if (!str(formData, "title") || !startsAt || !endsAt || endsAt <= startsAt) redirect(`/portal/seminars/${seminarId}?tab=manage&error=session#sessions`);
   const cap = parseInt(str(formData, "capacity"), 10);
   const price = parseInt(str(formData, "priceGel"), 10);
   await db.seminarSession.create({
@@ -143,7 +143,7 @@ export async function addSession(formData: FormData) {
   });
   await audit(user.id, "SEMINAR_SESSION_ADD", seminarId, str(formData, "title"));
   refresh(seminarId);
-  redirect(`/portal/seminars/${seminarId}?ok=session#sessions`);
+  redirect(`/portal/seminars/${seminarId}?tab=manage&ok=session#sessions`);
 }
 
 export async function deleteSession(formData: FormData) {
@@ -152,7 +152,7 @@ export async function deleteSession(formData: FormData) {
   const s = await db.seminarSession.delete({ where: { id } });
   await audit(user.id, "SEMINAR_SESSION_DELETE", s.seminarId, s.title);
   refresh(s.seminarId);
-  redirect(`/portal/seminars/${s.seminarId}?ok=deleted#sessions`);
+  redirect(`/portal/seminars/${s.seminarId}?tab=manage&ok=deleted#sessions`);
 }
 
 export async function setRegistrationStatus(formData: FormData) {
@@ -162,7 +162,7 @@ export async function setRegistrationStatus(formData: FormData) {
   const r = await db.seminarRegistration.update({ where: { id }, data: { status } });
   await audit(user.id, "SEMINAR_REG_STATUS", r.seminarId, `${r.fullName}: ${status}`);
   refresh(r.seminarId);
-  redirect(`/portal/seminars/${r.seminarId}?ok=saved#registrations`);
+  redirect(`/portal/seminars/${r.seminarId}?tab=people&ok=saved#registrations`);
 }
 
 export async function generateSlots(formData: FormData) {
@@ -176,16 +176,16 @@ export async function generateSlots(formData: FormData) {
   const gap = Math.min(60, Math.max(0, parseInt(str(formData, "gap"), 10) || 0));
   const start = parseTbilisi(`${day}T${from}`);
   const end = parseTbilisi(`${day}T${to}`);
-  if (!coachId || !start || !end || end <= start) redirect(`/portal/seminars/${seminarId}?error=slots#slots`);
+  if (!coachId || !start || !end || end <= start) redirect(`/portal/seminars/${seminarId}?tab=slots&error=slots#slots`);
   const rows: { seminarId: string; coachId: string; startsAt: Date; endsAt: Date; room: string | null }[] = [];
   for (let t = start.getTime(); t + minutes * 60_000 <= end.getTime(); t += (minutes + gap) * 60_000) {
     rows.push({ seminarId, coachId, startsAt: new Date(t), endsAt: new Date(t + minutes * 60_000), room: opt(formData, "room") });
   }
-  if (rows.length === 0 || rows.length > 40) redirect(`/portal/seminars/${seminarId}?error=slots#slots`);
+  if (rows.length === 0 || rows.length > 40) redirect(`/portal/seminars/${seminarId}?tab=slots&error=slots#slots`);
   await db.seminarSlot.createMany({ data: rows });
   await audit(user.id, "SEMINAR_SLOTS_ADD", seminarId, `${rows.length} slots`);
   refresh(seminarId);
-  redirect(`/portal/seminars/${seminarId}?ok=slots#slots`);
+  redirect(`/portal/seminars/${seminarId}?tab=slots&ok=slots#slots`);
 }
 
 export async function deleteSlot(formData: FormData) {
@@ -194,7 +194,7 @@ export async function deleteSlot(formData: FormData) {
   const x = await db.seminarSlot.delete({ where: { id } });
   await audit(user.id, "SEMINAR_SLOT_DELETE", x.seminarId, x.fullName ?? "free slot");
   refresh(x.seminarId);
-  redirect(`/portal/seminars/${x.seminarId}?ok=deleted#slots`);
+  redirect(`/portal/seminars/${x.seminarId}?tab=slots&ok=deleted#slots`);
 }
 
 // Cancel a booking but keep the slot (it becomes free again).
@@ -207,7 +207,7 @@ export async function freeSlot(formData: FormData) {
   });
   await audit(user.id, "SEMINAR_SLOT_FREE", x.seminarId, id);
   refresh(x.seminarId);
-  redirect(`/portal/seminars/${x.seminarId}?ok=saved#slots`);
+  redirect(`/portal/seminars/${x.seminarId}?tab=slots&ok=saved#slots`);
 }
 
 export async function scheduleRequest(formData: FormData) {
