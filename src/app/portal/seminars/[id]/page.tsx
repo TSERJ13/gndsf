@@ -140,7 +140,7 @@ export default async function AdminSeminar({
       {tab === "overview" && (
         <div className="space-y-8">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Kpi accent label="უნიკალური მონაწილე" value={t.people} sub={`${t.regs} რეგისტრაცია სესიებზე`} />
+            <Kpi accent label="უნიკალური მონაწილე" value={t.people} />
             <Kpi label="ათლეტი" value={t.byRole.ATHLETE} />
             <Kpi label="ტრენერი" value={t.byRole.COACH} />
             <Kpi label="მსაჯი" value={t.byRole.JUDGE} />
@@ -209,7 +209,7 @@ export default async function AdminSeminar({
                 {(() => {
                   const max = Math.max(...r.timeline.map((x) => x.regs + x.slots), 1);
                   return r.timeline.map((x) => (
-                    <div key={x.day} className="flex min-w-[44px] flex-1 flex-col items-center justify-end gap-1" title={`${x.day}: ${x.regs} სესიაზე, ${x.slots} ინდივიდუალური`}>
+                    <div key={x.day} className="flex min-w-[44px] flex-1 flex-col items-center justify-end gap-1" title={`${x.day}: ${x.regs} რეგისტრაცია, ${x.slots} ინდივიდუალური`}>
                       <span className="text-[11px] font-semibold tabular-nums">{x.regs + x.slots}</span>
                       <div className="flex w-full flex-col justify-end overflow-hidden rounded-t" style={{ height: `${((x.regs + x.slots) / max) * 100}px` }}>
                         <div className="bg-sky-600" style={{ flex: x.slots }} />
@@ -221,7 +221,7 @@ export default async function AdminSeminar({
                 })()}
               </div>
             )}
-            <div className="mt-2 flex gap-4 text-xs text-neutral-500"><span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-[#7a1620]" />სესიებზე</span><span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-sky-600" />ინდივიდუალური</span></div>
+            <div className="mt-2 flex gap-4 text-xs text-neutral-500"><span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-[#7a1620]" />რეგისტრაცია</span><span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-sky-600" />ინდივიდუალური</span></div>
           </div>
         </div>
       )}
@@ -316,7 +316,7 @@ export default async function AdminSeminar({
                         <td className="py-1.5 pr-3 font-medium">{p.name}</td>
                         <td className="py-1.5 pr-3">{[...p.roles].map((x) => <span key={x} className={`mr-1 rounded-full border px-2 py-0.5 text-xs ${ROLE_BADGE[x]}`}>{ROLE_LABELS[x]}</span>)}</td>
                         <td className="py-1.5 pr-3 text-xs tabular-nums text-neutral-500">{p.phone || "—"}</td>
-                        <td className="py-1.5 text-xs text-neutral-500">{p.regs.filter((x) => x.status !== "CANCELLED").length} სესია{p.slots.length ? ` · ${p.slots.length} ინდივ.` : ""}</td>
+                        <td className="py-1.5 text-xs text-neutral-500">{p.slots.length ? `${p.slots.length} ინდივ. ლოტი` : ""}</td>
                       </tr>
                     ))}
                   </tbody>
