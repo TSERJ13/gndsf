@@ -167,15 +167,15 @@ export default async function SeminarPage({
   const dayList = groupByDay(seminar.sessions);
 
   return (
-    <div className="mx-auto max-w-[1200px] px-4 md:px-6 pt-8 pb-24">
+    <div className="mx-auto max-w-[1200px] bg-[#0a0a0a] md:bg-transparent md:px-6 md:pt-8 md:pb-24">
       {!seminar.isPublished && (
-        <p className="mb-5 rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="mx-4 mb-5 mt-4 rounded border border-amber-300 md:mx-0 md:mt-0 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           ეს გვერდი ჯერ არ არის გამოქვეყნებული — მხოლოდ ადმინისტრაციას ჩანს.{" "}
           <Link className="underline" href={`/portal/seminars/${seminar.id}`}>გახსნა ადმინში</Link>
         </p>
       )}
 
-      <div className="overflow-hidden rounded-3xl bg-[#0a0a0a] text-white shadow-2xl">
+      <div className="overflow-hidden bg-[#0a0a0a] text-white md:rounded-3xl md:shadow-2xl">
         {/* Poster */}
         {seminar.coverUrl && (
           <img src={seminar.coverUrl} alt={seminar.titleEn ?? seminar.title} className="block w-full" />
