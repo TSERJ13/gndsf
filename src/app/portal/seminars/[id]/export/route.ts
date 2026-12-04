@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { can } from "@/lib/rbac";
 import { auth } from "@/auth";
-import { KIND_LABELS, REG_STATUS_LABELS, csvEscape, fmtDateTime } from "@/lib/seminars";
+import { KIND_LABELS, ROLE_LABELS, REG_STATUS_LABELS, csvEscape, fmtDateTime } from "@/lib/seminars";
 
 export const dynamic = "force-dynamic";
 
@@ -17,11 +17,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     orderBy: [{ session: { startsAt: "asc" } }, { fullName: "asc" }],
   });
   const rows = [
-    ["სესია", "ტიპი", "დრო", "სახელი გვარი", "GID", "კლუბი", "ელფოსტა", "ტელეფონი", "სტატუსი", "შენიშვნა"],
+    ["სესია", "ტიპი", "დრო", "როლი", "სახელი გვარი", "GID", "კლუბი", "ელფოსტა", "ტელეფონი", "სტატუსი", "შენიშვნა"],
     ...regs.map((r) => [
       r.session.title,
       KIND_LABELS[r.session.kind],
       fmtDateTime(r.session.startsAt),
+      ROLE_LABELS[r.role],
       r.fullName,
       r.athlete?.gid ?? "",
       r.clubName ?? "",

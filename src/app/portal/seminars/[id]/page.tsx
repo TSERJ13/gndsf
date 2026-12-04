@@ -8,7 +8,7 @@ import {
   REG_STATUS_LABELS,
   REG_STATUS_STYLE,
   REQUEST_STATUS_LABELS,
-  athleteName,
+  ROLE_LABELS,
   fmtDateTime,
   toTbilisiInput,
 } from "@/lib/seminars";
@@ -52,10 +52,6 @@ export default async function AdminSeminar({
     },
   });
   if (!s) notFound();
-
-  const partnerIds = s.requests.map((r) => r.partnerAthleteId).filter(Boolean) as string[];
-  const partners = partnerIds.length ? await db.athlete.findMany({ where: { id: { in: partnerIds } } }) : [];
-  const partnerById = new Map(partners.map((p) => [p.id, p]));
 
   const pendingRegs = s.registrations.filter((r) => r.status === "PENDING").length;
   const pendingReqs = s.requests.filter((r) => r.status === "PENDING").length;
@@ -191,13 +187,14 @@ export default async function AdminSeminar({
         <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
           <table className="w-full text-sm">
             <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wider text-neutral-500">
-              <tr><th className="px-3 py-2">სახელი</th><th className="px-3 py-2">სესია</th><th className="px-3 py-2">კლუბი</th><th className="px-3 py-2">კონტაქტი</th><th className="px-3 py-2">სტატუსი</th></tr>
+              <tr><th className="px-3 py-2">სახელი</th><th className="px-3 py-2">როლი</th><th className="px-3 py-2">სესია</th><th className="px-3 py-2">კლუბი</th><th className="px-3 py-2">კონტაქტი</th><th className="px-3 py-2">სტატუსი</th></tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
-              {s.registrations.length === 0 && <tr><td colSpan={5} className="px-3 py-4 text-neutral-500">ჯერ არავინ დარეგისტრირებულა.</td></tr>}
+              {s.registrations.length === 0 && <tr><td colSpan={6} className="px-3 py-4 text-neutral-500">ჯერ არავინ დარეგისტრირებულა.</td></tr>}
               {s.registrations.map((r) => (
                 <tr key={r.id}>
-                  <td className="px-3 py-2 font-medium">{r.fullName}{!r.athleteId && <span className="ml-1 text-xs text-neutral-400">(სტუმარი)</span>}</td>
+                  <td className="px-3 py-2 font-medium">{r.fullName}</td>
+                  <td className="px-3 py-2 text-xs">{ROLE_LABELS[r.role]}</td>
                   <td className="px-3 py-2">{r.session.title}<div className="text-xs text-neutral-500">{fmtDateTime(r.session.startsAt)}</div></td>
                   <td className="px-3 py-2">{r.clubName ?? "—"}</td>
                   <td className="px-3 py-2 text-xs">{r.email}<br />{r.phone}</td>
@@ -225,16 +222,16 @@ export default async function AdminSeminar({
         {s.requests.length === 0 && <p className="text-sm text-neutral-500">მოთხოვნები ჯერ არ არის.</p>}
         <ul className="space-y-3">
           {s.requests.map((r) => {
-            const partner = r.partnerAthleteId ? partnerById.get(r.partnerAthleteId) : null;
+            const who = r.fullName ?? (r.athlete ? `${r.athlete.lastName} ${r.athlete.firstName}` : "—");
             return (
               <li key={r.id} className={card}>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="font-medium">
-                      {athleteName(r.athlete)}{partner ? ` + ${athleteName(partner)}` : ""} → {r.coach.name}
+                      {who}{r.partnerName ? ` + ${r.partnerName}` : ""} → {r.coach.name}
                     </div>
                     <div className="text-xs text-neutral-500">
-                      {r.lessons} გაკვეთილი{r.discipline ? ` · ${DISCIPLINE_GE[r.discipline]}` : ""}
+                      {r.clubName ? `${r.clubName} · ` : ""}{r.lessons} გაკვეთილი{r.discipline ? ` · ${DISCIPLINE_GE[r.discipline]}` : ""}
                       {r.preferredDay ? ` · დღე: ${fmtDateTime(r.preferredDay).split(",")[0]}` : ""}
                       {r.preferredTime ? ` · ${r.preferredTime}` : ""}
                       {r.contactPhone ? ` · ტელ: ${r.contactPhone}` : ""}
