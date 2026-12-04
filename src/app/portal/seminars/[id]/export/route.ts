@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { can } from "@/lib/rbac";
 import { auth } from "@/auth";
-import { KIND_LABELS, ROLE_LABELS, REG_STATUS_LABELS, csvEscape, fmtDateTime } from "@/lib/seminars";
+import { ROLE_LABELS, REG_STATUS_LABELS, csvEscape, fmtDateTime } from "@/lib/seminars";
 
 export const dynamic = "force-dynamic";
 
@@ -13,21 +13,19 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params;
   const regs = await db.seminarRegistration.findMany({
     where: { seminarId: id },
-    include: { session: true, athlete: true },
-    orderBy: [{ session: { startsAt: "asc" } }, { fullName: "asc" }],
+    include: { athlete: true },
+    orderBy: [{ role: "asc" }, { fullName: "asc" }],
   });
   const rows = [
-    ["სესია", "ტიპი", "დრო", "როლი", "სახელი გვარი", "GID", "კლუბი", "ტელეფონი", "სტატუსი", "შენიშვნა"],
+    ["როლი", "სახელი გვარი", "GID", "კლუბი", "ტელეფონი", "სტატუსი", "რეგისტრაციის დრო", "შენიშვნა"],
     ...regs.map((r) => [
-      r.session.title,
-      KIND_LABELS[r.session.kind],
-      fmtDateTime(r.session.startsAt),
       ROLE_LABELS[r.role],
       r.fullName,
       r.athlete?.gid ?? "",
       r.clubName ?? "",
       r.phone ?? "",
       REG_STATUS_LABELS[r.status],
+      fmtDateTime(r.createdAt),
       r.note ?? "",
     ]),
   ];

@@ -2,17 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { SeminarParticipantRole, SeminarSessionKind } from "@prisma/client";
+import type { SeminarParticipantRole } from "@prisma/client";
 import { db } from "@/lib/db";
 import { currentUser, isStaff } from "@/lib/seminars";
 import { normalizeGePhone, verifyOtp } from "@/lib/gosms";
 
-// Which session kinds each kind of participant may sign up for.
-const ALLOWED: Record<SeminarParticipantRole, SeminarSessionKind[]> = {
-  ATHLETE: ["GROUP_MASTERCLASS"],
-  COACH: ["GROUP_MASTERCLASS", "JUDGES_SEMINAR"],
-  JUDGE: ["JUDGES_SEMINAR", "QUALIFICATION_EXAM"],
-};
+const ROLES: SeminarParticipantRole[] = ["ATHLETE", "COACH", "JUDGE"];
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
@@ -37,7 +32,7 @@ function isClosed(s: { registrationDeadline: Date | null }, staff: boolean) {
   return !staff && !!s.registrationDeadline && s.registrationDeadline.getTime() < Date.now();
 }
 
-// ── Name / surname / studio sign-up — no account needed ──
+// ── Name / surname / studio sign-up — no account needed, one registration per person ──
 export async function registerParticipant(formData: FormData) {
   const slug = str(formData, "slug");
   const role = str(formData, "role") as SeminarParticipantRole;
@@ -45,7 +40,7 @@ export async function registerParticipant(formData: FormData) {
   const back = (q: string) => `/seminars/${slug}?${q}&tab=${tab}#register`;
 
   const { seminar, staff, user } = await loadSeminar(slug);
-  if (!ALLOWED[role]) redirect(`/seminars/${slug}#register`);
+  if (!ROLES.includes(role)) redirect(`/seminars/${slug}#register`);
   // honeypot: real people leave this empty
   if (str(formData, "website")) redirect(back("ok=1"));
   if ((!seminar.registrationOpen && !staff) || isClosed(seminar, staff)) redirect(back("error=closed"));
@@ -53,57 +48,22 @@ export async function registerParticipant(formData: FormData) {
   const firstName = str(formData, "firstName");
   const lastName = str(formData, "lastName");
   const clubName = str(formData, "club");
-  const note = str(formData, "note") || null;
-  const sessionIds = [...new Set(formData.getAll("session").map(String))];
   if (!firstName || !lastName || !clubName) redirect(back("error=fields"));
-  if (!sessionIds.length) redirect(back("error=choose"));
   const phone = await checkPhone(formData);
   if (!phone) redirect(back("error=sms"));
 
-  const sessions = await db.seminarSession.findMany({
-    where: { id: { in: sessionIds }, seminarId: seminar.id, kind: { in: ALLOWED[role] } },
-  });
-  if (sessions.length !== sessionIds.length) redirect(back("error=choose"));
-
   const fullName = `${firstName} ${lastName}`;
-  let created = 0;
-  for (const s of sessions) {
-    const dup = await db.seminarRegistration.findFirst({
-      where: {
-        sessionId: s.id,
-        role,
-        fullName: { equals: fullName, mode: "insensitive" },
-        status: { not: "CANCELLED" },
-      },
-    });
-    if (dup) continue;
-    // Group masterclasses confirm automatically while seats remain;
-    // judges' seminars and exams wait for the federation.
-    let status: "PENDING" | "CONFIRMED" | "WAITLIST" = "PENDING";
-    if (s.kind === "GROUP_MASTERCLASS") {
-      const taken = s.capacity
-        ? await db.seminarRegistration.count({ where: { sessionId: s.id, status: "CONFIRMED" } })
-        : 0;
-      status = s.capacity && taken >= s.capacity ? "WAITLIST" : "CONFIRMED";
-    }
-    await db.seminarRegistration.create({
-      data: {
-        seminarId: seminar.id,
-        sessionId: s.id,
-        role,
-        fullName,
-        clubName,
-        phone,
-        note,
-        status,
-        registeredById: user?.id ?? null,
-      },
-    });
-    created++;
-  }
+  const dup = await db.seminarRegistration.findFirst({
+    where: { seminarId: seminar.id, role, fullName: { equals: fullName, mode: "insensitive" }, status: { not: "CANCELLED" } },
+  });
+  if (dup) redirect(back("ok=dup"));
+
+  await db.seminarRegistration.create({
+    data: { seminarId: seminar.id, sessionId: null, role, fullName, clubName, phone, status: "CONFIRMED", registeredById: user?.id ?? null },
+  });
   revalidatePath(`/portal/seminars/${seminar.id}`);
   revalidatePath(`/seminars/${slug}`);
-  redirect(back(`ok=${created || "dup"}`));
+  redirect(back("ok=1"));
 }
 
 // ── Private lessons: book free slots (needs SMS-verified phone) ──
