@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { db } from "@/lib/db";
 import { fmtDate } from "@/lib/labels";
+import NewsCarousel from "./NewsCarousel";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export default async function Home() {
       db.news.findMany({
         where: { publishedAt: { not: null } },
         orderBy: { publishedAt: "desc" },
-        take: 2,
+        take: 8,
       }),
       db.calendarEvent.findMany({
         where: { date: { gte: new Date(Date.now() - 864e5) } },
@@ -36,91 +37,18 @@ export default async function Home() {
           ბოლო სიახლეები
         </h1>
 
-        <div className="grid gap-8 md:grid-cols-2">
-          {news.map((n, idx) => (
-            <article 
-              key={n.id} 
-              className={`group hover-lift bg-white border border-gray-100 shadow-sm overflow-hidden flex flex-col motion-fade-up motion-delay-${idx + 1}`}
-            >
-              <Link href={`/news/${n.slug}`} className="block flex-1">
-                <div className="relative aspect-[16/9] w-full overflow-hidden bg-gray-50">
-                  {n.coverUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={n.coverUrl}
-                      alt={n.title}
-                      className="h-full w-full object-cover object-[50%_62%] transition-transform duration-700 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center">
-                      <Image
-                        src="/brand/logo.png"
-                        alt="GNDSF"
-                        width={100}
-                        height={100}
-                        className="opacity-10 grayscale"
-                      />
-                    </div>
-                  )}
-                </div>
-                
-                <div className="p-6 md:p-8 flex-1 flex flex-col">
-                  <h2 className="text-[22px] md:text-[26px] font-light leading-tight text-black mb-6">
-                    {n.title}
-                  </h2>
-                  
-                  <div className="mt-auto flex items-center justify-between pt-4">
-                    <span className="tnum text-[15px] font-bold text-black">
-                      {n.publishedAt && `${String(n.publishedAt.getDate()).padStart(2, '0')}/${String(n.publishedAt.getMonth() + 1).padStart(2, '0')}/${n.publishedAt.getFullYear()}`}
-                    </span>
-                    
-                    <div className="flex gap-2">
-                      <span className="rounded-full bg-[#f4f4f4] px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#555]">
-                        news
-                      </span>
-                      {n.excerpt && (
-                        <span className="rounded-full bg-[#f4f4f4] px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#555]">
-                          {n.excerpt.substring(0, 10)}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </Link>
-            </article>
-          ))}
-          {news.length === 0 && (
-            <p className="col-span-full text-center text-sm font-medium text-gray-400">
-              სიახლეები მალე დაემატება.
-            </p>
-          )}
-        </div>
-
-        {/* Carousel arrows & View All */}
-        <div className="mt-12 flex items-center justify-between border-t border-gray-100 pt-8 motion-fade-up motion-delay-3">
-          <Link
-            href="/news"
-            className="flex items-center gap-2 text-[14px] font-bold uppercase tracking-widest text-black transition-colors hover:text-[#B83A14]"
-          >
-            ყველა სიახლე
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="m9 18 6-6-6-6" />
-            </svg>
-          </Link>
-
-          <div className="flex gap-3">
-            <button className="flex h-10 w-10 items-center justify-center rounded-full bg-[#B83A14] text-white transition-opacity hover:opacity-80">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="m15 18-6-6 6-6" />
-              </svg>
-            </button>
-            <button className="flex h-10 w-10 items-center justify-center rounded-full bg-[#B83A14] text-white transition-opacity hover:opacity-80">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="m9 18 6-6-6-6" />
-              </svg>
-            </button>
-          </div>
-        </div>
+        <NewsCarousel
+          items={news.map((n) => ({
+            id: n.id,
+            slug: n.slug,
+            title: n.title,
+            excerpt: n.excerpt,
+            coverUrl: n.coverUrl,
+            date: n.publishedAt
+              ? `${String(n.publishedAt.getDate()).padStart(2, "0")}/${String(n.publishedAt.getMonth() + 1).padStart(2, "0")}/${n.publishedAt.getFullYear()}`
+              : "",
+          }))}
+        />
       </section>
 
       {/* ══ UPCOMING EVENTS ══ */}
