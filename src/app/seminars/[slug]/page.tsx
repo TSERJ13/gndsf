@@ -41,6 +41,7 @@ const MSG: Record<string, string> = {
 const field =
   "mt-1 w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2.5 text-sm text-white placeholder-white/30 outline-none focus:border-[#c49a5b]";
 const lab = "block text-[11px] font-semibold uppercase tracking-wider text-white/60";
+const step = "text-sm font-bold uppercase tracking-wider text-white";
 const submit =
   "rounded-lg bg-[#c49a5b] px-7 py-3 text-sm font-bold uppercase tracking-wider text-black hover:bg-[#d8b274] transition-colors";
 
@@ -69,11 +70,15 @@ function SessionPicker({ list, taken }: { list: Sess[]; taken: Map<string, numbe
               const full = s.capacity ? (taken.get(s.id) ?? 0) >= s.capacity : false;
               return (
                 <li key={s.id}>
-                  <label className="flex h-full cursor-pointer items-start gap-3 rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 hover:border-[#c49a5b]/60 has-[:checked]:border-[#c49a5b] has-[:checked]:bg-[#c49a5b]/10">
-                    <input type="checkbox" name="session" value={s.id} className="mt-1 h-4 w-4 accent-[#c49a5b]" />
+                  <label className="flex h-full cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-black/30 px-4 py-3 transition-colors hover:border-[#c49a5b]/60 has-[:checked]:border-[#c49a5b] has-[:checked]:bg-[#c49a5b]/10">
+                    <input type="checkbox" name="session" value={s.id} className="peer sr-only" />
+                    <span
+                      aria-hidden
+                      className="relative mt-0.5 h-6 w-6 shrink-0 rounded-md border-2 border-white/35 bg-black/40 transition-colors peer-checked:border-[#c49a5b] peer-checked:bg-[#c49a5b] peer-focus-visible:ring-2 peer-focus-visible:ring-[#c49a5b]/60 after:absolute after:left-[7px] after:top-[2px] after:h-[12px] after:w-[6px] after:rotate-45 after:border-b-[3px] after:border-r-[3px] after:border-black after:opacity-0 after:content-[''] peer-checked:after:opacity-100"
+                    />
                     <span className="text-sm">
-                      <span className="font-semibold text-white">{fmtTime(s.startsAt)}–{fmtTime(s.endsAt)}</span>{" "}
-                      <span className="text-white/90">{s.title}</span>
+                      <span className="block text-base font-bold tabular-nums text-white">{fmtTime(s.startsAt)}–{fmtTime(s.endsAt)}</span>
+                      <span className="block text-white/90">{s.title}</span>
                       <span className="block text-xs text-white/50">
                         {s.coach?.name}{s.room ? ` · ${s.room}` : ""}{full ? " · ადგილები ამოიწურა (მომლოდინე სია)" : ""}
                       </span>
@@ -111,9 +116,10 @@ function ParticipantForm({
     <form action={registerParticipant} className="space-y-6">
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="role" value={role} />
+      <div className={step}>1 · თქვენი მონაცემები</div>
       <PersonFields />
       <div>
-        <div className={`${lab} mb-3`}>აირჩიეთ სესიები *</div>
+        <div className={`${step} mb-3`}>2 · აირჩიეთ სესიები</div>
         <SessionPicker list={sessions} taken={taken} />
       </div>
       <button className={submit}>{button}</button>
@@ -179,7 +185,9 @@ export default async function SeminarPage({
           node: (
             <form action={requestIndividual} className="space-y-6">
               <input type="hidden" name="slug" value={slug} />
+              <div className={step}>1 · თქვენი მონაცემები</div>
               <PersonFields />
+              <div className={step}>2 · რა გსურთ</div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className={lab}>ლექტორი *
                   <select name="coach" required defaultValue="" className={field}>
@@ -263,28 +271,24 @@ export default async function SeminarPage({
           </div>
         </div>
 
-        {/* Lecturers */}
-        {seminar.coaches.length > 0 && (
-          <div className="border-t border-white/10 px-5 py-10 md:px-10">
-            <h2 className="text-xs font-bold uppercase tracking-[0.25em] text-[#c49a5b]">ლექტორები</h2>
-            <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {seminar.coaches.map((c) => (
-                <li key={c.id} className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
-                  {c.photoUrl ? (
-                    <img src={c.photoUrl} alt={c.name} className="mb-4 aspect-square w-20 rounded-full object-cover ring-2 ring-[#c49a5b]" />
-                  ) : (
-                    <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-[#c49a5b]/15 text-2xl font-semibold text-[#c49a5b] ring-2 ring-[#c49a5b]/60">
-                      {(c.nameEn ?? c.name).split(" ").map((w) => w[0]).slice(0, 2).join("")}
-                    </div>
-                  )}
-                  <div className="font-semibold">{c.name}</div>
-                  <div className="text-sm text-white/55">{c.nameEn}</div>
-                  <div className="mt-1 text-xs uppercase tracking-wider text-[#c49a5b]">{c.country}</div>
-                </li>
-              ))}
-            </ul>
+        {/* Registration */}
+        <div id="register" className="scroll-mt-24 border-t border-white/10 px-5 py-10 md:px-10">
+          <h2 className="text-xs font-bold uppercase tracking-[0.25em] text-[#c49a5b]">რეგისტრაცია</h2>
+          <p className="mt-2 text-sm text-white/60">ანგარიშის გარეშე — მხოლოდ სახელი, გვარი და სტუდია.</p>
+          {ok && (
+            <p className="mt-4 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200">
+              {ok === "dup" ? "თქვენ ამ სესიებზე უკვე რეგისტრირებული ხართ." : ok === "ind" ? "მოთხოვნა გაიგზავნა. ფედერაცია დაგიკავშირდებათ." : "რეგისტრაცია მიღებულია. გმადლობთ!"}
+            </p>
+          )}
+          {error && MSG[error] && <p className="mt-4 rounded-lg border border-rose-400/40 bg-rose-400/10 px-4 py-3 text-sm text-rose-200">{MSG[error]}</p>}
+          <div className="mt-6">
+            {regOpen ? (
+              <RegistrationTabs tabs={tabs} initial={tab} />
+            ) : (
+              <p className="text-white/60">რეგისტრაცია დახურულია.</p>
+            )}
           </div>
-        )}
+        </div>
 
         {/* Calendar */}
         <div id="calendar" className="scroll-mt-24 border-t border-white/10 px-5 py-10 md:px-10">
@@ -328,24 +332,6 @@ export default async function SeminarPage({
           )}
         </div>
 
-        {/* Registration */}
-        <div id="register" className="scroll-mt-24 border-t border-white/10 px-5 py-10 md:px-10">
-          <h2 className="text-xs font-bold uppercase tracking-[0.25em] text-[#c49a5b]">რეგისტრაცია</h2>
-          <p className="mt-2 text-sm text-white/60">ანგარიშის გარეშე — მხოლოდ სახელი, გვარი და სტუდია.</p>
-          {ok && (
-            <p className="mt-4 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200">
-              {ok === "dup" ? "თქვენ ამ სესიებზე უკვე რეგისტრირებული ხართ." : ok === "ind" ? "მოთხოვნა გაიგზავნა. ფედერაცია დაგიკავშირდებათ." : "რეგისტრაცია მიღებულია. გმადლობთ!"}
-            </p>
-          )}
-          {error && MSG[error] && <p className="mt-4 rounded-lg border border-rose-400/40 bg-rose-400/10 px-4 py-3 text-sm text-rose-200">{MSG[error]}</p>}
-          <div className="mt-6">
-            {regOpen ? (
-              <RegistrationTabs tabs={tabs} initial={tab} />
-            ) : (
-              <p className="text-white/60">რეგისტრაცია დახურულია.</p>
-            )}
-          </div>
-        </div>
       </div>
     </div>
   );
