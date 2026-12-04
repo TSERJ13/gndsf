@@ -78,7 +78,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className="mx-auto max-w-[1400px]">
             {/* ── row 1: Logo & Federation Name ── */}
             <div className="flex h-[80px] lg:h-[95px] items-center justify-between px-6 relative">
-              <Link href="/" className="flex items-center gap-4 transition-transform hover:scale-[1.02]">
+              <Link href="/" className="flex items-center gap-2 sm:gap-4 transition-transform hover:scale-[1.02]">
                   <Image
                     src="/brand/logo-header@2x.png"
                     alt="GNDSF"
@@ -88,10 +88,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     priority
                     className="shrink-0"
                   />
-                  <div className={`hidden sm:flex flex-col justify-center uppercase leading-[1.15] ml-2 ${notoSerifGeorgian.className}`}>
+                  <div className={`flex flex-col justify-center uppercase leading-[1.15] ml-1 sm:ml-2 ${notoSerifGeorgian.className}`}>
                     <span className="text-[#8B1E0F] text-[10px] lg:text-[11px] font-bold tracking-[0.2em] mb-[2px]">საქართველოს</span>
-                    <span className="text-black text-[15px] lg:text-[19px] font-black tracking-tight">სპორტცეკვების</span>
-                    <span className="text-[#8B1E0F] text-[11.5px] lg:text-[14px] font-bold tracking-wider mt-[2px]">ეროვნული ფედერაცია</span>
+                    <span className="text-black text-[14px] sm:text-[15px] lg:text-[19px] font-black tracking-tight">სპორტცეკვების</span>
+                    <span className="text-[#8B1E0F] text-[10.5px] sm:text-[11.5px] lg:text-[14px] font-bold tracking-wide sm:tracking-wider mt-[2px]">ეროვნული ფედერაცია</span>
                   </div>
                 </Link>
 
