@@ -39,6 +39,7 @@ export const ICONS: Record<string, React.ElementType> = {
   "/portal/competitions": Trophy,
   "/portal/news": Newspaper,
   "/portal/calendar": CalendarDays,
+  "/portal/seminars": CalendarDays,
   "/portal/documents": FileText,
   "/portal/users": Users, // generic for users
   "/portal/mail": Mail,

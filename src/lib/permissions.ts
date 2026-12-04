@@ -46,6 +46,7 @@ export type Capability =
   | "NEWS_MANAGE"
   | "CALENDAR_MANAGE"
   | "DOCUMENT_MANAGE"
+  | "SEMINAR_MANAGE" // სემინარების/მასტერკლასების მართვა, რეგისტრაციები, ინდივიდუალური მოთხოვნები
   // E-Card
   | "ECARD_REVIEW"
   // ფოსტა
@@ -81,6 +82,7 @@ const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
     "NEWS_MANAGE",
     "CALENDAR_MANAGE",
     "DOCUMENT_MANAGE",
+    "SEMINAR_MANAGE",
     "ECARD_REVIEW",
     "MAIL_ACCESS",
     "USER_MANAGE",
@@ -103,6 +105,7 @@ const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
     "NEWS_MANAGE",
     "CALENDAR_MANAGE",
     "DOCUMENT_MANAGE",
+    "SEMINAR_MANAGE",
     "ECARD_REVIEW",
     "MAIL_ACCESS",
     "USER_MANAGE",
@@ -122,6 +125,7 @@ const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
     "NEWS_MANAGE",
     "CALENDAR_MANAGE",
     "DOCUMENT_MANAGE",
+    "SEMINAR_MANAGE",
     "ECARD_REVIEW",
     "SETTINGS_ACCESS",
   ],
@@ -139,6 +143,7 @@ const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
     "NEWS_MANAGE",
     "CALENDAR_MANAGE",
     "DOCUMENT_MANAGE",
+    "SEMINAR_MANAGE",
     "MAIL_ACCESS",
     "SETTINGS_ACCESS",
   ],
