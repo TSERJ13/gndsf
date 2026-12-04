@@ -1,0 +1,42 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { db } from "@/lib/db";
+import { currentUser, fmtRange, isStaff } from "@/lib/seminars";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "სემინარები და მასტერკლასები" };
+
+export default async function SeminarsPage() {
+  const staff = isStaff(await currentUser());
+  const seminars = await db.seminar.findMany({
+    where: staff ? {} : { isPublished: true },
+    orderBy: { startDate: "asc" },
+  });
+  if (seminars.length === 1 && (seminars[0].isPublished || !staff)) redirect(`/seminars/${seminars[0].slug}`);
+
+  return (
+    <div className="mx-auto max-w-[1200px] px-4 md:px-6 pt-10 pb-24">
+      <h1 className="text-3xl md:text-4xl font-light uppercase tracking-wide text-black">
+        სემინარები და მასტერკლასები
+      </h1>
+      {seminars.length === 0 ? (
+        <p className="mt-10 text-gray-500">ახლო მომავალში სემინარები დაგეგმილი არ არის.</p>
+      ) : (
+        <ul className="mt-10 grid gap-4 md:grid-cols-2">
+          {seminars.map((s) => (
+            <li key={s.id}>
+              <Link href={`/seminars/${s.slug}`} className="block border border-gray-300 bg-white p-6 hover:border-[#c49a5b] transition-colors">
+                {!s.isPublished && (
+                  <span className="mb-2 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">დრაფტი (მხოლოდ ადმინისთვის)</span>
+                )}
+                <div className="text-sm text-[#c49a5b] font-semibold">{fmtRange(s.startDate, s.endDate)}</div>
+                <div className="mt-1 text-xl font-semibold text-black">{s.title}</div>
+                <div className="mt-1 text-sm text-gray-500">{s.city}{s.venue ? ` · ${s.venue}` : ""}</div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

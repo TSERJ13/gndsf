@@ -1,0 +1,63 @@
+import Link from "next/link";
+import { db } from "@/lib/db";
+import { requireCapability } from "@/lib/rbac";
+import { fmtRange } from "@/lib/seminars";
+import { createSeminar } from "./actions";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "სემინარები · ადმინი" };
+
+const input = "mt-1 w-full rounded border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-900";
+const label = "text-xs uppercase tracking-wider text-neutral-500";
+
+export default async function AdminSeminars({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  await requireCapability("SEMINAR_MANAGE");
+  const { ok, error } = await searchParams;
+  const seminars = await db.seminar.findMany({
+    orderBy: { startDate: "desc" },
+    include: { _count: { select: { registrations: true, requests: true } } },
+  });
+
+  return (
+    <div>
+      <h1 className="text-2xl font-semibold">სემინარები და მასტერკლასები</h1>
+      {ok && <p className="mt-4 rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">შესრულდა.</p>}
+      {error && <p className="mt-4 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">სახელი, ქალაქი და თარიღები სავალდებულოა.</p>}
+
+      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_340px]">
+        <ul className="h-fit divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
+          {seminars.length === 0 && <li className="px-4 py-6 text-sm text-neutral-500">ჯერ არცერთი სემინარი არ არის.</li>}
+          {seminars.map((s) => (
+            <li key={s.id}>
+              <Link href={`/portal/seminars/${s.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-neutral-50">
+                <div>
+                  <div className="font-medium">{s.title}</div>
+                  <div className="text-xs text-neutral-500">
+                    {fmtRange(s.startDate, s.endDate)} · {s.city} · {s._count.registrations} რეგისტრაცია · {s._count.requests} ინდივ. მოთხოვნა
+                  </div>
+                </div>
+                <span className={`rounded border px-2 py-0.5 text-xs ${s.isPublished ? "border-green-200 bg-green-50 text-green-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
+                  {s.isPublished ? "გამოქვეყნებულია" : "დრაფტი"}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+
+        <form action={createSeminar} className="h-fit space-y-3 rounded-lg border border-neutral-200 bg-white p-4">
+          <h2 className="font-semibold">ახალი სემინარი</h2>
+          <label className={label}>სახელი (ქართ.) *<input name="title" required className={input} /></label>
+          <label className={label}>სახელი (ინგლ.)<input name="titleEn" className={input} /></label>
+          <label className={label}>ქალაქი *<input name="city" required defaultValue="თბილისი" className={input} /></label>
+          <label className={label}>ადგილი<input name="venue" className={input} /></label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className={label}>დაწყება *<input name="startDate" type="date" required className={input} /></label>
+            <label className={label}>დასრულება *<input name="endDate" type="date" required className={input} /></label>
+          </div>
+          <label className={label}>საკონტაქტო ტელეფონი<input name="contactPhone" className={input} /></label>
+          <button className="rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700">შექმნა (დრაფტად)</button>
+        </form>
+      </div>
+    </div>
+  );
+}

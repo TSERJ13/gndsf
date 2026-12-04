@@ -1,0 +1,270 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import { requireCapability } from "@/lib/rbac";
+import {
+  DISCIPLINE_GE,
+  KIND_LABELS,
+  REG_STATUS_LABELS,
+  REG_STATUS_STYLE,
+  REQUEST_STATUS_LABELS,
+  athleteName,
+  fmtDateTime,
+  toTbilisiInput,
+} from "@/lib/seminars";
+import {
+  addCoach,
+  addSession,
+  deleteCoach,
+  deleteSeminar,
+  deleteSession,
+  scheduleRequest,
+  setRegistrationStatus,
+  updateSeminar,
+} from "../actions";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "სემინარი · ადმინი" };
+
+const input = "mt-1 w-full rounded border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-900";
+const label = "text-xs uppercase tracking-wider text-neutral-500";
+const btn = "rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700";
+const card = "rounded-lg border border-neutral-200 bg-white p-4";
+
+export default async function AdminSeminar({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ ok?: string; error?: string }>;
+}) {
+  await requireCapability("SEMINAR_MANAGE");
+  const { id } = await params;
+  const { ok, error } = await searchParams;
+
+  const s = await db.seminar.findUnique({
+    where: { id },
+    include: {
+      coaches: { orderBy: { sortOrder: "asc" } },
+      sessions: { include: { coach: true, _count: { select: { registrations: true } } }, orderBy: { startsAt: "asc" } },
+      registrations: { include: { session: true }, orderBy: [{ session: { startsAt: "asc" } }, { createdAt: "asc" }] },
+      requests: { include: { coach: true, athlete: true }, orderBy: [{ status: "asc" }, { createdAt: "asc" }] },
+    },
+  });
+  if (!s) notFound();
+
+  const partnerIds = s.requests.map((r) => r.partnerAthleteId).filter(Boolean) as string[];
+  const partners = partnerIds.length ? await db.athlete.findMany({ where: { id: { in: partnerIds } } }) : [];
+  const partnerById = new Map(partners.map((p) => [p.id, p]));
+
+  const pendingRegs = s.registrations.filter((r) => r.status === "PENDING").length;
+  const pendingReqs = s.requests.filter((r) => r.status === "PENDING").length;
+
+  return (
+    <div className="space-y-10">
+      <div>
+        <Link href="/portal/seminars" className="text-sm text-neutral-500 hover:text-neutral-900">← სემინარები</Link>
+        <h1 className="mt-1 text-2xl font-semibold">{s.title}</h1>
+        <div className="mt-1 flex flex-wrap items-center gap-3 text-sm">
+          <Link href={`/seminars/${s.slug}`} className="underline">საჯარო გვერდის ნახვა{s.isPublished ? "" : " (preview)"}</Link>
+          <a href={`/portal/seminars/${s.id}/export`} className="underline">რეგისტრაციების ჩამოტვირთვა (CSV)</a>
+        </div>
+        {ok && <p className="mt-4 rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">შენახულია.</p>}
+        {error && <p className="mt-4 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">გადაამოწმეთ შევსებული ველები (დრო/დასრულება დაწყების შემდეგ უნდა იყოს).</p>}
+      </div>
+
+      {/* Settings */}
+      <form action={updateSeminar} className={`${card} grid gap-4 md:grid-cols-2`}>
+        <input type="hidden" name="id" value={s.id} />
+        <h2 className="font-semibold md:col-span-2">ძირითადი ინფორმაცია</h2>
+        <label className={label}>სახელი *<input name="title" defaultValue={s.title} required className={input} /></label>
+        <label className={label}>სახელი (ინგლ.)<input name="titleEn" defaultValue={s.titleEn ?? ""} className={input} /></label>
+        <label className={label}>ქალაქი *<input name="city" defaultValue={s.city} required className={input} /></label>
+        <label className={label}>ადგილი<input name="venue" defaultValue={s.venue ?? ""} className={input} /></label>
+        <label className={label}>დაწყება<input name="startDate" type="date" defaultValue={toTbilisiInput(s.startDate, false)} className={input} /></label>
+        <label className={label}>დასრულება<input name="endDate" type="date" defaultValue={toTbilisiInput(s.endDate, false)} className={input} /></label>
+        <label className={label}>რეგისტრაციის ბოლო ვადა<input name="registrationDeadline" type="datetime-local" defaultValue={toTbilisiInput(s.registrationDeadline)} className={input} /></label>
+        <label className={label}>საკონტაქტო ტელეფონი<input name="contactPhone" defaultValue={s.contactPhone ?? ""} className={input} /></label>
+        <label className={`${label} md:col-span-2`}>აღწერა<textarea name="description" rows={3} defaultValue={s.description ?? ""} className={input} /></label>
+        <div className="flex flex-wrap gap-6 text-sm md:col-span-2">
+          <label className="flex items-center gap-2"><input type="checkbox" name="isPublished" defaultChecked={s.isPublished} /> გამოქვეყნებული (საჯაროდ ჩანს)</label>
+          <label className="flex items-center gap-2"><input type="checkbox" name="registrationOpen" defaultChecked={s.registrationOpen} /> რეგისტრაცია ღიაა</label>
+          <label className="flex items-center gap-2"><input type="checkbox" name="individualOpen" defaultChecked={s.individualOpen} /> ინდივიდუალურის მოთხოვნა ღიაა</label>
+        </div>
+        <div className="md:col-span-2"><button className={btn}>შენახვა</button></div>
+      </form>
+
+      {/* Coaches */}
+      <section id="coaches" className="space-y-3">
+        <h2 className="text-lg font-semibold">ლექტორები</h2>
+        <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+          <ul className="h-fit divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
+            {s.coaches.length === 0 && <li className="px-4 py-4 text-sm text-neutral-500">ლექტორები ჯერ არ არის.</li>}
+            {s.coaches.map((c) => (
+              <li key={c.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                <div>
+                  <div className="font-medium">{c.name}</div>
+                  <div className="text-xs text-neutral-500">{[c.nameEn, c.country, c.discipline ? DISCIPLINE_GE[c.discipline] : null].filter(Boolean).join(" · ")}</div>
+                </div>
+                <form action={deleteCoach}><input type="hidden" name="id" value={c.id} /><button className="text-xs text-red-700 underline">წაშლა</button></form>
+              </li>
+            ))}
+          </ul>
+          <form action={addCoach} className={`${card} space-y-3`}>
+            <input type="hidden" name="seminarId" value={s.id} />
+            <label className={label}>სახელი *<input name="name" required className={input} /></label>
+            <label className={label}>სახელი (ინგლ.)<input name="nameEn" className={input} /></label>
+            <label className={label}>ქვეყანა<input name="country" className={input} /></label>
+            <label className={label}>მიმართულება
+              <select name="discipline" className={input} defaultValue="">
+                <option value="">ორივე / არ არის მითითებული</option>
+                <option value="STANDARD">{DISCIPLINE_GE.STANDARD}</option>
+                <option value="LATIN">{DISCIPLINE_GE.LATIN}</option>
+              </select>
+            </label>
+            <label className={label}>ფოტოს ბმული<input name="photoUrl" className={input} /></label>
+            <label className={label}>ბიო<textarea name="bio" rows={2} className={input} /></label>
+            <button className={btn}>დამატება</button>
+          </form>
+        </div>
+      </section>
+
+      {/* Sessions */}
+      <section id="sessions" className="space-y-3">
+        <h2 className="text-lg font-semibold">გრაფიკი (სესიები)</h2>
+        <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+          <ul className="h-fit divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
+            {s.sessions.length === 0 && <li className="px-4 py-4 text-sm text-neutral-500">სესიები ჯერ არ არის.</li>}
+            {s.sessions.map((x) => (
+              <li key={x.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                <div>
+                  <div className="font-medium">{x.title}</div>
+                  <div className="text-xs text-neutral-500">
+                    {KIND_LABELS[x.kind]} · {fmtDateTime(x.startsAt)} · {x._count.registrations} რეგისტრ.{x.capacity ? ` / ${x.capacity}` : ""}{x.coach ? ` · ${x.coach.name}` : ""}
+                  </div>
+                </div>
+                <form action={deleteSession}><input type="hidden" name="id" value={x.id} /><button className="text-xs text-red-700 underline">წაშლა</button></form>
+              </li>
+            ))}
+          </ul>
+          <form action={addSession} className={`${card} space-y-3`}>
+            <input type="hidden" name="seminarId" value={s.id} />
+            <label className={label}>სათაური *<input name="title" required placeholder="მაგ. Standard — ჯგუფი A" className={input} /></label>
+            <label className={label}>ტიპი
+              <select name="kind" className={input} defaultValue="GROUP_MASTERCLASS">
+                {Object.entries(KIND_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </label>
+            <label className={label}>მიმართულება
+              <select name="discipline" className={input} defaultValue="">
+                <option value="">—</option>
+                <option value="STANDARD">{DISCIPLINE_GE.STANDARD}</option>
+                <option value="LATIN">{DISCIPLINE_GE.LATIN}</option>
+              </select>
+            </label>
+            <label className={label}>ლექტორი
+              <select name="coachId" className={input} defaultValue="">
+                <option value="">—</option>
+                {s.coaches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className={label}>დაწყება *<input name="startsAt" type="datetime-local" required defaultValue={toTbilisiInput(s.startDate).slice(0, 11) + "10:00"} className={input} /></label>
+              <label className={label}>დასრულება *<input name="endsAt" type="datetime-local" required defaultValue={toTbilisiInput(s.startDate).slice(0, 11) + "11:30"} className={input} /></label>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <label className={label}>დარბაზი<input name="room" className={input} /></label>
+              <label className={label}>ადგილები<input name="capacity" type="number" min="1" className={input} /></label>
+              <label className={label}>ფასი ₾<input name="priceGel" type="number" min="0" className={input} /></label>
+            </div>
+            <label className={label}>შენიშვნა<input name="notes" className={input} /></label>
+            <button className={btn}>დამატება</button>
+          </form>
+        </div>
+      </section>
+
+      {/* Registrations */}
+      <section id="registrations" className="space-y-3">
+        <h2 className="text-lg font-semibold">
+          რეგისტრაციები ({s.registrations.length}){pendingRegs > 0 && <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">{pendingRegs} განხილვაში</span>}
+        </h2>
+        <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
+          <table className="w-full text-sm">
+            <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wider text-neutral-500">
+              <tr><th className="px-3 py-2">სახელი</th><th className="px-3 py-2">სესია</th><th className="px-3 py-2">კლუბი</th><th className="px-3 py-2">კონტაქტი</th><th className="px-3 py-2">სტატუსი</th></tr>
+            </thead>
+            <tbody className="divide-y divide-neutral-100">
+              {s.registrations.length === 0 && <tr><td colSpan={5} className="px-3 py-4 text-neutral-500">ჯერ არავინ დარეგისტრირებულა.</td></tr>}
+              {s.registrations.map((r) => (
+                <tr key={r.id}>
+                  <td className="px-3 py-2 font-medium">{r.fullName}{!r.athleteId && <span className="ml-1 text-xs text-neutral-400">(სტუმარი)</span>}</td>
+                  <td className="px-3 py-2">{r.session.title}<div className="text-xs text-neutral-500">{fmtDateTime(r.session.startsAt)}</div></td>
+                  <td className="px-3 py-2">{r.clubName ?? "—"}</td>
+                  <td className="px-3 py-2 text-xs">{r.email}<br />{r.phone}</td>
+                  <td className="px-3 py-2">
+                    <form action={setRegistrationStatus} className="flex items-center gap-2">
+                      <input type="hidden" name="id" value={r.id} />
+                      <select name="status" defaultValue={r.status} className={`rounded border px-2 py-1 text-xs ${REG_STATUS_STYLE[r.status]}`}>
+                        {Object.entries(REG_STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                      </select>
+                      <button className="text-xs underline">OK</button>
+                    </form>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Individual requests */}
+      <section id="requests" className="space-y-3">
+        <h2 className="text-lg font-semibold">
+          ინდივიდუალური მოთხოვნები ({s.requests.length}){pendingReqs > 0 && <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">{pendingReqs} განხილვაში</span>}
+        </h2>
+        {s.requests.length === 0 && <p className="text-sm text-neutral-500">მოთხოვნები ჯერ არ არის.</p>}
+        <ul className="space-y-3">
+          {s.requests.map((r) => {
+            const partner = r.partnerAthleteId ? partnerById.get(r.partnerAthleteId) : null;
+            return (
+              <li key={r.id} className={card}>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <div className="font-medium">
+                      {athleteName(r.athlete)}{partner ? ` + ${athleteName(partner)}` : ""} → {r.coach.name}
+                    </div>
+                    <div className="text-xs text-neutral-500">
+                      {r.lessons} გაკვეთილი{r.discipline ? ` · ${DISCIPLINE_GE[r.discipline]}` : ""}
+                      {r.preferredDay ? ` · დღე: ${fmtDateTime(r.preferredDay).split(",")[0]}` : ""}
+                      {r.preferredTime ? ` · ${r.preferredTime}` : ""}
+                      {r.contactPhone ? ` · ტელ: ${r.contactPhone}` : ""}
+                    </div>
+                    {r.note && <div className="mt-1 text-sm text-neutral-700">„{r.note}“</div>}
+                  </div>
+                  <span className={`rounded border px-2 py-0.5 text-xs ${REG_STATUS_STYLE[r.status]}`}>{REQUEST_STATUS_LABELS[r.status]}</span>
+                </div>
+                <form action={scheduleRequest} className="mt-3 grid gap-3 md:grid-cols-[150px_1fr_1fr_1fr_auto] md:items-end">
+                  <input type="hidden" name="id" value={r.id} />
+                  <label className={label}>სტატუსი
+                    <select name="status" defaultValue={r.status === "PENDING" ? "SCHEDULED" : r.status} className={input}>
+                      {Object.entries(REQUEST_STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                    </select>
+                  </label>
+                  <label className={label}>დაწყება<input name="scheduledStart" type="datetime-local" defaultValue={toTbilisiInput(r.scheduledStart)} className={input} /></label>
+                  <label className={label}>დასრულება<input name="scheduledEnd" type="datetime-local" defaultValue={toTbilisiInput(r.scheduledEnd)} className={input} /></label>
+                  <label className={label}>კომენტარი სპორტსმენს<input name="adminNote" defaultValue={r.adminNote ?? ""} className={input} /></label>
+                  <button className={btn}>შენახვა</button>
+                </form>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <form action={deleteSeminar} className="border-t border-neutral-200 pt-6">
+        <input type="hidden" name="id" value={s.id} />
+        <button className="text-sm text-red-700 underline">სემინარის წაშლა (ყველა რეგისტრაციასთან ერთად)</button>
+      </form>
+    </div>
+  );
+}

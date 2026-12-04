@@ -130,6 +130,8 @@ model Athlete {
   documents           AthleteDocument[]
   transferRequests    ClubTransferRequest[]
   athleteEditRequests AthleteEditRequest[]
+  seminarRegistrations SeminarRegistration[]
+  seminarRequests      SeminarIndividualRequest[]
 
   @@index([lastName, firstName])
   @@index([status])
@@ -523,4 +525,154 @@ model AuthToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+
+// ───────────────────── Seminars & masterclasses ─────────────────────
+// A seminar is a multi-day event (e.g. "GNDSF Congress · Dancesport
+// Masterclass", 22–24 Jan 2027) made of scheduled sessions (group
+// masterclasses, judges' seminars, exams). Individual lessons are not
+// pre-scheduled: athletes send a request, the federation assigns a slot.
+
+enum SeminarSessionKind {
+  GROUP_MASTERCLASS
+  JUDGES_SEMINAR
+  QUALIFICATION_EXAM
+}
+
+enum SeminarRegStatus {
+  PENDING
+  CONFIRMED
+  WAITLIST
+  CANCELLED
+}
+
+enum SeminarRequestStatus {
+  PENDING
+  SCHEDULED
+  DECLINED
+  CANCELLED
+}
+
+model Seminar {
+  id                   String    @id @default(uuid())
+  slug                 String    @unique
+  title                String
+  titleEn              String?
+  description          String?
+  descriptionEn        String?
+  city                 String
+  venue                String?
+  startDate            DateTime
+  endDate              DateTime
+  registrationDeadline DateTime?
+  contactPhone         String?
+  coverUrl             String?
+  // Stays false until the federation is ready: unpublished seminars are
+  // invisible to the public and only previewable by staff.
+  isPublished          Boolean   @default(false)
+  registrationOpen     Boolean   @default(true)
+  individualOpen       Boolean   @default(true)
+  createdAt            DateTime  @default(now())
+
+  coaches        SeminarCoach[]
+  sessions       SeminarSession[]
+  registrations  SeminarRegistration[]
+  requests       SeminarIndividualRequest[]
+}
+
+model SeminarCoach {
+  id         String      @id @default(uuid())
+  seminarId  String
+  name       String
+  nameEn     String?
+  country    String?
+  photoUrl   String?
+  // null = both disciplines (e.g. a judges' seminar lecturer)
+  discipline Discipline?
+  bio        String?
+  sortOrder  Int         @default(0)
+
+  seminar   Seminar                    @relation(fields: [seminarId], references: [id], onDelete: Cascade)
+  sessions  SeminarSession[]
+  requests  SeminarIndividualRequest[]
+
+  @@index([seminarId])
+}
+
+model SeminarSession {
+  id         String             @id @default(uuid())
+  seminarId  String
+  coachId    String?
+  kind       SeminarSessionKind
+  discipline Discipline?
+  title      String
+  titleEn    String?
+  startsAt   DateTime
+  endsAt     DateTime
+  room       String?
+  capacity   Int?
+  priceGel   Int?
+  notes      String?
+
+  seminar       Seminar               @relation(fields: [seminarId], references: [id], onDelete: Cascade)
+  coach         SeminarCoach?         @relation(fields: [coachId], references: [id], onDelete: SetNull)
+  registrations SeminarRegistration[]
+
+  @@index([seminarId, startsAt])
+}
+
+// A person signed up for a session. Athletes link to the registry; judges
+// and other non-athletes are stored as plain contact details (athleteId null).
+model SeminarRegistration {
+  id           String           @id @default(uuid())
+  seminarId    String
+  sessionId    String
+  athleteId    String?
+  fullName     String
+  email        String?
+  phone        String?
+  clubName     String?
+  status       SeminarRegStatus @default(PENDING)
+  note         String?
+  registeredById String?
+  createdAt    DateTime         @default(now())
+
+  seminar Seminar        @relation(fields: [seminarId], references: [id], onDelete: Cascade)
+  session SeminarSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  athlete Athlete?       @relation(fields: [athleteId], references: [id], onDelete: SetNull)
+
+  @@unique([sessionId, athleteId])
+  @@index([seminarId])
+  @@index([athleteId])
+}
+
+// Request for a private lesson with a coach. Staff reviews it and, when
+// possible, assigns an actual slot (scheduledStart/End) — which then shows
+// up in the requester's calendar.
+model SeminarIndividualRequest {
+  id             String               @id @default(uuid())
+  seminarId      String
+  coachId        String
+  athleteId      String
+  partnerAthleteId String?
+  discipline     Discipline?
+  lessons        Int                  @default(1)
+  preferredDay   DateTime?
+  preferredTime  String?
+  note           String?
+  contactPhone   String?
+  status         SeminarRequestStatus @default(PENDING)
+  scheduledStart DateTime?
+  scheduledEnd   DateTime?
+  adminNote      String?
+  requestedById  String?
+  createdAt      DateTime             @default(now())
+
+  seminar Seminar      @relation(fields: [seminarId], references: [id], onDelete: Cascade)
+  coach   SeminarCoach @relation(fields: [coachId], references: [id], onDelete: Cascade)
+  athlete Athlete      @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+
+  @@index([seminarId, status])
+  @@index([athleteId])
 }
