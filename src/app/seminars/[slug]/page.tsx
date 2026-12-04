@@ -16,7 +16,9 @@ import {
   isStaff,
   toTbilisiInput,
 } from "@/lib/seminars";
-import { registerParticipant, requestIndividual } from "./actions";
+import { registerParticipant, bookSlots } from "./actions";
+import PhoneVerify from "./PhoneVerify";
+import SlotPicker, { type SlotView } from "./SlotPicker";
 import RegistrationTabs from "./RegistrationTabs";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +34,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 const MSG: Record<string, string> = {
   closed: "რეგისტრაცია დახურულია.",
-  fields: "შეავსეთ სახელი, გვარი, სტუდია და ტელეფონი.",
+  fields: "შეავსეთ სახელი, გვარი და სტუდია.",
+  sms: "ტელეფონის დადასტურება ვერ მოხერხდა. გააგზავნეთ SMS კოდი და შეიყვანეთ სწორად.",
+  slot: "აირჩიეთ სულ მცირე ერთი დრო.",
+  toomany: "ერთდროულად მაქსიმუმ 4 დროის არჩევა შეიძლება.",
+  taken: "სამწუხაროდ, არჩეული დრო უკვე დაკავდა. აირჩიეთ სხვა.",
   choose: "აირჩიეთ სულ მცირე ერთი სესია.",
   day: "სასურველი დღე სემინარის თარიღებს გარეთაა.",
   exists: "ამ ლექტორთან თქვენი მოთხოვნა უკვე გაგზავნილია.",
@@ -94,7 +100,7 @@ function SessionPicker({ list, taken }: { list: Sess[]; taken: Map<string, numbe
   );
 }
 
-function PersonFields({ phoneLabel = "ტელეფონი *" }: { phoneLabel?: string }) {
+function PersonFields() {
   return (
     <>
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
@@ -102,8 +108,8 @@ function PersonFields({ phoneLabel = "ტელეფონი *" }: { phoneLabe
         <label className={lab}>სახელი *<input name="firstName" required autoComplete="given-name" className={field} /></label>
         <label className={lab}>გვარი *<input name="lastName" required autoComplete="family-name" className={field} /></label>
         <label className={lab}>სტუდია / კლუბი *<input name="club" required className={field} /></label>
-        <label className={lab}>{phoneLabel}<input name="phone" type="tel" required autoComplete="tel" className={field} /></label>
-        <label className={`${lab} sm:col-span-2`}>ელფოსტა (არასავალდებულო)<input name="email" type="email" autoComplete="email" className={field} /></label>
+        <label className={lab}>ელფოსტა (არასავალდებულო)<input name="email" type="email" autoComplete="email" className={field} /></label>
+        <PhoneVerify />
       </div>
     </>
   );
@@ -154,9 +160,21 @@ export default async function SeminarPage({
   });
   const taken = new Map(counts.map((c) => [c.sessionId, c._count]));
 
+  const slotRows = await db.seminarSlot.findMany({ where: { seminarId: seminar.id }, orderBy: { startsAt: "asc" } });
+  const slotViews: SlotView[] = slotRows.map((x) => ({
+    id: x.id,
+    coachId: x.coachId,
+    dayKey: dayKey(x.startsAt),
+    dayLabel: fmtDay(x.startsAt),
+    time: `${fmtTime(x.startsAt)}–${fmtTime(x.endsAt)}`,
+    booked: !!x.bookedAt,
+    room: x.room,
+  }));
+  const coachViews = seminar.coaches.filter((c) => slotRows.some((x) => x.coachId === c.id)).map((c) => ({ id: c.id, name: c.name, country: c.country }));
+
   const deadlinePassed = !!seminar.registrationDeadline && seminar.registrationDeadline.getTime() < Date.now();
   const regOpen = seminar.registrationOpen && !deadlinePassed;
-  const indOpen = seminar.individualOpen && !deadlinePassed && seminar.coaches.length > 0;
+  const indOpen = seminar.individualOpen && !deadlinePassed && coachViews.length > 0;
 
   const group = seminar.sessions.filter((s) => s.kind === "GROUP_MASTERCLASS");
   const judgeAll = seminar.sessions.filter((s) => s.kind !== "GROUP_MASTERCLASS");
@@ -181,49 +199,26 @@ export default async function SeminarPage({
     },
     ...(indOpen
       ? [{
-          id: "individual", label: "ინდივიდუალური", hint: "პირადი გაკვეთილი ლექტორთან",
+          id: "individual", label: "ინდივიდუალური", hint: "დაჯავშნეთ დრო ლექტორთან",
           node: (
-            <form action={requestIndividual} className="space-y-6">
+            <form action={bookSlots} className="space-y-6">
               <input type="hidden" name="slug" value={slug} />
               <div className={step}>1 · თქვენი მონაცემები</div>
               <PersonFields />
-              <div className={step}>2 · რა გსურთ</div>
+              <div className={step}>2 · აირჩიეთ ლექტორი და დრო</div>
+              <SlotPicker coaches={coachViews} slots={slotViews} />
               <div className="grid gap-4 sm:grid-cols-2">
-                <label className={lab}>ლექტორი *
-                  <select name="coach" required defaultValue="" className={field}>
-                    <option value="" disabled>აირჩიეთ…</option>
-                    {seminar.coaches.map((c) => <option key={c.id} value={c.id}>{c.name}{c.country ? ` (${c.country})` : ""}</option>)}
-                  </select>
-                </label>
                 <label className={lab}>მიმართულება
                   <select name="discipline" defaultValue="" className={field}>
-                    <option value="">ლექტორის მიხედვით</option>
+                    <option value="">—</option>
                     <option value="STANDARD">{DISCIPLINE_GE.STANDARD}</option>
                     <option value="LATIN">{DISCIPLINE_GE.LATIN}</option>
                   </select>
                 </label>
                 <label className={lab}>პარტნიორი (სახელი გვარი)<input name="partner" className={field} /></label>
-                <label className={lab}>გაკვეთილების რაოდენობა
-                  <select name="lessons" defaultValue="1" className={field}>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}</select>
-                </label>
-                <label className={lab}>სასურველი დღე
-                  <select name="day" defaultValue="" className={field}>
-                    <option value="">ნებისმიერი</option>
-                    {[...days].map((d) => <option key={d} value={d}>{d}</option>)}
-                  </select>
-                </label>
-                <label className={lab}>სასურველი დრო
-                  <select name="time" defaultValue="" className={field}>
-                    <option value="">ნებისმიერი</option>
-                    <option>დილა (10:00–13:00)</option>
-                    <option>შუადღე (13:00–17:00)</option>
-                    <option>საღამო (17:00–21:00)</option>
-                  </select>
-                </label>
               </div>
               <label className={`${lab} block`}>შენიშვნა<textarea name="note" rows={2} className={field} /></label>
-              <p className="text-xs text-white/50">ფედერაცია დაგიკავშირდებათ და კონკრეტულ დროს დაგიდასტურებთ.</p>
-              <button className={submit}>მოთხოვნის გაგზავნა</button>
+              <button className={submit}>დროის დაჯავშნა</button>
             </form>
           ),
         }]
@@ -277,7 +272,7 @@ export default async function SeminarPage({
           <p className="mt-2 text-sm text-white/60">ანგარიშის გარეშე — მხოლოდ სახელი, გვარი და სტუდია.</p>
           {ok && (
             <p className="mt-4 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200">
-              {ok === "dup" ? "თქვენ ამ სესიებზე უკვე რეგისტრირებული ხართ." : ok === "ind" ? "მოთხოვნა გაიგზავნა. ფედერაცია დაგიკავშირდებათ." : "რეგისტრაცია მიღებულია. გმადლობთ!"}
+              {ok === "dup" ? "თქვენ ამ სესიებზე უკვე რეგისტრირებული ხართ." : ok === "ind" ? "დრო დაჯავშნილია! გმადლობთ." : "რეგისტრაცია მიღებულია. გმადლობთ!"}
             </p>
           )}
           {error && MSG[error] && <p className="mt-4 rounded-lg border border-rose-400/40 bg-rose-400/10 px-4 py-3 text-sm text-rose-200">{MSG[error]}</p>}

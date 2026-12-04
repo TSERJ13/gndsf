@@ -18,7 +18,9 @@ import {
   deleteCoach,
   deleteSeminar,
   deleteSession,
-  scheduleRequest,
+  generateSlots,
+  deleteSlot,
+  freeSlot,
   setRegistrationStatus,
   updateSeminar,
 } from "../actions";
@@ -48,13 +50,13 @@ export default async function AdminSeminar({
       coaches: { orderBy: { sortOrder: "asc" } },
       sessions: { include: { coach: true, _count: { select: { registrations: true } } }, orderBy: { startsAt: "asc" } },
       registrations: { include: { session: true }, orderBy: [{ session: { startsAt: "asc" } }, { createdAt: "asc" }] },
-      requests: { include: { coach: true, athlete: true }, orderBy: [{ status: "asc" }, { createdAt: "asc" }] },
+      slots: { include: { coach: true }, orderBy: [{ startsAt: "asc" }] },
     },
   });
   if (!s) notFound();
 
   const pendingRegs = s.registrations.filter((r) => r.status === "PENDING").length;
-  const pendingReqs = s.requests.filter((r) => r.status === "PENDING").length;
+  const bookedSlots = s.slots.filter((x) => x.bookedAt).length;
 
   return (
     <div className="space-y-10">
@@ -214,48 +216,60 @@ export default async function AdminSeminar({
         </div>
       </section>
 
-      {/* Individual requests */}
-      <section id="requests" className="space-y-3">
+      {/* Private-lesson slots */}
+      <section id="slots" className="space-y-3">
         <h2 className="text-lg font-semibold">
-          ინდივიდუალური მოთხოვნები ({s.requests.length}){pendingReqs > 0 && <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">{pendingReqs} განხილვაში</span>}
+          ინდივიდუალური გაკვეთილების დროები ({s.slots.length})
+          <span className="ml-2 rounded bg-green-100 px-2 py-0.5 text-xs text-green-800">{bookedSlots} დაჯავშნილი</span>
         </h2>
-        {s.requests.length === 0 && <p className="text-sm text-neutral-500">მოთხოვნები ჯერ არ არის.</p>}
-        <ul className="space-y-3">
-          {s.requests.map((r) => {
-            const who = r.fullName ?? (r.athlete ? `${r.athlete.lastName} ${r.athlete.firstName}` : "—");
-            return (
-              <li key={r.id} className={card}>
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <div className="font-medium">
-                      {who}{r.partnerName ? ` + ${r.partnerName}` : ""} → {r.coach.name}
-                    </div>
-                    <div className="text-xs text-neutral-500">
-                      {r.clubName ? `${r.clubName} · ` : ""}{r.lessons} გაკვეთილი{r.discipline ? ` · ${DISCIPLINE_GE[r.discipline]}` : ""}
-                      {r.preferredDay ? ` · დღე: ${fmtDateTime(r.preferredDay).split(",")[0]}` : ""}
-                      {r.preferredTime ? ` · ${r.preferredTime}` : ""}
-                      {r.contactPhone ? ` · ტელ: ${r.contactPhone}` : ""}
-                    </div>
-                    {r.note && <div className="mt-1 text-sm text-neutral-700">„{r.note}“</div>}
-                  </div>
-                  <span className={`rounded border px-2 py-0.5 text-xs ${REG_STATUS_STYLE[r.status]}`}>{REQUEST_STATUS_LABELS[r.status]}</span>
-                </div>
-                <form action={scheduleRequest} className="mt-3 grid gap-3 md:grid-cols-[150px_1fr_1fr_1fr_auto] md:items-end">
-                  <input type="hidden" name="id" value={r.id} />
-                  <label className={label}>სტატუსი
-                    <select name="status" defaultValue={r.status === "PENDING" ? "SCHEDULED" : r.status} className={input}>
-                      {Object.entries(REQUEST_STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                    </select>
-                  </label>
-                  <label className={label}>დაწყება<input name="scheduledStart" type="datetime-local" defaultValue={toTbilisiInput(r.scheduledStart)} className={input} /></label>
-                  <label className={label}>დასრულება<input name="scheduledEnd" type="datetime-local" defaultValue={toTbilisiInput(r.scheduledEnd)} className={input} /></label>
-                  <label className={label}>კომენტარი სპორტსმენს<input name="adminNote" defaultValue={r.adminNote ?? ""} className={input} /></label>
-                  <button className={btn}>შენახვა</button>
-                </form>
-              </li>
-            );
-          })}
-        </ul>
+        <form action={generateSlots} className={`${card} grid gap-3 md:grid-cols-4 md:items-end`}>
+          <input type="hidden" name="seminarId" value={s.id} />
+          <label className={label}>ლექტორი *
+            <select name="coachId" required className={input} defaultValue="">
+              <option value="" disabled>აირჩიეთ…</option>
+              {s.coaches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
+          <label className={label}>დღე *<input name="day" type="date" required defaultValue={toTbilisiInput(s.startDate, false)} className={input} /></label>
+          <label className={label}>დან *<input name="from" type="time" required defaultValue="09:00" className={input} /></label>
+          <label className={label}>მდე *<input name="to" type="time" required defaultValue="12:00" className={input} /></label>
+          <label className={label}>გაკვეთილი (წთ)<input name="minutes" type="number" min="10" defaultValue="45" className={input} /></label>
+          <label className={label}>შესვენება (წთ)<input name="gap" type="number" min="0" defaultValue="0" className={input} /></label>
+          <label className={label}>დარბაზი<input name="room" className={input} /></label>
+          <button className={btn}>დროების შექმნა</button>
+          <p className="text-xs text-neutral-500 md:col-span-4">მაგ. 09:00–12:00 და 45 წთ → 09:00, 09:45, 10:30, 11:15. ერთდროულად მაქს. 40.</p>
+        </form>
+        <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
+          <table className="w-full text-sm">
+            <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wider text-neutral-500">
+              <tr><th className="px-3 py-2">დრო</th><th className="px-3 py-2">ლექტორი</th><th className="px-3 py-2">დაჯავშნა</th><th className="px-3 py-2">კონტაქტი</th><th className="px-3 py-2"></th></tr>
+            </thead>
+            <tbody className="divide-y divide-neutral-100">
+              {s.slots.length === 0 && <tr><td colSpan={5} className="px-3 py-4 text-neutral-500">დროები ჯერ არ არის.</td></tr>}
+              {s.slots.map((x) => (
+                <tr key={x.id} className={x.bookedAt ? "bg-green-50/50" : ""}>
+                  <td className="px-3 py-2 whitespace-nowrap">{fmtDateTime(x.startsAt)}–{fmtDateTime(x.endsAt).split(", ")[1]}</td>
+                  <td className="px-3 py-2">{x.coach.name}</td>
+                  <td className="px-3 py-2">
+                    {x.bookedAt ? (
+                      <>
+                        <span className="font-medium">{x.fullName}</span>
+                        <div className="text-xs text-neutral-500">{[x.clubName, x.partnerName ? `პარტნიორი: ${x.partnerName}` : null, x.discipline ? DISCIPLINE_GE[x.discipline] : null, x.note].filter(Boolean).join(" · ")}</div>
+                      </>
+                    ) : <span className="text-neutral-400">თავისუფალია</span>}
+                  </td>
+                  <td className="px-3 py-2 text-xs">{x.phone}</td>
+                  <td className="px-3 py-2 text-right whitespace-nowrap">
+                    {x.bookedAt && (
+                      <form action={freeSlot} className="inline"><input type="hidden" name="id" value={x.id} /><button className="mr-3 text-xs underline">გათავისუფლება</button></form>
+                    )}
+                    <form action={deleteSlot} className="inline"><input type="hidden" name="id" value={x.id} /><button className="text-xs text-red-700 underline">წაშლა</button></form>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <form action={deleteSeminar} className="border-t border-neutral-200 pt-6">
