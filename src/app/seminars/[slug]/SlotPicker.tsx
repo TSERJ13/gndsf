@@ -95,7 +95,7 @@ export default function SlotPicker({ coaches, slots }: { coaches: CoachView[]; s
       {/* 1 · lecturer */}
       <div>
         <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/60">ლექტორი</div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {coaches.map((c) => {
             const on = c.id === coachId;
             const n = free(c.id);
@@ -105,15 +105,15 @@ export default function SlotPicker({ coaches, slots }: { coaches: CoachView[]; s
                 type="button"
                 onClick={() => { setCoachId(c.id); setDayKey(""); }}
                 aria-pressed={on}
-                className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition-colors ${
+                className={`flex w-full min-w-0 items-center gap-3 rounded-2xl border p-3 text-left transition-colors ${
                   on ? "border-[#c49a5b] bg-[#c49a5b]/10" : "border-white/15 bg-white/[0.03] hover:border-[#c49a5b]/60"
                 }`}
               >
                 {c.photoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={c.photoUrl} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" />
+                  <img src={c.photoUrl} alt="" className={`h-14 w-14 shrink-0 rounded-full object-cover object-top ring-2 ${on ? "ring-[#c49a5b]" : "ring-white/10"}`} />
                 ) : (
-                  <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-sm font-bold ${on ? "bg-[#c49a5b] text-black" : "bg-white/10 text-white/80"}`}>
+                  <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-sm font-bold ${on ? "bg-[#c49a5b] text-black" : "bg-white/10 text-white/80"}`}>
                     {initials(c.name)}
                   </span>
                 )}
