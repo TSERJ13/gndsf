@@ -41,7 +41,7 @@ export default async function NewsArticle({ params }: { params: Promise<{ slug: 
   if (!article || !article.publishedAt) notFound();
   return (
     <article className="mx-auto max-w-3xl px-4 pb-20 pt-12">
-      <div className="text-xs uppercase tracking-[0.25em] text-wine">{fmtDate(article.publishedAt)}</div>
+      <div className="text-[12px] font-bold uppercase tracking-widest text-[#B83A14]">{fmtDate(article.publishedAt)}</div>
       <h1 className="mt-3 text-3xl font-bold leading-tight">{article.title}</h1>
       {article.excerpt && !article.body.trimStart().startsWith(article.excerpt.trim()) && (
         <p className="mt-4 text-lg text-smoke">{article.excerpt}</p>
