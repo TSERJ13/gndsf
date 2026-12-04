@@ -147,7 +147,7 @@ export default async function Home() {
                 <a
                   href={e.link ?? "/calendar"}
                   className={`group relative flex min-h-[76px] flex-1 items-center justify-between overflow-hidden rounded-full px-8 py-3 pr-14 text-white shadow-sm transition-all hover:scale-[1.01] hover:shadow-md ${
-                    e.isIntl ? "bg-[#f06424]" : "bg-[#005eb8]"
+                    e.title.includes("კონგრესი") ? "bg-[#8b1520]" : e.isIntl ? "bg-[#f06424]" : "bg-[#005eb8]"
                   }`}
                 >
                   <span className="text-[15px] font-semibold tracking-wide md:text-[17px]">
