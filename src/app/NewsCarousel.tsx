@@ -13,6 +13,28 @@ export type CarouselNews = {
 };
 
 
+function FadeImg({ src, alt, eager }: { src: string; alt: string; eager: boolean }) {
+  const ref = useRef<HTMLImageElement>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (ref.current?.complete && ref.current.naturalWidth > 0) setReady(true);
+  }, []);
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      ref={ref}
+      src={src}
+      alt={alt}
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
+      {...(eager ? { fetchPriority: "high" as const } : {})}
+      onLoad={() => setReady(true)}
+      onError={() => setReady(true)}
+      className={`h-full w-full object-cover object-[50%_62%] transition-[opacity,transform] duration-700 group-hover:scale-105 ${ready ? "opacity-100" : "opacity-0"}`}
+    />
+  );
+}
+
 export default function NewsCarousel({ items }: { items: CarouselNews[] }) {
   const [idx, setIdx] = useState(0);
   const [perView, setPerView] = useState(1);
@@ -48,21 +70,16 @@ export default function NewsCarousel({ items }: { items: CarouselNews[] }) {
           className="-mx-4 flex transition-transform duration-500 ease-out"
           style={{ transform: `translateX(-${cur * (100 / perView)}%)` }}
         >
-          {items.map((n) => (
+          {items.map((n, i) => (
             <div key={n.id} className="w-full shrink-0 px-4 md:w-1/2">
               <article
                 className="group hover-lift flex flex-col overflow-hidden border border-gray-100 bg-white shadow-sm"
               >
                 <Link href={`/news/${n.slug}`} className="block flex-1">
-                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-gray-50">
+                  <div className={`${n.coverUrl ? "skeleton" : "bg-gray-50"} relative aspect-[16/9] w-full overflow-hidden`}>
                     {n.coverUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={n.coverUrl}
-                        alt={n.title}
-                        className="h-full w-full object-cover object-[50%_62%] transition-transform duration-700 group-hover:scale-105"
-                      />
-                    ) : (
+                  <FadeImg src={n.coverUrl} alt={n.title} eager={i < 2} />
+                ) : (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src="/brand/logo.png" alt="GNDSF" width={100} height={100} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 opacity-10 grayscale" />
                     )}
