@@ -16,9 +16,10 @@
   },
   "plugins": {
     "SplashScreen": {
-      "launchShowDuration": 1200,
+      "launchShowDuration": 1800,
       "backgroundColor": "#8B1E0F",
-      "showSpinner": false
+      "showSpinner": false,
+      "launchFadeOutDuration": 500
     },
     "PushNotifications": {
       "presentationOptions": [
