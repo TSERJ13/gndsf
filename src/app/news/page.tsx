@@ -38,7 +38,7 @@ export default async function NewsPage() {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={n.coverUrl}
-                    alt={n.title}
+                    alt={t.lang === "en" && n.titleEn ? n.titleEn : n.title}
                     className="h-full w-full object-cover object-[50%_62%] transition-transform duration-700 group-hover:scale-105"
                   />
                 ) : (
@@ -50,7 +50,7 @@ export default async function NewsPage() {
               
               <div className="p-6 md:p-8 flex-1 flex flex-col">
                 <h2 className="text-[20px] md:text-[22px] font-light leading-tight text-black mb-6">
-                  {n.title}
+                  {t.lang === "en" && n.titleEn ? n.titleEn : n.title}
                 </h2>
                 
                 <div className="mt-auto flex items-center justify-between pt-4 border-t border-gray-100">

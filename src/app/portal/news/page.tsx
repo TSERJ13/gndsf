@@ -82,6 +82,10 @@ export default async function AdminNews({
               <input id="title" name="title" required className={input} />
             </div>
             <div>
+              <label className={label} htmlFor="titleEn">სათაური (ინგლ.)</label>
+              <input id="titleEn" name="titleEn" className={input} />
+            </div>
+            <div>
               <label className={label} htmlFor="excerpt">მოკლე ანონსი</label>
               <input id="excerpt" name="excerpt" className={input} />
             </div>
@@ -96,6 +100,10 @@ export default async function AdminNews({
             <div>
               <label className={label} htmlFor="body">ტექსტი</label>
               <textarea id="body" name="body" rows={8} required className={input} />
+            </div>
+            <div>
+              <label className={label} htmlFor="bodyEn">ტექსტი (ინგლ.)</label>
+              <textarea id="bodyEn" name="bodyEn" rows={6} className={input} />
             </div>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" name="publish" defaultChecked className="h-4 w-4" />

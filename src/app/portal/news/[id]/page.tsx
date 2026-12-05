@@ -42,6 +42,10 @@ export default async function EditNews({
           <input id="title" name="title" defaultValue={n.title} required className={input} />
         </div>
         <div>
+            <label className={label} htmlFor="titleEn">სათაური (ინგლ.)</label>
+            <input id="titleEn" name="titleEn" defaultValue={n.titleEn ?? ""} className={input} />
+          </div>
+          <div>
           <label className={label} htmlFor="excerpt">მოკლე ანონსი</label>
           <input id="excerpt" name="excerpt" defaultValue={n.excerpt ?? ""} className={input} />
         </div>
@@ -57,7 +61,11 @@ export default async function EditNews({
           <label className={label} htmlFor="body">ტექსტი</label>
           <textarea id="body" name="body" rows={14} defaultValue={n.body} required className={input} />
         </div>
-        <label className="flex items-center gap-2 text-sm">
+        <div>
+            <label className={label} htmlFor="bodyEn">ტექსტი (ინგლ.)</label>
+            <textarea id="bodyEn" name="bodyEn" rows={10} defaultValue={n.bodyEn ?? ""} className={input} />
+          </div>
+          <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="publish" defaultChecked={!!n.publishedAt} className="h-4 w-4" />
           გამოქვეყნებულია
         </label>

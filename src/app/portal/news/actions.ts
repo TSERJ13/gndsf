@@ -15,6 +15,8 @@ function fields(formData: FormData) {
     title: String(formData.get("title") ?? "").trim(),
     excerpt: String(formData.get("excerpt") ?? "").trim() || null,
     body: String(formData.get("body") ?? "").trim(),
+    titleEn: String(formData.get("titleEn") ?? "").trim() || null,
+    bodyEn: String(formData.get("bodyEn") ?? "").trim() || null,
     coverUrl: String(formData.get("coverUrl") ?? "").trim() || null,
     coverFile: formData.get("coverFile") as File | null,
     publish: formData.get("publish") === "on",
@@ -59,6 +61,8 @@ export async function createNews(formData: FormData) {
     data: {
       slug,
       title: f.title,
+      titleEn: f.titleEn,
+      bodyEn: f.bodyEn,
       excerpt: f.excerpt,
       body: f.body,
       coverUrl: finalCover,
@@ -89,6 +93,8 @@ export async function updateNews(formData: FormData) {
     where: { id },
     data: {
       title: f.title,
+      titleEn: f.titleEn,
+      bodyEn: f.bodyEn,
       excerpt: f.excerpt,
       body: f.body,
       coverUrl: finalCover,

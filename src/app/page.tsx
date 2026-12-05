@@ -49,8 +49,8 @@ export default async function Home() {
           items={news.map((n) => ({
             id: n.id,
             slug: n.slug,
-            title: n.title,
-            excerpt: n.excerpt,
+            title: t.lang === "en" && n.titleEn ? n.titleEn : n.title,
+            excerpt: t.lang === "en" ? null : n.excerpt,
             coverUrl: n.coverUrl,
             date: n.publishedAt
               ? `${String(n.publishedAt.getDate()).padStart(2, "0")}/${String(n.publishedAt.getMonth() + 1).padStart(2, "0")}/${n.publishedAt.getFullYear()}`
