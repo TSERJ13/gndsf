@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">GNDSF</string>
+    <string name="title_activity_main">GNDSF</string>
+    <string name="package_name">ge.gndsf.app</string>
+    <string name="custom_url_scheme">ge.gndsf.app</string>
+</resources>
