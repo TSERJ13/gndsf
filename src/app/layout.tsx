@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Noto_Sans_Georgian, Noto_Serif_Georgian, Noto_Sans, Noto_Serif } from "next/font/google";
 import Link from "next/link";
 import Image from "next/image";
@@ -28,6 +28,10 @@ const SANS = `${notoSans.style.fontFamily}, ${notoSansGeorgian.style.fontFamily}
 const SERIF = `${notoSerif.style.fontFamily}, ${notoSerifGeorgian.style.fontFamily}, serif`;
 
 export const dynamic = "force-dynamic";
+
+// viewport-fit=cover lets the app (Capacitor/iOS) draw under the status bar; the
+// header and body add env(safe-area-inset-top) themselves.
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -91,10 +95,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html lang={lang}>
-      <body style={{ fontFamily: SANS }} className={`min-h-screen flex flex-col bg-white text-black pt-[100px] lg:pt-[190px]`}>
+      <body style={{ fontFamily: SANS }} className={`min-h-screen flex flex-col bg-white text-black pt-[calc(100px+env(safe-area-inset-top))] lg:pt-[190px]`}>
         <LangProvider lang={lang}>
         <NativePush />
-        <header className="fixed left-0 right-0 top-0 z-50 bg-white/95 backdrop-blur-2xl transition-all duration-500" translate="no">
+        <header className="fixed left-0 right-0 top-0 z-50 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-2xl transition-all duration-500" translate="no">
           <div className="mx-auto max-w-[1400px]">
             {/* ── row 1: Logo & Federation Name ── */}
             <div className="flex h-[80px] lg:h-[95px] items-center justify-between px-6 relative">
