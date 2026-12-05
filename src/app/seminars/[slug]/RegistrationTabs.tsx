@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
-export type Tab = { id: string; label: string; hint: string; node: ReactNode };
+export type Tab = { id: string; label: string; hint?: string; node: ReactNode };
 
 export default function RegistrationTabs({ tabs, initial }: { tabs: Tab[]; initial?: string }) {
   const [active, setActive] = useState(tabs.some((t) => t.id === initial) ? initial! : tabs[0].id);
@@ -23,7 +23,7 @@ export default function RegistrationTabs({ tabs, initial }: { tabs: Tab[]; initi
               }`}
             >
               <div className="text-sm font-bold uppercase tracking-wider">{t.label}</div>
-              <div className={`text-xs ${on ? "text-black/70" : "text-white/55"}`}>{t.hint}</div>
+              {t.hint && <div className={`text-xs ${on ? "text-black/70" : "text-white/55"}`}>{t.hint}</div>}
             </button>
           );
         })}
