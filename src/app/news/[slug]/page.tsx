@@ -24,7 +24,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       type: "article",
       url: `/news/${slug}`,
       publishedTime: a.publishedAt ? new Date(a.publishedAt).toISOString() : undefined,
-      images: a.coverUrl ? [{ url: a.coverUrl }] : undefined,
+      siteName: "GNDSF",
+      locale: "ka_GE",
+      images: a.coverUrl ? [{ url: a.coverUrl, width: 1200, height: 630, alt: a.title }] : [{ url: "/brand/logo.png" }],
     },
     twitter: { card: a.coverUrl ? "summary_large_image" : "summary", title: a.title, images: a.coverUrl ? [a.coverUrl] : undefined },
   };
