@@ -85,6 +85,10 @@ export default async function AdminCalendar({
               <input type="checkbox" name="isIntl" className="h-4 w-4" />
               საერთაშორისო
             </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="notifyPush" className="h-4 w-4" />
+              აპის შეტყობინება (push) ყველას
+            </label>
             <button className="w-full rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700">
               დამატება
             </button>

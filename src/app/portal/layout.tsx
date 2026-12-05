@@ -66,6 +66,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/portal/seminars", label: "სემინარები", show: can(user, "SEMINAR_MANAGE") },
     { href: "/portal/news", label: "სიახლეები", show: isRegistryAdmin },
     { href: "/portal/calendar", label: "კალენდარი", show: isRegistryAdmin },
+    { href: "/portal/push", label: "შეტყობინებები (აპი)", show: isRegistryAdmin },
     { href: "/portal/documents", label: "დოკუმენტები", show: isRegistryAdmin },
     { href: "/portal/users", label: "მომხმარებლები", show: can(user, "USER_MANAGE") },
     { href: "/portal/settings", label: "პარამეტრები", show: can(user, "SETTINGS_ACCESS") },

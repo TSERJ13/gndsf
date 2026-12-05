@@ -329,6 +329,7 @@ model User {
   athleteEditRequests AthleteEditRequest[]
   reviewedClubSignups ClubRegistration[]
   authTokens          AuthToken[]
+  deviceTokens        DeviceToken[]
 }
 
 model News {
@@ -724,4 +725,33 @@ model SeminarSmsSend {
 
   @@index([phone, createdAt])
   @@index([ipHash, createdAt])
+}
+
+// ── Mobile push notifications ──
+// One row per installed app. userId is set while someone is logged in
+// (so we can target roles / individuals); anonymous installs still get
+// public pushes (news, calendar).
+model DeviceToken {
+  id         String   @id @default(uuid())
+  token      String   @unique
+  platform   String // "ios" (APNs token) | "android" (FCM token)
+  userId     String?
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+}
+
+model PushMessage {
+  id        String   @id @default(uuid())
+  title     String
+  body      String
+  url       String?
+  audience  String // all | athletes | managers | staff
+  sent      Int      @default(0)
+  failed    Int      @default(0)
+  createdAt DateTime @default(now())
+  createdBy String?
 }

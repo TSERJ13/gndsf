@@ -5,11 +5,27 @@
   "server": {
     "url": "https://gndsf.ge",
     "cleartext": false,
-    "allowNavigation": ["gndsf.ge", "www.gndsf.ge"]
+    "allowNavigation": [
+      "gndsf.ge",
+      "www.gndsf.ge"
+    ]
   },
   "backgroundColor": "#ffffff",
-  "ios": { "contentInset": "always" },
+  "ios": {
+    "contentInset": "always"
+  },
   "plugins": {
-    "SplashScreen": { "launchShowDuration": 1200, "backgroundColor": "#8B1E0F", "showSpinner": false }
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#8B1E0F",
+      "showSpinner": false
+    },
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    }
   }
 }

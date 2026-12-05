@@ -101,6 +101,10 @@ export default async function AdminNews({
               <input type="checkbox" name="publish" defaultChecked className="h-4 w-4" />
               გამოქვეყნდეს ახლავე
             </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="notifyPush" defaultChecked className="h-4 w-4" />
+              აპის შეტყობინება (push) ყველას
+            </label>
             <div>
               <label className={label} htmlFor="publishedAtOverride">გამოქვეყნების დრო (არასავალდებულო)</label>
               <input id="publishedAtOverride" name="publishedAtOverride" type="datetime-local" className={input} />

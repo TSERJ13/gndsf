@@ -3,6 +3,7 @@ import { Noto_Sans_Georgian, Noto_Serif_Georgian } from "next/font/google";
 import Link from "next/link";
 import Image from "next/image";
 import MobileNav from "@/components/MobileNav";
+import NativePush from "@/components/NativePush";
 import "./globals.css";
 
 const notoSansGeorgian = Noto_Sans_Georgian({
@@ -74,6 +75,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="ka">
       <body className={`${notoSansGeorgian.className} min-h-screen flex flex-col bg-white text-black pt-[100px] lg:pt-[190px]`}>
+        <NativePush />
         <header className="fixed left-0 right-0 top-0 z-50 bg-white/95 backdrop-blur-2xl transition-all duration-500" translate="no">
           <div className="mx-auto max-w-[1400px]">
             {/* ── row 1: Logo & Federation Name ── */}
@@ -206,6 +208,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             {/* Copyright */}
             <div className="flex flex-col items-center gap-2 text-center text-white/90 tracking-widest text-[11px] md:text-[12px] mt-4 font-bold">
               <p className="uppercase">© {new Date().getFullYear()} სსცეფ · ყველა უფლება დაცულია.</p>
+              <Link href="/privacy" className="uppercase text-white/80 underline-offset-4 hover:underline">კონფიდენციალურობა</Link>
             </div>
           </div>
         </footer>

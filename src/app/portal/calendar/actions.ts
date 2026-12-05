@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
+import { pushToAudience } from "@/lib/push";
 
 function refresh() {
   for (const p of ["/portal/calendar", "/calendar", "/"]) revalidatePath(p);
@@ -24,6 +25,9 @@ export async function createEvent(formData: FormData) {
   await db.auditLog.create({
     data: { userId: user.id, action: "CALENDAR_CREATE", entity: "CalendarEvent", entityId: e.id, detail: title },
   });
+  if (formData.get("notifyPush") === "on") {
+    await pushToAudience("all", { title: "ახალი ღონისძიება კალენდარში", body: `${title} — ${city}`, url: "/calendar" }, user.id);
+  }
   refresh();
   redirect("/portal/calendar?ok=created");
 }
