@@ -16,6 +16,7 @@ export async function setLang(formData: FormData) {
     secure: process.env.NODE_ENV === "production",
   });
   revalidatePath("/", "layout");
+  if (formData.get("noredirect")) return; // called from the client switcher: it refreshes in place
   // back to the page the user was on (same-origin paths only)
   const ref = (await headers()).get("referer");
   let back = "/";
