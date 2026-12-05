@@ -5,7 +5,7 @@ import {
   CATEGORY_LABELS,
   DISCIPLINE_LABELS,
   FORMAT_LABELS,
-  fmtDate,
+  fmtDate as fmtDateBase,
 } from "@/lib/labels";
 import { CompetitionSidebar } from "./CompetitionSidebar";
 import { getT } from "@/lib/i18n/server";
@@ -39,6 +39,7 @@ export default async function CompetitionPage(props: {
   searchParams: Promise<{ eventId?: string; tab?: string }>;
 }) {
   const t = await getT();
+  const fmtDate = (d: Date) => fmtDateBase(d, t.lang);
   const params = await props.params;
   const searchParams = await props.searchParams;
   const { id } = params;

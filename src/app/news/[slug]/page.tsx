@@ -1,7 +1,7 @@
 import { getT } from "@/lib/i18n/server";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { fmtDate } from "@/lib/labels";
+import { fmtDate as fmtDateBase } from "@/lib/labels";
 import ShareButtons from "./ShareButtons";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +34,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 export default async function NewsArticle({ params }: { params: Promise<{ slug: string }> }) {
+  const t = await getT();
+  const fmtDate = (d: Date) => fmtDateBase(d, t.lang);
   const { slug } = await params;
   let article: any = null;
   try {

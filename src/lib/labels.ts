@@ -43,5 +43,5 @@ export function categoryFor(birthDate: Date): AgeCategory {
   return "ADULT";
 }
 
-export const fmtDate = (d: Date) =>
-  new Intl.DateTimeFormat("ka-GE", { day: "numeric", month: "long", year: "numeric" }).format(d);
+export const fmtDate = (d: Date, lang: "ka" | "en" = "ka") =>
+  new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "ka-GE", { day: "numeric", month: "long", year: "numeric" }).format(d);

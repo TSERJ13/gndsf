@@ -8,7 +8,7 @@ import {
   DISCIPLINE_LABELS,
   FORMAT_LABELS,
   categoryFor,
-  fmtDate,
+  fmtDate as fmtDateBase,
 } from "@/lib/labels";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +19,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }) {
   const t = await getT();
+  const fmtDate = (d: Date) => fmtDateBase(d, t.lang);
   const { id } = await params;
   const a = await db.athlete.findUnique({
     where: { id },
@@ -40,6 +41,8 @@ export default async function AthletePage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ tab?: string }>;
 }) {
+  const t = await getT();
+  const fmtDate = (d: Date) => fmtDateBase(d, t.lang);
   const { id } = await params;
   const { tab = "general" } = await searchParams;
 

@@ -1,8 +1,9 @@
+import { getT } from "@/lib/i18n/server";
 import { CouplePhoto } from "@/components/Photo";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { CATEGORY_LABELS, DISCIPLINE_LABELS, fmtDate } from "@/lib/labels";
+import { CATEGORY_LABELS, DISCIPLINE_LABELS, fmtDate as fmtDateBase } from "@/lib/labels";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,8 @@ export default async function CouplePage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ tab?: string }>;
 }) {
+  const t = await getT();
+  const fmtDate = (d: Date) => fmtDateBase(d, t.lang);
   const { id } = await params;
   const { tab = "general" } = await searchParams;
   const p = await db.partnership.findUnique({

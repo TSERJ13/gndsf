@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { CATEGORY_LABELS, categoryFor, fmtDate } from "@/lib/labels";
+import { CATEGORY_LABELS, categoryFor, fmtDate as fmtDateBase } from "@/lib/labels";
 import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +18,7 @@ export default async function VerifyPage({
   params: Promise<{ gid: string }>;
 }) {
   const t = await getT();
+  const fmtDate = (d: Date) => fmtDateBase(d, t.lang);
   const { gid } = await params;
   const athlete = await db.athlete.findUnique({
     where: { gid: decodeURIComponent(gid).toUpperCase() },

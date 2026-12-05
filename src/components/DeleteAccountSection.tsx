@@ -40,7 +40,7 @@ export default async function DeleteAccountSection({
           {isAthlete && t("სპორტული შედეგები და რეიტინგი ფედერაციის ოფიციალური ისტორიის ნაწილია და შენარჩუნდება. ")}
           {t("დეტალები:")}{" "}<Link className="underline" href="/privacy">{t("კონფიდენციალურობის პოლიტიკა")}</Link>.
         </p>
-        {error && <p className="mt-3 text-sm text-red-600">{ERRORS[error] ?? t("წაშლა ვერ მოხერხდა.")}</p>}
+        {error && <p className="mt-3 text-sm text-red-600">{ERRORS[error] ? t(ERRORS[error]) : t("წაშლა ვერ მოხერხდა.")}</p>}
         <form action={deleteOwnAccount} className="mt-4 space-y-4">
           <div>
             <label className={`text-xs uppercase tracking-wider ${muted}`} htmlFor="del-password">{t("პაროლი")}</label>

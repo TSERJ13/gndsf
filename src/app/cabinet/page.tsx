@@ -9,7 +9,7 @@ import {
   FORMAT_LABELS,
   categoryFor,
   categoryForYear,
-  fmtDate,
+  fmtDate as fmtDateBase,
 } from "@/lib/labels";
 import { uploadPhoto } from "./actions";
 import { changeOwnPassword } from "@/app/portal/settings/actions";
@@ -28,6 +28,7 @@ export default async function CabinetPage({
   searchParams: Promise<{ ok?: string; error?: string; pok?: string; perror?: string; derror?: string }>;
 }) {
   const t = await getT();
+  const fmtDate = (d: Date) => fmtDateBase(d, t.lang);
   const user = await requireAthlete();
   const { ok, error, pok, perror, derror } = await searchParams;
 

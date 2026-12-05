@@ -3,7 +3,7 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { db } from "@/lib/db";
 import { requireAthlete } from "@/lib/rbac";
-import { CATEGORY_LABELS, categoryFor, fmtDate } from "@/lib/labels";
+import { CATEGORY_LABELS, categoryFor, fmtDate as fmtDateBase } from "@/lib/labels";
 import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +16,7 @@ const BASE = "https://gndsf.ge";
 
 export default async function CardPage() {
   const t = await getT();
+  const fmtDate = (d: Date) => fmtDateBase(d, t.lang);
   const user = await requireAthlete();
   const athlete = await db.athlete.findUniqueOrThrow({
     where: { id: user.athleteId },
