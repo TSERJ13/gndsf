@@ -73,9 +73,9 @@ export default function NewsCarousel({ items }: { items: CarouselNews[] }) {
           {items.map((n, i) => (
             <div key={n.id} className="w-full shrink-0 px-4 md:w-1/2">
               <article
-                className="group hover-lift flex flex-col overflow-hidden border border-gray-100 bg-white shadow-sm"
+                className="group hover-lift flex h-full flex-col overflow-hidden border border-gray-100 bg-white shadow-sm"
               >
-                <Link href={`/news/${n.slug}`} className="block flex-1">
+                <Link href={`/news/${n.slug}`} className="flex flex-1 flex-col">
                   <div className={`${n.coverUrl ? "skeleton" : "bg-gray-50"} relative aspect-[16/9] w-full overflow-hidden`}>
                     {n.coverUrl ? (
                   <FadeImg src={n.coverUrl} alt={n.title} eager={i < 2} />
@@ -85,7 +85,7 @@ export default function NewsCarousel({ items }: { items: CarouselNews[] }) {
                     )}
                   </div>
                   <div className="flex flex-1 flex-col p-6 md:p-8">
-                    <h2 className="mb-6 text-[22px] font-light leading-tight text-black md:text-[26px]">{n.title}</h2>
+                    <h2 className="mb-6 line-clamp-3 text-[22px] font-light leading-tight text-black md:text-[26px]">{n.title}</h2>
                     <div className="mt-auto flex items-center justify-between pt-4">
                       <span className="tnum text-[15px] font-bold text-black">{n.date}</span>
                       <div className="flex gap-2">
