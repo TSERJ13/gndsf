@@ -52,6 +52,8 @@ export default function NativePush() {
             if (url && url.startsWith("/")) window.location.href = url;
           }),
         );
+        // while the intro animation plays, let it start before the system dialog covers it
+        if (document.documentElement.classList.contains("show-intro")) await new Promise((r) => setTimeout(r, 1500));
         let perm = await push.checkPermissions();
         if (perm.receive === "prompt" || perm.receive === "prompt-with-rationale") perm = await push.requestPermissions();
         if (perm.receive === "granted" && !cancelled) await push.register();
