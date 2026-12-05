@@ -112,3 +112,51 @@ body {
 /* Image skeleton shimmer */
 .skeleton { background: linear-gradient(100deg, #f1f1f1 30%, #fafafa 50%, #f1f1f1 70%); background-size: 200% 100%; animation: skeleton-shimmer 1.4s linear infinite; }
 @keyframes skeleton-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* ── Mobile app intro (only shown inside the Capacitor app, see AppIntro.tsx) ── */
+#app-intro { display: none; }
+html.show-intro #app-intro {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  background: #fff;
+  animation: introOut 0.55s ease 2.15s forwards;
+}
+@keyframes introOut { to { opacity: 0; visibility: hidden; } }
+#app-intro .intro-logo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: 32.95%;
+  aspect-ratio: 692 / 760;
+  transform: translate(-50%, -50%);
+  animation: introBreath 0.9s cubic-bezier(0.4, 0, 0.2, 1) 1.45s both;
+}
+#app-intro .intro-logo img { position: absolute; inset: 0; width: 100%; height: 100%; }
+#app-intro .intro-color {
+  clip-path: inset(100% 0 0 0);
+  animation: introFill 1.15s cubic-bezier(0.65, 0, 0.25, 1) 0.35s forwards;
+}
+@keyframes introFill { to { clip-path: inset(0 0 0 0); } }
+@keyframes introBreath { 0% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.045); } 100% { transform: translate(-50%, -50%) scale(1); } }
+#app-intro .intro-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% + 32.95% / 2 + 5%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  opacity: 0;
+  animation: introName 0.6s ease 1.3s forwards;
+}
+#app-intro .intro-name span { font: 700 22px/1 var(--font-sans, system-ui), sans-serif; letter-spacing: 0.5em; padding-left: 0.5em; color: #8b1e0f; }
+#app-intro .intro-name i { display: block; height: 2px; width: 0; background: #8b1e0f; animation: introLine 0.6s ease 1.5s forwards; }
+@keyframes introName { to { opacity: 1; } }
+@keyframes introLine { to { width: 56px; } }
+@media (prefers-reduced-motion: reduce) {
+  html.show-intro #app-intro { animation-delay: 0.6s; }
+  #app-intro .intro-color { animation-duration: 0.01s; animation-delay: 0s; }
+}
