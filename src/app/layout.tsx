@@ -22,8 +22,8 @@ const notoSerifGeorgian = Noto_Serif_Georgian({
 });
 
 // Latin glyphs (English UI) come from Noto Sans/Serif; Georgian falls through to the Georgian fonts.
-const notoSans = Noto_Sans({ subsets: ["latin", "latin-ext"], weight: ["300", "400", "500", "600", "700", "800", "900"], display: "swap" });
-const notoSerif = Noto_Serif({ subsets: ["latin", "latin-ext"], weight: ["400", "700", "900"], display: "swap" });
+const notoSans = Noto_Sans({ subsets: ["latin"], display: "swap" });
+const notoSerif = Noto_Serif({ subsets: ["latin"], display: "swap" });
 const SANS = `${notoSans.style.fontFamily}, ${notoSansGeorgian.style.fontFamily}, sans-serif`;
 const SERIF = `${notoSerif.style.fontFamily}, ${notoSerifGeorgian.style.fontFamily}, serif`;
 
