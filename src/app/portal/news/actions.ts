@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
 import { slugify } from "@/lib/slug";
+import { pushToAudience } from "@/lib/push";
 
 function fields(formData: FormData) {
   const customDateStr = formData.get("publishedAtOverride") as string | null;
@@ -18,6 +19,7 @@ function fields(formData: FormData) {
     coverFile: formData.get("coverFile") as File | null,
     publish: formData.get("publish") === "on",
     publishedAtOverride: customDate,
+    notify: formData.get("notifyPush") === "on",
   };
 }
 
@@ -65,6 +67,9 @@ export async function createNews(formData: FormData) {
     },
   });
   await audit(user.id, "NEWS_CREATE", n.id, f.title);
+  if (f.publish && f.notify && !f.publishedAtOverride) {
+    await pushToAudience("all", { title: "ახალი სიახლე", body: f.title, url: `/news/${slug}` }, user.id);
+  }
   refresh();
   redirect(`/portal/news?ok=${f.publish ? "published" : "draft"}`);
 }
@@ -91,6 +96,9 @@ export async function updateNews(formData: FormData) {
     },
   });
   await audit(user.id, "NEWS_UPDATE", id, f.title);
+  if (f.publish && f.notify && !prev.publishedAt && !f.publishedAtOverride) {
+    await pushToAudience("all", { title: "ახალი სიახლე", body: f.title, url: `/news/${prev.slug}` }, user.id);
+  }
   refresh();
   revalidatePath(`/news/${prev.slug}`);
   redirect("/portal/news?ok=updated");

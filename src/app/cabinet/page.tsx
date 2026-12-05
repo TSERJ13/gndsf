@@ -333,6 +333,11 @@ export default async function CabinetPage({
             შეცვლა
           </button>
         </form>
+        <p className="mt-4 text-sm text-smoke">
+          ანგარიშისა და მონაცემების წასაშლელად{" "}
+          <a className="underline" href="mailto:contact@gndsf.ge?subject=ანგარიშის%20წაშლა">მოგვწერეთ</a>.{" "}
+          <Link className="underline" href="/privacy">კონფიდენციალურობა</Link>
+        </p>
       </section>
     </div>
   );
