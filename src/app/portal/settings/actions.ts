@@ -8,6 +8,8 @@ import { sendMail } from "@/lib/mail";
 import { uploadPhoto } from "@/lib/image";
 import { testMailContent } from "@/lib/notify";
 import { renderEmailHtml, renderEmailText } from "@/lib/emailTemplate";
+import { signOut } from "@/auth";
+import { deleteUserAccount } from "@/lib/accountDeletion";
 
 // Shared by staff (/portal/settings) and athletes (/cabinet):
 // verify current password, set a new one, audit it.
@@ -118,4 +120,25 @@ export async function checkStorage() {
     }
   }
   redirect(`/portal/settings?photos=${photos}&docs=${docs}`);
+}
+
+// Shared by staff (/portal/settings) and athletes (/cabinet): permanent
+// self-service account deletion. Needs the current password and the
+// confirmation box, so a stray tap in the app can't remove an account.
+export async function deleteOwnAccount(formData: FormData) {
+  const user = await requireUser();
+  const back = user.role === "ATHLETE" ? "/cabinet" : "/portal/settings";
+  const password = String(formData.get("password") ?? "");
+  const confirmed = formData.get("confirm") === "yes";
+
+  if (!confirmed) redirect(`${back}?derror=confirm#delete-account`);
+
+  const dbUser = await db.user.findUniqueOrThrow({ where: { id: user.id } });
+  const ok = await bcrypt.compare(password, dbUser.passwordHash);
+  if (!ok) redirect(`${back}?derror=wrong#delete-account`);
+
+  const result = await deleteUserAccount(user.id);
+  if (!result.ok) redirect(`${back}?derror=${result.reason}#delete-account`);
+
+  await signOut({ redirectTo: "/?account=deleted" });
 }

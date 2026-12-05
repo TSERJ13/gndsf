@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { CATEGORY_LABELS, DISCIPLINE_LABELS, FORMAT_LABELS } from "@/lib/labels";
+import { useT } from "@/lib/i18n/client";
 
 type SidebarEvent = {
   id: string;
@@ -22,6 +23,7 @@ export function CompetitionSidebar({
   competitionId: string;
   isInformationActive: boolean;
 }) {
+  const t = useT();
   // Group events by age category
   const groups: Record<string, SidebarEvent[]> = {};
   events.forEach((ev) => {
@@ -62,7 +64,7 @@ export function CompetitionSidebar({
           isInformationActive ? "bg-black" : "bg-[#B83A14]"
         }`}
       >
-        ინფორმაცია
+        {t("ინფორმაცია")}
       </Link>
 
       {ageCategories.map((ageCategory) => {
@@ -111,7 +113,7 @@ export function CompetitionSidebar({
                       key={ev.id}
                       className={`block px-6 py-3 text-white text-[11px] font-bold uppercase tracking-wider hover:opacity-90 transition-colors ${bgColor}`}
                     >
-                      {DISCIPLINE_LABELS[ev.discipline as keyof typeof DISCIPLINE_LABELS]} {FORMAT_LABELS[ev.format as keyof typeof FORMAT_LABELS]}
+                      {DISCIPLINE_LABELS[ev.discipline as keyof typeof DISCIPLINE_LABELS]} {t(FORMAT_LABELS[ev.format as keyof typeof FORMAT_LABELS])}
                     </Link>
                   );
                 })}

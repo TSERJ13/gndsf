@@ -1,8 +1,12 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "კალენდარი" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("კალენდარი") };
+}
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -22,6 +26,7 @@ export default async function CalendarPage({
 }: {
   searchParams: Promise<{ f?: string; view?: string }>;
 }) {
+  const t = await getT();
   const { f, view = "list" } = await searchParams;
   const filter = f === "intl" ? { isIntl: true } : f === "geo" ? { isIntl: false } : {};
 
@@ -89,7 +94,7 @@ export default async function CalendarPage({
     <div className="mx-auto max-w-[1200px] px-4 md:px-6 pt-10 pb-24">
       <div className="flex flex-col md:flex-row md:items-center justify-between mb-10 gap-6">
         <h1 className="text-3xl md:text-4xl lg:text-[40px] font-light uppercase text-black tracking-wide">
-          შეჯიბრებების კალენდარი
+          {t("შეჯიბრებების კალენდარი")}
         </h1>
         
         {/* View Toggle Checkbox (Matching Rankings Page) */}
@@ -107,19 +112,19 @@ export default async function CalendarPage({
       {/* Tabs */}
       <div className="flex border-b border-gray-300 mb-10 flex-wrap">
         <Link href={`/calendar?view=${view}`} className={`px-6 py-2 text-[15px] cursor-pointer transition-colors ${!f ? 'font-bold text-black border-t-2 border-t-[#c49a5b] border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black'}`}>
-          ყველა
+          {t("ყველა")}
         </Link>
         <Link href={`/calendar?f=geo&view=${view}`} className={`px-6 py-2 text-[15px] cursor-pointer transition-colors ${f === 'geo' ? 'font-bold text-black border-t-2 border-t-[#c49a5b] border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black'}`}>
-          საქართველო
+          {t("საქართველო")}
         </Link>
         <Link href={`/calendar?f=intl&view=${view}`} className={`px-6 py-2 text-[15px] cursor-pointer transition-colors ${f === 'intl' ? 'font-bold text-black border-t-2 border-t-[#c49a5b] border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black'}`}>
-          საერთაშორისო
+          {t("საერთაშორისო")}
         </Link>
       </div>
 
       {upcoming.length === 0 && (
         <div className="py-10 text-center text-gray-500">
-          კალენდარი ცარიელია.
+          {t("კალენდარი ცარიელია.")}
         </div>
       )}
 

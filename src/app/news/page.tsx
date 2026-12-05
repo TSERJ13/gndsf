@@ -1,11 +1,16 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { fmtDate } from "@/lib/labels";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "სიახლეები" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("სიახლეები") };
+}
 
 export default async function NewsPage() {
+  const t = await getT();
   let news: any[] = [];
   try {
     news = await db.news.findMany({
@@ -19,7 +24,7 @@ export default async function NewsPage() {
     <div className="bg-white min-h-screen">
       <div className="mx-auto max-w-[1200px] px-4 md:px-6 pt-10 pb-24">
         <h1 className="text-3xl md:text-4xl lg:text-[40px] font-light uppercase text-black mb-12 tracking-wide">
-          სიახლეები
+          {t("სიახლეები")}
         </h1>
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-3">
         {news.map((n) => (
@@ -55,7 +60,7 @@ export default async function NewsPage() {
                   
                   <div className="flex gap-2">
                     <span className="rounded-full bg-gray-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-gray-600">
-                      სიახლე
+                      {t("სიახლე")}
                     </span>
                   </div>
                 </div>
@@ -65,7 +70,7 @@ export default async function NewsPage() {
         ))}
         {news.length === 0 && (
           <p className="col-span-full py-10 text-center text-[15px] text-gray-500">
-            სიახლეები ჯერ არ არის.
+            {t("სიახლეები ჯერ არ არის.")}
           </p>
         )}
       </div>

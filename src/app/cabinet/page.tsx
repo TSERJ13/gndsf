@@ -9,21 +9,28 @@ import {
   FORMAT_LABELS,
   categoryFor,
   categoryForYear,
-  fmtDate,
+  fmtDate as fmtDateBase,
 } from "@/lib/labels";
 import { uploadPhoto } from "./actions";
 import { changeOwnPassword } from "@/app/portal/settings/actions";
+import { getT } from "@/lib/i18n/server";
+import DeleteAccountSection from "@/components/DeleteAccountSection";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "სპორტსმენის კაბინეტი" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("სპორტსმენის კაბინეტი") };
+}
 
 export default async function CabinetPage({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; error?: string; pok?: string; perror?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; pok?: string; perror?: string; derror?: string }>;
 }) {
+  const t = await getT();
+  const fmtDate = (d: Date) => fmtDateBase(d, t.lang);
   const user = await requireAthlete();
-  const { ok, error, pok, perror } = await searchParams;
+  const { ok, error, pok, perror, derror } = await searchParams;
 
   const athlete = await db.athlete.findUniqueOrThrow({
     where: { id: user.athleteId },
@@ -97,7 +104,7 @@ export default async function CabinetPage({
             <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-[#f0f0f0] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#555] dark:bg-[#222] dark:text-[#aaa]">
               <span>GID {athlete.gid}</span>
               <span className="h-1 w-1 rounded-full bg-[#aaa]"></span>
-              <span>სპორტსმენის კაბინეტი</span>
+              <span>{t("სპორტსმენის კაბინეტი")}</span>
             </div>
             <h1 className="heading-display mt-2 text-4xl md:text-5xl">
               {athlete.firstName} {athlete.lastName}
@@ -106,7 +113,7 @@ export default async function CabinetPage({
               {CATEGORY_LABELS[categoryFor(athlete.birthDate)]}
               {currentClub && <> · {currentClub.name}</>}
               {activePartner && (
-                <> · პარტნიორი: {activePartner.firstName} {activePartner.lastName}</>
+                <>{" "}{t("· პარტნიორი:")}{activePartner.firstName} {activePartner.lastName}</>
               )}
             </div>
             {(() => {
@@ -115,7 +122,7 @@ export default async function CabinetPage({
               const next = categoryForYear(athlete.birthDate, y + 1);
               return now !== next ? (
                 <p className="mt-2 rounded border border-wine/40 bg-wine/5 px-3 py-1.5 text-xs text-wine">
-                  {y + 1} წლის 1 იანვრიდან გადადიხართ კატეგორიაში: <b>{CATEGORY_LABELS[next]}</b>
+                  {y + 1}{" "}{t("წლის 1 იანვრიდან გადადიხართ კატეგორიაში:")}<b>{CATEGORY_LABELS[next]}</b>
                 </p>
               ) : null;
             })()}
@@ -124,44 +131,44 @@ export default async function CabinetPage({
                 href="/cabinet/card"
                 className="inline-block rounded-full bg-[#005eb8] px-6 py-2.5 text-[15px] font-bold text-white transition-opacity hover:opacity-90"
               >
-                ჩემი ციფრული ბარათი →
+                {t("ჩემი ციფრული ბარათი →")}
               </Link>
             </div>
             <form action={uploadPhoto} className="mt-4 flex flex-wrap items-center gap-3">
               <PhotoInput className="text-sm text-smoke file:mr-3 file:cursor-pointer file:rounded-full file:border file:border-line file:bg-transparent file:px-4 file:py-2 file:text-sm file:font-semibold file:text-silver hover:file:border-[#005eb8]" />
               <button className="rounded-full bg-coal border border-line px-5 py-2 text-[14px] font-bold text-silver transition-colors hover:border-[#005eb8] hover:text-[#005eb8]">
-                ფოტოს ატვირთვა
+                {t("ფოტოს ატვირთვა")}
               </button>
             </form>
             {ok === "photo" && (
-              <p className="mt-2 text-sm text-green-400">ფოტო განახლდა.</p>
+              <p className="mt-2 text-sm text-green-400">{t("ფოტო განახლდა.")}</p>
             )}
             {error && (
               <p className="mt-2 text-sm text-flame">
                 {error === "type"
-                  ? "დაშვებულია მხოლოდ JPG, PNG ან WebP."
+                  ? t("დაშვებულია მხოლოდ JPG, PNG ან WebP.")
                   : error === "size"
-                    ? "ფაილი 4 MB-ზე დიდია."
+                    ? t("ფაილი 4 MB-ზე დიდია.")
                     : error === "storage"
-                      ? "ფოტოს ატვირთვა დროებით მიუწვდომელია — მიმართეთ ფედერაციას."
-                      : "აირჩიეთ ფაილი."}
+                      ? t("ფოტოს ატვირთვა დროებით მიუწვდომელია — მიმართეთ ფედერაციას.")
+                      : t("აირჩიეთ ფაილი.")}
               </p>
             )}
           </div>
           <div className="grid shrink-0 grid-cols-3 gap-6 text-center md:text-right">
             <div>
               <div className="tnum text-3xl font-bold text-wine">{activePoints}</div>
-              <div className="text-xs uppercase tracking-wider text-smoke">მოქმედი ქულა</div>
+              <div className="text-xs uppercase tracking-wider text-smoke">{t("მოქმედი ქულა")}</div>
             </div>
             <div>
               <div className="tnum text-3xl font-bold">{entries.length}</div>
-              <div className="text-xs uppercase tracking-wider text-smoke">სტარტი</div>
+              <div className="text-xs uppercase tracking-wider text-smoke">{t("სტარტი")}</div>
             </div>
             <div>
               <div className="tnum text-3xl font-bold">
                 {bestPlacement ? `#${bestPlacement}` : "—"}
               </div>
-              <div className="text-xs uppercase tracking-wider text-smoke">საუკეთესო</div>
+              <div className="text-xs uppercase tracking-wider text-smoke">{t("საუკეთესო")}</div>
             </div>
           </div>
         </div>
@@ -169,7 +176,7 @@ export default async function CabinetPage({
 
       {/* ── current rankings ── */}
       <section className="mt-14">
-        <h2 className="heading-display text-2xl">ჩემი რეიტინგი</h2>
+        <h2 className="heading-display text-2xl">{t("ჩემი რეიტინგი")}</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {rankings.map((r) => (
             <div key={r.id} className="rounded-lg border border-line bg-coal p-5">
@@ -184,14 +191,14 @@ export default async function CabinetPage({
               </div>
               <div className="mt-2 text-sm">
                 {CATEGORY_LABELS[r.ageCategory]} · {DISCIPLINE_LABELS[r.discipline]} ·{" "}
-                {FORMAT_LABELS[r.format]}
+                {t(FORMAT_LABELS[r.format])}
               </div>
-              <div className="tnum mt-1 text-sm text-smoke">{r.totalPoints} ქულა</div>
+              <div className="tnum mt-1 text-sm text-smoke">{r.totalPoints}{" "}{t("ქულა")}</div>
             </div>
           ))}
           {rankings.length === 0 && (
             <p className="text-sm text-smoke">
-              რეიტინგში ჯერ არ ხართ — პირველი შეჯიბრების შემდეგ აქ გამოჩნდება.
+              {t("რეიტინგში ჯერ არ ხართ — პირველი შეჯიბრების შემდეგ აქ გამოჩნდება.")}
             </p>
           )}
         </div>
@@ -199,8 +206,8 @@ export default async function CabinetPage({
 
       {/* ── points breakdown ── */}
       <section className="mt-14">
-        <h2 className="heading-display text-2xl">ქულების დეტალიზაცია</h2>
-        <p className="mt-1 text-sm text-smoke">მხოლოდ მოქმედი (12 თვის) ქულები.</p>
+        <h2 className="heading-display text-2xl">{t("ქულების დეტალიზაცია")}</h2>
+        <p className="mt-1 text-sm text-smoke">{t("მხოლოდ მოქმედი (12 თვის) ქულები.")}</p>
         <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-coal">
           {athlete.rankingPoints.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-4 p-4 text-sm">
@@ -209,30 +216,30 @@ export default async function CabinetPage({
                   {p.result.entry.event.competition.name}
                 </div>
                 <div className="tnum mt-0.5 text-xs text-smoke">
-                  {fmtDate(p.earnedAt)} · მოქმედებს {fmtDate(p.validUntil)}-მდე
+                  {fmtDate(p.earnedAt)}{" "}{t("· მოქმედებს")}{fmtDate(p.validUntil)}{t("-მდე")}
                 </div>
               </div>
               <div className="tnum text-lg font-bold text-wine">+{p.points}</div>
             </li>
           ))}
           {athlete.rankingPoints.length === 0 && (
-            <li className="p-4 text-sm text-smoke">მოქმედი ქულები არ არის.</li>
+            <li className="p-4 text-sm text-smoke">{t("მოქმედი ქულები არ არის.")}</li>
           )}
         </ul>
       </section>
 
       {/* ── competition history ── */}
       <section className="mt-14">
-        <h2 className="heading-display text-2xl">ტურნირების ისტორია</h2>
+        <h2 className="heading-display text-2xl">{t("ტურნირების ისტორია")}</h2>
         <div className="mt-6 overflow-x-auto border-t border-line">
           <table className="w-full text-sm">
             <thead className="bg-[#f8f8f8] text-left text-xs uppercase tracking-wider text-[#555] dark:bg-[#1a1a1a] dark:text-[#aaa]">
               <tr>
-                <th className="px-6 py-4 font-bold">შეჯიბრება</th>
-                <th className="px-6 py-4 font-bold">კატეგორია</th>
-                <th className="px-6 py-4 font-bold">პარტნიორი</th>
-                <th className="px-6 py-4 font-bold">კლუბი</th>
-                <th className="px-6 py-4 text-right font-bold">ადგილი</th>
+                <th className="px-6 py-4 font-bold">{t("შეჯიბრება")}</th>
+                <th className="px-6 py-4 font-bold">{t("კატეგორია")}</th>
+                <th className="px-6 py-4 font-bold">{t("პარტნიორი")}</th>
+                <th className="px-6 py-4 font-bold">{t("კლუბი")}</th>
+                <th className="px-6 py-4 text-right font-bold">{t("ადგილი")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -260,7 +267,7 @@ export default async function CabinetPage({
                       {DISCIPLINE_LABELS[e.event.discipline]}
                     </td>
                     <td className="px-6 py-4 text-smoke">
-                      {partner ? `${partner.firstName} ${partner.lastName}` : "სოლო"}
+                      {partner ? `${partner.firstName} ${partner.lastName}` : t("სოლო")}
                     </td>
                     <td className="px-6 py-4 text-smoke">{e.club?.name ?? "—"}</td>
                     <td className="tnum px-6 py-4 text-right text-lg font-bold">
@@ -272,7 +279,7 @@ export default async function CabinetPage({
               {entries.length === 0 && (
                 <tr>
                   <td colSpan={5} className="px-4 py-8 text-center text-smoke">
-                    შეჯიბრებებში ჯერ არ მიგიღიათ მონაწილეობა.
+                    {t("შეჯიბრებებში ჯერ არ მიგიღიათ მონაწილეობა.")}
                   </td>
                 </tr>
               )}
@@ -281,7 +288,7 @@ export default async function CabinetPage({
         </div>
         <div className="mt-6">
           <Link href={`/athletes/${athlete.id}`} className="text-sm text-smoke hover:text-silver">
-            ჩემი საჯარო პროფილი →
+            {t("ჩემი საჯარო პროფილი →")}
           </Link>
         </div>
       </section>
@@ -289,7 +296,7 @@ export default async function CabinetPage({
       {/* ── athlete documents ── */}
       {athlete.documents.length > 0 && (
         <section className="mt-14 max-w-xl">
-          <h2 className="heading-display text-2xl">ჩემი დოკუმენტები</h2>
+          <h2 className="heading-display text-2xl">{t("ჩემი დოკუმენტები")}</h2>
           <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-coal">
             {athlete.documents.map((d) => (
               <li key={d.id} className="flex items-center justify-between gap-4 p-4 text-sm">
@@ -303,17 +310,17 @@ export default async function CabinetPage({
 
       {/* ── account settings ── */}
       <section className="mt-14 max-w-md">
-        <h2 className="heading-display text-2xl">ანგარიშის პარამეტრები</h2>
-        {pok && <p className="mt-3 text-sm text-green-400">პაროლი შეიცვალა.</p>}
+        <h2 className="heading-display text-2xl">{t("ანგარიშის პარამეტრები")}</h2>
+        {pok && <p className="mt-3 text-sm text-green-400">{t("პაროლი შეიცვალა.")}</p>}
         {perror && (
           <p className="mt-3 text-sm text-flame">
-            {perror === "wrong" ? "მიმდინარე პაროლი არასწორია." : "ახალი პაროლი მინიმუმ 8 სიმბოლო."}
+            {perror === "wrong" ? t("მიმდინარე პაროლი არასწორია.") : t("ახალი პაროლი მინიმუმ 8 სიმბოლო.")}
           </p>
         )}
         <form action={changeOwnPassword} className="mt-4 space-y-4 rounded-lg border border-line bg-coal p-5">
           <div>
             <label className="text-xs uppercase tracking-wider text-smoke" htmlFor="current">
-              მიმდინარე პაროლი
+              {t("მიმდინარე პაროლი")}
             </label>
             <input
               id="current" name="current" type="password" required autoComplete="current-password"
@@ -322,7 +329,7 @@ export default async function CabinetPage({
           </div>
           <div>
             <label className="text-xs font-bold uppercase tracking-wider text-smoke" htmlFor="next">
-              ახალი პაროლი
+              {t("ახალი პაროლი")}
             </label>
             <input
               id="next" name="next" type="password" minLength={8} required autoComplete="new-password"
@@ -330,15 +337,15 @@ export default async function CabinetPage({
             />
           </div>
           <button className="rounded-full bg-[#005eb8] px-6 py-2.5 text-[15px] font-bold text-white transition-opacity hover:opacity-90">
-            შეცვლა
+            {t("შეცვლა")}
           </button>
         </form>
         <p className="mt-4 text-sm text-smoke">
-          ანგარიშისა და მონაცემების წასაშლელად{" "}
-          <a className="underline" href="mailto:contact@gndsf.ge?subject=ანგარიშის%20წაშლა">მოგვწერეთ</a>.{" "}
-          <Link className="underline" href="/privacy">კონფიდენციალურობა</Link>
+          <Link className="underline" href="/privacy">{t("კონფიდენციალურობის პოლიტიკა")}</Link>
         </p>
       </section>
+
+      <DeleteAccountSection tone="dark" isAthlete error={derror} />
     </div>
   );
 }

@@ -3,9 +3,13 @@ import { db } from "@/lib/db";
 import { CATEGORIES, CATEGORY_LABELS, DISCIPLINE_LABELS } from "@/lib/labels";
 import { AthletePhoto, CouplePhoto } from "@/components/Photo";
 import type { AgeCategory, Discipline, Format } from "@prisma/client";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "ეროვნული რეიტინგი" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("ეროვნული რეიტინგი") };
+}
 
 type Search = { cat?: string; disc?: string; fmt?: string; view?: string };
 
@@ -17,8 +21,9 @@ const DISCIPLINES: Discipline[] = ["LATIN", "STANDARD"];
 
 const fmtPoints = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
-function Movement({ position, prev }: { position: number; prev: number | null }) {
-  if (prev === null) return <span className="text-[11px] font-bold text-[#c49a5b]">ახალი</span>;
+async function Movement({ position, prev }: { position: number; prev: number | null }) {
+  const t = await getT();
+  if (prev === null) return <span className="text-[11px] font-bold text-[#c49a5b]">{t("ახალი")}</span>;
   const diff = prev - position;
   if (diff > 0) return <span className="text-[12px] font-bold text-green-600">▲ {diff}</span>;
   if (diff < 0) return <span className="text-[12px] font-bold text-red-600">▼ {-diff}</span>;
@@ -26,6 +31,7 @@ function Movement({ position, prev }: { position: number; prev: number | null })
 }
 
 export default async function RankingsPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const t = await getT();
   const sp = await searchParams;
   const cat = CATEGORIES.includes(sp.cat as AgeCategory) ? (sp.cat as AgeCategory) : undefined;
   const disc: Discipline = sp.disc === "STANDARD" ? "STANDARD" : "LATIN";
@@ -80,16 +86,16 @@ export default async function RankingsPage({ searchParams }: { searchParams: Pro
   return (
     <div className="mx-auto max-w-[1400px] px-4 pb-24 pt-10 md:px-6 lg:pt-16">
       <h1 className="mt-8 text-3xl font-light uppercase tracking-wide text-gray-800 lg:mt-12 lg:text-[40px]">
-        GNDSF ეროვნული რეიტინგი
+        {t("GNDSF ეროვნული რეიტინგი")}
       </h1>
       <p className="mt-3 max-w-3xl text-[14px] text-gray-500">
-        ითვლება ბოლო 12 თვის ქულები. წყვილის რეიტინგში მხოლოდ ამ წყვილის ერთად მოპოვებული ქულებია.
+        {t("ითვლება ბოლო 12 თვის ქულები. წყვილის რეიტინგში მხოლოდ ამ წყვილის ერთად მოპოვებული ქულებია.")}
       </p>
 
       <div className="mt-8 space-y-3">
         <div className="flex flex-wrap gap-2">
           {FORMATS.map((f) => (
-            <Link key={f.key} href={link({ fmt: f.key })} className={chip(fmt === f.key)}>{f.label}</Link>
+            <Link key={f.key} href={link({ fmt: f.key })} className={chip(fmt === f.key)}>{t(f.label)}</Link>
           ))}
           <span className="mx-2 hidden w-px bg-gray-200 sm:block" />
           {DISCIPLINES.map((d) => (
@@ -97,7 +103,7 @@ export default async function RankingsPage({ searchParams }: { searchParams: Pro
           ))}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href={link({ cat: undefined })} className={chip(!cat)}>ყველა ასაკი</Link>
+          <Link href={link({ cat: undefined })} className={chip(!cat)}>{t("ყველა ასაკი")}</Link>
           {CATEGORIES.map((c) => (
             <Link key={c} href={link({ cat: c })} className={chip(cat === c)}>{CATEGORY_LABELS[c]}</Link>
           ))}
@@ -111,20 +117,20 @@ export default async function RankingsPage({ searchParams }: { searchParams: Pro
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
             )}
           </span>
-          ცხრილად ჩვენება
+          {t("ცხრილად ჩვენება")}
         </Link>
       </div>
 
       {groups.length === 0 && (
         <div className="mt-16 rounded-xl border border-gray-100 bg-gray-50 py-12 text-center text-gray-500">
-          ამ ფილტრით რეიტინგი ცარიელია — შედეგები ჯერ არ არის შეყვანილი.
+          {t("ამ ფილტრით რეიტინგი ცარიელია — შედეგები ჯერ არ არის შეყვანილი.")}
         </div>
       )}
 
       {groups.map((g) => (
         <section key={g.cat} className="mt-12">
           <h2 className="text-[22px] font-light uppercase tracking-wide text-gray-800">
-            {CATEGORY_LABELS[g.cat]} · {DISCIPLINE_LABELS[disc]} · {fmt === "COUPLE" ? "წყვილები" : "სოლო"}
+            {CATEGORY_LABELS[g.cat]} · {DISCIPLINE_LABELS[disc]} · {fmt === "COUPLE" ? t("წყვილები") : t("სოლო")}
           </h2>
 
           {!showTable ? (
@@ -142,7 +148,7 @@ export default async function RankingsPage({ searchParams }: { searchParams: Pro
                     <div className="mt-1 text-[13px] text-gray-500">{clubOf(r)}</div>
                     <div className="mt-auto flex items-end justify-between pt-4">
                       <div className="text-[13px] text-gray-500">
-                        ქულა: <span className="text-[15px] font-bold text-gray-900">{fmtPoints(r.totalPoints)}</span>
+                        {t("ქულა:")}{" "}<span className="text-[15px] font-bold text-gray-900">{fmtPoints(r.totalPoints)}</span>
                       </div>
                       <Movement position={r.position} prev={r.prevPosition} />
                     </div>
@@ -155,11 +161,11 @@ export default async function RankingsPage({ searchParams }: { searchParams: Pro
               <table className="w-full text-left text-[14px]">
                 <thead className="border-b-[2px] border-t-[2px] border-[#c49a5b]">
                   <tr>
-                    <th className="w-20 px-4 py-4 font-bold">ადგილი</th>
-                    <th className="w-20 px-4 py-4 font-bold">ცვლ.</th>
-                    <th className="px-4 py-4 font-bold">{fmt === "COUPLE" ? "წყვილი" : "ათლეტი"}</th>
-                    <th className="px-4 py-4 font-bold">კლუბი</th>
-                    <th className="w-24 px-4 py-4 text-right font-bold">ქულა</th>
+                    <th className="w-20 px-4 py-4 font-bold">{t("ადგილი")}</th>
+                    <th className="w-20 px-4 py-4 font-bold">{t("ცვლ.")}</th>
+                    <th className="px-4 py-4 font-bold">{fmt === "COUPLE" ? t("წყვილი") : t("ათლეტი")}</th>
+                    <th className="px-4 py-4 font-bold">{t("კლუბი")}</th>
+                    <th className="w-24 px-4 py-4 text-right font-bold">{t("ქულა")}</th>
                   </tr>
                 </thead>
                 <tbody className="border-b-[2px] border-[#c49a5b]">

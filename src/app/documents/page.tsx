@@ -1,9 +1,14 @@
 import { db } from "@/lib/db";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "დოკუმენტები" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("დოკუმენტები") };
+}
 
 export default async function DocumentsPage() {
+  const t = await getT();
   let docs: any[] = [];
   try {
     docs = await db.document.findMany({ orderBy: [{ category: "asc" }, { createdAt: "desc" }] });
@@ -18,11 +23,11 @@ export default async function DocumentsPage() {
   return (
     <div className="mx-auto max-w-[1200px] px-4 md:px-6 pt-10 pb-24">
       <h1 className="text-3xl md:text-4xl lg:text-[40px] font-light uppercase text-black mb-10 tracking-wide">
-        წესები და დოკუმენტები
+        {t("წესები და დოკუმენტები")}
       </h1>
 
       {docs.length === 0 && (
-        <p className="mt-10 text-center text-[15px] text-gray-500">დოკუმენტები ჯერ არ არის ატვირთული.</p>
+        <p className="mt-10 text-center text-[15px] text-gray-500">{t("დოკუმენტები ჯერ არ არის ატვირთული.")}</p>
       )}
 
       <div className="space-y-12">

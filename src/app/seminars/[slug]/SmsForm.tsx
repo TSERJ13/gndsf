@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { sendSmsCode } from "./sms-actions";
+import { useT } from "@/lib/i18n/client";
 
 const field =
   "w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2.5 text-center text-xl tracking-[0.5em] text-white placeholder-white/30 outline-none focus:border-[#c49a5b]";
@@ -23,6 +24,7 @@ export default function SmsForm({
   buttonClass: string;
   children: ReactNode;
 }) {
+  const t = useT();
   const formRef = useRef<HTMLFormElement>(null);
   const confirmed = useRef(false);
   const [open, setOpen] = useState(false);
@@ -77,17 +79,17 @@ export default function SmsForm({
       <input type="hidden" name="otpHash" value={hash} />
       <input type="hidden" name="code" value={code} />
       <button type="submit" disabled={pending} className={buttonClass}>
-        {pending && !open ? "იგზავნება SMS…" : buttonLabel}
+        {pending && !open ? t("იგზავნება SMS…") : buttonLabel}
       </button>
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm space-y-4 rounded-2xl border border-white/15 bg-[#14110d] p-6 text-white shadow-2xl">
-            <h3 className="text-lg font-bold">დაადასტურეთ ნომერი</h3>
+            <h3 className="text-lg font-bold">{t("დაადასტურეთ ნომერი")}</h3>
             {hash ? (
               <>
                 <p className="text-sm text-white/70">
-                  SMS კოდი გაიგზავნა ნომერზე <span className="font-semibold text-white">{phone}</span>. შეიყვანეთ კოდი რეგისტრაციის დასასრულებლად.
+                  {t("SMS კოდი გაიგზავნა ნომერზე")}{" "}<span className="font-semibold text-white">{phone}</span>{t(". შეიყვანეთ კოდი რეგისტრაციის დასასრულებლად.")}
                 </p>
                 <input
                   autoFocus
@@ -117,7 +119,7 @@ export default function SmsForm({
                   disabled={code.length < 4}
                   className="flex-1 rounded-lg bg-[#c49a5b] px-4 py-2.5 text-sm font-bold text-black disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  დადასტურება
+                  {t("დადასტურება")}
                 </button>
               )}
               <button
@@ -126,10 +128,10 @@ export default function SmsForm({
                 disabled={pending || left > 0}
                 className="rounded-lg border border-white/20 px-3 py-2.5 text-xs text-white/80 hover:bg-white/5 disabled:opacity-40"
               >
-                {pending ? "იგზავნება…" : left > 0 ? `ხელახლა (${left} წმ)` : "კოდის ხელახლა გაგზავნა"}
+                {pending ? t("იგზავნება…") : left > 0 ? `${t("ხელახლა")} (${left} ${t("წმ")})` : t("კოდის ხელახლა გაგზავნა")}
               </button>
               <button type="button" onClick={() => setOpen(false)} className="text-xs text-white/50 underline">
-                გაუქმება
+                {t("გაუქმება")}
               </button>
             </div>
           </div>

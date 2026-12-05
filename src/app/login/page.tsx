@@ -3,14 +3,19 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthError } from "next-auth";
 import { signIn, auth } from "@/auth";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata = { title: "შესვლა" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("შესვლა") };
+}
 
 export default async function LoginPage({
   searchParams,
 }: {
   searchParams: Promise<{ error?: string; set?: string }>;
 }) {
+  const t = await getT();
   const session = await auth();
   if (session?.user) {
     redirect((session.user as { role?: string }).role === "ATHLETE" ? "/cabinet" : "/portal");
@@ -36,25 +41,25 @@ export default async function LoginPage({
       <div className="relative overflow-hidden rounded-2xl border border-line bg-coal p-10 md:p-12 shadow-sm">
         <div className="flex flex-col items-center gap-4 text-center">
           <Image src="/brand/logo.png" alt="" width={50} height={50} />
-          <h1 className="heading-display text-3xl">ადმინისტრირება</h1>
+          <h1 className="heading-display text-3xl">{t("ადმინისტრირება")}</h1>
         </div>
         <p className="mt-4 text-center text-sm font-medium text-smoke">
-          შედით ფედერაციის, კლუბის ან ათლეტის ანგარიშით.
+          {t("შედით ფედერაციის, კლუბის ან ათლეტის ანგარიშით.")}
         </p>
         {set && (
           <p className="mt-6 rounded-lg border border-green-600/30 bg-green-600/10 px-4 py-3 text-center text-sm font-semibold text-green-700">
-            პაროლი შენახულია. შედით ახალი პაროლით.
+            {t("პაროლი შენახულია. შედით ახალი პაროლით.")}
           </p>
         )}
         {error && (
           <p className="mt-6 rounded-lg border border-wine/40 bg-wine/10 px-4 py-3 text-center text-sm font-semibold text-flame">
-            ელფოსტა ან პაროლი არასწორია. სცადეთ ხელახლა.
+            {t("ელფოსტა ან პაროლი არასწორია. სცადეთ ხელახლა.")}
           </p>
         )}
         <form action={login} className="mt-8 space-y-6">
           <div>
             <label htmlFor="email" className="text-xs font-bold uppercase tracking-wider text-smoke">
-              ელფოსტა
+              {t("ელფოსტა")}
             </label>
             <input
               id="email"
@@ -67,7 +72,7 @@ export default async function LoginPage({
           </div>
           <div>
             <label htmlFor="password" className="text-xs font-bold uppercase tracking-wider text-smoke">
-              პაროლი
+              {t("პაროლი")}
             </label>
             <input
               id="password"
@@ -79,18 +84,18 @@ export default async function LoginPage({
             />
           </div>
           <button className="mt-2 w-full rounded-full bg-[#005eb8] px-6 py-3.5 text-[15px] font-bold text-white transition-opacity hover:opacity-90 shadow-sm">
-            შესვლა
+            {t("შესვლა")}
           </button>
         </form>
         <p className="mt-6 text-center text-xs text-smoke">
           <Link href="/forgot-password" className="font-semibold underline underline-offset-2">
-            დაგავიწყდათ პაროლი?
+            {t("დაგავიწყდათ პაროლი?")}
           </Link>
         </p>
         <p className="mt-3 text-center text-xs text-smoke">
-          ჯერ არ ხართ დარეგისტრირებული სტუდია?{" "}
+          {t("ჯერ არ ხართ დარეგისტრირებული სტუდია?")}{" "}
           <Link href="/studio/apply" className="font-semibold underline underline-offset-2">
-            დარეგისტრირდით აქ
+            {t("დარეგისტრირდით აქ")}
           </Link>
         </p>
       </div>
