@@ -33,12 +33,12 @@ export default async function Home() {
   return (
     <div className="bg-white">
       {/* ══ CONGRESS BANNER ══ */}
-      <div className="mx-auto max-w-[1400px] px-6 pt-8">
+      <div className="mx-auto max-w-[1400px] px-6 pt-5 md:pt-6">
         <CongressBanner />
       </div>
 
       {/* ══ LATEST NEWS ══ */}
-      <section className="mx-auto max-w-[1400px] px-6 pt-16 lg:pt-24 pb-16">
+      <section className="mx-auto max-w-[1400px] px-6 pt-10 lg:pt-14 pb-16">
         <h1 className="heading-display text-center text-4xl lg:text-5xl mb-14 motion-fade-up">
           ბოლო სიახლეები
         </h1>
