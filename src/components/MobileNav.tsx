@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useTransition } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { doLogout } from "@/app/auth-actions";
 import { useT } from "@/lib/i18n/client";
 
@@ -20,10 +20,34 @@ export default function MobileNav({
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
+  const router = useRouter();
+  const [, startNav] = useTransition();
+  const [pending, setPending] = useState<string | null>(null);
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // The menu stays open (showing which item was tapped) until the new page is ready,
+  // then closes: no flash of the old page and no jump afterwards.
+  useEffect(() => {
+    setPending(null);
+    setOpen(false);
+  }, [pathname]);
+  useEffect(() => {
+    if (!pending) return;
+    const id = setTimeout(() => { setPending(null); setOpen(false); }, 8000);
+    return () => clearTimeout(id);
+  }, [pending]);
+
+  const go = (e: React.MouseEvent, href: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    if (href === pathname) { setOpen(false); return; }
+    if (pending) return;
+    setPending(href);
+    startNav(() => router.push(href));
+  };
 
   // Prevent scrolling when mobile menu is open
   useEffect(() => {
@@ -74,17 +98,21 @@ export default function MobileNav({
                   <li key={`${n.label}-${idx}`} className="border-b border-gray-200">
                     <Link
                       href={n.href}
-                      onClick={() => setOpen(false)}
+                      onClick={(e) => go(e, n.href)}
                       className={`flex items-center justify-between px-6 py-5 text-[15px] font-black transition-colors ${
-                        isActive 
-                          ? "bg-gradient-to-r from-[#8B1E0F] via-[#B83A14] to-[#4A0E05] text-white" 
+                        isActive || pending === n.href
+                          ? "bg-gradient-to-r from-[#8B1E0F] via-[#B83A14] to-[#4A0E05] text-white"
                           : "text-black hover:bg-gray-50 hover:text-[#B83A14]"
-                      }`}
+                      } ${pending && pending !== n.href ? "opacity-40" : ""}`}
                     >
                       <span className="uppercase tracking-widest">{n.label}</span>
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                        <path d="M9 18l6-6-6-6" />
-                      </svg>
+                      {pending === n.href ? (
+                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                      ) : (
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                          <path d="M9 18l6-6-6-6" />
+                        </svg>
+                      )}
                     </Link>
                   </li>
                 );
@@ -96,7 +124,7 @@ export default function MobileNav({
                 <>
                   <Link
                     href={dashboardHref || "/cabinet"}
-                    onClick={() => setOpen(false)}
+                    onClick={(e) => go(e, dashboardHref || "/cabinet")}
                     className="block w-full px-6 py-4 border-2 border-[#8B1E0F] text-center text-[15px] font-bold uppercase tracking-wider text-[#8B1E0F] transition-colors hover:bg-[#8B1E0F] hover:text-white"
                   >
                     {t("კაბინეტი")}
