@@ -71,32 +71,33 @@ export default async function Home() {
               <div key={e.id} className={`flex items-center gap-4 lg:gap-5 motion-fade-up motion-delay-${(idx % 3) + 1}`}>
                 {/* Stacked Date */}
                 <div className="flex w-11 shrink-0 flex-col items-center justify-center">
-                  <span className="tnum text-[24px] font-extrabold leading-none text-black">
+                  <span className="tnum text-[26px] font-extrabold leading-none text-black">
                     {e.date.getDate()}
                   </span>
-                  <span className="mt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#777]">
+                  <span className="mt-1 text-[11px] font-bold uppercase tracking-widest text-[#555]">
                     {KA_MONTHS_SHORT[e.date.getMonth()]}
                   </span>
                 </div>
 
-                {/* Event row */}
+                {/* Event Pill */}
                 <a
                   href={e.link ?? "/calendar"}
-                  className={`group relative flex min-h-[58px] flex-1 items-center justify-between gap-4 overflow-hidden rounded-lg border border-gray-200 border-l-[4px] bg-white py-2.5 pl-4 pr-10 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all hover:border-gray-300 hover:shadow-md ${
-                    e.title.includes("კონგრესი") ? "border-l-[#8b1520]" : e.isIntl ? "border-l-[#f06424]" : "border-l-[#005eb8]"
+                  className={`group relative flex min-h-[56px] flex-1 items-center justify-between gap-3 overflow-hidden rounded-full py-2 pl-6 pr-12 text-white shadow-sm transition-all hover:scale-[1.01] hover:shadow-md ${
+                    e.title.includes("კონგრესი") ? "bg-[#8b1520]" : e.isIntl ? "bg-[#f06424]" : "bg-[#005eb8]"
                   }`}
                 >
-                  <span className="text-[14px] font-semibold leading-snug text-black md:text-[15px]">
-                    {e.title}
-                    {e.city && <span className="font-medium text-[#777]"> · {e.city}</span>}
+                  <span className="text-[12.5px] font-semibold leading-snug tracking-wide md:text-[14px]">
+                    {e.title} {e.city && `- ${e.city}`}
                   </span>
 
-                  <span className="hidden shrink-0 rounded border border-gray-300 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#666] md:block">
-                    STANDARD, LATIN
+                  <span className="hidden h-8 shrink-0 items-center justify-center rounded-full bg-white px-5 shadow-sm md:flex">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-black">
+                      STANDARD, LATIN
+                    </span>
                   </span>
 
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 transition-all group-hover:translate-x-0.5 group-hover:text-black">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <span className="absolute right-4 top-1/2 -translate-y-1/2 opacity-70 transition-transform group-hover:translate-x-1 group-hover:opacity-100">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                       <path d="m9 18 6-6-6-6" />
                     </svg>
                   </span>
