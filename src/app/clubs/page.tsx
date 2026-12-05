@@ -1,10 +1,15 @@
 import { db } from "@/lib/db";
 import Link from "next/link";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "კლუბები" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("კლუბები") };
+}
 
 export default async function ClubsPage() {
+  const t = await getT();
   let clubs: any[] = [];
   try {
     clubs = await db.club.findMany({
@@ -20,13 +25,13 @@ export default async function ClubsPage() {
     <div className="mx-auto max-w-[1200px] px-4 md:px-6 pt-10 pb-24">
       <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-3xl md:text-4xl lg:text-[40px] font-light uppercase text-black tracking-wide">
-          რეგისტრირებული კლუბები
+          {t("რეგისტრირებული კლუბები")}
         </h1>
         <Link
           href="/studio/apply"
           className="self-start rounded-full bg-[#B83A14] px-6 py-2.5 text-[14px] font-bold text-white shadow-sm transition-colors hover:bg-[#8B1E0F]"
         >
-          + სტუდიის რეგისტრაცია
+          {t("+ სტუდიის რეგისტრაცია")}
         </Link>
       </div>
 
@@ -82,7 +87,7 @@ export default async function ClubsPage() {
         ))}
         {clubs.length === 0 && (
           <div className="col-span-full py-10 text-center text-gray-500">
-            კლუბები არ მოიძებნა.
+            {t("კლუბები არ მოიძებნა.")}
           </div>
         )}
       </div>

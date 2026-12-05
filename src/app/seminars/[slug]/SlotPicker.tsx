@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useT } from "@/lib/i18n/client";
 
 export type SlotView = {
   id: string;
@@ -31,6 +32,7 @@ function initials(name: string) {
 // Times that overlap an already chosen lesson are disabled.
 // Chosen ids are submitted as repeated `slot` fields.
 export default function SlotPicker({ coaches, slots }: { coaches: CoachView[]; slots: SlotView[] }) {
+  const t = useT();
   const free = (coachId: string) => slots.filter((s) => s.coachId === coachId && !s.booked).length;
   const first = coaches.find((c) => free(c.id) > 0) ?? coaches[0];
   const [coachId, setCoachId] = useState(first?.id ?? "");
@@ -58,7 +60,7 @@ export default function SlotPicker({ coaches, slots }: { coaches: CoachView[]; s
     setPicked((p) => (p.includes(s.id) ? p.filter((x) => x !== s.id) : p.length >= MAX ? p : [...p, s.id]));
   }
 
-  if (slots.length === 0) return <p className="text-sm text-white/50">ინდივიდუალური გაკვეთილების დრო მალე დაემატება.</p>;
+  if (slots.length === 0) return <p className="text-sm text-white/50">{t("ინდივიდუალური გაკვეთილების დრო მალე დაემატება.")}</p>;
 
   const morning = activeDay?.items.filter((i) => i.startMs % 864e5 < 10 * 3600e3) ?? []; // UTC 10:00 = 14:00 Tbilisi
   const evening = activeDay?.items.filter((i) => i.startMs % 864e5 >= 10 * 3600e3) ?? [];
@@ -72,7 +74,7 @@ export default function SlotPicker({ coaches, slots }: { coaches: CoachView[]; s
         disabled={s.booked || (!on && blocked)}
         onClick={() => toggle(s)}
         aria-pressed={on}
-        title={s.booked ? "დაკავებულია" : clash(s) ? "ემთხვევა უკვე არჩეულ დროს" : undefined}
+        title={s.booked ? t("დაკავებულია") : clash(s) ? t("ემთხვევა უკვე არჩეულ დროს") : undefined}
         className={`relative rounded-xl border px-3 py-3 text-center text-sm font-bold tabular-nums transition-all ${
           s.booked
             ? "cursor-not-allowed border-white/5 bg-white/[0.02] text-white/20 line-through"
@@ -85,7 +87,7 @@ export default function SlotPicker({ coaches, slots }: { coaches: CoachView[]; s
       >
         {on && <span className="absolute right-1.5 top-1 text-[11px]">✓</span>}
         {s.time}
-        {s.booked && <span className="mt-0.5 block text-[10px] font-medium no-underline opacity-80">დაკავებულია</span>}
+        {s.booked && <span className="mt-0.5 block text-[10px] font-medium no-underline opacity-80">{t("დაკავებულია")}</span>}
       </button>
     );
   };
@@ -94,7 +96,7 @@ export default function SlotPicker({ coaches, slots }: { coaches: CoachView[]; s
     <div className="space-y-6">
       {/* 1 · lecturer */}
       <div>
-        <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/60">ლექტორი</div>
+        <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/60">{t("ლექტორი")}</div>
         <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {coaches.map((c) => {
             const on = c.id === coachId;
@@ -122,7 +124,7 @@ export default function SlotPicker({ coaches, slots }: { coaches: CoachView[]; s
                   <span className="block truncate text-xs text-white/50">{[c.country, c.discipline].filter(Boolean).join(" · ") || " "}</span>
                 </span>
                 <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${n > 0 ? "bg-emerald-400/15 text-emerald-300" : "bg-white/5 text-white/40"}`}>
-                  {n > 0 ? `${n} თავისუფალი` : "სავსეა"}
+                  {n > 0 ? `${n} ${t("თავისუფალი")}` : t("სავსეა")}
                 </span>
               </button>
             );
@@ -133,7 +135,7 @@ export default function SlotPicker({ coaches, slots }: { coaches: CoachView[]; s
       {/* 2 · day */}
       {days.length > 0 && (
         <div>
-          <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/60">დღე</div>
+          <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/60">{t("დღე")}</div>
           <div className="flex flex-wrap gap-2">
             {days.map((d) => {
               const on = d.key === activeDay?.key;
@@ -151,7 +153,7 @@ export default function SlotPicker({ coaches, slots }: { coaches: CoachView[]; s
                 >
                   <span className={`block text-[11px] font-semibold uppercase ${on ? "text-black/60" : "text-white/50"}`}>{d.weekday}</span>
                   <span className="block text-base font-bold">{d.short}</span>
-                  <span className={`block text-[11px] ${on ? "text-black/60" : "text-white/45"}`}>{n} თავისუფალი</span>
+                  <span className={`block text-[11px] ${on ? "text-black/60" : "text-white/45"}`}>{n}{" "}{t("თავისუფალი")}</span>
                   {mine > 0 && <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-400 text-[11px] font-bold text-black">{mine}</span>}
                 </button>
               );
@@ -169,19 +171,19 @@ export default function SlotPicker({ coaches, slots }: { coaches: CoachView[]; s
           </div>
           {morning.length > 0 && (
             <div className="mb-4">
-              <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/45">დილა</div>
+              <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/45">{t("დილა")}</div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{morning.map((s) => <Chip key={s.id} s={s} />)}</div>
             </div>
           )}
           {evening.length > 0 && (
             <div>
-              <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/45">საღამო</div>
+              <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/45">{t("საღამო")}</div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{evening.map((s) => <Chip key={s.id} s={s} />)}</div>
             </div>
           )}
         </div>
       ) : (
-        <p className="text-sm text-white/50">ამ ლექტორთან დრო ჯერ არ არის.</p>
+        <p className="text-sm text-white/50">{t("ამ ლექტორთან დრო ჯერ არ არის.")}</p>
       )}
 
       {picked.map((id) => <input key={id} type="hidden" name="slot" value={id} />)}
@@ -189,11 +191,11 @@ export default function SlotPicker({ coaches, slots }: { coaches: CoachView[]; s
       {/* chosen */}
       <div className={`rounded-2xl border px-4 py-3 ${pickedSlots.length ? "border-[#c49a5b]/50 bg-[#c49a5b]/[0.06]" : "border-white/10 bg-black/30"}`}>
         <div className="mb-1 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-white/60">
-          <span>თქვენი არჩევანი</span>
+          <span>{t("თქვენი არჩევანი")}</span>
           <span className="tabular-nums">{pickedSlots.length} / {MAX}</span>
         </div>
         {pickedSlots.length === 0 ? (
-          <p className="text-sm text-white/50">დააჭირეთ თავისუფალ დროს. შეგიძლიათ რამდენიმე გაკვეთილის არჩევა, სხვადასხვა ლექტორთანაც.</p>
+          <p className="text-sm text-white/50">{t("დააჭირეთ თავისუფალ დროს. შეგიძლიათ რამდენიმე გაკვეთილის არჩევა, სხვადასხვა ლექტორთანაც.")}</p>
         ) : (
           <ul className="divide-y divide-white/10">
             {[...pickedSlots].sort((a, b) => a.startMs - b.startMs).map((s) => (
@@ -202,7 +204,7 @@ export default function SlotPicker({ coaches, slots }: { coaches: CoachView[]; s
                   <span className="font-bold text-[#c49a5b]">{s.dayShort}</span> · <span className="font-semibold tabular-nums">{s.time}</span>
                   <span className="text-white/60"> · {coaches.find((c) => c.id === s.coachId)?.name}</span>
                 </span>
-                <button type="button" onClick={() => toggle(s)} className="rounded-full border border-white/20 px-2.5 py-0.5 text-xs text-white/70 hover:border-white/50 hover:text-white">მოხსნა</button>
+                <button type="button" onClick={() => toggle(s)} className="rounded-full border border-white/20 px-2.5 py-0.5 text-xs text-white/70 hover:border-white/50 hover:text-white">{t("მოხსნა")}</button>
               </li>
             ))}
           </ul>

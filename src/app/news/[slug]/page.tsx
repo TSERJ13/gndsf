@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { fmtDate } from "@/lib/labels";
@@ -13,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   } catch (err) {
     console.error("NewsArticle metadata error:", err);
   }
-  if (!a) return { title: "სიახლე" };
+  if (!a) return { title: (await getT())("სიახლე") };
   return {
     title: a.title,
     description: a.excerpt ?? a.body.slice(0, 160),

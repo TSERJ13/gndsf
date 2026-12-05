@@ -3,6 +3,7 @@ import { upcomingTransitions } from "@/lib/transitions";
 import { CATEGORY_LABELS } from "@/lib/labels";
 import { notifyTransitions } from "@/app/portal/transitions-actions";
 import { mailConfigured } from "@/lib/mail";
+import { getT } from "@/lib/i18n/server";
 
 // Server component: shows who moves to the next age category on 1 January.
 // clubId scopes the list (club manager sees only their club); role controls
@@ -16,6 +17,7 @@ export default async function CategoryTransitions({
   role: string;
   notified?: boolean;
 }) {
+  const t = await getT();
   const list = await upcomingTransitions(clubId);
   if (list.length === 0) return null;
 
@@ -26,7 +28,7 @@ export default async function CategoryTransitions({
     <section className="rounded-lg border border-amber-300 bg-amber-50 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-semibold text-amber-900">
-          კატეგორიის ცვლილება — {year} წლის 1 იანვრიდან
+          {t("კატეგორიის ცვლილება —")}{" "}{year}{" "}{t("წლის 1 იანვრიდან")}
         </h2>
         <span className="rounded-full bg-amber-200 px-2.5 py-0.5 text-xs font-medium tabular-nums text-amber-900">
           {list.length}
@@ -54,16 +56,16 @@ export default async function CategoryTransitions({
       {canNotify && !notified && (
         <form action={notifyTransitions} className="mt-4">
           <button className="rounded bg-amber-900 px-4 py-2 text-sm font-medium text-white hover:bg-amber-800">
-            ✉ შეატყობინე ხელმძღვანელობას
+            {t("✉ შეატყობინე ხელმძღვანელობას")}
           </button>
           <p className="mt-1.5 text-xs text-amber-800/70">
-            წერილი გაეგზავნება პრეზიდენტს, ვიცე-პრეზიდენტს და გენერალურ მდივანს.
+            {t("წერილი გაეგზავნება პრეზიდენტს, ვიცე-პრეზიდენტს და გენერალურ მდივანს.")}
           </p>
         </form>
       )}
       {notified && (
         <p className="mt-4 rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">
-          შეტყობინება გაეგზავნა ხელმძღვანელობას.
+          {t("შეტყობინება გაეგზავნა ხელმძღვანელობას.")}
         </p>
       )}
     </section>

@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useT } from "@/lib/i18n/client";
 
 export default function ThemeToggle() {
+  const t = useT();
   const [theme, setTheme] = useState<string | null>(null);
 
   useEffect(() => {
@@ -21,8 +23,8 @@ export default function ThemeToggle() {
   return (
     <button
       onClick={toggle}
-      aria-label={theme === "dark" ? "ნათელი თემა" : "მუქი თემა"}
-      title={theme === "dark" ? "ნათელი თემა" : "მუქი თემა"}
+      aria-label={theme === "dark" ? t("ნათელი თემა") : t("მუქი თემა")}
+      title={theme === "dark" ? t("ნათელი თემა") : t("მუქი თემა")}
       className="flex h-9 w-9 items-center justify-center rounded border border-line text-smoke transition-colors hover:border-wine hover:text-silver"
     >
       {theme === "dark" ? (

@@ -21,6 +21,7 @@ import SmsForm from "./SmsForm";
 import PartnerToggle from "./PartnerToggle";
 import SlotPicker, { type SlotView } from "./SlotPicker";
 import RegistrationTabs from "./RegistrationTabs";
+import { getT, getLang } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,9 @@ type Sess = Sem["sessions"][number];
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const s = await db.seminar.findUnique({ where: { slug } });
-  return { title: s?.titleEn ?? s?.title ?? "სემინარი" };
+  const t = await getT();
+  const en = (await getLang()) === "en";
+  return { title: (en ? s?.titleEn : null) ?? s?.title ?? t("სემინარი") };
 }
 
 const MSG: Record<string, string> = {
@@ -65,16 +68,17 @@ function groupByDay(list: Sess[]) {
   return [...m.entries()].sort(([a], [b]) => a.localeCompare(b));
 }
 
-function PersonFields({ club = true, partner = false }: { club?: boolean; partner?: boolean }) {
+async function PersonFields({ club = true, partner = false }: { club?: boolean; partner?: boolean }) {
+  const t = await getT();
   return (
     <>
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className={lab}>სახელი *<input name="firstName" required autoComplete="given-name" className={field} /></label>
-        <label className={lab}>გვარი *<input name="lastName" required autoComplete="family-name" className={field} /></label>
+        <label className={lab}>{t("სახელი *")}<input name="firstName" required autoComplete="given-name" className={field} /></label>
+        <label className={lab}>{t("გვარი *")}<input name="lastName" required autoComplete="family-name" className={field} /></label>
         {partner && <PartnerToggle labelClass={lab} fieldClass={field} />}
-        {club && <label className={lab}>სტუდია / კლუბი *<input name="club" required className={field} /></label>}
-        <label className={lab}>მობილური * <span className="normal-case text-white/40">(დასადასტურებლად მოგივა SMS კოდი)</span><input name="phone" type="tel" required inputMode="tel" autoComplete="tel" placeholder="5XX XXX XXX" className={field} /></label>
+        {club && <label className={lab}>{t("სტუდია / კლუბი *")}<input name="club" required className={field} /></label>}
+        <label className={lab}>{t("მობილური *")}{" "}<span className="normal-case text-white/40">{t("(დასადასტურებლად მოგივა SMS კოდი)")}</span><input name="phone" type="tel" required inputMode="tel" autoComplete="tel" placeholder="5XX XXX XXX" className={field} /></label>
       </div>
     </>
   );
@@ -97,6 +101,7 @@ export default async function SeminarPage({
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ ok?: string; error?: string; tab?: string }>;
 }) {
+  const t = await getT();
   const { slug } = await params;
   const { ok, error, tab } = await searchParams;
   const staff = isStaff(await currentUser());
@@ -124,7 +129,7 @@ export default async function SeminarPage({
     booked: !!x.bookedAt,
     room: x.room,
   }));
-  const coachViews = seminar.coaches.filter((c) => slotRows.some((x) => x.coachId === c.id)).map((c) => ({ id: c.id, name: c.name, country: c.country, discipline: c.discipline ? DISCIPLINE_GE[c.discipline] : null, photoUrl: c.photoUrl }));
+  const coachViews = seminar.coaches.filter((c) => slotRows.some((x) => x.coachId === c.id)).map((c) => ({ id: c.id, name: c.name, country: c.country, discipline: c.discipline ? t(DISCIPLINE_GE[c.discipline]) : null, photoUrl: c.photoUrl }));
 
   const deadlinePassed = !!seminar.registrationDeadline && seminar.registrationDeadline.getTime() < Date.now();
   const regOpen = seminar.registrationOpen && !deadlinePassed;
@@ -136,28 +141,28 @@ export default async function SeminarPage({
 
   const tabs = [
     {
-      id: "athlete", label: "ათლეტი",
-      node: <ParticipantForm slug={slug} role="ATHLETE" button="ათლეტის რეგისტრაცია" />,
+      id: "athlete", label: t("ათლეტი"),
+      node: <ParticipantForm slug={slug} role="ATHLETE" button={t("ათლეტის რეგისტრაცია")} />,
     },
     {
-      id: "coach", label: "ტრენერი",
-      node: <ParticipantForm slug={slug} role="COACH" button="ტრენერის რეგისტრაცია" />,
+      id: "coach", label: t("ტრენერი"),
+      node: <ParticipantForm slug={slug} role="COACH" button={t("ტრენერის რეგისტრაცია")} />,
     },
     {
-      id: "judge", label: "სამსაჯო გამოცდა",
-      node: <ParticipantForm slug={slug} role="JUDGE" button="მსაჯის რეგისტრაცია" />,
+      id: "judge", label: t("სამსაჯო გამოცდა"),
+      node: <ParticipantForm slug={slug} role="JUDGE" button={t("მსაჯის რეგისტრაცია")} />,
     },
     ...(indOpen
       ? [{
-          id: "individual", label: "ინდივიდუალური",
+          id: "individual", label: t("ინდივიდუალური"),
           node: (
-            <SmsForm action={bookSlots} className="space-y-6" buttonLabel="დროის დაჯავშნა" buttonClass={submit}>
+            <SmsForm action={bookSlots} className="space-y-6" buttonLabel={t("დროის დაჯავშნა")} buttonClass={submit}>
               <input type="hidden" name="slug" value={slug} />
-              <div className={step}>თქვენი მონაცემები</div>
+              <div className={step}>{t("თქვენი მონაცემები")}</div>
               <PersonFields partner />
-              <div className={step}>აირჩიეთ ლექტორი და დრო</div>
+              <div className={step}>{t("აირჩიეთ ლექტორი და დრო")}</div>
               <SlotPicker coaches={coachViews} slots={slotViews} />
-              <label className={`${lab} block`}>შენიშვნა<textarea name="note" rows={2} className={field} /></label>
+              <label className={`${lab} block`}>{t("შენიშვნა")}<textarea name="note" rows={2} className={field} /></label>
             </SmsForm>
           ),
         }]
@@ -170,8 +175,8 @@ export default async function SeminarPage({
     <div className="mx-auto max-w-[1200px] bg-[#0a0a0a] md:bg-transparent md:px-6 md:pt-8 md:pb-24">
       {!seminar.isPublished && (
         <p className="mx-4 mb-5 mt-4 rounded border border-amber-300 md:mx-0 md:mt-0 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          ეს გვერდი ჯერ არ არის გამოქვეყნებული — მხოლოდ ადმინისტრაციას ჩანს.{" "}
-          <Link className="underline" href={`/portal/seminars/${seminar.id}`}>გახსნა ადმინში</Link>
+          {t("ეს გვერდი ჯერ არ არის გამოქვეყნებული — მხოლოდ ადმინისტრაციას ჩანს.")}{" "}
+          <Link className="underline" href={`/portal/seminars/${seminar.id}`}>{t("გახსნა ადმინში")}</Link>
         </p>
       )}
 
@@ -191,35 +196,35 @@ export default async function SeminarPage({
             </div>
             <div className="flex flex-wrap gap-3">
               {regOpen ? (
-                <a href="#register" className={submit}>რეგისტრაცია</a>
+                <a href="#register" className={submit}>{t("რეგისტრაცია")}</a>
               ) : (
-                <span className="rounded-lg border border-white/20 px-6 py-3 text-sm text-white/60">რეგისტრაცია დახურულია</span>
+                <span className="rounded-lg border border-white/20 px-6 py-3 text-sm text-white/60">{t("რეგისტრაცია დახურულია")}</span>
               )}
-              <a href="#calendar" className="rounded-lg border border-[#c49a5b] px-7 py-3 text-sm font-bold uppercase tracking-wider text-[#c49a5b] hover:bg-[#c49a5b]/10">კალენდარი</a>
+              <a href="#calendar" className="rounded-lg border border-[#c49a5b] px-7 py-3 text-sm font-bold uppercase tracking-wider text-[#c49a5b] hover:bg-[#c49a5b]/10">{t("კალენდარი")}</a>
             </div>
           </div>
           {seminar.description && <p className="mt-6 max-w-3xl whitespace-pre-line text-white/70">{seminar.description}</p>}
           <div className="mt-4 flex flex-wrap gap-x-8 gap-y-1 text-sm text-white/55">
-            {seminar.registrationDeadline && <span>რეგისტრაციის ბოლო ვადა: {fmtDateTime(seminar.registrationDeadline)}</span>}
-            {seminar.contactPhone && <span>დაგვიკავშირდით: {seminar.contactPhone}</span>}
+            {seminar.registrationDeadline && <span>{t("რეგისტრაციის ბოლო ვადა:")}{" "}{fmtDateTime(seminar.registrationDeadline)}</span>}
+            {seminar.contactPhone && <span>{t("დაგვიკავშირდით:")}{" "}{seminar.contactPhone}</span>}
           </div>
         </div>
 
         {/* Registration */}
         <div id="register" className="scroll-mt-24 border-t border-white/10 px-5 py-10 md:px-10">
-          <h2 className="text-xs font-bold uppercase tracking-[0.25em] text-[#c49a5b]">რეგისტრაცია</h2>
-          <p className="mt-2 text-sm text-white/60">ანგარიშის გარეშე — აირჩიე, როგორ რეგისტრირდები.</p>
+          <h2 className="text-xs font-bold uppercase tracking-[0.25em] text-[#c49a5b]">{t("რეგისტრაცია")}</h2>
+          <p className="mt-2 text-sm text-white/60">{t("ანგარიშის გარეშე — აირჩიე, როგორ რეგისტრირდები.")}</p>
           {ok && (
             <p className="mt-4 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200">
-              {ok === "dup" ? "თქვენ ამ სესიებზე უკვე რეგისტრირებული ხართ." : ok === "ind" ? "დრო დაჯავშნილია! გმადლობთ." : "რეგისტრაცია მიღებულია. გმადლობთ!"}
+              {ok === "dup" ? t("თქვენ ამ სესიებზე უკვე რეგისტრირებული ხართ.") : ok === "ind" ? t("დრო დაჯავშნილია! გმადლობთ.") : t("რეგისტრაცია მიღებულია. გმადლობთ!")}
             </p>
           )}
-          {error && MSG[error] && <p className="mt-4 rounded-lg border border-rose-400/40 bg-rose-400/10 px-4 py-3 text-sm text-rose-200">{MSG[error]}</p>}
+          {error && MSG[error] && <p className="mt-4 rounded-lg border border-rose-400/40 bg-rose-400/10 px-4 py-3 text-sm text-rose-200">{t(MSG[error])}</p>}
           <div className="mt-6">
             {regOpen ? (
               <RegistrationTabs tabs={tabs} initial={tab} />
             ) : (
-              <p className="text-white/60">რეგისტრაცია დახურულია.</p>
+              <p className="text-white/60">{t("რეგისტრაცია დახურულია.")}</p>
             )}
           </div>
         </div>
@@ -227,16 +232,16 @@ export default async function SeminarPage({
         {/* Calendar */}
         <div id="calendar" className="scroll-mt-24 border-t border-white/10 px-5 py-10 md:px-10">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xs font-bold uppercase tracking-[0.25em] text-[#c49a5b]">კალენდარი</h2>
+            <h2 className="text-xs font-bold uppercase tracking-[0.25em] text-[#c49a5b]">{t("კალენდარი")}</h2>
             <div className="flex flex-wrap gap-2 text-[11px]">
               <span className="rounded-full bg-[#c49a5b]/20 px-3 py-1 text-[#e6c88f]">Standard</span>
               <span className="rounded-full bg-rose-400/15 px-3 py-1 text-rose-200">Latin</span>
-              <span className="rounded-full bg-sky-400/15 px-3 py-1 text-sky-200">მსაჯთა სემინარი</span>
-              <span className="rounded-full bg-emerald-400/15 px-3 py-1 text-emerald-200">გამოცდა</span>
+              <span className="rounded-full bg-sky-400/15 px-3 py-1 text-sky-200">{t("მსაჯთა სემინარი")}</span>
+              <span className="rounded-full bg-emerald-400/15 px-3 py-1 text-emerald-200">{t("გამოცდა")}</span>
             </div>
           </div>
           {dayList.length === 0 ? (
-            <p className="mt-5 text-white/50">გრაფიკი მალე დაემატება.</p>
+            <p className="mt-5 text-white/50">{t("გრაფიკი მალე დაემატება.")}</p>
           ) : (
             <div className="mt-6 grid gap-5 lg:grid-cols-3">
               {dayList.map(([k, items]) => (
@@ -252,7 +257,7 @@ export default async function SeminarPage({
                         <li key={s.id} className={`border-l-4 px-4 py-3 ${st.bar}`}>
                           <div className="flex items-baseline justify-between gap-3">
                             <span className="text-base font-bold tabular-nums">{fmtTime(s.startsAt)}–{fmtTime(s.endsAt)}</span>
-                            <span className={`rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wide ${st.chip}`}>{KIND_LABELS[s.kind]}</span>
+                            <span className={`rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wide ${st.chip}`}>{t(KIND_LABELS[s.kind])}</span>
                           </div>
                           <div className="mt-0.5 text-sm text-white/90">{s.title}</div>
                           <div className="text-xs text-white/50">{[s.coach?.name, s.room].filter(Boolean).join(" · ")}</div>

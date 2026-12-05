@@ -8,16 +8,18 @@ import {
   fmtDate,
 } from "@/lib/labels";
 import { CompetitionSidebar } from "./CompetitionSidebar";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(props: { params: Promise<{ id: string }> }) {
+  const t = await getT();
   const params = await props.params;
   const c = await db.competition.findUnique({ where: { id: params.id, isPublished: true } });
-  if (!c) return { title: "შეჯიბრება" };
+  if (!c) return { title: t("შეჯიბრება") };
   return {
-    title: `${c.name} — შედეგები`,
-    description: `${c.name}, ${c.city} — ოფიციალური შედეგები ივენთების მიხედვით.`,
+    title: `${c.name} — ${t("შედეგები")}`,
+    description: `${c.name}, ${c.city} — ${t("ოფიციალური შედეგები ივენთების მიხედვით.")}`,
   };
 }
 
@@ -36,6 +38,7 @@ export default async function CompetitionPage(props: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ eventId?: string; tab?: string }>;
 }) {
+  const t = await getT();
   const params = await props.params;
   const searchParams = await props.searchParams;
   const { id } = params;
@@ -96,10 +99,10 @@ export default async function CompetitionPage(props: {
           {!activeEvent && (
             <div className="flex border-b border-gray-300 mb-8">
               <Link href={`/competitions/${id}?tab=information`} className={`px-6 py-2.5 text-[15px] transition-colors cursor-pointer ${tab === 'information' ? 'font-bold text-black border-t-2 border-t-gray-300 border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black'}`}>
-                ინფორმაცია
+                {t("ინფორმაცია")}
               </Link>
               <Link href={`/competitions/${id}?tab=competitions`} className={`px-6 py-2.5 text-[15px] transition-colors cursor-pointer ${tab === 'competitions' ? 'font-bold text-black border-t-2 border-t-gray-300 border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black'}`}>
-                კატეგორიები
+                {t("კატეგორიები")}
               </Link>
             </div>
           )}
@@ -109,14 +112,14 @@ export default async function CompetitionPage(props: {
             <section className="mb-16">
               <div className="text-[14px] text-black space-y-4 max-w-3xl">
                 <p>
-                  <strong>ტურნირის სახელი:</strong> {comp.name} {comp.nameEn ? `(${comp.nameEn})` : ''}<br/>
-                  <strong>თარიღი:</strong> {fmtDate(comp.startDate)}{comp.endDate ? ` - ${fmtDate(comp.endDate)}` : ''}<br/>
-                  <strong>ადგილმდებარეობა:</strong> {comp.city}{comp.venue ? `, ${comp.venue}` : ''}<br/>
-                  <strong>ტიპი:</strong> {TYPE_LABELS[comp.type]}<br/>
-                  <strong>ორგანიზატორი:</strong> საქართველოს სპორტცეკვების ეროვნული ფედერაცია (სსცეფ)
+                  <strong>{t("ტურნირის სახელი:")}</strong> {comp.name} {comp.nameEn ? `(${comp.nameEn})` : ''}<br/>
+                  <strong>{t("თარიღი:")}</strong> {fmtDate(comp.startDate)}{comp.endDate ? ` - ${fmtDate(comp.endDate)}` : ''}<br/>
+                  <strong>{t("ადგილმდებარეობა:")}</strong> {comp.city}{comp.venue ? `, ${comp.venue}` : ''}<br/>
+                  <strong>{t("ტიპი:")}</strong> {t(TYPE_LABELS[comp.type])}<br/>
+                  <strong>{t("ორგანიზატორი:")}</strong>{" "}{t("საქართველოს სპორტცეკვების ეროვნული ფედერაცია (სსცეფ)")}
                 </p>
                 <p className="mt-6 text-black">
-                  ჯამში მონაწილეობს <strong>{totalSolos} სოლო სპორტსმენი</strong> და <strong>{totalCouples} წყვილი</strong>.
+                  {t("ჯამში მონაწილეობს")}{" "}<strong>{totalSolos}{" "}{t("სოლო სპორტსმენი")}</strong>{" "}{t("და")}<strong>{totalCouples}{" "}{t("წყვილი")}</strong>.
                 </p>
               </div>
             </section>
@@ -126,7 +129,7 @@ export default async function CompetitionPage(props: {
           {!activeEvent && tab === 'competitions' && (
             <section className="mb-16">
               <p className="text-[14px] text-black mb-6">
-                ჯამში მონაწილეობს <strong>{totalSolos} სოლო სპორტსმენი</strong> და <strong>{totalCouples} წყვილი</strong>.
+                {t("ჯამში მონაწილეობს")}{" "}<strong>{totalSolos}{" "}{t("სოლო სპორტსმენი")}</strong>{" "}{t("და")}<strong>{totalCouples}{" "}{t("წყვილი")}</strong>.
               </p>
               
               <h2 className="text-[20px] font-bold text-black mb-4">
@@ -138,13 +141,13 @@ export default async function CompetitionPage(props: {
                   const hasResults = ev.entries.some(e => e.result);
                   const isUpcoming = comp.startDate > new Date();
                   const statusText = hasResults 
-                    ? 'დადასტურებული შედეგები' 
-                    : 'მოლოდინშია';
+                    ? t("დადასტურებული შედეგები") 
+                    : t("მოლოდინშია");
 
                   return (
                     <Link key={ev.id} href={`/competitions/${id}?eventId=${ev.id}`} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 border border-gray-200 border-b-0 last:border-b hover:bg-gray-50 transition-colors">
                       <span className="font-medium text-black text-[14px] uppercase mb-2 sm:mb-0">
-                        {CATEGORY_LABELS[ev.ageCategory]} {DISCIPLINE_LABELS[ev.discipline]} {FORMAT_LABELS[ev.format]}
+                        {CATEGORY_LABELS[ev.ageCategory]} {DISCIPLINE_LABELS[ev.discipline]} {t(FORMAT_LABELS[ev.format])}
                       </span>
                       <span className={`text-[12px] font-bold ${hasResults ? 'text-[#c8923a]' : 'text-gray-400'}`}>
                         {statusText}
@@ -155,7 +158,7 @@ export default async function CompetitionPage(props: {
                 
                 {displayEvents.length === 0 && (
                   <p className="text-[15px] text-gray-500 py-6 border border-gray-200 p-4">
-                    ღონისძიებები არ არის დაგეგმილი.
+                    {t("ღონისძიებები არ არის დაგეგმილი.")}
                   </p>
                 )}
               </div>
@@ -166,7 +169,7 @@ export default async function CompetitionPage(props: {
           {activeEvent && (
             <section className="mb-16">
               <h3 className="text-[18px] font-bold text-black mb-6 pb-2 border-b border-gray-200 uppercase">
-                {CATEGORY_LABELS[activeEvent.ageCategory]} · {DISCIPLINE_LABELS[activeEvent.discipline]} · {FORMAT_LABELS[activeEvent.format]}
+                {CATEGORY_LABELS[activeEvent.ageCategory]} · {DISCIPLINE_LABELS[activeEvent.discipline]} · {t(FORMAT_LABELS[activeEvent.format])}
               </h3>
               
               {(() => {
@@ -180,9 +183,9 @@ export default async function CompetitionPage(props: {
                       <thead className="bg-gray-50 border-b border-gray-200">
                         <tr>
                           <th className="px-4 py-3 font-bold text-black w-12 text-center"></th>
-                          <th className="px-4 py-3 font-bold text-black">{activeEvent.format === "COUPLE" ? "წყვილი" : "სპორტსმენი"}</th>
-                          <th className="px-4 py-3 font-bold text-black">კლუბი</th>
-                          <th className="px-4 py-3 font-bold text-black text-center">სტარტ #</th>
+                          <th className="px-4 py-3 font-bold text-black">{activeEvent.format === "COUPLE" ? t("წყვილი") : t("სპორტსმენი")}</th>
+                          <th className="px-4 py-3 font-bold text-black">{t("კლუბი")}</th>
+                          <th className="px-4 py-3 font-bold text-black text-center">{t("სტარტ #")}</th>
                           <th className="px-4 py-3 font-bold text-black text-center">Base</th>
                           <th className="px-4 py-3 font-bold text-black text-center">Points</th>
                         </tr>

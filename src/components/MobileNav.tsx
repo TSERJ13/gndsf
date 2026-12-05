@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { doLogout } from "@/app/auth-actions";
+import { useT } from "@/lib/i18n/client";
 
 export default function MobileNav({
   items,
@@ -15,6 +16,7 @@ export default function MobileNav({
   isLoggedIn?: boolean;
   dashboardHref?: string;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
@@ -37,7 +39,7 @@ export default function MobileNav({
     <div className="lg:hidden">
       <button
         onClick={() => setOpen(true)}
-        aria-label="მენიუ"
+        aria-label={t("მენიუ")}
         className="flex h-10 w-10 items-center justify-center text-black hover:text-[#B83A14] transition-colors"
       >
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
@@ -94,7 +96,7 @@ export default function MobileNav({
                     onClick={() => setOpen(false)}
                     className="block w-full px-6 py-4 border-2 border-[#8B1E0F] text-center text-[15px] font-bold uppercase tracking-wider text-[#8B1E0F] transition-colors hover:bg-[#8B1E0F] hover:text-white"
                   >
-                    კაბინეტი
+                    {t("კაბინეტი")}
                   </Link>
                   <form action={doLogout}>
                     <button
@@ -102,7 +104,7 @@ export default function MobileNav({
                       onClick={() => setOpen(false)}
                       className="block w-full px-6 py-4 border-2 border-gray-300 text-center text-[15px] font-bold uppercase tracking-wider text-gray-500 transition-colors hover:border-black hover:text-black"
                     >
-                      გასვლა
+                      {t("გასვლა")}
                     </button>
                   </form>
                 </>
@@ -112,7 +114,7 @@ export default function MobileNav({
                   onClick={() => setOpen(false)}
                   className="block w-full rounded-full bg-gradient-to-r from-[#8B1E0F] via-[#B83A14] to-[#4A0E05] px-6 py-4 text-center text-[15px] font-bold uppercase tracking-wider text-white shadow-md transition-all hover:scale-[1.02]"
                 >
-                  შესვლა
+                  {t("შესვლა")}
                 </Link>
               )}
             </div>

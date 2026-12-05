@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getT } from "@/lib/i18n/server";
 
 const lecturers = [
   { photo: "/seminars/coaches/luigi-bodini.jpg", ka: "ლუიჯი ბოდინი", en: "Luigi Bodini", country: "Italy" },
@@ -8,9 +9,10 @@ const lecturers = [
 
 const delay = (s: number) => ({ animationDelay: `${s}s` });
 
-export default function CongressBanner() {
+export default async function CongressBanner() {
+  const t = await getT();
   return (
-    <Link href="/seminars/gndsf-congress-2027" className="cb group" aria-label="GNDSF Congress 2027 — რეგისტრაცია">
+    <Link href="/seminars/gndsf-congress-2027" className="cb group" aria-label={t("GNDSF Congress 2027 — რეგისტრაცია")}>
       <div className="cb-beam" />
       <div className="cb-glow" />
       <div className="cb-dust" aria-hidden>
@@ -44,11 +46,11 @@ export default function CongressBanner() {
       <div className="cb-scene cb-c">
         <div className="flex flex-col items-center gap-[2cqw] text-center md:flex-row md:gap-[2.5cqw]">
           <div className="cb-win text-[7.2cqw] font-black leading-none md:text-[3cqw]" style={delay(9)}>
-            22–24 <span className="cb-gold">იანვარი</span> 2027
+            22–24 <span className="cb-gold">{t("იანვარი")}</span> 2027
           </div>
           <div className="cb-win" style={delay(9.25)}>
             <div className="cb-pill cb-pulse px-[4.5cqw] py-[1.4cqw] text-[3cqw] transition-transform group-hover:scale-105 md:px-[1.8cqw] md:py-[.5cqw] md:text-[1.1cqw]">
-              რეგისტრაცია →
+              {t("რეგისტრაცია →")}
             </div>
           </div>
         </div>
