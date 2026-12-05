@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 // Cloudflare R2 storage for the public e-card application.
@@ -110,4 +110,30 @@ export async function resolveStoredFile(value: string | null | undefined): Promi
     return { url: value, isPdf: value.toLowerCase().split("?")[0].endsWith(".pdf") };
   }
   return null;
+}
+
+// Best-effort removal of a stored file (private document ref, or a photo in
+// our public R2 bucket). Never throws: account deletion must not fail just
+// because a file was already gone or storage is misconfigured.
+export async function deleteStoredFile(value: string | null | undefined) {
+  if (!value) return;
+  try {
+    if (isPrivateRef(value)) {
+      const rest = value.slice(PRIVATE_REF_PREFIX.length);
+      const slash = rest.indexOf("/");
+      await s3().send(new DeleteObjectCommand({ Bucket: rest.slice(0, slash), Key: rest.slice(slash + 1) }));
+      return;
+    }
+    if (isOwnPublicPhotoUrl(value)) {
+      const key = value.slice(publicBase().length + 1);
+      await s3().send(new DeleteObjectCommand({ Bucket: process.env.R2_BUCKET_NAME!, Key: key }));
+      return;
+    }
+    if (/^https:\/\/[^/]+\.public\.blob\.vercel-storage\.com\//.test(value) && process.env.BLOB_READ_WRITE_TOKEN) {
+      const { del } = await import("@vercel/blob");
+      await del(value);
+    }
+  } catch (e) {
+    console.error("deleteStoredFile failed:", e);
+  }
 }

@@ -2,6 +2,7 @@ import PhotoInput from "@/components/PhotoInput";
 import { requireStaff } from "@/lib/rbac";
 import { changeOwnPassword, sendTestMail, updateOwnClub, checkStorage } from "./actions";
 import { db } from "@/lib/db";
+import DeleteAccountSection from "@/components/DeleteAccountSection";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "პარამეტრები · ადმინი" };
@@ -9,10 +10,10 @@ export const metadata = { title: "პარამეტრები · ადმ
 export default async function AdminSettings({
   searchParams,
 }: {
-  searchParams: Promise<{ pok?: string; perror?: string; mail?: string; club?: string; photos?: string; docs?: string }>;
+  searchParams: Promise<{ pok?: string; perror?: string; mail?: string; club?: string; photos?: string; docs?: string; derror?: string }>;
 }) {
   const user = await requireStaff();
-  const { pok, perror, mail, club: clubMsg, photos, docs } = await searchParams;
+  const { pok, perror, mail, club: clubMsg, photos, docs, derror } = await searchParams;
   const club = user.role === "CLUB_MANAGER" && user.clubId ? await db.club.findUnique({ where: { id: user.clubId } }) : null;
   const canTestMail = user.role === "SUPER_ADMIN" || user.role === "PRESIDENT";
 
@@ -106,6 +107,8 @@ export default async function AdminSettings({
           </button>
         </form>
       )}
+
+      <DeleteAccountSection tone="light" error={derror} />
     </div>
   );
 }

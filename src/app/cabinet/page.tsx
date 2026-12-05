@@ -13,6 +13,7 @@ import {
 } from "@/lib/labels";
 import { uploadPhoto } from "./actions";
 import { changeOwnPassword } from "@/app/portal/settings/actions";
+import DeleteAccountSection from "@/components/DeleteAccountSection";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "სპორტსმენის კაბინეტი" };
@@ -20,10 +21,10 @@ export const metadata = { title: "სპორტსმენის კაბი
 export default async function CabinetPage({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; error?: string; pok?: string; perror?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; pok?: string; perror?: string; derror?: string }>;
 }) {
   const user = await requireAthlete();
-  const { ok, error, pok, perror } = await searchParams;
+  const { ok, error, pok, perror, derror } = await searchParams;
 
   const athlete = await db.athlete.findUniqueOrThrow({
     where: { id: user.athleteId },
@@ -334,11 +335,11 @@ export default async function CabinetPage({
           </button>
         </form>
         <p className="mt-4 text-sm text-smoke">
-          ანგარიშისა და მონაცემების წასაშლელად{" "}
-          <a className="underline" href="mailto:contact@gndsf.ge?subject=ანგარიშის%20წაშლა">მოგვწერეთ</a>.{" "}
-          <Link className="underline" href="/privacy">კონფიდენციალურობა</Link>
+          <Link className="underline" href="/privacy">კონფიდენციალურობის პოლიტიკა</Link>
         </p>
       </section>
+
+      <DeleteAccountSection tone="dark" isAthlete error={derror} />
     </div>
   );
 }
