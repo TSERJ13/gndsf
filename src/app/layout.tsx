@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import MobileNav from "@/components/MobileNav";
 import NativePush from "@/components/NativePush";
-import AppIntro, { INTRO_BOOT_SCRIPT } from "@/components/AppIntro";
+import AppIntro, { INTRO_BOOT_SCRIPT, INTRO_READY_SCRIPT } from "@/components/AppIntro";
 import LangSwitch from "@/components/LangSwitch";
 import { LangProvider } from "@/lib/i18n/client";
 import { getLang, getT } from "@/lib/i18n/server";
@@ -102,6 +102,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body style={{ fontFamily: SANS }} className={`min-h-screen flex flex-col bg-white text-black pt-[calc(100px+env(safe-area-inset-top))] lg:pt-[190px]`}>
         <LangProvider lang={lang}>
         <AppIntro />
+        <script dangerouslySetInnerHTML={{ __html: INTRO_READY_SCRIPT }} />
         <NativePush />
         <header className="fixed left-0 right-0 top-0 z-50 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-2xl transition-all duration-500" translate="no">
           <div className="mx-auto max-w-[1400px]">

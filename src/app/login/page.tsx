@@ -37,7 +37,7 @@ export default async function LoginPage({
   }
 
   return (
-    <div className="mx-auto flex min-h-[75vh] max-w-md flex-col justify-center px-4">
+    <div data-auth-page className="mx-auto flex min-h-[75vh] max-w-md flex-col justify-center px-4">
       <div className="relative overflow-hidden rounded-2xl border border-line bg-coal p-10 md:p-12 shadow-sm">
         <div className="flex flex-col items-center gap-4 text-center">
           <Image src="/brand/logo.png" alt="" width={50} height={50} />

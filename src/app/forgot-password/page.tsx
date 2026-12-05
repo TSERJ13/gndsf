@@ -15,7 +15,7 @@ export default async function ForgotPasswordPage({
   const t = await getT();
   const { sent } = await searchParams;
   return (
-    <div className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-4 py-12">
+    <div data-auth-page className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-4 py-12">
       <div className="rounded-2xl border border-line bg-coal p-8 shadow-sm md:p-10">
         <h1 className="heading-display text-center text-2xl">{t("პაროლის აღდგენა")}</h1>
         {sent ? (

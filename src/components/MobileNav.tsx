@@ -49,9 +49,11 @@ export default function MobileNav({
 
       {mounted && open && createPortal(
         <div className="fixed inset-0 z-[100] flex flex-col bg-white">
-          <div className="bg-[#8B1E0F]" style={{ height: "env(safe-area-inset-top)" }} />
-          {/* Top Bar matching Footer Gradient */}
-          <div className="flex h-20 items-center justify-end px-6 bg-gradient-to-r from-[#8B1E0F] via-[#B83A14] to-[#4A0E05]">
+          {/* Top Bar matching Footer Gradient (extends under the status bar) */}
+          <div
+            className="flex items-center justify-end px-6 bg-gradient-to-r from-[#8B1E0F] via-[#B83A14] to-[#4A0E05]"
+            style={{ height: "calc(80px + env(safe-area-inset-top))", paddingTop: "env(safe-area-inset-top)" }}
+          >
             <button
               onClick={() => setOpen(false)}
               className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white text-white transition-transform hover:scale-110"

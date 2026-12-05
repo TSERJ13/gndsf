@@ -121,42 +121,58 @@ html.show-intro #app-intro {
   inset: 0;
   z-index: 2147483000;
   background: #fff;
-  animation: introOut 0.55s ease 2.15s forwards;
+  animation: introOut 0.5s ease 9s forwards; /* safety net if the ready-script never ran */
 }
+html.show-intro.intro-go #app-intro { animation: introOut 0.5s ease 3.3s forwards; }
 @keyframes introOut { to { opacity: 0; visibility: hidden; } }
 #app-intro .intro-logo {
   position: absolute;
   left: 50%;
   top: 50%;
-  height: 32.95%;
+  height: 22%;
   aspect-ratio: 692 / 760;
   transform: translate(-50%, -50%);
-  animation: introBreath 0.9s cubic-bezier(0.4, 0, 0.2, 1) 1.45s both;
 }
+html.intro-go #app-intro .intro-logo { animation: introBreath 0.9s cubic-bezier(0.4, 0, 0.2, 1) 2.55s both; }
 #app-intro .intro-logo img { position: absolute; inset: 0; width: 100%; height: 100%; }
-#app-intro .intro-color {
-  clip-path: inset(100% 0 0 0);
-  animation: introFill 1.15s cubic-bezier(0.65, 0, 0.25, 1) 0.35s forwards;
-}
+#app-intro .intro-color { clip-path: inset(100% 0 0 0); }
+html.intro-go #app-intro .intro-color { animation: introFill 1.45s cubic-bezier(0.65, 0, 0.25, 1) 1s forwards; }
 @keyframes introFill { to { clip-path: inset(0 0 0 0); } }
 @keyframes introBreath { 0% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.045); } 100% { transform: translate(-50%, -50%) scale(1); } }
 #app-intro .intro-name {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(50% + 32.95% / 2 + 5%);
+  top: calc(50% + 11% + 4%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   opacity: 0;
-  animation: introName 0.6s ease 1.3s forwards;
 }
-#app-intro .intro-name span { font: 700 22px/1 var(--font-sans, system-ui), sans-serif; letter-spacing: 0.5em; padding-left: 0.5em; color: #8b1e0f; }
-#app-intro .intro-name i { display: block; height: 2px; width: 0; background: #8b1e0f; animation: introLine 0.6s ease 1.5s forwards; }
+html.intro-go #app-intro .intro-name { animation: introName 0.6s ease 2.3s forwards; }
+#app-intro .intro-name span { font: 700 20px/1 var(--font-sans, system-ui), sans-serif; letter-spacing: 0.5em; padding-left: 0.5em; color: #8b1e0f; }
+#app-intro .intro-name i { display: block; height: 2px; width: 0; background: #8b1e0f; }
+html.intro-go #app-intro .intro-name i { animation: introLine 0.6s ease 2.5s forwards; }
 @keyframes introName { to { opacity: 1; } }
-@keyframes introLine { to { width: 56px; } }
+@keyframes introLine { to { width: 52px; } }
 @media (prefers-reduced-motion: reduce) {
-  html.show-intro #app-intro { animation-delay: 0.6s; }
-  #app-intro .intro-color { animation-duration: 0.01s; animation-delay: 0s; }
+  html.intro-go #app-intro .intro-color { animation-delay: 0s; animation-duration: 0.01s; }
+}
+
+/* ── Inside the mobile app ── */
+html.native-app, html.native-app body { overflow-x: hidden; }
+/* iOS zooms into inputs whose font is under 16px: keep them at 16px */
+@supports (-webkit-touch-callout: none) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+  select,
+  textarea { font-size: 16px; }
+}
+/* Sign-in style pages fit the screen exactly: no footer, nothing to scroll */
+html.native-app body:has([data-auth-page]) footer { display: none; }
+html.native-app body:has([data-auth-page]) main { min-height: 0; }
+html.native-app [data-auth-page] {
+  min-height: calc(100dvh - 100px - env(safe-area-inset-top));
+  padding-top: 0;
+  padding-bottom: env(safe-area-inset-bottom);
 }
