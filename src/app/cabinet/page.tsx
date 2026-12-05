@@ -14,6 +14,7 @@ import {
 import { uploadPhoto } from "./actions";
 import { changeOwnPassword } from "@/app/portal/settings/actions";
 import { getT } from "@/lib/i18n/server";
+import DeleteAccountSection from "@/components/DeleteAccountSection";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -24,11 +25,11 @@ export async function generateMetadata() {
 export default async function CabinetPage({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; error?: string; pok?: string; perror?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; pok?: string; perror?: string; derror?: string }>;
 }) {
   const t = await getT();
   const user = await requireAthlete();
-  const { ok, error, pok, perror } = await searchParams;
+  const { ok, error, pok, perror, derror } = await searchParams;
 
   const athlete = await db.athlete.findUniqueOrThrow({
     where: { id: user.athleteId },
@@ -339,11 +340,11 @@ export default async function CabinetPage({
           </button>
         </form>
         <p className="mt-4 text-sm text-smoke">
-          {t("ანგარიშისა და მონაცემების წასაშლელად")}{" "}
-          <a className="underline" href="mailto:contact@gndsf.ge?subject=ანგარიშის%20წაშლა">{t("მოგვწერეთ")}</a>.{" "}
-          <Link className="underline" href="/privacy">{t("კონფიდენციალურობა")}</Link>
+          <Link className="underline" href="/privacy">{t("კონფიდენციალურობის პოლიტიკა")}</Link>
         </p>
       </section>
+
+      <DeleteAccountSection tone="dark" isAthlete error={derror} />
     </div>
   );
 }
