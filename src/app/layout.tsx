@@ -162,8 +162,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 </nav>
 
                 {/* Right Side: language + search */}
-                <div className="flex items-center gap-5">
-                <LangSwitch />
+                <div className="flex items-center gap-6">
                 <div className="flex h-[28px] w-[220px] items-center border border-gray-300 bg-white">
                   <input 
                     type="text" 
@@ -174,6 +173,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     go
                   </button>
                 </div>
+                <LangSwitch />
               </div>
             </div>
           </div>
