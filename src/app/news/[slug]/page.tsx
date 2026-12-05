@@ -51,21 +51,17 @@ export default async function NewsArticle({ params }: { params: Promise<{ slug: 
   const en = t.lang === "en";
   const title: string = en && article.titleEn ? article.titleEn : article.title;
   const body: string = en && article.bodyEn ? article.bodyEn : article.body;
-  const excerpt: string | null = en && article.bodyEn ? null : article.excerpt;
   return (
     <article className="mx-auto max-w-3xl px-4 pb-20 pt-12">
       <div className="text-[12px] font-bold uppercase tracking-widest text-[#B83A14]">{fmtDate(article.publishedAt)}</div>
-      <h1 className="mt-3 text-3xl font-bold leading-tight">{title}</h1>
-      {excerpt && !body.trimStart().startsWith(excerpt.trim()) && (
-        <p className="mt-4 text-lg text-smoke">{excerpt}</p>
-      )}
+      <h1 className="mt-2 text-[21px] font-bold leading-snug md:text-[26px]">{title}</h1>
       {article.coverUrl && (
         // eslint-disable-next-line @next/next/no-img-element
-        <div className="relative mt-8 aspect-[16/9] w-full overflow-hidden bg-gray-50">
+        <div className="relative mt-5 aspect-[16/9] w-full overflow-hidden bg-gray-50">
           <img src={article.coverUrl} alt={title} className="absolute inset-0 h-full w-full object-cover object-[50%_62%]" />
         </div>
       )}
-      <div className="mt-8 whitespace-pre-line leading-relaxed">{body}</div>
+      <div className="mt-6 whitespace-pre-line leading-relaxed">{body}</div>
       <ShareButtons url={`https://gndsf.ge/news/${article.slug}`} title={title} />
     </article>
   );
