@@ -22,6 +22,7 @@ import {
   CreditCard,
   ArrowRightLeft
 } from "lucide-react";
+import { useT } from "@/lib/i18n/client";
 
 export type NavItem = {
   href: string;
@@ -56,6 +57,7 @@ export default function AdminSidebar({
   nav: NavItem[];
   userRole?: string;
 }) {
+  const t = useT();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const pathname = usePathname();
@@ -72,7 +74,7 @@ export default function AdminSidebar({
             <Image src="/brand/logo.png" alt="" width={30} height={30} className="shrink-0" />
             <div className="whitespace-nowrap">
               <div className="text-sm font-semibold leading-none">GNDSF</div>
-              <div className="mt-0.5 text-[11px] font-medium text-wine uppercase tracking-wider">{userRole || "ადმინისტრირება"}</div>
+              <div className="mt-0.5 text-[11px] font-medium text-wine uppercase tracking-wider">{userRole || t("ადმინისტრირება")}</div>
             </div>
           </Link>
           

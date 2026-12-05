@@ -3,14 +3,20 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { db } from "@/lib/db";
 import { requireAthlete } from "@/lib/rbac";
-import { CATEGORY_LABELS, categoryFor, fmtDate } from "@/lib/labels";
+import { CATEGORY_LABELS, categoryFor, fmtDate as fmtDateBase } from "@/lib/labels";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "ჩემი ბარათი" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("ჩემი ბარათი") };
+}
 
 const BASE = "https://gndsf.ge";
 
 export default async function CardPage() {
+  const t = await getT();
+  const fmtDate = (d: Date) => fmtDateBase(d, t.lang);
   const user = await requireAthlete();
   const athlete = await db.athlete.findUniqueOrThrow({
     where: { id: user.athleteId },
@@ -42,7 +48,7 @@ export default async function CardPage() {
   return (
     <div className="mx-auto max-w-md px-4 pt-10">
       <Link href="/cabinet" className="text-sm text-smoke hover:text-wine">
-        ← კაბინეტი
+        {t("← კაბინეტი")}
       </Link>
 
       {/* The card itself is always dark — like a physical license */}
@@ -54,17 +60,17 @@ export default async function CardPage() {
             <div>
               <div className="text-sm font-bold tracking-[0.1em]">GNDSF</div>
               <div className="text-[10px] uppercase tracking-wider text-white/50">
-                სპორტსმენის ლიცენზია
+                {t("სპორტსმენის ლიცენზია")}
               </div>
             </div>
           </div>
           {athlete.isActive ? (
             <span className="rounded-full bg-green-500/15 px-3 py-1 text-xs font-medium text-green-400">
-              აქტიური
+              {t("აქტიური")}
             </span>
           ) : (
             <span className="rounded-full bg-red-500/15 px-3 py-1 text-xs font-medium text-red-400">
-              შეჩერებული
+              {t("შეჩერებული")}
             </span>
           )}
         </div>
@@ -72,7 +78,7 @@ export default async function CardPage() {
         <div className="flex items-start justify-between gap-4 px-6 pt-6">
           <div className="min-w-0">
             <div className="text-[10px] uppercase tracking-wider text-white/50">
-              სახელი / Name
+              {t("სახელი / Name")}
             </div>
             <div className="mt-1 text-2xl font-bold leading-tight">
               {athlete.firstName} {athlete.lastName}
@@ -95,23 +101,23 @@ export default async function CardPage() {
 
         <div className="px-6 pt-4">
           <div className={row}>
-            <span className={k}>დაბადების თარიღი</span>
+            <span className={k}>{t("დაბადების თარიღი")}</span>
             <span className="tnum">{fmtDate(athlete.birthDate)}</span>
           </div>
           <div className={row}>
-            <span className={k}>ასაკობრივი კატეგორია</span>
+            <span className={k}>{t("ასაკობრივი კატეგორია")}</span>
             <span>{CATEGORY_LABELS[categoryFor(athlete.birthDate)]}</span>
           </div>
           <div className={row}>
-            <span className={k}>კლუბი</span>
+            <span className={k}>{t("კლუბი")}</span>
             <span className="text-right">{club?.name ?? "—"}</span>
           </div>
           <div className={row}>
-            <span className={k}>ლიცენზია</span>
-            <span className="tnum">{season} სეზონი</span>
+            <span className={k}>{t("ლიცენზია")}</span>
+            <span className="tnum">{season}{" "}{t("სეზონი")}</span>
           </div>
           <div className="flex justify-between gap-4 py-2.5 text-sm">
-            <span className={k}>ფედერაცია</span>
+            <span className={k}>{t("ფედერაცია")}</span>
             <span className="text-right">GNDSF · gndsf.ge</span>
           </div>
         </div>
@@ -123,7 +129,7 @@ export default async function CardPage() {
           </div>
           <div className="tnum mt-2 text-sm tracking-[0.2em] text-white/70">{athlete.gid}</div>
           <div className="mt-1 text-[10px] text-white/40">
-            სკანირება ადასტურებს ლიცენზიას gndsf.ge-ზე
+            {t("სკანირება ადასტურებს ლიცენზიას gndsf.ge-ზე")}
           </div>
         </div>
       </div>
@@ -134,7 +140,7 @@ export default async function CardPage() {
             href="/api/wallet/apple"
             className="block rounded-lg bg-black px-4 py-3 text-center text-sm font-medium text-white ring-1 ring-white/20"
           >
-             Apple Wallet-ში დამატება
+             {t("Apple Wallet-ში დამატება")}
           </a>
         )}
         {googleReady && (
@@ -142,20 +148,20 @@ export default async function CardPage() {
             href="/api/wallet/google"
             className="block rounded-lg bg-[#1f1f1f] px-4 py-3 text-center text-sm font-medium text-white ring-1 ring-white/20"
           >
-            Google Wallet-ში დამატება
+            {t("Google Wallet-ში დამატება")}
           </a>
         )}
         {!appleReady && !googleReady && (
           <div className="rounded-lg border border-line bg-coal p-4 text-xs text-smoke">
-            <p className="font-medium text-silver">სწრაფი წვდომა შეჯიბრებაზე:</p>
+            <p className="font-medium text-silver">{t("სწრაფი წვდომა შეჯიბრებაზე:")}</p>
             <p className="mt-1.5">
-              iPhone: Safari → გაზიარება <span className="text-silver">⎋</span> → „Add to Home Screen“
+              {t("iPhone: Safari → გაზიარება")}{" "}<span className="text-silver">⎋</span> → „Add to Home Screen“
             </p>
             <p className="mt-1">
-              Android: Chrome → მენიუ <span className="text-silver">⋮</span> → „Add to Home screen“
+              {t("Android: Chrome → მენიუ")}{" "}<span className="text-silver">⋮</span> → „Add to Home screen“
             </p>
             <p className="mt-1.5">
-              მთავარ ეკრანზე გაჩნდება GNDSF-ის აიკონი — ბარათი ერთი შეხებით გაიხსნება.
+              {t("მთავარ ეკრანზე გაჩნდება GNDSF-ის აიკონი — ბარათი ერთი შეხებით გაიხსნება.")}
             </p>
           </div>
         )}

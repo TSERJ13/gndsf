@@ -1,4 +1,8 @@
-export const metadata = { title: "კონტაქტი" };
+
+import { getT } from "@/lib/i18n/server";export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("კონტაქტი") };
+}
 
 const MAP_LINK = "https://maps.app.goo.gl/7LgAyKk9YMC1cfNQA";
 const MAP_EMBED =
@@ -8,15 +12,16 @@ const iconWrap =
   "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-50 text-[#005eb8]";
 const cap = "text-[11px] font-bold uppercase tracking-wider text-gray-400";
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const t = await getT();
   return (
     <div className="mx-auto max-w-[1200px] px-6 pt-16 lg:pt-24 pb-20 motion-fade-up">
-      <h1 className="heading-display text-center text-4xl lg:text-5xl mb-14">კონტაქტი</h1>
+      <h1 className="heading-display text-center text-4xl lg:text-5xl mb-14">{t("კონტაქტი")}</h1>
 
       <div className="grid gap-8 lg:grid-cols-[380px_1fr]">
         <div className="rounded-xl border border-gray-100 bg-white p-8 shadow-sm motion-fade-up motion-delay-1">
           <h2 className="mb-6 text-xl font-bold text-black">
-            საქართველოს სპორტცეკვების ეროვნული ფედერაცია
+            {t("საქართველოს სპორტცეკვების ეროვნული ფედერაცია")}
           </h2>
           <div className="space-y-5 text-[15px]">
             <div className="flex items-center gap-3">
@@ -27,9 +32,9 @@ export default function ContactPage() {
                 </svg>
               </div>
               <div>
-                <div className={cap}>მისამართი</div>
+                <div className={cap}>{t("მისამართი")}</div>
                 <div className="font-medium text-black">
-                  თბილისი, ო. ლორთქიფანიძის ქ. #2დ, 0168
+                  {t("თბილისი, ო. ლორთქიფანიძის ქ. #2დ, 0168")}
                 </div>
               </div>
             </div>
@@ -41,7 +46,7 @@ export default function ContactPage() {
                 </svg>
               </div>
               <div>
-                <div className={cap}>ელფოსტა</div>
+                <div className={cap}>{t("ელფოსტა")}</div>
                 <a href="mailto:contact@gndsf.ge" className="font-medium text-black transition-colors hover:text-[#c49a5b]">
                   contact@gndsf.ge
                 </a>
@@ -54,7 +59,7 @@ export default function ContactPage() {
                 </svg>
               </div>
               <div>
-                <div className={cap}>ტელეფონი / WhatsApp</div>
+                <div className={cap}>{t("ტელეფონი / WhatsApp")}</div>
                 <a href="tel:+995599915818" className="font-medium text-black transition-colors hover:text-[#c49a5b]">
                   +995 599 91 58 18
                 </a>
@@ -68,13 +73,13 @@ export default function ContactPage() {
             rel="noopener noreferrer"
             className="mt-8 inline-block border border-gray-300 px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.15em] text-black transition-colors hover:border-wine hover:bg-wine hover:text-white"
           >
-            რუკაზე გახსნა
+            {t("რუკაზე გახსნა")}
           </a>
         </div>
 
         <div className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm motion-fade-up motion-delay-2">
           <iframe
-            title="GNDSF — მისამართი რუკაზე"
+            title={t("GNDSF — მისამართი რუკაზე")}
             src={MAP_EMBED}
             className="h-[360px] w-full border-0 lg:h-full lg:min-h-[420px]"
             loading="lazy"

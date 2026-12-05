@@ -2,10 +2,14 @@ import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { CATEGORY_LABELS, categoryFor, fmtDate } from "@/lib/labels";
+import { CATEGORY_LABELS, categoryFor, fmtDate as fmtDateBase } from "@/lib/labels";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "ლიცენზიის შემოწმება" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("ლიცენზიის შემოწმება") };
+}
 
 // Public endpoint behind every card's QR: live status straight from the DB.
 export default async function VerifyPage({
@@ -13,6 +17,8 @@ export default async function VerifyPage({
 }: {
   params: Promise<{ gid: string }>;
 }) {
+  const t = await getT();
+  const fmtDate = (d: Date) => fmtDateBase(d, t.lang);
   const { gid } = await params;
   const athlete = await db.athlete.findUnique({
     where: { gid: decodeURIComponent(gid).toUpperCase() },
@@ -49,10 +55,10 @@ export default async function VerifyPage({
           )}
         </div>
         <h1 className="mt-3 text-xl font-bold">
-          {athlete.isActive ? "ლიცენზია აქტიურია" : "ლიცენზია არ არის აქტიური"}
+          {athlete.isActive ? t("ლიცენზია აქტიურია") : t("ლიცენზია არ არის აქტიური")}
         </h1>
         <p className="tnum mt-1 text-xs text-smoke">
-          შემოწმებულია gndsf.ge-ზე · {fmtDate(new Date())}
+          {t("შემოწმებულია gndsf.ge-ზე ·")}{" "}{fmtDate(new Date())}
         </p>
       </div>
 
@@ -82,7 +88,7 @@ export default async function VerifyPage({
           href={`/athletes/${athlete.id}`}
           className="mt-4 block rounded border border-line px-4 py-2 text-center text-sm text-smoke transition-colors hover:border-wine hover:text-wine"
         >
-          სრული პროფილი და შედეგები →
+          {t("სრული პროფილი და შედეგები →")}
         </Link>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import { AthletePhoto } from "@/components/Photo";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -7,7 +8,7 @@ import {
   DISCIPLINE_LABELS,
   FORMAT_LABELS,
   categoryFor,
-  fmtDate,
+  fmtDate as fmtDateBase,
 } from "@/lib/labels";
 
 export const dynamic = "force-dynamic";
@@ -17,17 +18,19 @@ export async function generateMetadata({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const t = await getT();
+  const fmtDate = (d: Date) => fmtDateBase(d, t.lang);
   const { id } = await params;
   const a = await db.athlete.findUnique({
     where: { id },
     include: { clubMemberships: { where: { endDate: null }, include: { club: true } } },
   });
-  if (!a || a.status !== "APPROVED") return { title: "ათლეტი" };
+  if (!a || a.status !== "APPROVED") return { title: t("ათლეტი") };
   const name = `${a.firstName} ${a.lastName}`;
   const club = a.clubMemberships[0]?.club.name;
   return {
     title: name,
-    description: `${name} (${a.gid}) — ${CATEGORY_LABELS[categoryFor(a.birthDate)]}${club ? `, ${club}` : ""}. რეიტინგი, ქულები და შეჯიბრებების ისტორია gndsf.ge-ზე.`,
+    description: `${name} (${a.gid}) — ${t(CATEGORY_LABELS[categoryFor(a.birthDate)])}${club ? `, ${club}` : ""}. ${t("რეიტინგი, ქულები და შეჯიბრებების ისტორია gndsf.ge-ზე.")}`,
   };
 }
 
@@ -38,6 +41,8 @@ export default async function AthletePage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ tab?: string }>;
 }) {
+  const t = await getT();
+  const fmtDate = (d: Date) => fmtDateBase(d, t.lang);
   const { id } = await params;
   const { tab = "general" } = await searchParams;
 

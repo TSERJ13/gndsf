@@ -1,9 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "შედეგები" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("შედეგები") };
+}
 
 const TYPE_LABELS: Record<string, string> = {
   REGIONAL: "Regional",
@@ -40,6 +44,7 @@ function fmtDateRange(start: Date, end?: Date | null) {
 export default async function CompetitionsPage(props: {
   searchParams: Promise<{ q?: string }>;
 }) {
+  const t = await getT();
   const searchParams = await props.searchParams;
   const q = searchParams.q;
 
@@ -80,7 +85,7 @@ export default async function CompetitionsPage(props: {
   return (
     <div className="mx-auto max-w-[1200px] px-4 md:px-6 pt-10 pb-24">
       <h1 className="text-3xl md:text-4xl lg:text-[40px] font-light uppercase text-black mb-10 tracking-wide">
-        შეჯიბრებების შედეგები
+        {t("შეჯიბრებების შედეგები")}
       </h1>
 
       {/* Search Bar matching WDSF filter style */}
@@ -110,7 +115,7 @@ export default async function CompetitionsPage(props: {
 
       {displayComps.length === 0 && (
         <div className="py-10 text-center text-gray-500">
-          გამოქვეყნებული შედეგები ჯერ არ არის.
+          {t("გამოქვეყნებული შედეგები ჯერ არ არის.")}
         </div>
       )}
 
@@ -144,7 +149,7 @@ export default async function CompetitionsPage(props: {
                       <span className="font-bold">{c.name}</span>
                       <div className="text-gray-500 mt-1">
                         {c.nameEn && <span className="mr-2">{c.nameEn}</span>}
-                        {c.type === 'INTERNATIONAL' ? <span className="inline-block px-2 py-0.5 bg-[#00529b]/10 text-[#00529b] rounded text-[11px] font-bold uppercase tracking-wider">International</span> : <span className="inline-block px-2 py-0.5 bg-[#e56a39]/10 text-[#e56a39] rounded text-[11px] font-bold uppercase tracking-wider">{TYPE_LABELS[c.type]}</span>}
+                        {c.type === 'INTERNATIONAL' ? <span className="inline-block px-2 py-0.5 bg-[#00529b]/10 text-[#00529b] rounded text-[11px] font-bold uppercase tracking-wider">International</span> : <span className="inline-block px-2 py-0.5 bg-[#e56a39]/10 text-[#e56a39] rounded text-[11px] font-bold uppercase tracking-wider">{t(TYPE_LABELS[c.type])}</span>}
                         <span className="inline-block ml-3 px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-[11px] font-bold uppercase tracking-wider">{c._count.events} Events</span>
                       </div>
                     </div>

@@ -3,9 +3,13 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { CATEGORIES, CATEGORY_LABELS, categoryFor } from "@/lib/labels";
 import type { AgeCategory } from "@prisma/client";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "ათლეტები" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("ათლეტები") };
+}
 
 type Search = { q?: string; cat?: string; tab?: string };
 
@@ -20,6 +24,7 @@ export default async function AthletesPage({
 }: {
   searchParams: Promise<Search>;
 }) {
+  const t = await getT();
   const { q, cat, tab: tabParam } = await searchParams;
   const tab = tabParam === "solo" || tabParam === "couples" ? tabParam : "all";
 
@@ -81,21 +86,21 @@ export default async function AthletesPage({
   return (
     <div className="mx-auto max-w-[1200px] px-4 md:px-6 pt-10 pb-24">
       <h1 className="text-3xl md:text-4xl lg:text-[40px] font-light uppercase text-black mb-10 tracking-wide">
-        ათლეტები
+        {t("ათლეტები")}
       </h1>
 
       <nav className="mb-8 flex border-b border-gray-300">
-        {TABS.map((t) => (
+        {TABS.map((tb) => (
           <Link
-            key={t.key}
-            href={`/athletes${t.key === "all" ? "" : `?tab=${t.key}`}`}
+            key={tb.key}
+            href={`/athletes${tb.key === "all" ? "" : `?tab=${tb.key}`}`}
             className={
-              tab === t.key
+              tab === tb.key
                 ? "-mb-px border-x border-t border-gray-300 border-t-[#c49a5b] border-t-2 bg-white px-6 py-2 text-[15px] font-bold text-black"
                 : "px-6 py-2 text-[15px] font-medium text-gray-500 transition-colors hover:text-black"
             }
           >
-            {t.label}
+            {t(tb.label)}
           </Link>
         ))}
       </nav>
@@ -108,15 +113,15 @@ export default async function AthletesPage({
             type="search"
             name="q"
             defaultValue={q}
-            placeholder="ძებნა: სახელი, გვარი ან GID"
+            placeholder={t("ძებნა: სახელი, გვარი ან GID")}
             className="w-full sm:w-[320px] rounded-full border border-gray-300 bg-white px-5 py-2.5 text-[14px] outline-none transition-all placeholder:text-gray-400 focus:border-[#B83A14]"
           />
           <div className="flex items-center gap-2">
             <button className="rounded-full bg-[#B83A14] hover:bg-[#8B1E0F] transition-colors px-6 py-2.5 text-[14px] font-bold text-white shadow-sm">
-              ძებნა
+              {t("ძებნა")}
             </button>
             <Link href="/athletes" className="rounded-full bg-[#B83A14] hover:bg-[#8B1E0F] transition-colors px-6 py-2.5 text-[14px] font-bold text-white shadow-sm inline-block">
-              გასუფთავება
+              {t("გასუფთავება")}
             </Link>
           </div>
         </div>
@@ -151,7 +156,7 @@ export default async function AthletesPage({
             </Link>
           ))}
           {couples.length === 0 && (
-            <div className="col-span-full py-10 text-center text-gray-500">წყვილები არ მოიძებნა.</div>
+            <div className="col-span-full py-10 text-center text-gray-500">{t("წყვილები არ მოიძებნა.")}</div>
           )}
         </div>
       )}
@@ -178,7 +183,7 @@ export default async function AthletesPage({
         ))}
         {filtered.length === 0 && (
           <div className="col-span-full py-10 text-center text-gray-500">
-            ათლეტები არ მოიძებნა.
+            {t("ათლეტები არ მოიძებნა.")}
           </div>
         )}
       </div>}

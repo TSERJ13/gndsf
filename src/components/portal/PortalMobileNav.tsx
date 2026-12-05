@@ -8,10 +8,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, Settings } from "lucide-react";
 import { ICONS, type NavItem } from "./AdminSidebar";
+import { useT } from "@/lib/i18n/client";
 
 const baseHref = (href: string) => href.split("?")[0];
 
 export default function PortalMobileNav({ nav, userRole }: { nav: NavItem[]; userRole?: string }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   useEffect(() => setOpen(false), [pathname]);
@@ -37,11 +39,11 @@ export default function PortalMobileNav({ nav, userRole }: { nav: NavItem[]; use
             <CurrentIcon size={18} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[11px] font-medium text-[#8B1E0F]">{userRole ?? "პანელი"}</span>
+            <span className="block text-[11px] font-medium text-[#8B1E0F]">{userRole ?? t("პანელი")}</span>
             <span className="block truncate text-[15px] font-bold text-neutral-900">{clean(current.label)}</span>
           </span>
           <span className="flex items-center gap-1 rounded-full border border-neutral-200 px-3 py-1.5 text-[13px] font-medium text-neutral-700">
-            მენიუ
+            {t("მენიუ")}
             <ChevronDown size={16} className={`transition-transform ${open ? "rotate-180" : ""}`} />
           </span>
         </button>

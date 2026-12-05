@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
-import { Noto_Sans_Georgian, Noto_Serif_Georgian } from "next/font/google";
+import { Noto_Sans_Georgian, Noto_Serif_Georgian, Noto_Sans, Noto_Serif } from "next/font/google";
 import Link from "next/link";
 import Image from "next/image";
 import MobileNav from "@/components/MobileNav";
 import NativePush from "@/components/NativePush";
+import LangSwitch from "@/components/LangSwitch";
+import { LangProvider } from "@/lib/i18n/client";
+import { getLang, getT } from "@/lib/i18n/server";
 import "./globals.css";
 
 const notoSansGeorgian = Noto_Sans_Georgian({
@@ -18,16 +21,24 @@ const notoSerifGeorgian = Noto_Serif_Georgian({
   display: "swap",
 });
 
+// Latin glyphs (English UI) come from Noto Sans/Serif; Georgian falls through to the Georgian fonts.
+const notoSans = Noto_Sans({ subsets: ["latin"], display: "swap" });
+const notoSerif = Noto_Serif({ subsets: ["latin"], display: "swap" });
+const SANS = `${notoSans.style.fontFamily}, ${notoSansGeorgian.style.fontFamily}, sans-serif`;
+const SERIF = `${notoSerif.style.fontFamily}, ${notoSerifGeorgian.style.fontFamily}, serif`;
+
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
   metadataBase: new URL("https://gndsf.ge"),
   title: {
-    default: "GNDSF — საქართველოს სპორტული ცეკვების ეროვნული ფედერაცია",
+    default: t("GNDSF — საქართველოს სპორტული ცეკვების ეროვნული ფედერაცია"),
     template: "%s — GNDSF",
   },
   description:
-    "საქართველოს სპორტული ცეკვების ეროვნული ფედერაცია — სპორტსმენები, შეჯიბრებები, ეროვნული რეიტინგი.",
+    t("საქართველოს სპორტული ცეკვების ეროვნული ფედერაცია — სპორტსმენები, შეჯიბრებები, ეროვნული რეიტინგი."),
   icons: {
     icon: [
       { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
@@ -37,7 +48,8 @@ export const metadata: Metadata = {
     apple: "/apple-touch-icon.png",
   },
   manifest: "/site.webmanifest",
-};
+  };
+}
 
 // Top Tier WDSF Navigation
 const TOP_NAV = [
@@ -62,6 +74,11 @@ import { auth } from "@/auth";
 import { doLogout } from "@/app/auth-actions";
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const lang = await getLang();
+  const t = await getT();
+  const topNav = TOP_NAV.map((i) => ({ ...i, label: t(i.label) }));
+  const mainNav = MAIN_NAV.map((i) => ({ ...i, label: t(i.label) }));
+  const navFlat = [...topNav, ...mainNav];
   let session = null;
   try {
     session = await auth();
@@ -73,8 +90,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const dashboardHref = userRole && userRole !== "ATHLETE" ? "/portal" : "/cabinet";
 
   return (
-    <html lang="ka">
-      <body className={`${notoSansGeorgian.className} min-h-screen flex flex-col bg-white text-black pt-[100px] lg:pt-[190px]`}>
+    <html lang={lang}>
+      <body style={{ fontFamily: SANS }} className={`min-h-screen flex flex-col bg-white text-black pt-[100px] lg:pt-[190px]`}>
+        <LangProvider lang={lang}>
         <NativePush />
         <header className="fixed left-0 right-0 top-0 z-50 bg-white/95 backdrop-blur-2xl transition-all duration-500" translate="no">
           <div className="mx-auto max-w-[1400px]">
@@ -90,16 +108,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     priority
                     className="shrink-0"
                   />
-                  <div className={`flex flex-col justify-center uppercase leading-[1.15] ml-1 sm:ml-2 ${notoSerifGeorgian.className}`}>
-                    <span className="text-[#8B1E0F] text-[10px] lg:text-[11px] font-bold tracking-[0.2em] mb-[2px]">საქართველოს</span>
-                    <span className="text-black text-[14px] sm:text-[15px] lg:text-[19px] font-black tracking-tight">სპორტცეკვების</span>
-                    <span className="text-[#8B1E0F] text-[10.5px] sm:text-[11.5px] lg:text-[14px] font-bold tracking-wide sm:tracking-wider mt-[2px]">ეროვნული ფედერაცია</span>
+                  <div style={{ fontFamily: SERIF }} className="flex flex-col justify-center uppercase leading-[1.15] ml-1 sm:ml-2">
+                    <span className="text-[#8B1E0F] text-[10px] lg:text-[11px] font-bold tracking-[0.2em] mb-[2px]">{t("საქართველოს")}</span>
+                    <span className="text-black text-[14px] sm:text-[15px] lg:text-[19px] font-black tracking-tight">{t("სპორტცეკვების")}</span>
+                    <span className="text-[#8B1E0F] text-[10.5px] sm:text-[11.5px] lg:text-[14px] font-bold tracking-wide sm:tracking-wider mt-[2px]">{t("ეროვნული ფედერაცია")}</span>
                   </div>
                 </Link>
 
                 {/* Mobile Nav Button */}
-                <div className="lg:hidden">
-                  <MobileNav items={NAV_FLAT} isLoggedIn={isLoggedIn} dashboardHref={dashboardHref} />
+                <div className="flex items-center gap-4 lg:hidden">
+                  <LangSwitch />
+                  <MobileNav items={navFlat} isLoggedIn={isLoggedIn} dashboardHref={dashboardHref} />
                 </div>
               </div>
 
@@ -107,7 +126,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <div className="hidden lg:flex h-[45px] items-center justify-between px-6">
               <nav>
                   <ul className="flex items-center gap-8">
-                    {TOP_NAV.map((item) => (
+                    {topNav.map((item) => (
                       <li key={item.label}>
                         <Link
                           href={item.href}
@@ -121,13 +140,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                       <>
                         <li>
                           <Link href={dashboardHref} className="text-[13px] font-medium tracking-wider text-[#8B1E0F] hover:text-[#B83A14]">
-                            ᲙᲐᲑᲘᲜᲔᲢᲘ
+                            {t("ᲙᲐᲑᲘᲜᲔᲢᲘ")}
                           </Link>
                         </li>
                         <li>
                           <form action={doLogout}>
                             <button type="submit" className="text-[13px] font-medium tracking-wider text-gray-500 hover:text-black transition-colors">
-                              ᲒᲐᲡᲕᲚᲐ
+                              {t("ᲒᲐᲡᲕᲚᲐ")}
                             </button>
                           </form>
                         </li>
@@ -135,30 +154,33 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     ) : (
                       <li>
                         <Link href="/login" className="text-[13px] font-medium tracking-wider text-[#8B1E0F] hover:text-[#B83A14] transition-colors">
-                          ᲨᲔᲡᲕᲚᲐ
+                          {t("ᲨᲔᲡᲕᲚᲐ")}
                         </Link>
                       </li>
                     )}
                   </ul>
                 </nav>
 
-                {/* Right Side: Search */}
+                {/* Right Side: language + search */}
+                <div className="flex items-center gap-6">
                 <div className="flex h-[28px] w-[220px] items-center border border-gray-300 bg-white">
                   <input 
                     type="text" 
-                    placeholder="ძებნა საიტზე..." 
+                    placeholder={t("ძებნა საიტზე...")} 
                     className="w-full px-3 text-[12px] outline-none text-black placeholder:text-gray-400" 
                   />
                   <button className="h-full px-4 text-[12px] font-bold text-white bg-gradient-to-b from-[#8B1E0F] to-[#4A0E05] hover:from-[#B83A14] hover:to-[#8B1E0F] transition-colors">
                     go
                   </button>
+                </div>
+                <LangSwitch />
               </div>
             </div>
           </div>
           {/* ── row 3: Main Navigation Tier ── */}
           <nav className="hidden lg:block border-t border-gray-200 bg-white">
             <ul className="mx-auto flex h-[50px] max-w-[1400px] items-center justify-center gap-10 px-6">
-              {MAIN_NAV.map((g) => (
+              {mainNav.map((g) => (
                 <li key={g.label} className="flex">
                   <Link
                     href={g.href}
@@ -181,8 +203,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <div className="flex items-center justify-center gap-5 text-left">
               <Image src="/brand/logo-header@2x.png" alt="GNDSF" width={60} height={60} className="brightness-0 invert opacity-90 shrink-0" />
               <div className="text-white text-[14px] md:text-[15px] font-medium tracking-widest leading-snug">
-                საქართველოს <span className="font-black text-[15px] md:text-[16px]">სპორტცეკვების</span><br />
-                ეროვნული ფედერაცია
+                {t("საქართველოს")} <span className="font-black text-[15px] md:text-[16px]">{t("სპორტცეკვების")}</span><br />
+                {t("ეროვნული ფედერაცია")}
               </div>
             </div>
 
@@ -207,11 +229,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
             {/* Copyright */}
             <div className="flex flex-col items-center gap-2 text-center text-white/90 tracking-widest text-[11px] md:text-[12px] mt-4 font-bold">
-              <p className="uppercase">© {new Date().getFullYear()} სსცეფ · ყველა უფლება დაცულია.</p>
-              <Link href="/privacy" className="uppercase text-white/80 underline-offset-4 hover:underline">კონფიდენციალურობა</Link>
+              <p className="uppercase">© {new Date().getFullYear()} {t("სსცეფ")} · {t("ყველა უფლება დაცულია.")}</p>
+              <Link href="/privacy" className="uppercase text-white/80 underline-offset-4 hover:underline">{t("კონფიდენციალურობა")}</Link>
             </div>
           </div>
         </footer>
+        </LangProvider>
       </body>
     </html>
   );

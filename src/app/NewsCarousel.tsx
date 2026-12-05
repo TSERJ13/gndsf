@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { useT } from "@/lib/i18n/client";
 
 export type CarouselNews = {
   id: string;
@@ -36,6 +37,7 @@ function FadeImg({ src, alt, eager }: { src: string; alt: string; eager: boolean
 }
 
 export default function NewsCarousel({ items }: { items: CarouselNews[] }) {
+  const t = useT();
   const [idx, setIdx] = useState(0);
   const [perView, setPerView] = useState(1);
   const touchX = useRef<number | null>(null);
@@ -104,7 +106,7 @@ export default function NewsCarousel({ items }: { items: CarouselNews[] }) {
           ))}
         </div>
         {items.length === 0 && (
-          <p className="text-center text-center text-sm font-medium text-gray-400">სიახლეები მალე დაემატება.</p>
+          <p className="text-center text-center text-sm font-medium text-gray-400">{t("სიახლეები მალე დაემატება.")}</p>
         )}
       </div>
 
@@ -113,17 +115,17 @@ export default function NewsCarousel({ items }: { items: CarouselNews[] }) {
           href="/news"
           className="flex items-center gap-2 text-[14px] font-bold uppercase tracking-widest text-black transition-colors hover:text-[#B83A14]"
         >
-          ყველა სიახლე
+          {t("ყველა სიახლე")}
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="m9 18 6-6-6-6" />
           </svg>
         </Link>
         {maxIdx > 0 && (
           <div className="flex gap-3">
-            <button type="button" aria-label="წინა" disabled={cur === 0} onClick={() => go(-1)} className={arrow}>
+            <button type="button" aria-label={t("წინა")} disabled={cur === 0} onClick={() => go(-1)} className={arrow}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
             </button>
-            <button type="button" aria-label="შემდეგი" disabled={cur >= maxIdx} onClick={() => go(1)} className={arrow}>
+            <button type="button" aria-label={t("შემდეგი")} disabled={cur >= maxIdx} onClick={() => go(1)} className={arrow}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
             </button>
           </div>
