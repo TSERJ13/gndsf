@@ -136,20 +136,20 @@ export default async function SeminarPage({
 
   const tabs = [
     {
-      id: "athlete", label: "ათლეტი", hint: "მასტერკლასებში მონაწილეობა",
+      id: "athlete", label: "ათლეტი",
       node: <ParticipantForm slug={slug} role="ATHLETE" button="ათლეტის რეგისტრაცია" />,
     },
     {
-      id: "coach", label: "ტრენერი", hint: "მასტერკლასები და სემინარი",
+      id: "coach", label: "ტრენერი",
       node: <ParticipantForm slug={slug} role="COACH" button="ტრენერის რეგისტრაცია" />,
     },
     {
-      id: "judge", label: "მსაჯი", hint: "სემინარი და საკვალიფიკაციო გამოცდა",
+      id: "judge", label: "სამსაჯო გამოცდა",
       node: <ParticipantForm slug={slug} role="JUDGE" button="მსაჯის რეგისტრაცია" />,
     },
     ...(indOpen
       ? [{
-          id: "individual", label: "ინდივიდუალური", hint: "დაჯავშნეთ დრო ლექტორთან",
+          id: "individual", label: "ინდივიდუალური",
           node: (
             <SmsForm action={bookSlots} className="space-y-6" buttonLabel="დროის დაჯავშნა" buttonClass={submit}>
               <input type="hidden" name="slug" value={slug} />
@@ -208,7 +208,7 @@ export default async function SeminarPage({
         {/* Registration */}
         <div id="register" className="scroll-mt-24 border-t border-white/10 px-5 py-10 md:px-10">
           <h2 className="text-xs font-bold uppercase tracking-[0.25em] text-[#c49a5b]">რეგისტრაცია</h2>
-          <p className="mt-2 text-sm text-white/60">ანგარიშის გარეშე — მხოლოდ სახელი, გვარი და სტუდია.</p>
+          <p className="mt-2 text-sm text-white/60">ანგარიშის გარეშე — აირჩიე, როგორ რეგისტრირდები.</p>
           {ok && (
             <p className="mt-4 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200">
               {ok === "dup" ? "თქვენ ამ სესიებზე უკვე რეგისტრირებული ხართ." : ok === "ind" ? "დრო დაჯავშნილია! გმადლობთ." : "რეგისტრაცია მიღებულია. გმადლობთ!"}
