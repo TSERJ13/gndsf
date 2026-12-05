@@ -49,6 +49,7 @@ export default function MobileNav({
 
       {mounted && open && createPortal(
         <div className="fixed inset-0 z-[100] flex flex-col bg-white">
+          <div className="bg-[#8B1E0F]" style={{ height: "env(safe-area-inset-top)" }} />
           {/* Top Bar matching Footer Gradient */}
           <div className="flex h-20 items-center justify-end px-6 bg-gradient-to-r from-[#8B1E0F] via-[#B83A14] to-[#4A0E05]">
             <button
