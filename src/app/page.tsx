@@ -3,6 +3,7 @@ import Image from "next/image";
 import { db } from "@/lib/db";
 import { fmtDate } from "@/lib/labels";
 import NewsCarousel from "./NewsCarousel";
+import CongressBanner from "./CongressBanner";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,11 @@ export default async function Home() {
 
   return (
     <div className="bg-white">
+      {/* ══ CONGRESS BANNER ══ */}
+      <div className="mx-auto max-w-[1400px] px-6 pt-8">
+        <CongressBanner />
+      </div>
+
       {/* ══ LATEST NEWS ══ */}
       <section className="mx-auto max-w-[1400px] px-6 pt-16 lg:pt-24 pb-16">
         <h1 className="heading-display text-center text-4xl lg:text-5xl mb-14 motion-fade-up">
