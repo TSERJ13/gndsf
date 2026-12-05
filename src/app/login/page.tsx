@@ -67,7 +67,7 @@ export default async function LoginPage({
               type="email"
               required
               autoComplete="email"
-              className="mt-2 w-full rounded-lg border border-line bg-transparent px-4 py-3 text-sm outline-none transition-colors focus:border-[#005eb8]"
+              className="mt-2 w-full rounded-lg border border-line bg-transparent px-4 py-3 text-sm outline-none transition-colors focus:border-[#8B1E0F]"
             />
           </div>
           <div>
@@ -80,10 +80,10 @@ export default async function LoginPage({
               type="password"
               required
               autoComplete="current-password"
-              className="mt-2 w-full rounded-lg border border-line bg-transparent px-4 py-3 text-sm outline-none transition-colors focus:border-[#005eb8]"
+              className="mt-2 w-full rounded-lg border border-line bg-transparent px-4 py-3 text-sm outline-none transition-colors focus:border-[#8B1E0F]"
             />
           </div>
-          <button className="mt-2 w-full rounded-full bg-[#005eb8] px-6 py-3.5 text-[15px] font-bold text-white transition-opacity hover:opacity-90 shadow-sm">
+          <button className="mt-2 w-full rounded-full bg-gradient-to-b from-[#8B1E0F] to-[#4A0E05] px-6 py-3.5 text-[15px] font-bold text-white transition-colors hover:from-[#B83A14] hover:to-[#8B1E0F] shadow-sm">
             {t("შესვლა")}
           </button>
         </form>

@@ -201,7 +201,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <main className="motion-fade-up flex-1 min-h-[calc(100vh-200px)] lg:min-h-[calc(100vh-350px)]">{children}</main>
 
         {/* ── Footer ── */}
-        <footer className="mt-auto bg-gradient-to-b from-[#8B1E0F] via-[#B83A14] to-[#4A0E05] text-white">
+        <footer className="mt-auto bg-gradient-to-b from-[#8B1E0F] via-[#B83A14] to-[#4A0E05] pb-[env(safe-area-inset-bottom)] text-white">
           <div className="mx-auto flex max-w-[1400px] flex-col items-center justify-center gap-10 px-6 py-16 text-[13px] font-medium text-white/80">
             {/* Logo and Name Side-by-Side */}
             <div className="flex items-center justify-center gap-5 text-left">
