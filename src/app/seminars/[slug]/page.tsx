@@ -218,7 +218,7 @@ export default async function SeminarPage({
           <p className="mt-2 text-sm text-white/60">{t("ანგარიშის გარეშე — აირჩიე, როგორ რეგისტრირდები.")}</p>
           {ok && (
             <p className="mt-4 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200">
-              {ok === "dup" ? t("თქვენ ამ სესიებზე უკვე რეგისტრირებული ხართ.") : ok === "ind" ? t("დრო დაჯავშნილია! გმადლობთ.") : t("რეგისტრაცია მიღებულია. გმადლობთ!")}
+              {ok === "dup" ? t("თქვენ უკვე რეგისტრირებული ხართ. დადასტურება და გრაფიკი ხელახლა გამოგიგზავნეთ ელფოსტაზე.") : ok === "ind" ? t("დრო დაჯავშნილია! გმადლობთ.") : t("რეგისტრაცია მიღებულია. გმადლობთ!")}
             </p>
           )}
           {error && MSG[error] && <p className="mt-4 rounded-lg border border-rose-400/40 bg-rose-400/10 px-4 py-3 text-sm text-rose-200">{t(MSG[error])}</p>}
