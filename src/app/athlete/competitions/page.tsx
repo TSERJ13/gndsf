@@ -1,8 +1,8 @@
 import { db } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
 import { CATEGORY_LABELS, DISCIPLINE_LABELS, fmtDate as fmtDateBase } from "@/lib/labels";
-import { loadMe } from "@/lib/athleteApp";
-import { Band, card } from "../Hero";
+import { loadMe, loadUpcoming, daysUntil } from "@/lib/athleteApp";
+import { Band, DateChip, SectionTitle, card } from "../Hero";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -14,38 +14,33 @@ export default async function AthleteCompetitions() {
   const t = await getT();
   const fmtDate = (d: Date) => fmtDateBase(d, t.lang);
   const { athlete } = await loadMe();
-  const now = new Date();
-
   const [entries, upcoming] = await Promise.all([
     db.entry.findMany({
       where: { OR: [{ athleteId: athlete.id }, { partnership: { OR: [{ leaderId: athlete.id }, { followerId: athlete.id }] } }] },
       include: { event: { include: { competition: true } }, partnership: { include: { leader: true, follower: true } }, result: true },
       orderBy: { event: { competition: { startDate: "desc" } } },
     }),
-    db.calendarEvent.findMany({ where: { date: { gte: new Date(now.getTime() - 864e5) } }, orderBy: { date: "asc" }, take: 20 }),
+    loadUpcoming(),
   ]);
+  const title = (e: { title: string; titleEn: string | null }) => (t.lang === "en" && e.titleEn ? e.titleEn : e.title);
+  const when = (n: number) => (n <= 0 ? t("დღეს") : n === 1 ? t("ხვალ") : t.lang === "en" ? `in ${n} days` : `${n} ${t("დღეში")}`);
 
   return (
     <div>
       <Band title={t("შეჯიბრებები")} />
-      <div className="space-y-5 px-4 pt-4">
+      <div className="mx-auto max-w-lg space-y-5 px-4 pt-4">
         <section>
-          <h2 className="mb-2 px-1 text-[13px] font-bold uppercase tracking-wider text-neutral-500">{t("კალენდარი")}</h2>
-          {upcoming.length === 0 ? (
-            <div className={`${card} text-sm text-neutral-500`}>{t("კალენდარი ცარიელია.")}</div>
+          <SectionTitle>{t("უახლოესი შეჯიბრებები")}</SectionTitle>
+          {upcoming.competitions.length === 0 ? (
+            <div className={`${card} text-sm text-neutral-500`}>{t("უახლოეს დროს შეჯიბრება არ არის.")}</div>
           ) : (
             <ul className="space-y-2">
-              {upcoming.map((e) => (
+              {upcoming.competitions.map((e) => (
                 <li key={e.id} className={`${card} flex items-center gap-3`}>
-                  <div className="w-14 shrink-0 rounded-lg bg-[#f6f3f1] py-1.5 text-center">
-                    <div className="text-[18px] font-bold leading-none text-[#8B1E0F]">{e.date.getDate()}</div>
-                    <div className="mt-0.5 text-[10px] font-semibold uppercase text-neutral-500">
-                      {new Intl.DateTimeFormat(t.lang === "en" ? "en-GB" : "ka-GE", { month: "short" }).format(e.date)}
-                    </div>
-                  </div>
+                  <DateChip date={e.date} lang={t.lang} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-semibold">{t.lang === "en" && e.titleEn ? e.titleEn : e.title}</div>
-                    <div className="text-[12px] text-neutral-500">{e.city}</div>
+                    <div className="font-semibold leading-snug">{title(e)}</div>
+                    <div className="text-[12px] text-neutral-500">{e.city} · {when(daysUntil(e.date))}</div>
                   </div>
                   {e.isIntl && <span className="rounded-full bg-[#f06424] px-2.5 py-0.5 text-[10px] font-bold text-white">{t("საერთაშორისო")}</span>}
                 </li>
@@ -54,8 +49,25 @@ export default async function AthleteCompetitions() {
           )}
         </section>
 
+        {upcoming.federation.length > 0 && (
+          <section>
+            <SectionTitle>{t("ფედერაციის ღონისძიებები")}</SectionTitle>
+            <ul className="space-y-2">
+              {upcoming.federation.map((e) => (
+                <li key={e.id} className={`${card} flex items-center gap-3 border-l-4 border-l-[#c49a5b]`}>
+                  <DateChip date={e.date} lang={t.lang} />
+                  <div className="min-w-0 flex-1">
+                    <div className="font-semibold leading-snug">{title(e)}</div>
+                    <div className="text-[12px] text-neutral-500">{e.city} · {fmtDate(e.date)}</div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <section>
-          <h2 className="mb-2 px-1 text-[13px] font-bold uppercase tracking-wider text-neutral-500">{t("ჩემი შედეგები")}</h2>
+          <SectionTitle>{t("ჩემი შედეგები")}</SectionTitle>
           {entries.length === 0 ? (
             <div className={`${card} text-sm text-neutral-500`}>{t("შედეგები ჯერ არ არის.")}</div>
           ) : (

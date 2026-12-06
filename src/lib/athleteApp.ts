@@ -28,3 +28,29 @@ export async function loadMe() {
 }
 
 export const fmtPoints = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+
+// ── calendar for the app ──
+// The public calendar mixes sport competitions with federation events (the national congress,
+// general assemblies). An athlete's "competitions" list must contain only real competitions.
+export const isFederationEvent = (title: string) => /კონგრეს|საერთო კრებ|congress|general assembly/i.test(title);
+
+export type AppEvent = { id: string; title: string; titleEn: string | null; city: string; date: Date; isIntl: boolean };
+
+export async function loadUpcoming(): Promise<{ competitions: AppEvent[]; federation: AppEvent[] }> {
+  const since = new Date(Date.now() - 864e5);
+  const [manual, comps] = await Promise.all([
+    db.calendarEvent.findMany({ where: { date: { gte: since } } }),
+    db.competition.findMany({ where: { startDate: { gte: since }, isPublished: true } }),
+  ]);
+  const fromComps: AppEvent[] = comps.map((c) => ({ id: c.id, title: c.name, titleEn: c.nameEn, city: c.city, date: c.startDate, isIntl: c.type === "INTERNATIONAL" }));
+  const seen = new Set(fromComps.map((c) => c.title.toLowerCase()));
+  const all = [...fromComps, ...manual.filter((e) => !seen.has(e.title.toLowerCase())).map((e) => ({ id: e.id, title: e.title, titleEn: e.titleEn, city: e.city, date: e.date, isIntl: e.isIntl }))]
+    .sort((a, b) => a.date.getTime() - b.date.getTime());
+  return { competitions: all.filter((e) => !isFederationEvent(e.title)), federation: all.filter((e) => isFederationEvent(e.title)) };
+}
+
+export function daysUntil(d: Date) {
+  const a = new Date(); a.setHours(0, 0, 0, 0);
+  const b = new Date(d); b.setHours(0, 0, 0, 0);
+  return Math.round((b.getTime() - a.getTime()) / 864e5);
+}
