@@ -1,10 +1,11 @@
+import Image from "next/image";
 import Link from "next/link";
 import QRCode from "qrcode";
 import { db } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
 import { CATEGORY_LABELS, categoryFor, fmtDate as fmtDateBase } from "@/lib/labels";
 import { loadMe, loadUpcoming, daysUntil, fmtPoints } from "@/lib/athleteApp";
-import { Avatar, Band, DateChip, SectionTitle, card } from "./Hero";
+import { DateChip, SectionTitle, card } from "./Hero";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -36,94 +37,133 @@ export default async function AthleteHome() {
   const placements = entries.filter((e) => e.result).map((e) => e.result!.placement);
   const bestPlace = placements.length ? Math.min(...placements) : null;
   const [next, ...later] = upcoming.competitions;
+  const congress = upcoming.federation[0];
+  const nameEn = athlete.firstNameEn && athlete.lastNameEn ? `${athlete.firstNameEn} ${athlete.lastNameEn}` : null;
   const nextDays = next ? daysUntil(next.date) : 0;
   const when = (n: number) =>
     n <= 0 ? t("დღეს") : n === 1 ? t("ხვალ") : t.lang === "en" ? `in ${n} days` : `${n} ${t("დღეში")}`;
   const title = (e: { title: string; titleEn: string | null }) => (t.lang === "en" && e.titleEn ? e.titleEn : e.title);
 
-  const tile = (label: string, value: string) => (
-    <div className={card}>
-      <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">{label}</div>
-      <div className="mt-1.5 text-[28px] font-bold leading-none text-[#8B1E0F] tabular-nums">{value}</div>
+  const chip = (value: string, label: string) => (
+    <div className="flex-1 rounded-2xl bg-white/10 px-2 py-2.5 text-center ring-1 ring-white/10 backdrop-blur">
+      <div className="text-[20px] font-bold leading-none tabular-nums">{value}</div>
+      <div className="mt-1 text-[10px] font-medium uppercase tracking-wider text-white/60">{label}</div>
     </div>
   );
 
   return (
-    <div>
-      <Band title={`${t("გამარჯობა")}, ${athlete.firstName}`} tall />
+    <div className="bg-[#f6f3f1]">
+      {/* ── hero: the licence as a wallet card ── */}
+      <section className="bg-[radial-gradient(120%_80%_at_50%_0%,#8B1E0F_0%,#3d0d06_55%,#170605_100%)] px-4 pb-14 pt-[calc(env(safe-area-inset-top)+16px)] text-white">
+        <div className="mx-auto max-w-lg">
+          <div className="mb-4 flex items-center justify-between px-1">
+            <div>
+              <div className="text-[12px] font-semibold uppercase tracking-[0.18em] text-white/55">GNDSF Athletes</div>
+              <div className="text-[19px] font-bold leading-tight">{t("გამარჯობა")}, {athlete.firstName}</div>
+            </div>
+            <Image src="/brand/logo-header@2x.png" alt="" width={40} height={40} className="brightness-0 invert opacity-80" />
+          </div>
 
-      <div className="mx-auto -mt-9 max-w-lg space-y-5 px-4">
-        {/* the licence — what the athlete shows at the competition desk */}
-        <Link href="/athlete/card" className="block overflow-hidden rounded-3xl bg-white shadow-lg ring-1 ring-black/5">
-          <div className="flex items-center gap-4 p-4">
-            <Avatar url={athlete.photoUrl} name={athlete.firstName} size={64} ring="border-[#8B1E0F]/20 bg-[#f6f3f1] text-[#8B1E0F]" />
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-[18px] font-bold leading-tight">{athlete.firstName} {athlete.lastName}</div>
-              <div className="truncate text-[12.5px] text-neutral-500">
-                {CATEGORY_LABELS[categoryFor(athlete.birthDate)]}{club && <> · {club.name}</>}
+          <Link href="/athlete/card" aria-label={t("ჩემი ციფრული ბარათი")} className="relative block overflow-hidden rounded-[28px] bg-[#fffaf3] p-5 text-neutral-900 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.65)] ring-1 ring-[#c49a5b]/50">
+            <Image src="/brand/logo-header@2x.png" alt="" width={220} height={220} className="pointer-events-none absolute -bottom-10 -left-10 opacity-[0.05]" />
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Image src="/brand/logo-header@2x.png" alt="" width={26} height={26} />
+                <div className="text-[11px] font-bold uppercase leading-tight tracking-[0.16em] text-[#8B1E0F]">GNDSF<br /><span className="font-medium text-neutral-500">{t("სპორტსმენის ლიცენზია")} · {new Date().getFullYear()}</span></div>
               </div>
-              {partner && <div className="truncate text-[12.5px] text-neutral-500">{t("პარტნიორი:")} {partner.firstName} {partner.lastName}</div>}
-              <div className="mt-1.5 flex items-center gap-2">
-                <span className="rounded-full bg-[#8B1E0F]/10 px-2.5 py-0.5 text-[11.5px] font-bold tracking-wider text-[#8B1E0F]">{athlete.gid}</span>
-                <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold ${athlete.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
-                  {athlete.isActive ? t("აქტიური") : t("შეჩერებული")}
-                </span>
+              <span className={`rounded-full px-2.5 py-1 text-[10.5px] font-bold ${athlete.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
+                {athlete.isActive ? t("აქტიური") : t("შეჩერებული")}
+              </span>
+            </div>
+
+            <div className="mt-4 flex gap-4">
+              <div className="relative h-[124px] w-[96px] shrink-0 overflow-hidden rounded-2xl bg-[#f0e8dd] ring-1 ring-black/5">
+                {athlete.photoUrl ? (
+                  <Image src={athlete.photoUrl} alt="" fill className="object-cover" unoptimized />
+                ) : (
+                  <div className="flex h-full items-center justify-center text-4xl font-bold text-[#c49a5b]">{athlete.firstName[0]}</div>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[23px] font-bold leading-[1.1]">{athlete.firstName}<br />{athlete.lastName}</div>
+                {nameEn && <div className="mt-1 truncate text-[12px] text-neutral-500">{nameEn}</div>}
+                <div className="mt-2 text-[12.5px] font-semibold text-[#8B1E0F]">{CATEGORY_LABELS[categoryFor(athlete.birthDate)]}</div>
+                {club && <div className="truncate text-[12.5px] text-neutral-600">{club.name}</div>}
+                {partner && <div className="truncate text-[12px] text-neutral-500">{partner.firstName} {partner.lastName}</div>}
               </div>
             </div>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qr} alt="QR" width={84} height={84} className="shrink-0 rounded-lg" />
-          </div>
-          <div className="flex items-center justify-between border-t border-black/5 bg-[#faf7f5] px-4 py-2.5 text-[13px] font-semibold text-[#8B1E0F]">
-            <span>{t("ჩემი ციფრული ბარათი")}</span>
-            <span>{t("გახსნა")} ›</span>
-          </div>
-        </Link>
 
-        {/* next competition */}
-        <section>
-          <SectionTitle>{t("შემდეგი შეჯიბრება")}</SectionTitle>
-          {next ? (
-            <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-[#8B1E0F] to-[#4A0E05] p-4 text-white shadow-md">
-              <div className="flex items-center gap-3">
+            <div className="my-4 h-px bg-gradient-to-r from-transparent via-[#c49a5b] to-transparent" />
+
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-400">GID</div>
+                <div className="text-[20px] font-bold tracking-[0.14em] text-[#8B1E0F] tabular-nums">{athlete.gid}</div>
+                <div className="mt-1 text-[11px] text-neutral-400">{t("გახსნა")} ›</div>
+              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={qr} alt="QR" width={104} height={104} className="shrink-0 rounded-xl bg-white p-1 ring-1 ring-black/5" />
+            </div>
+          </Link>
+
+          <div className="mt-4 flex gap-2.5">
+            {chip(fmtPoints(points._sum.points ?? 0), t("ქულა"))}
+            {chip(best ? `#${best.position}` : "—", t("რეიტინგი"))}
+            {chip(String(entries.length), t("შეჯიბრება"))}
+            {chip(bestPlace ? String(bestPlace) : "—", t("ადგილი"))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── light sheet ── */}
+      <div className="relative -mt-7 rounded-t-[30px] bg-[#f6f3f1] px-4 pb-4 pt-6">
+        <div className="mx-auto max-w-lg space-y-5">
+          <section>
+            <SectionTitle>{t("შემდეგი შეჯიბრება")}</SectionTitle>
+            {next ? (
+              <div className={`${card} flex items-center gap-3.5 !p-3.5`}>
                 <DateChip date={next.date} lang={t.lang} tone="strong" />
                 <div className="min-w-0 flex-1">
-                  <div className="text-[16px] font-bold leading-snug">{title(next)}</div>
-                  <div className="mt-0.5 text-[12.5px] text-white/75">{next.city} · {fmtDate(next.date)}</div>
+                  <div className="text-[15.5px] font-bold leading-snug">{title(next)}</div>
+                  <div className="mt-0.5 text-[12.5px] text-neutral-500">{next.city} · {fmtDate(next.date)}</div>
+                </div>
+                <div className="shrink-0 text-right">
+                  <div className="rounded-full bg-[#8B1E0F] px-3 py-1 text-[12px] font-bold text-white">{when(nextDays)}</div>
+                  {next.isIntl && <div className="mt-1 text-[10px] font-bold uppercase text-[#f06424]">{t("საერთაშორისო")}</div>}
                 </div>
               </div>
-              <div className="mt-3 flex items-center gap-2">
-                <span className="rounded-full bg-white/15 px-3 py-1 text-[12px] font-bold">{when(nextDays)}</span>
-                {next.isIntl && <span className="rounded-full bg-[#f06424] px-2.5 py-1 text-[11px] font-bold">{t("საერთაშორისო")}</span>}
-              </div>
-            </div>
-          ) : (
-            <div className={`${card} text-sm text-neutral-500`}>{t("უახლოეს დროს შეჯიბრება არ არის.")}</div>
-          )}
-          {later.length > 0 && (
-            <ul className="mt-2 space-y-2">
-              {later.slice(0, 2).map((e) => (
-                <li key={e.id} className={`${card} flex items-center gap-3 !p-3`}>
-                  <DateChip date={e.date} lang={t.lang} />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-semibold">{title(e)}</div>
-                    <div className="text-[12px] text-neutral-500">{e.city} · {when(daysUntil(e.date))}</div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-          <Link href="/athlete/competitions" className="mt-2 block px-1 text-[13px] font-semibold text-[#8B1E0F]">{t("ყველა შეჯიბრება")} ›</Link>
-        </section>
+            ) : (
+              <div className={`${card} text-sm text-neutral-500`}>{t("უახლოეს დროს შეჯიბრება არ არის.")}</div>
+            )}
+            {later.length > 0 && (
+              <ul className="mt-2 space-y-2">
+                {later.slice(0, 2).map((e) => (
+                  <li key={e.id} className={`${card} flex items-center gap-3 !p-3`}>
+                    <DateChip date={e.date} lang={t.lang} />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate font-semibold">{title(e)}</div>
+                      <div className="text-[12px] text-neutral-500">{e.city} · {when(daysUntil(e.date))}</div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Link href="/athlete/competitions" className="mt-2 block px-1 text-[13px] font-semibold text-[#8B1E0F]">{t("ყველა შეჯიბრება")} ›</Link>
+          </section>
 
-        <section>
-          <SectionTitle>{t("ჩემი სეზონი")}</SectionTitle>
-          <div className="grid grid-cols-2 gap-3">
-            {tile(t("აქტიური ქულები"), fmtPoints(points._sum.points ?? 0))}
-            {tile(t("რეიტინგში"), best ? `#${best.position}` : "—")}
-            {tile(t("შეჯიბრება"), String(entries.length))}
-            {tile(t("საუკეთესო ადგილი"), bestPlace ? String(bestPlace) : "—")}
-          </div>
-        </section>
+          {congress && (
+            <section>
+              <SectionTitle>{t("ფედერაციის ღონისძიებები")}</SectionTitle>
+              <div className={`${card} flex items-center gap-3 border-l-4 border-l-[#c49a5b] !p-3`}>
+                <DateChip date={congress.date} lang={t.lang} />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-semibold">{title(congress)}</div>
+                  <div className="text-[12px] text-neutral-500">{congress.city} · {fmtDate(congress.date)}</div>
+                </div>
+              </div>
+            </section>
+          )}
+        </div>
       </div>
     </div>
   );
