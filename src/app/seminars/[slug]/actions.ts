@@ -69,7 +69,13 @@ export async function registerParticipant(formData: FormData) {
   const dup = await db.seminarRegistration.findFirst({
     where: { seminarId: seminar.id, role, fullName: { equals: fullName, mode: "insensitive" }, status: { not: "CANCELLED" } },
   });
-  if (dup) redirect(back("ok=dup"));
+  if (dup) {
+    // Already registered: keep the record, but (phone is verified) mail the confirmation again to the address entered.
+    if (!dup.email) await db.seminarRegistration.update({ where: { id: dup.id }, data: { email } });
+    const again = await db.seminar.findUnique(withSessions(seminar.id));
+    if (again) await seminarRegistered(email, again, { fullName, role, clubName: dup.clubName });
+    redirect(back("ok=dup"));
+  }
 
   await db.seminarRegistration.create({
     data: { seminarId: seminar.id, sessionId: null, role, fullName, clubName: clubName || null, phone, email, status: "CONFIRMED", registeredById: user?.id ?? null },
