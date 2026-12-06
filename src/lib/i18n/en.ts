@@ -398,4 +398,13 @@ export const EN: Record<string, string> = {
   "ჩემი პოზიციები": "My positions",
   "ჩემი შედეგები": "My results",
   "ჩემი ციფრული ბარათი": "My digital card",
+  "გახსნა": "Open",
+  "დღეს": "Today",
+  "დღეში": "days",
+  "უახლოეს დროს შეჯიბრება არ არის.": "No upcoming competitions.",
+  "ფედერაციის ღონისძიებები": "Federation events",
+  "ყველა შეჯიბრება": "All competitions",
+  "შემდეგი შეჯიბრება": "Next competition",
+  "ჩემი სეზონი": "My season",
+  "ხვალ": "Tomorrow",
 };
