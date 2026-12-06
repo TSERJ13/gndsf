@@ -5,6 +5,7 @@ import { AuthError } from "next-auth";
 import { signIn, auth } from "@/auth";
 import { getT } from "@/lib/i18n/server";
 import LangSwitch from "@/components/LangSwitch";
+import AthleteLoginMotion from "@/components/AthleteLoginMotion";
 
 export async function generateMetadata() {
   const t = await getT();
@@ -30,11 +31,12 @@ export default async function AthleteLogin({ searchParams }: { searchParams: Pro
   const input = "mt-1 w-full rounded-xl border border-black/15 bg-white px-4 py-3.5 text-[16px] outline-none focus:border-[#8B1E0F]";
   return (
     <div data-auth-page className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-6 py-[calc(env(safe-area-inset-top)+24px)]">
-      <div className="mb-3 flex justify-end"><LangSwitch tone="light" /></div>
+      <AthleteLoginMotion />
+      <div data-login-fade className="mb-3 flex justify-end"><LangSwitch tone="light" /></div>
       <div className="flex flex-col items-center text-center">
-        <Image src="/brand/athletes-logo.png" alt="GNDSF Athletes" width={113} height={150} priority />
+        <Image data-login-logo src="/brand/athletes-logo.png" alt="GNDSF Athletes" width={113} height={150} priority />
         <h1 className="sr-only">GNDSF Athletes</h1>
-        <p className="mt-3 text-[14px] text-neutral-600">{t("სპორტსმენის პირადი ანგარიში")}</p>
+        <p data-login-fade className="mt-3 text-[14px] text-neutral-600">{t("სპორტსმენის პირადი ანგარიში")}</p>
       </div>
       {deleted && <p className="mt-6 rounded-xl bg-green-50 px-4 py-3 text-center text-sm font-semibold text-green-700">{t("ანგარიში წაიშალა.")}</p>}
       {error && (
@@ -42,7 +44,7 @@ export default async function AthleteLogin({ searchParams }: { searchParams: Pro
           {error === "role" ? t("ეს აპი მხოლოდ სპორტსმენის ანგარიშებისთვისაა.") : t("ელფოსტა ან პაროლი არასწორია. სცადეთ ხელახლა.")}
         </p>
       )}
-      <form action={login} className="mt-6 space-y-4">
+      <form data-login-fade action={login} className="mt-6 space-y-4">
         <div>
           <label className="text-xs font-bold uppercase tracking-wider text-neutral-500" htmlFor="email">{t("ელფოსტა")}</label>
           <input id="email" name="email" type="email" required autoComplete="email" className={input} />
@@ -53,7 +55,7 @@ export default async function AthleteLogin({ searchParams }: { searchParams: Pro
         </div>
         <button className="w-full rounded-full bg-gradient-to-b from-[#8B1E0F] to-[#4A0E05] py-3.5 text-[16px] font-bold text-white">{t("შესვლა")}</button>
       </form>
-      <p className="mt-5 text-center text-sm">
+      <p data-login-fade className="mt-5 text-center text-sm">
         <Link href="/forgot-password" className="text-neutral-600 underline">{t("დაგავიწყდათ პაროლი?")}</Link>
       </p>
     </div>
