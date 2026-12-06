@@ -96,8 +96,8 @@ export default async function AthletesPage({
             href={`/athletes${tb.key === "all" ? "" : `?tab=${tb.key}`}`}
             className={
               tab === tb.key
-                ? "-mb-px border-x border-t border-gray-300 border-t-[#c49a5b] border-t-2 bg-white px-6 py-2 text-[15px] font-bold text-black"
-                : "px-6 py-2 text-[15px] font-medium text-gray-500 transition-colors hover:text-black"
+                ? "-mb-px border-x border-t border-gray-300 border-t-[#c49a5b] border-t-2 bg-white whitespace-nowrap px-3.5 py-2 text-[13px] sm:px-6 sm:text-[15px] font-bold text-black"
+                : "whitespace-nowrap px-3.5 py-2 text-[13px] sm:px-6 sm:text-[15px] font-medium text-gray-500 transition-colors hover:text-black"
             }
           >
             {t(tb.label)}

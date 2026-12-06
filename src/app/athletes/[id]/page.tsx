@@ -110,19 +110,19 @@ export default async function AthletePage({
       <div className="flex border-b border-gray-300 mb-10">
         <Link 
           href={`/athletes/${id}?tab=general`}
-          className={`px-6 py-2 text-[15px] ${tab === 'general' ? 'font-bold text-black border-t-2 border-t-[#c49a5b] border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black transition-colors'}`}
+          className={`whitespace-nowrap px-3.5 py-2 text-[13px] sm:px-6 sm:text-[15px] ${tab === 'general' ? 'font-bold text-black border-t-2 border-t-[#c49a5b] border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black transition-colors'}`}
         >
           General
         </Link>
         <Link 
           href={`/athletes/${id}?tab=competitions`}
-          className={`px-6 py-2 text-[15px] ${tab === 'competitions' ? 'font-bold text-black border-t-2 border-t-[#c49a5b] border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black transition-colors'}`}
+          className={`whitespace-nowrap px-3.5 py-2 text-[13px] sm:px-6 sm:text-[15px] ${tab === 'competitions' ? 'font-bold text-black border-t-2 border-t-[#c49a5b] border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black transition-colors'}`}
         >
           Competitions
         </Link>
         <Link 
           href={`/athletes/${id}?tab=partner`}
-          className={`px-6 py-2 text-[15px] ${tab === 'partner' ? 'font-bold text-black border-t-2 border-t-[#c49a5b] border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black transition-colors'}`}
+          className={`whitespace-nowrap px-3.5 py-2 text-[13px] sm:px-6 sm:text-[15px] ${tab === 'partner' ? 'font-bold text-black border-t-2 border-t-[#c49a5b] border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black transition-colors'}`}
         >
           Partner
         </Link>

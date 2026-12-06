@@ -110,14 +110,14 @@ export default async function CalendarPage({
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-gray-300 mb-10 flex-wrap">
-        <Link href={`/calendar?view=${view}`} className={`px-6 py-2 text-[15px] cursor-pointer transition-colors ${!f ? 'font-bold text-black border-t-2 border-t-[#c49a5b] border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black'}`}>
+      <div className="flex flex-nowrap overflow-x-auto border-b border-gray-300 mb-10">
+        <Link href={`/calendar?view=${view}`} className={`whitespace-nowrap px-3.5 py-2 text-[13px] sm:px-6 sm:text-[15px] cursor-pointer transition-colors ${!f ? 'font-bold text-black border-t-2 border-t-[#c49a5b] border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black'}`}>
           {t("ყველა")}
         </Link>
-        <Link href={`/calendar?f=geo&view=${view}`} className={`px-6 py-2 text-[15px] cursor-pointer transition-colors ${f === 'geo' ? 'font-bold text-black border-t-2 border-t-[#c49a5b] border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black'}`}>
+        <Link href={`/calendar?f=geo&view=${view}`} className={`whitespace-nowrap px-3.5 py-2 text-[13px] sm:px-6 sm:text-[15px] cursor-pointer transition-colors ${f === 'geo' ? 'font-bold text-black border-t-2 border-t-[#c49a5b] border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black'}`}>
           {t("საქართველო")}
         </Link>
-        <Link href={`/calendar?f=intl&view=${view}`} className={`px-6 py-2 text-[15px] cursor-pointer transition-colors ${f === 'intl' ? 'font-bold text-black border-t-2 border-t-[#c49a5b] border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black'}`}>
+        <Link href={`/calendar?f=intl&view=${view}`} className={`whitespace-nowrap px-3.5 py-2 text-[13px] sm:px-6 sm:text-[15px] cursor-pointer transition-colors ${f === 'intl' ? 'font-bold text-black border-t-2 border-t-[#c49a5b] border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black'}`}>
           {t("საერთაშორისო")}
         </Link>
       </div>
