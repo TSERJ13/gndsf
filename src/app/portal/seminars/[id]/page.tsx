@@ -231,13 +231,13 @@ export default async function AdminSeminar({
         const list = s.registrations.filter((x) =>
           (!sp.role || x.role === sp.role) &&
           (!sp.status || x.status === sp.status) &&
-          (!q || `${x.fullName} ${x.clubName ?? ""} ${x.phone ?? ""}`.toLowerCase().includes(q)),
+          (!q || `${x.fullName} ${x.clubName ?? ""} ${x.phone ?? ""} ${x.email ?? ""}`.toLowerCase().includes(q)),
         ).sort((a, b) => a.fullName.localeCompare(b.fullName, "ka"));
         return (
           <section className="space-y-4">
             <form className={`${card} grid gap-3 md:grid-cols-[1.6fr_1fr_1fr_auto] md:items-end`} action={`/portal/seminars/${s.id}`}>
               <input type="hidden" name="tab" value="people" />
-              <label className={label}>ძებნა<input name="q" defaultValue={sp.q ?? ""} placeholder="სახელი, სტუდია, ტელეფონი" className={input} /></label>
+              <label className={label}>ძებნა<input name="q" defaultValue={sp.q ?? ""} placeholder="სახელი, სტუდია, ტელეფონი, ელფოსტა" className={input} /></label>
               <label className={label}>როლი
                 <select name="role" defaultValue={sp.role ?? ""} className={input}>
                   <option value="">ყველა</option>
@@ -261,7 +261,7 @@ export default async function AdminSeminar({
             <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
               <table className="w-full text-sm">
                 <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wider text-neutral-500">
-                  <tr><th className="px-3 py-2">#</th><th className="px-3 py-2">სახელი</th><th className="px-3 py-2">როლი</th><th className="px-3 py-2">სტუდია</th><th className="px-3 py-2">ტელეფონი</th><th className="px-3 py-2">რეგისტრაცია</th><th className="px-3 py-2">სტატუსი</th></tr>
+                  <tr><th className="px-3 py-2">#</th><th className="px-3 py-2">სახელი</th><th className="px-3 py-2">როლი</th><th className="px-3 py-2">სტუდია</th><th className="px-3 py-2">ტელეფონი</th><th className="px-3 py-2">ელფოსტა</th><th className="px-3 py-2">რეგისტრაცია</th><th className="px-3 py-2">სტატუსი</th></tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-100">
                   {list.length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-neutral-500">ჩანაწერები ვერ მოიძებნა.</td></tr>}
@@ -272,6 +272,7 @@ export default async function AdminSeminar({
                       <td className="px-3 py-2"><span className={`rounded-full border px-2 py-0.5 text-xs ${ROLE_BADGE[x.role]}`}>{ROLE_LABELS[x.role]}</span></td>
                       <td className="px-3 py-2">{x.clubName ?? "—"}</td>
                       <td className="px-3 py-2 text-xs tabular-nums">{x.phone ?? "—"}</td>
+                      <td className="px-3 py-2 text-xs">{x.email ?? "—"}</td>
                       <td className="px-3 py-2 text-xs text-neutral-500 whitespace-nowrap">{fmtDateTime(x.createdAt)}</td>
                       <td className="px-3 py-2">
                         <form action={setRegistrationStatus} className="flex items-center gap-2">
