@@ -32,9 +32,9 @@ export default async function AthleteLogin({ searchParams }: { searchParams: Pro
     <div data-auth-page className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-6 py-[calc(env(safe-area-inset-top)+24px)]">
       <div className="mb-3 flex justify-end"><LangSwitch tone="light" /></div>
       <div className="flex flex-col items-center text-center">
-        <Image src="/brand/logo-header@2x.png" alt="" width={72} height={72} priority />
-        <h1 className="mt-4 text-[22px] font-bold text-[#8B1E0F]">GNDSF Athletes</h1>
-        <p className="mt-1 text-[14px] text-neutral-600">{t("სპორტსმენის პირადი ანგარიში")}</p>
+        <Image src="/brand/athletes-logo.png" alt="GNDSF Athletes" width={132} height={175} priority />
+        <h1 className="sr-only">GNDSF Athletes</h1>
+        <p className="mt-3 text-[14px] text-neutral-600">{t("სპორტსმენის პირადი ანგარიში")}</p>
       </div>
       {deleted && <p className="mt-6 rounded-xl bg-green-50 px-4 py-3 text-center text-sm font-semibold text-green-700">{t("ანგარიში წაიშალა.")}</p>}
       {error && (
