@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { requireUser, requireRole } from "@/lib/rbac";
 import { sendMail } from "@/lib/mail";
 import { uploadPhoto } from "@/lib/image";
-import { testMailContent } from "@/lib/notify";
+import { accountDeleted, testMailContent } from "@/lib/notify";
 import { renderEmailHtml, renderEmailText } from "@/lib/emailTemplate";
 import { signOut } from "@/auth";
 import { deleteUserAccount } from "@/lib/accountDeletion";
@@ -146,6 +146,7 @@ export async function deleteOwnAccount(formData: FormData) {
 
   const result = await deleteUserAccount(user.id);
   if (!result.ok) redirect(`${back}?derror=${result.reason}#delete-account`);
+  await accountDeleted(dbUser.email); // best-effort, never throws
 
   await signOut({ redirectTo: back === ATHLETE_APP_BACK ? "/athlete/login?deleted=1" : "/?account=deleted" });
 }
