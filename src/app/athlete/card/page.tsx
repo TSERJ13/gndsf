@@ -26,7 +26,7 @@ export default async function AthleteCard() {
   return (
     <div>
       <Band title={t("ჩემი ბარათი")} />
-      <div className="px-4 pt-4">
+      <div className="mx-auto max-w-lg px-4 pt-4">
         <div className="overflow-hidden rounded-3xl bg-white shadow-lg ring-1 ring-black/5">
           <div className="flex items-center justify-between bg-gradient-to-r from-[#8B1E0F] to-[#B83A14] px-5 py-3 text-white">
             <div className="flex items-center gap-2.5">

@@ -39,7 +39,7 @@ export default async function AthleteProfile({
         </div>
       </Band>
 
-      <div className="space-y-4 px-4 pt-4">
+      <div className="mx-auto max-w-lg space-y-4 px-4 pt-4">
         <section className={card}>
           <div className={row}><span className="text-neutral-500">{t("დაბადების თარიღი")}</span><span>{fmtDateBase(athlete.birthDate, t.lang)}</span></div>
           <div className={row}><span className="text-neutral-500">{t("ასაკობრივი კატეგორია")}</span><span>{CATEGORY_LABELS[categoryFor(athlete.birthDate)]}</span></div>

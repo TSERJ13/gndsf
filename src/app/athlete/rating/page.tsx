@@ -38,7 +38,7 @@ export default async function AthleteRating() {
           <span className="text-[13px] text-white/80">{t("აქტიური ქულა")}</span>
         </div>
       </Band>
-      <div className="space-y-5 px-4 pt-4">
+      <div className="mx-auto max-w-lg space-y-5 px-4 pt-4">
         <section>
           <h2 className="mb-2 px-1 text-[13px] font-bold uppercase tracking-wider text-neutral-500">{t("ჩემი პოზიციები")}</h2>
           {ranks.length === 0 ? (

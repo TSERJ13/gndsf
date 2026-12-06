@@ -5,7 +5,7 @@ export default async function AthleteLayout({ children }: { children: React.Reac
   const t = await getT();
   return (
     <>
-      <div className="mx-auto min-h-screen max-w-lg pb-[calc(84px+env(safe-area-inset-bottom))]">{children}</div>
+      <div className="min-h-screen pb-[calc(84px+env(safe-area-inset-bottom))]">{children}</div>
       <AthleteTabs
         items={[
           { href: "/athlete", label: t("მთავარი"), icon: "home" },
