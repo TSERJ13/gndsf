@@ -6,10 +6,20 @@ import type { SeminarParticipantRole } from "@prisma/client";
 import { db } from "@/lib/db";
 import { currentUser, isStaff } from "@/lib/seminars";
 import { normalizeGePhone, verifyOtp } from "@/lib/gosms";
+import { seminarRegistered, seminarSlotsBooked } from "@/lib/notify";
 
 const ROLES: SeminarParticipantRole[] = ["ATHLETE", "COACH", "JUDGE"];
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+
+// The confirmation (with the programme) is mailed here, so a working address is mandatory.
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const readEmail = (f: FormData) => {
+  const e = str(f, "email").toLowerCase();
+  return e.length <= 120 && EMAIL_RE.test(e) ? e : null;
+};
+
+const withSessions = (id: string) => ({ where: { id }, include: { sessions: { orderBy: { startsAt: "asc" as const } } } });
 
 // Phone must be a Georgian mobile and the SMS code must verify with GoSMS.
 async function checkPhone(formData: FormData): Promise<string | null> {
@@ -50,6 +60,8 @@ export async function registerParticipant(formData: FormData) {
   // judges register personally — no studio / club
   const clubName = role === "JUDGE" ? "" : str(formData, "club");
   if (!firstName || !lastName || (role !== "JUDGE" && !clubName)) redirect(back("error=fields"));
+  const email = readEmail(formData);
+  if (!email) redirect(back("error=email"));
   const phone = await checkPhone(formData);
   if (!phone) redirect(back("error=sms"));
 
@@ -60,8 +72,10 @@ export async function registerParticipant(formData: FormData) {
   if (dup) redirect(back("ok=dup"));
 
   await db.seminarRegistration.create({
-    data: { seminarId: seminar.id, sessionId: null, role, fullName, clubName: clubName || null, phone, status: "CONFIRMED", registeredById: user?.id ?? null },
+    data: { seminarId: seminar.id, sessionId: null, role, fullName, clubName: clubName || null, phone, email, status: "CONFIRMED", registeredById: user?.id ?? null },
   });
+  const full = await db.seminar.findUnique(withSessions(seminar.id));
+  if (full) await seminarRegistered(email, full, { fullName, role, clubName: clubName || null });
   revalidatePath(`/portal/seminars/${seminar.id}`);
   revalidatePath(`/seminars/${slug}`);
   redirect(back("ok=1"));
@@ -82,6 +96,8 @@ export async function bookSlots(formData: FormData) {
   if (!firstName || !lastName || !clubName) redirect(back("error=fields"));
   if (slotIds.length === 0) redirect(back("error=slot"));
   if (slotIds.length > 4) redirect(back("error=toomany"));
+  const email = readEmail(formData);
+  if (!email) redirect(back("error=email"));
   const phone = await checkPhone(formData);
   if (!phone) redirect(back("error=sms"));
 
@@ -97,6 +113,7 @@ export async function bookSlots(formData: FormData) {
             fullName: `${firstName} ${lastName}`,
             clubName,
             phone,
+            email,
             partnerName: [str(formData, "partnerFirst"), str(formData, "partnerLast")].filter(Boolean).join(" ") || null,
             note: str(formData, "note") || null,
           },
@@ -107,6 +124,18 @@ export async function bookSlots(formData: FormData) {
     })
     .catch(() => false);
   if (!booked) redirect(back("error=taken"));
+
+  const [full, taken] = await Promise.all([
+    db.seminar.findUnique(withSessions(seminar.id)),
+    db.seminarSlot.findMany({ where: { id: { in: slotIds } }, include: { coach: true } }),
+  ]);
+  if (full) {
+    await seminarSlotsBooked(email, full, {
+      fullName: `${firstName} ${lastName}`,
+      clubName,
+      slots: taken.map((x) => ({ startsAt: x.startsAt, endsAt: x.endsAt, coach: x.coach.name, room: x.room })),
+    });
+  }
 
   revalidatePath(`/portal/seminars/${seminar.id}`);
   revalidatePath(`/seminars/${slug}`);

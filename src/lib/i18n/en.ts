@@ -407,4 +407,7 @@ export const EN: Record<string, string> = {
   "შემდეგი შეჯიბრება": "Next competition",
   "ჩემი სეზონი": "My season",
   "ხვალ": "Tomorrow",
+  "ელფოსტა *": "Email *",
+  "(დასტურისა და გრაფიკის მისაღებად)": "(to receive the confirmation and schedule)",
+  "მიუთითეთ სწორი ელფოსტა — მასზე გამოგიგზავნით დადასტურებას და გრაფიკს.": "Enter a valid email — we will send the confirmation and the schedule there.",
 };

@@ -704,6 +704,7 @@ model SeminarSlot {
   fullName    String?
   clubName    String?
   phone       String?
+  email       String?
   partnerName String?
   discipline  Discipline?
   note        String?
