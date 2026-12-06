@@ -161,22 +161,33 @@ type SeminarForMail = {
   sessions: { startsAt: Date; endsAt: Date; title: string; room: string | null; kind: keyof typeof KIND_LABELS }[];
 };
 
-// Day-by-day programme as plain paragraphs (one paragraph per day).
-function programme(s: SeminarForMail): string[] {
+// Day-by-day programme as a structured block (rendered as a table by the template).
+// The most common session kind (e.g. "group masterclass") is not repeated on every row;
+// only sessions of another kind get a label, and only when the title does not say it already.
+function programme(s: SeminarForMail): Pick<EmailContent, "schedule"> & { note?: string } {
   const list = [...s.sessions].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
-  if (!list.length) return ["სრული გრაფიკი მალე გამოქვეყნდება ღონისძიების გვერდზე — იქ ყოველთვის ახალ ვერსიას ნახავთ."];
+  if (!list.length) return { note: "სრული გრაფიკი მალე გამოქვეყნდება ღონისძიების გვერდზე — იქ ყოველთვის ახალ ვერსიას ნახავთ." };
+  const counts = new Map<string, number>();
+  for (const x of list) counts.set(x.kind, (counts.get(x.kind) ?? 0) + 1);
+  const common = [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
   const days = new Map<string, typeof list>();
   for (const x of list) days.set(dayKey(x.startsAt), [...(days.get(dayKey(x.startsAt)) ?? []), x]);
-  return [
-    "გრაფიკი:",
-    ...[...days.values()].map(
-      (d) =>
-        `${fmtDay(d[0].startsAt)}\n` +
-        d
-          .map((x) => `${fmtTime(x.startsAt)}–${fmtTime(x.endsAt)}  ${x.title}${x.room ? ` (${x.room})` : ""} · ${KIND_LABELS[x.kind]}`)
-          .join("\n"),
-    ),
-  ];
+  return {
+    schedule: {
+      title: counts.size === 1 ? `გრაფიკი · ${KIND_LABELS[common as keyof typeof KIND_LABELS]}` : "გრაფიკი",
+      days: [...days.values()].map((d) => ({
+        label: fmtDay(d[0].startsAt),
+        rows: d.map((x) => {
+          const kind = x.kind !== common && !x.title.includes(KIND_LABELS[x.kind]) ? KIND_LABELS[x.kind] : "";
+          return {
+            time: `${fmtTime(x.startsAt)}–${fmtTime(x.endsAt)}`,
+            title: x.title,
+            detail: [x.room, kind].filter(Boolean).join(" · ") || undefined,
+          };
+        }),
+      })),
+    },
+  };
 }
 
 function seminarFacts(s: SeminarForMail, extra: [string, string][]): [string, string][] {
@@ -200,9 +211,10 @@ export function seminarRegistered(to: string | null | undefined, s: SeminarForMa
     paragraphs: [
       `გამარჯობა, ${p.fullName}!`,
       `თქვენ წარმატებით დარეგისტრირდით ღონისძიებაზე „${s.title}“. ქვემოთ იხილავთ დეტალებს და გრაფიკს.`,
-      ...programme(s),
+      programme(s).note ?? "",
       s.contactPhone ? `კითხვებისთვის: ${s.contactPhone}` : "",
     ].filter(Boolean),
+    schedule: programme(s).schedule,
     facts: seminarFacts(s, [
       ["მონაწილე", p.fullName],
       ["როლი", ROLE_LABELS[p.role]],
@@ -224,9 +236,10 @@ export function seminarSlotsBooked(
       `გამარჯობა, ${p.fullName}!`,
       `თქვენი ინდივიდუალური გაკვეთილები ღონისძიებაზე „${s.title}“ დაჯავშნილია:`,
       slots.map((x) => `${fmtDay(x.startsAt)}, ${fmtTime(x.startsAt)}–${fmtTime(x.endsAt)} — ${x.coach}${x.room ? ` (${x.room})` : ""}`).join("\n"),
-      ...programme(s),
+      programme(s).note ?? "",
       s.contactPhone ? `კითხვებისთვის: ${s.contactPhone}` : "",
     ].filter(Boolean),
+    schedule: programme(s).schedule,
     facts: seminarFacts(s, [["მონაწილე", p.fullName], ["სტუდია", p.clubName]]),
     cta: seminarCta(s),
   });

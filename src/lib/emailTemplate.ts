@@ -11,6 +11,8 @@ export type EmailContent = {
   // Labelled facts shown in a small box (GID, club, reason…).
   facts?: [string, string][];
   cta?: { label: string; url: string; note?: string };
+  // Day-by-day programme: a header per day, one row per session (time | title + small detail line).
+  schedule?: { title?: string; days: { label: string; rows: { time: string; title: string; detail?: string }[] }[] };
 };
 
 const RED = "#8B1E0F";
@@ -23,6 +25,26 @@ export function esc(s: string) {
 
 const para = (p: string) =>
   `<p style="margin:0 0 16px;font:15px/1.6 ${FONT};color:#333">${esc(p).replace(/\n/g, "<br>")}</p>`;
+
+function scheduleHtml(sc: NonNullable<EmailContent["schedule"]>) {
+  const days = sc.days
+    .map(
+      (d) =>
+        `<tr><td colspan="2" style="padding:9px 14px;background:${RED};font:bold 13px/1.3 ${FONT};color:#fff;letter-spacing:.02em">${esc(d.label)}</td></tr>` +
+        d.rows
+          .map(
+            (r, i) =>
+              `<tr><td style="padding:10px 12px 10px 14px;width:1%;white-space:nowrap;vertical-align:top;font:bold 13px/1.4 ${FONT};color:${RED};${i ? "border-top:1px solid #eee" : ""}">${esc(r.time)}</td>` +
+              `<td style="padding:10px 14px 10px 0;vertical-align:top;font:14px/1.4 ${FONT};color:#111;${i ? "border-top:1px solid #eee" : ""}">${esc(r.title)}${r.detail ? `<br><span style="font:12px/1.5 ${FONT};color:#777">${esc(r.detail)}</span>` : ""}</td></tr>`,
+          )
+          .join(""),
+    )
+    .join(`<tr><td colspan="2" style="height:10px;line-height:10px;font-size:0">&nbsp;</td></tr>`);
+  return (
+    (sc.title ? `<p style="margin:4px 0 8px;font:bold 15px/1.4 ${FONT};color:#111">${esc(sc.title)}</p>` : "") +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;border:1px solid #eee;border-collapse:collapse">${days}</table>`
+  );
+}
 
 export function renderEmailHtml(c: EmailContent) {
   const site = siteUrl();
@@ -53,6 +75,7 @@ export function renderEmailHtml(c: EmailContent) {
   <h1 style="margin:0 0 20px;font:300 22px/1.3 ${FONT};color:#111;letter-spacing:.02em">${esc(c.heading)}</h1>
   ${c.paragraphs.map(para).join("")}
   ${facts}
+  ${c.schedule ? scheduleHtml(c.schedule) : ""}
   ${cta}
 </td></tr>
 <tr><td style="padding:18px 28px 24px;background:#1a1a1a;font:12px/1.6 ${FONT};color:#aaa">
@@ -66,6 +89,12 @@ export function renderEmailHtml(c: EmailContent) {
 export function renderEmailText(c: EmailContent) {
   const parts = [c.heading, "", ...c.paragraphs.flatMap((p) => [p, ""])];
   if (c.facts?.length) parts.push(...c.facts.map(([k, v]) => `${k}: ${v}`), "");
+  if (c.schedule) {
+    if (c.schedule.title) parts.push(c.schedule.title, "");
+    for (const d of c.schedule.days) {
+      parts.push(d.label, ...d.rows.map((r) => `  ${r.time}  ${r.title}${r.detail ? ` (${r.detail})` : ""}`), "");
+    }
+  }
   if (c.cta) parts.push(`${c.cta.label}:`, c.cta.url, ...(c.cta.note ? [c.cta.note] : []), "");
   parts.push("—", "საქართველოს სპორტული ცეკვების ეროვნული ფედერაცია", "gndsf.ge", "(ეს წერილი ავტომატურია, მასზე პასუხი არ მიიღება)");
   return parts.join("\n");
