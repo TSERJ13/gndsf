@@ -38,6 +38,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 const MSG: Record<string, string> = {
   closed: "რეგისტრაცია დახურულია.",
+  email: "მიუთითეთ სწორი ელფოსტა — მასზე გამოგიგზავნით დადასტურებას და გრაფიკს.",
   fields: "შეავსეთ სახელი, გვარი და (მსაჯის გარდა) სტუდია.",
   sms: "SMS კოდი არასწორია ან ვადა გაუვიდა. დააჭირეთ რეგისტრაციას და სცადეთ თავიდან.",
   slot: "აირჩიეთ სულ მცირე ერთი დრო.",
@@ -79,6 +80,7 @@ async function PersonFields({ club = true, partner = false }: { club?: boolean; 
         {partner && <PartnerToggle labelClass={lab} fieldClass={field} />}
         {club && <label className={lab}>{t("სტუდია / კლუბი *")}<input name="club" required className={field} /></label>}
         <label className={lab}>{t("მობილური *")}{" "}<span className="normal-case text-white/40">{t("(დასადასტურებლად მოგივა SMS კოდი)")}</span><input name="phone" type="tel" required inputMode="tel" autoComplete="tel" placeholder="5XX XXX XXX" className={field} /></label>
+        <label className={lab}>{t("ელფოსტა *")}{" "}<span className="normal-case text-white/40">{t("(დასტურისა და გრაფიკის მისაღებად)")}</span><input name="email" type="email" required inputMode="email" autoComplete="email" placeholder="name@example.com" className={field} /></label>
       </div>
     </>
   );

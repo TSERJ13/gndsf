@@ -5,6 +5,7 @@
 import { mailConfigured, sendMail } from "./mail";
 import { siteUrl } from "./tokens";
 import { renderEmailHtml, renderEmailText, type EmailContent } from "./emailTemplate";
+import { KIND_LABELS, ROLE_LABELS, dayKey, fmtDay, fmtRange, fmtTime } from "./seminars";
 
 async function send(to: string | string[] | null | undefined, subject: string, content: EmailContent) {
   const list = (Array.isArray(to) ? to : [to]).filter((x): x is string => !!x && x.includes("@"));
@@ -144,4 +145,89 @@ export function testMailContent(sender: string): EmailContent {
     facts: [["გამგზავნი", sender]],
     cta: { label: "gndsf.ge", url: siteUrl() },
   };
+}
+
+// ── Seminars / congress ──
+// Sent from no-reply@gndsf.ge right after a person registers (e-mail is mandatory on the form).
+
+type SeminarForMail = {
+  slug: string;
+  title: string;
+  city: string;
+  venue: string | null;
+  startDate: Date;
+  endDate: Date;
+  contactPhone: string | null;
+  sessions: { startsAt: Date; endsAt: Date; title: string; room: string | null; kind: keyof typeof KIND_LABELS }[];
+};
+
+// Day-by-day programme as plain paragraphs (one paragraph per day).
+function programme(s: SeminarForMail): string[] {
+  const list = [...s.sessions].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+  if (!list.length) return ["სრული გრაფიკი მალე გამოქვეყნდება ღონისძიების გვერდზე — იქ ყოველთვის ახალ ვერსიას ნახავთ."];
+  const days = new Map<string, typeof list>();
+  for (const x of list) days.set(dayKey(x.startsAt), [...(days.get(dayKey(x.startsAt)) ?? []), x]);
+  return [
+    "გრაფიკი:",
+    ...[...days.values()].map(
+      (d) =>
+        `${fmtDay(d[0].startsAt)}\n` +
+        d
+          .map((x) => `${fmtTime(x.startsAt)}–${fmtTime(x.endsAt)}  ${x.title}${x.room ? ` (${x.room})` : ""} · ${KIND_LABELS[x.kind]}`)
+          .join("\n"),
+    ),
+  ];
+}
+
+function seminarFacts(s: SeminarForMail, extra: [string, string][]): [string, string][] {
+  return [
+    ["ღონისძიება", s.title],
+    ["თარიღი", fmtRange(s.startDate, s.endDate)],
+    ["ადგილი", [s.city, s.venue].filter(Boolean).join(", ")],
+    ...extra,
+  ];
+}
+
+const seminarCta = (s: SeminarForMail) => ({
+  label: "ღონისძიების გვერდი",
+  url: `${siteUrl()}/seminars/${s.slug}`,
+  note: "გრაფიკი შეიძლება განახლდეს — ყოველთვის ამ გვერდზეა ბოლო ვერსია.",
+});
+
+export function seminarRegistered(to: string | null | undefined, s: SeminarForMail, p: { fullName: string; role: keyof typeof ROLE_LABELS; clubName: string | null }) {
+  return send(to, `GNDSF — რეგისტრაცია მიღებულია: ${s.title}`, {
+    heading: "რეგისტრაცია მიღებულია",
+    paragraphs: [
+      `გამარჯობა, ${p.fullName}!`,
+      `თქვენ წარმატებით დარეგისტრირდით ღონისძიებაზე „${s.title}“. ქვემოთ იხილავთ დეტალებს და გრაფიკს.`,
+      ...programme(s),
+      s.contactPhone ? `კითხვებისთვის: ${s.contactPhone}` : "",
+    ].filter(Boolean),
+    facts: seminarFacts(s, [
+      ["მონაწილე", p.fullName],
+      ["როლი", ROLE_LABELS[p.role]],
+      ...(p.clubName ? ([["სტუდია", p.clubName]] as [string, string][]) : []),
+    ]),
+    cta: seminarCta(s),
+  });
+}
+
+export function seminarSlotsBooked(
+  to: string | null | undefined,
+  s: SeminarForMail,
+  p: { fullName: string; clubName: string; slots: { startsAt: Date; endsAt: Date; coach: string; room: string | null }[] },
+) {
+  const slots = [...p.slots].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+  return send(to, `GNDSF — ინდივიდუალური გაკვეთილი დაჯავშნილია: ${s.title}`, {
+    heading: "დრო დაჯავშნილია",
+    paragraphs: [
+      `გამარჯობა, ${p.fullName}!`,
+      `თქვენი ინდივიდუალური გაკვეთილები ღონისძიებაზე „${s.title}“ დაჯავშნილია:`,
+      slots.map((x) => `${fmtDay(x.startsAt)}, ${fmtTime(x.startsAt)}–${fmtTime(x.endsAt)} — ${x.coach}${x.room ? ` (${x.room})` : ""}`).join("\n"),
+      ...programme(s),
+      s.contactPhone ? `კითხვებისთვის: ${s.contactPhone}` : "",
+    ].filter(Boolean),
+    facts: seminarFacts(s, [["მონაწილე", p.fullName], ["სტუდია", p.clubName]]),
+    cta: seminarCta(s),
+  });
 }
