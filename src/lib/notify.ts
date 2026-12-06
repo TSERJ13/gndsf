@@ -126,6 +126,18 @@ export function passwordReset(to: string, link: string) {
   });
 }
 
+// Sent after self-service deletion so a deletion nobody asked for gets noticed.
+export function accountDeleted(to: string) {
+  return send(to, "GNDSF — თქვენი ანგარიში წაიშალა", {
+    heading: "ანგარიში წაიშალა",
+    paragraphs: [
+      "გამარჯობა,",
+      "თქვენი GNDSF ანგარიში წაიშალა: ელფოსტა, პაროლი და პირადი მონაცემები მოიხსნა. სპორტული შედეგები და რეიტინგი ფედერაციის ოფიციალური ისტორიის ნაწილია და შენარჩუნდა.",
+      "თუ ეს თქვენ არ გაგიკეთებიათ, დაუყოვნებლივ მოგვწერეთ: contact@gndsf.ge.",
+    ],
+  });
+}
+
 // ── Federation ──
 
 export function federationNewApplication(kind: "club" | "athlete", name: string, detail: string) {
