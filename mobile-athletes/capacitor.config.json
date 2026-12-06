@@ -1,0 +1,33 @@
+{
+  "appId": "ge.gndsf.athletes",
+  "appName": "GNDSF Athletes",
+  "webDir": "www",
+  "server": {
+    "url": "https://gndsf.ge/athlete",
+    "cleartext": false,
+    "allowNavigation": [
+      "gndsf.ge",
+      "www.gndsf.ge"
+    ]
+  },
+  "backgroundColor": "#ffffff",
+  "ios": {
+    "contentInset": "never"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1000,
+      "launchAutoHide": true,
+      "launchFadeOutDuration": 150,
+      "backgroundColor": "#ffffff",
+      "showSpinner": false
+    },
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    }
+  }
+}

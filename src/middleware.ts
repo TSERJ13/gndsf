@@ -1,8 +1,25 @@
 import NextAuth from "next-auth";
+import { NextResponse } from "next/server";
 import { authConfig } from "@/auth.config";
 
-export default NextAuth(authConfig).auth;
+const { auth } = NextAuth(authConfig);
+
+// /portal and /cabinet are guarded by the `authorized` callback (auth.config.ts).
+// /athlete is the separate "GNDSF Athletes" app: it needs a signed-in athlete (the page
+// itself checks the role) and is rendered without the website header/footer — the root
+// layout looks at the x-athlete-app request header set here.
+export default auth((req) => {
+  const path = req.nextUrl.pathname;
+  if (!path.startsWith("/athlete")) return;
+  const open = path === "/athlete/login";
+  if (!req.auth?.user && !open) {
+    return NextResponse.redirect(new URL("/athlete/login", req.nextUrl.origin));
+  }
+  const headers = new Headers(req.headers);
+  headers.set("x-athlete-app", "1");
+  return NextResponse.next({ request: { headers } });
+});
 
 export const config = {
-  matcher: ["/portal/:path*", "/cabinet/:path*"],
+  matcher: ["/portal/:path*", "/cabinet/:path*", "/athlete/:path*"],
 };

@@ -21,6 +21,9 @@ export const AUDIENCE_LABEL: Record<Audience, string> = {
 export type PushPayload = { title: string; body: string; url?: string };
 
 const BUNDLE_ID = () => process.env.APNS_BUNDLE_ID ?? "ge.gndsf.app";
+// Second app "GNDSF Athletes": its iOS tokens are stored as platform "ios-athletes" because APNs needs the topic of the app that issued the token.
+const ATHLETES_BUNDLE_ID = () => process.env.APNS_ATHLETES_BUNDLE_ID ?? "ge.gndsf.athletes";
+const isIos = (platform: string) => platform === "ios" || platform === "ios-athletes";
 
 export function pushConfigured() {
   return { ios: !!(process.env.APNS_KEY_P8 && process.env.APNS_KEY_ID && process.env.APNS_TEAM_ID), android: !!process.env.FCM_SERVICE_ACCOUNT };
@@ -50,7 +53,7 @@ async function apnsToken() {
 
 type SendResult = "ok" | "gone" | "fail";
 
-function apnsRequest(host: string, jwt: string, deviceToken: string, body: string): Promise<{ status: number; reason?: string }> {
+function apnsRequest(host: string, jwt: string, deviceToken: string, body: string, topic: string): Promise<{ status: number; reason?: string }> {
   return new Promise((resolve) => {
     const client = http2.connect(`https://${host}`);
     client.on("error", () => resolve({ status: 0 }));
@@ -58,7 +61,7 @@ function apnsRequest(host: string, jwt: string, deviceToken: string, body: strin
       ":method": "POST",
       ":path": `/3/device/${deviceToken}`,
       authorization: `bearer ${jwt}`,
-      "apns-topic": BUNDLE_ID(),
+      "apns-topic": topic,
       "apns-push-type": "alert",
       "apns-priority": "10",
     });
@@ -79,17 +82,17 @@ function apnsRequest(host: string, jwt: string, deviceToken: string, body: strin
   });
 }
 
-async function sendApns(deviceToken: string, p: PushPayload): Promise<SendResult> {
+async function sendApns(deviceToken: string, p: PushPayload, topic: string): Promise<SendResult> {
   const jwt = await apnsToken();
   const body = JSON.stringify({
     aps: { alert: { title: clip(p.title, 100), body: clip(p.body, 220) }, sound: "default" },
     url: safeUrl(p.url),
   });
   const prod = process.env.APNS_ENV !== "sandbox";
-  let r = await apnsRequest(prod ? "api.push.apple.com" : "api.sandbox.push.apple.com", jwt, deviceToken, body);
+  let r = await apnsRequest(prod ? "api.push.apple.com" : "api.sandbox.push.apple.com", jwt, deviceToken, body, topic);
   // Builds run from Xcode use the sandbox gateway; TestFlight / App Store use production.
   if (r.reason === "BadDeviceToken" || r.reason === "DeviceTokenNotForTopic") {
-    r = await apnsRequest(prod ? "api.sandbox.push.apple.com" : "api.push.apple.com", jwt, deviceToken, body);
+    r = await apnsRequest(prod ? "api.sandbox.push.apple.com" : "api.push.apple.com", jwt, deviceToken, body, topic);
   }
   if (r.status === 200) return "ok";
   if (r.status === 410 || r.reason === "BadDeviceToken" || r.reason === "Unregistered") return "gone";
@@ -160,11 +163,11 @@ async function sendMany(tokens: { id: string; token: string; platform: string }[
   const cfg = pushConfigured();
   let sent = 0, failed = 0;
   const dead: string[] = [];
-  const queue = tokens.filter((t) => (t.platform === "ios" ? cfg.ios : cfg.android));
+  const queue = tokens.filter((t) => (isIos(t.platform) ? cfg.ios : cfg.android));
   const worker = async () => {
     for (let t = queue.shift(); t; t = queue.shift()) {
       try {
-        const r = t.platform === "ios" ? await sendApns(t.token, p) : await sendFcm(t.token, p);
+        const r = isIos(t.platform) ? await sendApns(t.token, p, t.platform === "ios-athletes" ? ATHLETES_BUNDLE_ID() : BUNDLE_ID()) : await sendFcm(t.token, p);
         if (r === "ok") sent++;
         else { failed++; if (r === "gone") dead.push(t.id); }
       } catch (e) {
