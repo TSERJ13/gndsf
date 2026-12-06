@@ -87,11 +87,11 @@ export default async function CabinetPage({
   );
 
   return (
-    <div className="mx-auto max-w-[1400px] px-6 pt-16">
+    <div className="mx-auto max-w-[1400px] px-4 pb-10 pt-5 md:px-6 md:pt-16">
       {/* ── identity card ── */}
-      <section className="relative overflow-hidden rounded-xl border border-line bg-coal p-8 md:p-12">
-        <div className="flex flex-col gap-8 md:flex-row md:items-start">
-          <div className="relative h-32 w-32 shrink-0 overflow-hidden rounded-lg border border-line bg-ink">
+      <section className="relative overflow-hidden rounded-2xl border border-line bg-coal p-5 md:rounded-xl md:p-12">
+        <div className="flex flex-col items-center gap-5 text-center md:flex-row md:items-start md:gap-8 md:text-left">
+          <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-2xl md:h-32 md:w-32 md:rounded-lg border border-line bg-ink">
             {athlete.photoUrl ? (
               <Image src={athlete.photoUrl} alt="" fill className="object-cover" unoptimized />
             ) : (
@@ -100,13 +100,13 @@ export default async function CabinetPage({
               </div>
             )}
           </div>
-          <div className="min-w-0 flex-1">
+          <div className="w-full min-w-0 flex-1">
             <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-[#f0f0f0] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#555] dark:bg-[#222] dark:text-[#aaa]">
               <span>GID {athlete.gid}</span>
               <span className="h-1 w-1 rounded-full bg-[#aaa]"></span>
               <span>{t("სპორტსმენის კაბინეტი")}</span>
             </div>
-            <h1 className="heading-display mt-2 text-4xl md:text-5xl">
+            <h1 className="heading-display mt-2 break-words text-[28px] leading-tight md:text-5xl">
               {athlete.firstName} {athlete.lastName}
             </h1>
             <div className="mt-2 text-sm text-smoke">
@@ -126,17 +126,17 @@ export default async function CabinetPage({
                 </p>
               ) : null;
             })()}
-            <div className="mt-6">
+            <div className="mt-5 md:mt-6">
               <Link
                 href="/cabinet/card"
-                className="inline-block rounded-full bg-[#005eb8] px-6 py-2.5 text-[15px] font-bold text-white transition-opacity hover:opacity-90"
+                className="block w-full rounded-full text-center md:inline-block md:w-auto bg-[#005eb8] px-6 py-3 text-[15px] font-bold text-white transition-opacity hover:opacity-90"
               >
                 {t("ჩემი ციფრული ბარათი →")}
               </Link>
             </div>
-            <form action={uploadPhoto} className="mt-4 flex flex-wrap items-center gap-3">
-              <PhotoInput className="text-sm text-smoke file:mr-3 file:cursor-pointer file:rounded-full file:border file:border-line file:bg-transparent file:px-4 file:py-2 file:text-sm file:font-semibold file:text-silver hover:file:border-[#005eb8]" />
-              <button className="rounded-full bg-coal border border-line px-5 py-2 text-[14px] font-bold text-silver transition-colors hover:border-[#005eb8] hover:text-[#005eb8]">
+            <form action={uploadPhoto} className="mt-4 flex flex-col items-stretch gap-3 md:flex-row md:flex-wrap md:items-center">
+              <PhotoInput className="w-full text-sm text-smoke md:w-auto file:mr-3 file:cursor-pointer file:rounded-full file:border file:border-line file:bg-transparent file:px-4 file:py-2 file:text-sm file:font-semibold file:text-silver hover:file:border-[#005eb8]" />
+              <button className="rounded-full bg-coal border border-line px-5 py-3 text-[14px] md:py-2 font-bold text-silver transition-colors hover:border-[#005eb8] hover:text-[#005eb8]">
                 {t("ფოტოს ატვირთვა")}
               </button>
             </form>
@@ -155,17 +155,17 @@ export default async function CabinetPage({
               </p>
             )}
           </div>
-          <div className="grid shrink-0 grid-cols-3 gap-6 text-center md:text-right">
+          <div className="grid w-full shrink-0 grid-cols-3 gap-2 border-t border-line pt-4 text-center md:w-auto md:gap-6 md:border-0 md:pt-0 md:text-right">
             <div>
-              <div className="tnum text-3xl font-bold text-wine">{activePoints}</div>
-              <div className="text-xs uppercase tracking-wider text-smoke">{t("მოქმედი ქულა")}</div>
+              <div className="tnum text-2xl font-bold text-wine md:text-3xl">{activePoints}</div>
+              <div className="text-[11px] uppercase tracking-wider text-smoke md:text-xs">{t("მოქმედი ქულა")}</div>
             </div>
             <div>
-              <div className="tnum text-3xl font-bold">{entries.length}</div>
+              <div className="tnum text-2xl font-bold md:text-3xl">{entries.length}</div>
               <div className="text-xs uppercase tracking-wider text-smoke">{t("სტარტი")}</div>
             </div>
             <div>
-              <div className="tnum text-3xl font-bold">
+              <div className="tnum text-2xl font-bold md:text-3xl">
                 {bestPlacement ? `#${bestPlacement}` : "—"}
               </div>
               <div className="text-xs uppercase tracking-wider text-smoke">{t("საუკეთესო")}</div>
@@ -175,9 +175,9 @@ export default async function CabinetPage({
       </section>
 
       {/* ── current rankings ── */}
-      <section className="mt-14">
-        <h2 className="heading-display text-2xl">{t("ჩემი რეიტინგი")}</h2>
-        <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <section className="mt-9 md:mt-14">
+        <h2 className="heading-display text-xl md:text-2xl">{t("ჩემი რეიტინგი")}</h2>
+        <div className="mt-3 grid gap-3 md:mt-4 md:grid-cols-2 md:gap-4 lg:grid-cols-3">
           {rankings.map((r) => (
             <div key={r.id} className="rounded-lg border border-line bg-coal p-5">
               <div className="flex items-baseline gap-2">
@@ -205,12 +205,12 @@ export default async function CabinetPage({
       </section>
 
       {/* ── points breakdown ── */}
-      <section className="mt-14">
-        <h2 className="heading-display text-2xl">{t("ქულების დეტალიზაცია")}</h2>
+      <section className="mt-9 md:mt-14">
+        <h2 className="heading-display text-xl md:text-2xl">{t("ქულების დეტალიზაცია")}</h2>
         <p className="mt-1 text-sm text-smoke">{t("მხოლოდ მოქმედი (12 თვის) ქულები.")}</p>
         <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-coal">
           {athlete.rankingPoints.map((p) => (
-            <li key={p.id} className="flex items-center justify-between gap-4 p-4 text-sm">
+            <li key={p.id} className="flex items-center justify-between gap-3 p-3.5 text-sm md:gap-4 md:p-4">
               <div>
                 <div className="font-medium">
                   {p.result.entry.event.competition.name}
@@ -229,9 +229,45 @@ export default async function CabinetPage({
       </section>
 
       {/* ── competition history ── */}
-      <section className="mt-14">
-        <h2 className="heading-display text-2xl">{t("ტურნირების ისტორია")}</h2>
-        <div className="mt-6 overflow-x-auto border-t border-line">
+      <section className="mt-9 md:mt-14">
+        <h2 className="heading-display text-xl md:text-2xl">{t("ტურნირების ისტორია")}</h2>
+        <ul className="mt-3 space-y-3 md:hidden">
+          {entries.map((e) => {
+            const partner = e.partnership
+              ? e.partnership.leaderId === athlete.id
+                ? e.partnership.follower
+                : e.partnership.leader
+              : null;
+            return (
+              <li key={e.id} className="flex items-start gap-3 rounded-xl border border-line bg-coal p-3.5">
+                <div className="min-w-0 flex-1">
+                  <Link href={`/competitions/${e.event.competitionId}`} className="block text-[15px] font-bold leading-snug text-silver">
+                    {e.event.competition.name}
+                  </Link>
+                  <div className="tnum mt-0.5 text-xs text-smoke">
+                    {fmtDate(e.event.competition.startDate)} · {e.event.competition.city}
+                  </div>
+                  <div className="mt-1.5 text-xs text-smoke">
+                    {CATEGORY_LABELS[e.ageCategorySnapshot]} · {DISCIPLINE_LABELS[e.event.discipline]}
+                  </div>
+                  <div className="mt-0.5 text-xs text-smoke">
+                    {partner ? `${partner.firstName} ${partner.lastName}` : t("სოლო")}
+                    {e.club?.name ? ` · ${e.club.name}` : ""}
+                  </div>
+                </div>
+                <div className="tnum shrink-0 rounded-xl bg-wine/10 px-3 py-1.5 text-lg font-bold text-wine">
+                  {e.result ? `#${e.result.placement}` : "—"}
+                </div>
+              </li>
+            );
+          })}
+          {entries.length === 0 && (
+            <li className="rounded-xl border border-line bg-coal p-4 text-center text-sm text-smoke">
+              {t("შეჯიბრებებში ჯერ არ მიგიღიათ მონაწილეობა.")}
+            </li>
+          )}
+        </ul>
+        <div className="mt-6 hidden overflow-x-auto border-t border-line md:block">
           <table className="w-full text-sm">
             <thead className="bg-[#f8f8f8] text-left text-xs uppercase tracking-wider text-[#555] dark:bg-[#1a1a1a] dark:text-[#aaa]">
               <tr>
@@ -286,7 +322,7 @@ export default async function CabinetPage({
             </tbody>
           </table>
         </div>
-        <div className="mt-6">
+        <div className="mt-5 md:mt-6">
           <Link href={`/athletes/${athlete.id}`} className="text-sm text-smoke hover:text-silver">
             {t("ჩემი საჯარო პროფილი →")}
           </Link>
@@ -295,8 +331,8 @@ export default async function CabinetPage({
 
       {/* ── athlete documents ── */}
       {athlete.documents.length > 0 && (
-        <section className="mt-14 max-w-xl">
-          <h2 className="heading-display text-2xl">{t("ჩემი დოკუმენტები")}</h2>
+        <section className="mt-9 max-w-xl md:mt-14">
+          <h2 className="heading-display text-xl md:text-2xl">{t("ჩემი დოკუმენტები")}</h2>
           <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-coal">
             {athlete.documents.map((d) => (
               <li key={d.id} className="flex items-center justify-between gap-4 p-4 text-sm">
@@ -309,8 +345,8 @@ export default async function CabinetPage({
       )}
 
       {/* ── account settings ── */}
-      <section className="mt-14 max-w-md">
-        <h2 className="heading-display text-2xl">{t("ანგარიშის პარამეტრები")}</h2>
+      <section className="mt-9 max-w-md md:mt-14">
+        <h2 className="heading-display text-xl md:text-2xl">{t("ანგარიშის პარამეტრები")}</h2>
         {pok && <p className="mt-3 text-sm text-green-400">{t("პაროლი შეიცვალა.")}</p>}
         {perror && (
           <p className="mt-3 text-sm text-flame">
@@ -324,7 +360,7 @@ export default async function CabinetPage({
             </label>
             <input
               id="current" name="current" type="password" required autoComplete="current-password"
-              className="mt-1 w-full rounded-lg border border-line bg-transparent px-4 py-2.5 text-sm outline-none transition-colors focus:border-[#005eb8]"
+              className="mt-1 w-full rounded-lg border border-line bg-transparent px-4 py-3 text-base outline-none transition-colors focus:border-[#005eb8]"
             />
           </div>
           <div>
@@ -336,7 +372,7 @@ export default async function CabinetPage({
               className="mt-1 w-full rounded-lg border border-line bg-transparent px-4 py-2.5 text-sm outline-none transition-colors focus:border-[#005eb8]"
             />
           </div>
-          <button className="rounded-full bg-[#005eb8] px-6 py-2.5 text-[15px] font-bold text-white transition-opacity hover:opacity-90">
+          <button className="w-full rounded-full bg-[#005eb8] px-6 py-3 text-[15px] md:w-auto font-bold text-white transition-opacity hover:opacity-90">
             {t("შეცვლა")}
           </button>
         </form>
