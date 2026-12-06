@@ -9,9 +9,14 @@ import { KIND_LABELS, ROLE_LABELS, dayKey, fmtDay, fmtRange, fmtTime } from "./s
 
 async function send(to: string | string[] | null | undefined, subject: string, content: EmailContent) {
   const list = (Array.isArray(to) ? to : [to]).filter((x): x is string => !!x && x.includes("@"));
-  if (!list.length || !mailConfigured()) return;
+  if (!list.length) return;
+  if (!mailConfigured()) {
+    console.warn(`notify skipped (mail not configured: set RESEND_API_KEY): ${subject}`);
+    return;
+  }
   try {
     await sendMail({ to: list, subject, text: renderEmailText(content), html: renderEmailHtml(content) });
+    console.log(`notify sent: ${subject} → ${list.length} recipient(s)`);
   } catch (e) {
     console.error(`notify failed (${subject}):`, e);
   }
