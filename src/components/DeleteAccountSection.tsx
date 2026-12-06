@@ -14,10 +14,12 @@ export default async function DeleteAccountSection({
   error,
   tone = "light",
   isAthlete = false,
+  backTo,
 }: {
   error?: string;
   tone?: "light" | "dark";
   isAthlete?: boolean;
+  backTo?: string;
 }) {
   const t = await getT();
   const dark = tone === "dark";
@@ -42,6 +44,7 @@ export default async function DeleteAccountSection({
         </p>
         {error && <p className="mt-3 text-sm text-red-600">{ERRORS[error] ? t(ERRORS[error]) : t("წაშლა ვერ მოხერხდა.")}</p>}
         <form action={deleteOwnAccount} className="mt-4 space-y-4">
+          {backTo && <input type="hidden" name="back" value={backTo} />}
           <div>
             <label className={`text-xs uppercase tracking-wider ${muted}`} htmlFor="del-password">{t("პაროლი")}</label>
             <input id="del-password" name="password" type="password" required autoComplete="current-password" className={input} />

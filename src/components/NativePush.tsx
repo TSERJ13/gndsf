@@ -16,7 +16,7 @@ const post = (token: string, platform: string) =>
   fetch("/api/push/register", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ token, platform }),
+    body: JSON.stringify({ token, platform, app: location.pathname.startsWith("/athlete") ? "athletes" : "main" }),
     credentials: "include",
   }).catch(() => {});
 

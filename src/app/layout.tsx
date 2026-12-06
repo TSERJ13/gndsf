@@ -8,6 +8,7 @@ import AppIntro, { INTRO_BOOT_SCRIPT, INTRO_READY_SCRIPT } from "@/components/Ap
 import LangSwitch from "@/components/LangSwitch";
 import { LangProvider } from "@/lib/i18n/client";
 import { getLang, getT } from "@/lib/i18n/server";
+import { headers } from "next/headers";
 import "./globals.css";
 
 const notoSansGeorgian = Noto_Sans_Georgian({
@@ -93,6 +94,25 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const isLoggedIn = !!session;
   const userRole = (session?.user as { role?: string } | undefined)?.role;
   const dashboardHref = userRole && userRole !== "ATHLETE" ? "/portal" : "/cabinet";
+
+  // "GNDSF Athletes" app pages (/athlete/…) bring their own shell: no website header/footer.
+  if ((await headers()).get("x-athlete-app") === "1") {
+    return (
+      <html lang={lang} suppressHydrationWarning>
+        <head>
+          <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT_SCRIPT }} />
+        </head>
+        <body style={{ fontFamily: SANS }} className="min-h-screen bg-[#f6f3f1] text-black">
+          <LangProvider lang={lang}>
+            <AppIntro />
+            <script dangerouslySetInnerHTML={{ __html: INTRO_READY_SCRIPT }} />
+            <NativePush />
+            {children}
+          </LangProvider>
+        </body>
+      </html>
+    );
+  }
 
   return (
     <html lang={lang} suppressHydrationWarning>

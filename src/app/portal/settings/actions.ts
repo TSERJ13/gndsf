@@ -11,13 +11,20 @@ import { renderEmailHtml, renderEmailText } from "@/lib/emailTemplate";
 import { signOut } from "@/auth";
 import { deleteUserAccount } from "@/lib/accountDeletion";
 
+// The "GNDSF Athletes" app posts back="/athlete/profile" so the athlete stays inside the app.
+const ATHLETE_APP_BACK = "/athlete/profile";
+function backFor(role: string, formData: FormData) {
+  if (role === "ATHLETE" && formData.get("back") === ATHLETE_APP_BACK) return ATHLETE_APP_BACK;
+  return role === "ATHLETE" ? "/cabinet" : "/portal/settings";
+}
+
 // Shared by staff (/portal/settings) and athletes (/cabinet):
 // verify current password, set a new one, audit it.
 export async function changeOwnPassword(formData: FormData) {
   const user = await requireUser();
   const current = String(formData.get("current") ?? "");
   const next = String(formData.get("next") ?? "");
-  const back = user.role === "ATHLETE" ? "/cabinet" : "/portal/settings";
+  const back = backFor(user.role, formData);
 
   if (next.length < 8) redirect(`${back}?perror=short`);
 
@@ -127,7 +134,7 @@ export async function checkStorage() {
 // confirmation box, so a stray tap in the app can't remove an account.
 export async function deleteOwnAccount(formData: FormData) {
   const user = await requireUser();
-  const back = user.role === "ATHLETE" ? "/cabinet" : "/portal/settings";
+  const back = backFor(user.role, formData);
   const password = String(formData.get("password") ?? "");
   const confirmed = formData.get("confirm") === "yes";
 
@@ -140,5 +147,5 @@ export async function deleteOwnAccount(formData: FormData) {
   const result = await deleteUserAccount(user.id);
   if (!result.ok) redirect(`${back}?derror=${result.reason}#delete-account`);
 
-  await signOut({ redirectTo: "/?account=deleted" });
+  await signOut({ redirectTo: back === ATHLETE_APP_BACK ? "/athlete/login?deleted=1" : "/?account=deleted" });
 }
