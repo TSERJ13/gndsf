@@ -44,6 +44,7 @@ export default function CalendarApp(p: Props) {
   const [reqs, setReqs] = useState(p.requests);
   const [halls, setHalls] = useState(p.halls);
   const [settings, setSettings] = useState(false);
+  const [addingHall, setAddingHall] = useState(false);
   const [newHall, setNewHall] = useState("");
   const [copied, setCopied] = useState(false);
   const by = "coach" as "coach" | "hall"; // columns are always lecturers; the hall is picked from the toolbar
@@ -292,7 +293,7 @@ export default function CalendarApp(p: Props) {
           {VIEWS.map(([k, l]) => <button key={k} className={view === k ? "on" : ""} onClick={() => { setView(k); setPop(null); setSel(null); setHi(null); }}>{l}</button>)}
         </nav>
         <div className="cal-actions">
-          <button className="cal-btn" title="დარბაზები და საჯარო ლინკი" onClick={() => setSettings(true)}>⚙ დარბაზები</button>
+          <button className="cal-btn" title="საჯარო განრიგის ბმული" onClick={() => setSettings(true)}>🔗 საჯარო ბმული</button>
           <div className="cal-menuwrap">
             <button className="cal-btn" onClick={() => setMenu(!menu)}>🖨 ბეჭდვა</button>
             {menu && (<><div className="cal-veil" onPointerDown={() => setMenu(false)} />
@@ -300,7 +301,6 @@ export default function CalendarApp(p: Props) {
                 <button onClick={() => doPrint(day)}>ეს დღე · {dayLabel(day)}</button>
                 <button onClick={() => doPrint("all")}>ყველა დღე (თითო გვერდზე)</button>
                 <a href={p.pdfAll} target="_blank" rel="noopener">PDF · ინდივიდუალურების ცხრილი</a>
-                <a href={p.publicUrl} target="_blank" rel="noopener">საჯარო განრიგის გახსნა ↗</a>
               </div></>)}
           </div>
           {(view === "ind" || view === "all") && <button className="cal-btn" disabled={mailList.length === 0} onClick={() => setModal(true)}>✉ წერილები <span className="bdg">{mailList.length}</span></button>}
@@ -313,11 +313,15 @@ export default function CalendarApp(p: Props) {
           {p.days.map((d) => <button key={d.key} className={day === d.key ? "on" : ""} onClick={() => setDay(d.key)}>{d.label}<span>{dayN(d.key)}</span></button>)}
         </div>
         <div className="cal-tools">
-          {view !== "exam" && (
+          {(
             <div className="cal-halls"><span>დარბაზი:</span>
-              <button className={hallSel === "" ? "on" : ""} onClick={() => setHallSel("")}>ყველა</button>
-              {halls.map((h) => <button key={h.id} className={hallSel === h.id ? "on" : ""} onClick={() => setHallSel(h.id)}>{h.name}</button>)}
-              <button className="add" onClick={() => setSettings(true)} title="დარბაზის დამატება">＋</button>
+              {view !== "exam" && <button className={hallSel === "" ? "on" : ""} onClick={() => setHallSel("")}>ყველა</button>}
+              {halls.map((h) => <span key={h.id} className="hchip"><button className={hallSel === h.id ? "on" : ""} onClick={() => setHallSel(h.id)}>{h.name}</button><i title="დარბაზის წაშლა" onClick={async () => { if (hallSel === h.id) setHallSel(""); setHalls((a) => a.filter((x) => x.id !== h.id)); setLessons((a) => a.map((l) => (l.hallId === h.id ? { ...l, hallId: "" } : l))); await track(p.hallRemove(h.id)); note("დარბაზი წაიშალა"); }}>×</i></span>)}
+              {addingHall
+                ? <form className="hadd" onSubmit={async (e) => { e.preventDefault(); const n = newHall.trim(); setAddingHall(false); setNewHall(""); if (!n) return; const r = await track(p.hallAdd(p.seminarId, n)); if (r.ok && r.id) setHalls((a) => [...a, { id: r.id!, name: n }]); else note("ვერ დაემატა"); }}>
+                    <input autoFocus value={newHall} onChange={(e) => setNewHall(e.target.value)} onKeyDown={(e) => e.key === "Escape" && (setAddingHall(false), setNewHall(""))} onBlur={() => { if (!newHall.trim()) setAddingHall(false); }} placeholder="დარბაზის სახელი…" maxLength={60} /><button type="submit">დამატება</button>
+                  </form>
+                : <button className="add" onClick={() => setAddingHall(true)}>＋ დარბაზი</button>}
             </div>)}
           {view === "ind" && <span className="cal-prog"><b>{Math.min(total, lessons.length)}/{total}</b> გაკვეთილი დაგეგმილია</span>}
           {bad.size > 0 ? <span className="cal-whywrap"><button className="cal-flag bad" onClick={() => setShowWhy(!showWhy)}>⚠ {bad.size} გადაფარვა · რატომ?</button>
@@ -360,7 +364,6 @@ export default function CalendarApp(p: Props) {
             </>)}
             {view === "sem" && (<div className="rail-pad">
               <h3>სემინარის პროგრამა</h3>
-              <p>გადმოათრიეთ ბლოკი კალენდარზე ან დააჭირეთ ცარიელ ადგილს (გადათრევით დრო ირჩევა). ბლოკზე დაჭერით ცვლით დროს, ლექტორს, დარბაზს. გადაათრიეთ სხვა ლექტორთან ან დროზე.</p>
               {chip("სემინარი", { type: "blk", kind: "GROUP_MASTERCLASS", dur: 90 }, 90, "#7a1620", "90 წთ")}
               {chip("მსაჯთა სემინარი", { type: "blk", kind: "JUDGES_SEMINAR", dur: 120 }, 120, "#0369a1", "120 წთ")}
               <h4>ამ დღეს</h4>
@@ -368,7 +371,6 @@ export default function CalendarApp(p: Props) {
             </div>)}
             {view === "exam" && (<div className="rail-pad">
               <h3>სამსაჯო გამოცდა</h3>
-              <p>სვეტები დარბაზებია. გადმოათრიეთ გამოცდის ბლოკი სასურველ დარბაზსა და დროზე; ბლოკზე დაჭერით მიუთითებთ მსაჯს/ლექტორს.</p>
               {p.judgeCounts.map((j) => chip(`${j.cat} კატეგორია`, { type: "blk", kind: "QUALIFICATION_EXAM", title: `საკვალიფიკაციო გამოცდა · ${j.cat} კატეგორია`, dur: 60 }, 60, EXAM_COLOR, `${j.n} მსაჯი`))}
               {chip("სხვა გამოცდა", { type: "blk", kind: "QUALIFICATION_EXAM", title: "გამოცდა", dur: 60 }, 60, EXAM_COLOR)}
               <h4>ამ დღეს</h4>
@@ -429,16 +431,9 @@ export default function CalendarApp(p: Props) {
       {settings && (
         <div className="cal-modalbg" onPointerDown={(e) => e.target === e.currentTarget && setSettings(false)}>
           <div className="cal-modal">
-            <h3>დარბაზები და საჯარო ლინკი</h3><p>დარბაზებს გაკვეთილებსა და გამოცდებზე ირჩევთ. ლინკი ხსნის განრიგს (სემინარები, ინდივიდუალურები, გამოცდები) კოდის გარეშე — ტელეფონი და ელფოსტა არ ჩანს.</p>
+            <h3>საჯარო განრიგის ბმული</h3><p>ბმული ხსნის განრიგს (სემინარები, ინდივიდუალურები, გამოცდები) კოდის გარეშე. ტელეფონი და ელფოსტა არ ჩანს.</p>
             <div className="cal-settings mb-scroll">
-              <h5>დარბაზები</h5>
-              {halls.length === 0 && <span style={{ color: "var(--mut)" }}>დარბაზი ჯერ არ არის.</span>}
-              {halls.map((h) => <div key={h.id} className="hrow"><b>{h.name}</b><button onClick={async () => { setHalls((a) => a.filter((x) => x.id !== h.id)); setLessons((a) => a.map((l) => (l.hallId === h.id ? { ...l, hallId: "" } : l))); await track(p.hallRemove(h.id)); }}>წაშლა</button></div>)}
-              <form onSubmit={async (e) => { e.preventDefault(); const n = newHall.trim(); if (!n) return; setNewHall(""); const r = await track(p.hallAdd(p.seminarId, n)); if (r.ok && r.id) setHalls((a) => [...a, { id: r.id!, name: n }]); else note("ვერ დაემატა"); }}>
-                <input value={newHall} onChange={(e) => setNewHall(e.target.value)} placeholder="ახალი დარბაზი, მაგ. დარბაზი A" maxLength={60} /><button className="cal-save">დამატება</button>
-              </form>
-              <h5>საჯარო განრიგის ლინკი</h5>
-              <div className="lnk"><input readOnly value={p.publicUrl} onFocus={(e) => e.currentTarget.select()} /><button className="cal-btn" onClick={async () => { try { await navigator.clipboard.writeText(p.publicUrl); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch {} }}>{copied ? "✓" : "კოპირება"}</button></div>
+              <div className="lnk"><input readOnly value={p.publicUrl} onFocus={(e) => e.currentTarget.select()} /><button className="cal-btn" onClick={async () => { try { await navigator.clipboard.writeText(p.publicUrl); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch {} }}>{copied ? "✓" : "კოპირება"}</button><a className="cal-btn" href={p.publicUrl} target="_blank" rel="noopener">გახსნა ↗</a></div>
             </div>
             <footer><button className="cal-btn" onClick={() => setSettings(false)}>დახურვა</button></footer>
           </div>
