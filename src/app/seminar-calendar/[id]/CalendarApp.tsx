@@ -356,7 +356,7 @@ export default function CalendarApp(p: Props) {
         )}
         <main className="cal-stage">
           {view === "ind" && sel && <div className="cal-hint">აირჩიეთ ადგილი კალენდარზე (ან გადაათრიეთ) — {full(reqById.get(sel))}</div>}
-          <TimeGrid cols={cols} items={items} startMin={startMin} endMin={endMin} apiRef={api} check={check} onMove={onMove} onResize={onResize} onOpen={onOpen} onDropNew={onDropNew} onCreate={onCreate}
+          <TimeGrid cols={cols} items={items} startMin={startMin} endMin={endMin} apiRef={api} check={check} onMove={onMove} onResize={onResize} onOpen={onOpen} onRemove={(id) => { const l = lessons.find((x) => x.id === id); if (l) return removeLesson(l); const s = sessions.find((x) => x.id === id); if (s) removeSess(s); }} onDropNew={onDropNew} onCreate={onCreate}
             empty="ლექტორი არ არის დამატებული." />
         </main>
       </div>
@@ -374,7 +374,7 @@ export default function CalendarApp(p: Props) {
                 <Field label="ლექტორი"><Opts items={p.coaches.map((c) => ({ id: c.id, label: c.name.split(" ").slice(-1)[0], color: c.color }))} v={popL.coachId} on={(v) => patchLesson(popL, { coachId: v })} /></Field>
                 {halls.length > 0 && <Field label="დარბაზი"><Opts items={halls.map((h) => ({ id: h.id, label: h.name }))} v={popL.hallId} on={(v) => patchLesson(popL, { hallId: v })} /></Field>}
                 <Field label="დღე"><Opts items={p.days.map((d) => ({ id: d.key, label: d.short }))} v={popL.day} on={(v) => patchLesson(popL, { day: v })} /></Field>
-                <div className="pop-row"><a href={`${p.reqBase}#req-${popL.reqId}`}>მოთხოვნა →</a><button className="del" onClick={() => removeLesson(popL)}>მოხსნა</button></div>
+                <div className="pop-row"><a href={`${p.reqBase}#req-${popL.reqId}`}>მოთხოვნა →</a><button className="del" onClick={() => removeLesson(popL)}>წაშლა კალენდრიდან</button></div>
               </>);
             })()}
             {popS && <SessEditor key={popS.id} s={popS} coaches={p.coaches} halls={halls} days={p.days} onSave={(ch) => { patchSess(popS, ch); setPop(null); }} onDelete={() => removeSess(popS)} />}

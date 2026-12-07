@@ -36,6 +36,7 @@ type Props = {
   onMove: (id: string, colKey: string, start: number) => void;
   onResize: (id: string, dur: number) => void;
   onOpen: (id: string, x: number, y: number) => void;
+  onRemove: (id: string) => void;
   onDropNew: (payload: unknown, colKey: string, start: number) => void;
   onCreate: (colKey: string, start: number, dur: number) => void;
   empty?: string;
@@ -80,7 +81,7 @@ export default function TimeGrid(p: Props) {
   };
 
   const startBlock = (e: React.PointerEvent<HTMLDivElement>, it: GItem) => {
-    if (e.button !== 0 || (e.target as HTMLElement).dataset.rz) return;
+    if (e.button !== 0 || (e.target as HTMLElement).dataset.rz || (e.target as HTMLElement).dataset.x) return;
     e.preventDefault();
     const rect = e.currentTarget.getBoundingClientRect();
     const sx = e.clientX, sy = e.clientY, grab = e.clientY - rect.top;
@@ -156,6 +157,7 @@ export default function TimeGrid(p: Props) {
                       {it.lines.map((l, i) => <div key={i} className="cal-n">{l}</div>)}
                       {it.sub && dur * ppm > 96 && <div className="cal-s">{it.sub}</div>}
                       {it.meta && <div className="cal-m">{it.meta}</div>}
+                      <button type="button" className="cal-x" data-x="1" title="წაშლა" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); pr.current.onRemove(it.id); }}>×</button>
                       <div className="cal-rz" data-rz="1" onPointerDown={(e) => startResize(e, it)} />
                     </div>
                   );
