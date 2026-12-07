@@ -186,3 +186,6 @@
 }
 .sch-blk.k-exam{background:repeating-linear-gradient(135deg,#fff7e8 0 10px,#fdeccb 10px 20px);border-style:dashed}
 .sch-blk.k-ind{background:#fff}
+.sch-pop .sch-link{display:block;margin-top:10px;text-align:center;font-size:12px;font-weight:600;color:var(--red);text-decoration:none}
+.sch-person .top .pr{margin-left:2px}
+.sch-person .top{align-items:flex-start}

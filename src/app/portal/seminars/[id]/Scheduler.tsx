@@ -21,6 +21,8 @@ type Props = {
   sendMails: (seminarId: string) => Promise<{ ok: boolean; count: number }>;
   setLessonsCount: (requestId: string, n: number) => Promise<Res>;
   seminarId: string;
+  focusId?: string;
+  reqBase: string;
   pdfAll: string;
   title: string;
 };
@@ -39,13 +41,13 @@ export default function Scheduler(p: Props) {
   const [reqs, setReqs] = useState<SReq[]>(p.requests);
   const [panel, setPanel] = useState(true);
   const [tabF, setTabF] = useState<"wait" | "done" | "all">("wait");
-  const [focus, setFocus] = useState<string | null>(null);
+  const [focus, setFocus] = useState<string | null>(p.focusId ?? null);
   const [printScope, setPrintScope] = useState<string | null>(null);
   const [printMenu, setPrintMenu] = useState(false);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const [lessons, setLessons] = useState<SLesson[]>(p.initial);
-  const [day, setDay] = useState(p.days[0]?.key ?? "");
+  const [day, setDay] = useState(() => p.initial.filter((l) => l.reqId === p.focusId).sort((a, b) => a.day.localeCompare(b.day))[0]?.day ?? p.days[0]?.key ?? "");
   const [view, setView] = useState<"coach" | "hall">("coach");
   const [defCoach, setDefCoach] = useState(p.coaches[0]?.id ?? "");
   const [defHall, setDefHall] = useState(p.halls[0]?.id ?? "");
@@ -330,6 +332,7 @@ export default function Scheduler(p: Props) {
                 <div key={r.id} className={`sch-person${focus === r.id ? " foc" : ""}${left <= 0 ? " ok" : ""}`}>
                   <div className="top">
                     <button type="button" className="nm" onClick={() => setFocus(focus === r.id ? null : r.id)} title="კალენდარზე გამოყოფა">{r.name}{r.partner && <><br />{r.partner}</>}</button>
+                    <a className="pr" href={`${p.reqBase}#req-${r.id}`} title="მოთხოვნის დეტალები">↗</a>
                     <a className="pr" href={r.pdf} target="_blank" rel="noopener" title="ამ წყვილის ცხრილი (PDF)">🖨</a>
                   </div>
                   <div className="sub">{r.club || "—"}</div>
@@ -454,6 +457,7 @@ export default function Scheduler(p: Props) {
               <div className="sch-opts">{p.halls.map((h) => <button key={h.id} type="button" className={`sch-opt${popL.hallId === h.id ? " on" : ""}`} onClick={() => patch(popL, { hallId: h.id })}>{h.name}</button>)}</div></>)}
             <div className="lab">დღე</div>
             <div className="sch-opts">{p.days.map((d) => <button key={d.key} type="button" className={`sch-opt${popL.day === d.key ? " on" : ""}`} onClick={() => patch(popL, { day: d.key })}>{d.label.split(",")[0]}</button>)}</div>
+            <a className="sch-link" href={`${p.reqBase}#req-${popL.reqId}`}>მოთხოვნის დეტალები →</a>
             <button className="rm" type="button" onClick={() => unplace(popL)}>კალენდრიდან მოხსნა</button>
           </div>
         </>
