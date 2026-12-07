@@ -193,7 +193,7 @@ export default async function SeminarPage({
               ) : (
                 <span className="rounded-lg border border-white/20 px-6 py-3 text-sm text-white/60">{t("რეგისტრაცია დახურულია")}</span>
               )}
-              <a href="#calendar" className="rounded-lg border border-[#c49a5b] px-7 py-3 text-sm font-bold uppercase tracking-wider text-[#c49a5b] hover:bg-[#c49a5b]/10">{t("კალენდარი")}</a>
+              {dayList.length > 0 && <a href="#calendar" className="rounded-lg border border-[#c49a5b] px-7 py-3 text-sm font-bold uppercase tracking-wider text-[#c49a5b] hover:bg-[#c49a5b]/10">{t("კალენდარი")}</a>}
             </div>
           </div>
           {seminar.description && <p className="mt-6 max-w-3xl whitespace-pre-line text-white/70">{seminar.description}</p>}
@@ -223,7 +223,7 @@ export default async function SeminarPage({
         </div>
 
         {/* Calendar */}
-        <div id="calendar" className="scroll-mt-24 border-t border-white/10 px-5 py-10 md:px-10">
+        <div id="calendar" className={`scroll-mt-24 border-t border-white/10 px-5 py-10 md:px-10 ${dayList.length === 0 ? "hidden" : ""}`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-xs font-bold uppercase tracking-[0.25em] text-[#c49a5b]">{t("კალენდარი")}</h2>
             <div className="flex flex-wrap gap-2 text-[11px]">
