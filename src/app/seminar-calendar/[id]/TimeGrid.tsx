@@ -150,7 +150,7 @@ export default function TimeGrid(p: Props) {
                   const dur = rz?.id === it.id ? rz.dur : it.dur;
                   const { lane, n } = ln.get(it.id)!;
                   return (
-                    <div key={it.id} className={`cal-blk v-${it.variant}${it.bad ? " bad" : ""}${it.dim ? " dim" : ""}${it.foc ? " foc" : ""}${lift === it.id ? " lift" : ""}`}
+                    <div key={it.id} data-id={it.id.split("~")[0]} className={`cal-blk v-${it.variant}${it.bad ? " bad" : ""}${it.dim ? " dim" : ""}${it.foc ? " foc" : ""}${lift === it.id ? " lift" : ""}`}
                       style={{ top: (it.start - p.startMin) * ppm, height: dur * ppm - 2, left: `calc(${(lane / n) * 100}% + 3px)`, width: `calc(${100 / n}% - 6px)`, ["--c" as string]: it.color }}
                       onPointerDown={(e) => startBlock(e, it)}>
                       <div className="cal-t">{hhmm(it.start)}–{hhmm(it.start + dur)}{it.bad && <em>!</em>}</div>
