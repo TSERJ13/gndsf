@@ -40,7 +40,6 @@ const TABS = [
   ["people", "მონაწილეები"],
   ["judges", "სამსაჯო გამოცდა"],
   ["requests", "ინდივიდუალური მოთხოვნები"],
-  ["studios", "სტუდიები"],
   ["manage", "მართვა"],
 ] as const;
 
@@ -177,17 +176,6 @@ export default async function AdminSeminar({
 
   const pendingRegs = t.status.PENDING;
   const fin = r.finance;
-  const realStudios = r.studios.filter((x) => x.key !== "—");
-  const byPeople = [...realStudios].sort((a, b) => b.people.length - a.people.length);
-  const studioPeopleSegs = [
-    ...byPeople.slice(0, 7).map((x, i) => ({ label: x.name, value: x.people.length, color: STUDIO_HEX[i] })),
-    ...(byPeople.length > 7 ? [{ label: "სხვები", value: byPeople.slice(7).reduce((n, x) => n + x.people.length, 0), color: "#a3a3a3" }] : []),
-  ];
-  const byMoney = [...realStudios].sort((a, b) => b.amount - a.amount).filter((x) => x.amount > 0);
-  const studioMoneySegs = [
-    ...byMoney.slice(0, 6).map((x, i) => ({ label: x.name, value: x.amount, color: STUDIO_HEX[i], note: GEL(x.amount) })),
-    ...(byMoney.length > 6 ? [{ label: "სხვები", value: byMoney.slice(6).reduce((n, x) => n + x.amount, 0), color: "#a3a3a3", note: GEL(byMoney.slice(6).reduce((n, x) => n + x.amount, 0)) }] : []),
-  ];
   const owed = new Map(r.people.map((x) => [x.key, x.amount]));
   const organizers = canManage ? await db.user.findMany({ where: { role: "SEMINAR_ORGANIZER", isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true, email: true } }) : [];
   const pdf = (type: string, extra = "") => `/portal/seminars/${s.id}/pdf?type=${type}${extra}&inline=1`;
@@ -226,7 +214,6 @@ export default async function AdminSeminar({
                       ["participants", "მონაწილეები", "ათლეტები და ტრენერები"],
                       ["judges", "სამსაჯო გამოცდა", "კატეგორიების მიხედვით"],
                       ["slots", "ინდივიდუალური მოთხოვნები", "ლექტორი და დრო"],
-                      ["studios", "სტუდიები", "ადამიანები და თანხები"],
                       ["sheet", "ხელმოწერის უწყისი", "დასაბეჭდად"],
                       ["full", "სრული ანგარიში", "ყველაფერი ერთად"],
                     ] as const).map(([k, title, sub]) => (
@@ -255,7 +242,7 @@ export default async function AdminSeminar({
 
         <nav className="-mx-1 flex gap-1 overflow-x-auto rounded-xl bg-neutral-100 p-1">
           {visibleTabs.map(([k, l]) => {
-            const n = k === "people" ? t.byRole.ATHLETE + t.byRole.COACH : k === "judges" ? t.byRole.JUDGE : k === "studios" ? t.studios : k === "requests" ? t.requests : null;
+            const n = k === "people" ? t.byRole.ATHLETE + t.byRole.COACH : k === "judges" ? t.byRole.JUDGE  : k === "requests" ? t.requests : null;
             return (
               <Link
                 key={k}
@@ -274,7 +261,7 @@ export default async function AdminSeminar({
         <div className="space-y-10">
           {/* KPI strip */}
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-            <Kpi accent label="უნიკალური მონაწილე" value={t.people} sub={`${t.studios} სტუდია / კლუბი`} />
+            <Kpi accent label="უნიკალური მონაწილე" value={t.people} />
             <Kpi label="ათლეტი" value={t.byRole.ATHLETE} />
             <Kpi label="ტრენერი" value={t.byRole.COACH} />
             <Kpi label="მსაჯი (გამოცდა)" value={t.byRole.JUDGE} sub={`3 კატ.: ${t.examByCategory[3]} · 2 კატ.: ${t.examByCategory[2]} · 1 კატ.: ${t.examByCategory[1]}`} />
@@ -287,43 +274,6 @@ export default async function AdminSeminar({
               <span className="shrink-0 font-medium">გახსნა →</span>
             </Link>
           )}
-
-          {/* Studios */}
-          <section>
-            <SectionTitle title="სტუდიები" sub="ვინ რომელი სტუდიიდან არის დარეგისტრირებული" />
-            <div className="grid gap-5 lg:grid-cols-5">
-              <div className="lg:col-span-2">
-                <Donut
-                  title="ადამიანები სტუდიების მიხედვით"
-                  center={t.people} centerLabel="ადამიანი"
-                  segs={studioPeopleSegs}
-                />
-              </div>
-              <div className={`${card} lg:col-span-3`}>
-                <div className="mb-3 flex items-center justify-between">
-                  <h3 className="font-semibold">სტუდიების სია</h3>
-                  <Link href={tabHref("studios")} className="text-sm text-[#7a1620] underline">დეტალურად →</Link>
-                </div>
-                <div className="max-h-[360px] space-y-3 overflow-y-auto pr-1">
-                  {r.studios.length === 0 && <p className="text-sm text-neutral-500">ჯერ არავინ დარეგისტრირებულა.</p>}
-                  {r.studios.map((st, i) => (
-                    <div key={st.key}>
-                      <div className="mb-1 flex items-center justify-between gap-3 text-sm">
-                        <span className="flex min-w-0 items-center gap-2"><i className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: STUDIO_HEX[i % STUDIO_HEX.length] }} /><span className="truncate font-medium">{st.name}</span></span>
-                        <span className="shrink-0 tabular-nums"><b>{st.people.length}</b> ად.{fin.priced ? <span className="text-neutral-500"> · {GEL(st.amount)}</span> : null}</span>
-                      </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-100">
-                        <div className="h-full rounded-full" style={{ width: `${(st.people.length / (r.studios[0]?.people.length || 1)) * 100}%`, background: STUDIO_HEX[i % STUDIO_HEX.length] }} />
-                      </div>
-                      <div className="mt-1 flex flex-wrap gap-1 text-[10px]">
-                        {ROLES.map((x) => st.byRole[x] > 0 && <span key={x} className={`rounded-full border px-1.5 py-px ${ROLE_BADGE[x]}`}>{ROLE_LABELS[x]} {st.byRole[x]}</span>)}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </section>
 
           {/* Registrations */}
           <section>
@@ -375,11 +325,6 @@ export default async function AdminSeminar({
                     center={GEL(fin.total)} centerLabel="სულ"
                     segs={fin.items.map((x, i) => ({ label: x.label, value: x.amount, color: FIN_HEX[i], note: GEL(x.amount) }))}
                   />
-                  <Donut
-                    title="შემოსავალი სტუდიების მიხედვით"
-                    center={GEL(fin.total)} centerLabel="სულ"
-                    segs={studioMoneySegs}
-                  />
                   {fin.byLecturer.length > 0 && (
                     <Donut
                       title="ინდივიდუალური ლექტორების მიხედვით"
@@ -390,7 +335,7 @@ export default async function AdminSeminar({
                 </div>
               </div>
             ) : (
-              <p className={`${card} text-sm text-neutral-500`}>{canManage ? <>მიუთითეთ ფასები „<Link href={tabHref("manage")} className="underline">მართვა</Link>“ ტაბში — აქ გამოჩნდება შემოსავალი მიმართულებებისა და სტუდიების მიხედვით.</> : "ფასები ჯერ არ არის მითითებული."}</p>
+              <p className={`${card} text-sm text-neutral-500`}>{canManage ? <>მიუთითეთ ფასები „<Link href={tabHref("manage")} className="underline">მართვა</Link>“ ტაბში — აქ გამოჩნდება შემოსავალი მიმართულებებისა და ლექტორების მიხედვით.</> : "ფასები ჯერ არ არის მითითებული."}</p>
             )}
           </section>
 
@@ -510,110 +455,6 @@ export default async function AdminSeminar({
         );
       })()}
 
-      {tab === "studios" && (
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-neutral-600">
-            <span><b>{r.studios.length}</b> სტუდია / კლუბი · <b>{t.people}</b> ადამიანი{fin.priced && <> · <b>{GEL(fin.total)}</b></>}</span>
-            <a className="underline" target="_blank" rel="noopener" href={pdf("studios")}>PDF · სტუდიები</a>
-          </div>
-          {r.studios.length === 0 && <p className={`${card} text-sm text-neutral-500`}>ჯერ არავინ დარეგისტრირებულა.</p>}
-          <div className="grid gap-4 lg:grid-cols-2">
-            {r.studios.map((st, i) => (
-              <article key={st.key} className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
-                <header className="flex items-start gap-3 border-b border-neutral-100 bg-neutral-50/60 px-4 py-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white" style={{ background: STUDIO_HEX[i % STUDIO_HEX.length] }}>
-                    {(st.name.trim()[0] ?? "?").toUpperCase()}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="truncate font-semibold">{st.name}</h3>
-                    <div className="mt-1 flex flex-wrap gap-1.5 text-[11px]">
-                      <span className="rounded-full bg-neutral-900 px-2 py-0.5 font-medium text-white">{st.people.length} ადამიანი</span>
-                      {ROLES.map((x) => st.byRole[x] > 0 && <span key={x} className={`rounded-full border px-2 py-0.5 ${ROLE_BADGE[x]}`}>{ROLE_LABELS[x]} {st.byRole[x]}</span>)}
-                      {st.people.some((p) => p.requests > 0) && <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-sky-800">ინდივ. {st.people.reduce((n, p) => n + p.requests, 0)}</span>}
-                    </div>
-                  </div>
-                  {fin.priced && (
-                    <div className="shrink-0 text-right">
-                      <div className="text-lg font-bold tabular-nums text-green-800">{GEL(st.amount)}</div>
-                      <div className="text-[10px] uppercase tracking-wider text-neutral-400">თანხა</div>
-                    </div>
-                  )}
-                </header>
-                <ul className="divide-y divide-neutral-100">
-                  {st.people.map((p) => (
-                    <li key={p.key} className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
-                      <div className="min-w-0">
-                        <div className="truncate font-medium">{p.name}</div>
-                        <div className="text-xs tabular-nums text-neutral-400">{p.phone || "—"}{p.exam ? ` · გამოცდა: ${examLabel(p.exam)}` : ""}{p.requests ? " · ინდივიდუალური" : ""}</div>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-2">
-                        {[...p.roles].map((x) => <span key={x} className={`rounded-full border px-2 py-0.5 text-[11px] ${ROLE_BADGE[x]}`}>{ROLE_LABELS[x]}</span>)}
-                        {fin.priced && p.amount > 0 && <span className="w-16 text-right text-xs font-medium tabular-nums text-neutral-600">{GEL(p.amount)}</span>}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {tab === "judges" && (() => {
-        const cat = sp.cat === "1" || sp.cat === "2" || sp.cat === "3" ? Number(sp.cat) : null;
-        const all = s.registrations.filter((x) => x.role === "JUDGE");
-        const list = all
-          .filter((x) => !cat || x.examCategory === cat)
-          .sort((a, b) => (b.examCategory ?? 0) - (a.examCategory ?? 0) || a.fullName.localeCompare(b.fullName, "ka"));
-        const count = (c: number) => all.filter((x) => x.examCategory === c).length;
-        return (
-          <section className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-2 text-sm">
-                <Link href={`${tabHref("judges")}`} className={`rounded-full border px-3 py-1 ${!cat ? "border-[#7a1620] bg-[#7a1620] text-white" : "border-neutral-300 hover:bg-neutral-50"}`}>ყველა · {all.length}</Link>
-                {[3, 2, 1].map((c) => (
-                  <Link key={c} href={`${tabHref("judges")}&cat=${c}`} className={`rounded-full border px-3 py-1 ${cat === c ? "border-[#7a1620] bg-[#7a1620] text-white" : "border-neutral-300 hover:bg-neutral-50"}`}>{c} კატეგორია · {count(c)}</Link>
-                ))}
-              </div>
-              <a className="text-sm underline" target="_blank" rel="noopener" href={pdf("judges")}>PDF · სამსაჯო გამოცდა</a>
-            </div>
-            <div className="hidden overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm md:block">
-              <table className="w-full text-sm">
-                <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wider text-neutral-500">
-                  <tr><th className="px-3 py-2">#</th><th className="px-3 py-2">სახელი</th><th className="px-3 py-2">გამოცდა</th><th className="px-3 py-2">ტელეფონი</th><th className="px-3 py-2">ელფოსტა</th><th className="px-3 py-2">რეგისტრაცია</th><th className="px-3 py-2">სტატუსი</th></tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-100">
-                  {list.length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-neutral-500">ჩანაწერები ვერ მოიძებნა.</td></tr>}
-                  {list.map((x, i) => (
-                    <tr key={x.id}>
-                      <td className="px-3 py-2 text-xs text-neutral-400">{i + 1}</td>
-                      <td className="px-3 py-2 font-medium">{x.fullName}</td>
-                      <td className="px-3 py-2"><span className="rounded-full border border-neutral-300 px-2 py-0.5 text-xs">{x.examCategory ? examLabel(x.examCategory) : "—"}</span></td>
-                      <td className="px-3 py-2 text-xs tabular-nums">{x.phone ?? "—"}</td>
-                      <td className="px-3 py-2 text-xs">{x.email ?? "—"}</td>
-                      <td className="px-3 py-2 text-xs text-neutral-500 whitespace-nowrap">{fmtDateTime(x.createdAt)}</td>
-                      <td className="px-3 py-2">
-                        <form action={setRegistrationStatus} className="flex items-center gap-2">
-                          <input type="hidden" name="id" value={x.id} />
-                          <select name="status" defaultValue={x.status} className={`rounded border px-2 py-1 text-xs ${REG_STATUS_STYLE[x.status]}`}>
-                            {Object.entries(REG_STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                          </select>
-                          <button className="text-xs underline">OK</button>
-                        </form>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="space-y-3 md:hidden">
-              {list.length === 0 && <p className={`${card} text-center text-sm text-neutral-500`}>ჩანაწერები ვერ მოიძებნა.</p>}
-              {list.map((x) => <RegCard key={x.id} x={x} />)}
-            </div>
-          </section>
-        );
-      })()}
-
       {tab === "requests" && (
         <section id="requests" className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-neutral-600">
@@ -681,7 +522,7 @@ export default async function AdminSeminar({
         </label>
         <div className="md:col-span-2">
           <h3 className="mb-1 text-sm font-semibold">ფასები (₾)</h3>
-          <p className="mb-3 text-xs text-neutral-500">ცარიელი = უფასო. ამის მიხედვით ანალიტიკაში ითვლება შემოსავალი საერთო ჯამში და თითო სტუდიაზე. გაუქმებული რეგისტრაციები არ ითვლება. ინდივიდუალურს თითოეულ ლექტორს ქვემოთ „ლექტორები“ სიაში შეიძლება ცალკე ფასი მიეთითოს; ცარიელი ფასის შემთხვევაში ნაგულისხმევი ფასი ითვლება.</p>
+          <p className="mb-3 text-xs text-neutral-500">ცარიელი = უფასო. ამის მიხედვით ანალიტიკაში ითვლება შემოსავალი და თითო ადამიანის გადასახდელი. გაუქმებული რეგისტრაციები არ ითვლება. ინდივიდუალურს თითოეულ ლექტორს ქვემოთ „ლექტორები“ სიაში შეიძლება ცალკე ფასი მიეთითოს; ცარიელი ფასის შემთხვევაში ნაგულისხმევი ფასი ითვლება.</p>
           <div className="grid gap-3 sm:grid-cols-3">
             <label className={label}>ათლეტი<input name="priceAthlete" type="number" min={0} step={1} defaultValue={s.priceAthlete ?? ""} className={input} /></label>
             <label className={label}>ტრენერი<input name="priceCoach" type="number" min={0} step={1} defaultValue={s.priceCoach ?? ""} className={input} /></label>
