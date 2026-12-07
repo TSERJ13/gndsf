@@ -565,7 +565,7 @@ export default async function AdminSeminar({
                       <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${stBadge[q.status] ?? ""}`}>{REQUEST_STATUS_LABELS[q.status]}</span>
                       {q.status === "SCHEDULED" && q.email && <span title={q.scheduleSentAt ? `წერილი გაიგზავნა ${fmtDateTime(q.scheduleSentAt)}` : "წერილი ჯერ არ გაგზავნილა"} className={`text-sm ${q.scheduleSentAt ? "text-green-700" : "text-neutral-300"}`}>✉</span>}
                     </div>
-                    <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex items-center gap-1.5">
                       <Link href={calHref} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#7a1620] px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-[#5e1019]">📅 კალენდარში</Link>
                       <span className={`${act} group-open:border-[#7a1620] group-open:text-[#7a1620]`}>დეტალები ▾</span>
                     </div>
