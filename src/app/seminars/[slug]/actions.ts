@@ -111,12 +111,13 @@ export async function requestIndividual(formData: FormData) {
   if (!phone) redirect(back("error=sms"));
 
   const fullName = `${firstName} ${lastName}`;
+  const partnerName = str(formData, "partnerName").slice(0, 120) || null;
   const dup = await db.seminarIndividualRequest.findFirst({
     where: { seminarId: seminar.id, contactPhone: phone, fullName: { equals: fullName, mode: "insensitive" }, status: { not: "CANCELLED" } },
   });
   if (!dup) {
     await db.seminarIndividualRequest.create({
-      data: { seminarId: seminar.id, fullName, clubName, contactPhone: phone, email, status: "PENDING" },
+      data: { seminarId: seminar.id, fullName, clubName, partnerName, contactPhone: phone, email, status: "PENDING" },
     });
     const full = await db.seminar.findUnique(withSessions(seminar.id));
     if (full) await seminarIndividualRequested(email, full, { fullName, clubName });

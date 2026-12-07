@@ -297,6 +297,8 @@ export const EN: Record<string, string> = {
   "ინდივიდუალური": "Individual",
   "რომელ გამოცდას აბარებთ *": "Which exam are you taking? *",
   "აირჩიეთ კატეგორია": "Choose category",
+  "მეწყვილე (სურვილისამებრ)": "Dance partner (optional)",
+  "მეწყვილის სახელი და გვარი": "Partner full name",
   "ინდივიდუალურის მოთხოვნა": "Request a private lesson",
   "დროს და ლექტორს ორგანიზატორი დაგიდასტურებთ — დაგიკავშირდებით მითითებულ ტელეფონზე.": "The organizer will confirm the coach and time — we will contact you on the phone number you give.",
   "თქვენი მოთხოვნა უკვე გვაქვს — ორგანიზატორი დაგიკავშირდებათ.": "We already have your request — the organizer will contact you.",

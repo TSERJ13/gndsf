@@ -86,13 +86,13 @@ async function xlsx(id: string) {
   ]);
 
   sheet(
-    "რეგისტრაციები",
+    "მონაწილეები",
     [
       { header: "როლი", width: 12 }, { header: "სახელი გვარი", width: 30 }, { header: "GID", width: 12 },
       { header: "კლუბი / სტუდია", width: 28 }, { header: "ტელეფონი", width: 16 }, { header: "გამოცდა", width: 14 },
       { header: "სტატუსი", width: 14 }, { header: "რეგისტრაციის დრო", width: 20 }, { header: "შენიშვნა", width: 30 },
     ],
-    regs.map((r) => [
+    regs.filter((r) => r.role !== "JUDGE").map((r) => [
       ROLE_LABELS[r.role], r.fullName, r.athlete?.gid ?? "", r.clubName ?? "", r.phone ?? "",
       r.examCategory ? examLabel(r.examCategory) : "", REG_STATUS_LABELS[r.status], fmtDateTime(r.createdAt), r.note ?? "",
     ]),
@@ -102,20 +102,31 @@ async function xlsx(id: string) {
     "სტუდიების მიხედვით",
     [
       { header: "სტუდია / კლუბი", width: 30 }, { header: "სახელი გვარი", width: 30 }, { header: "როლი", width: 22 },
-      { header: "ტელეფონი", width: 16 }, { header: "გამოცდა", width: 14 }, { header: "ინდივიდუალური", width: 16 },
+      { header: "ტელეფონი", width: 16 }, { header: "გამოცდა", width: 14 }, { header: "ინდივიდუალური", width: 16 }, { header: "თანხა ₾", width: 12 },
     ],
     report.studios.flatMap((st) =>
       st.people.map((p) => [
         st.name, p.name, [...p.roles].map((x) => ROLE_LABELS[x]).join(", "), p.phone ?? "",
-        p.exam ? examLabel(p.exam) : "", p.requests ? "კი" : "",
+        p.exam ? examLabel(p.exam) : "", p.requests ? "კი" : "", p.amount,
       ]),
     ),
   );
 
   sheet(
-    "მსაჯები — გამოცდა",
+    "ფინანსები",
+    [{ header: "მიმართულება", width: 32 }, { header: "რაოდენობა", width: 12 }, { header: "ფასი ₾", width: 12 }, { header: "ჯამი ₾", width: 14 }, { header: "დადასტურებული ₾", width: 18 }],
+    [
+      ...report.finance.items.map((x) => [x.label, x.count, x.unit, x.amount, x.paid]),
+      ["სულ", "", "", report.finance.total, report.finance.paid],
+      [],
+      ...[...report.studios].sort((a, b) => b.amount - a.amount).map((st) => [`სტუდია: ${st.name}`, st.people.length, "", st.amount, ""]),
+    ],
+  );
+
+  sheet(
+    "სამსაჯო გამოცდა",
     [{ header: "სახელი გვარი", width: 30 }, { header: "ტელეფონი", width: 16 }, { header: "გამოცდა", width: 14 }, { header: "სტატუსი", width: 14 }],
-    regs.filter((r) => r.role === "JUDGE").sort((a, b) => (b.examCategory ?? 0) - (a.examCategory ?? 0)).map((r) => [
+    regs.filter((r) => r.role === "JUDGE").sort((a, b) => (b.examCategory ?? 0) - (a.examCategory ?? 0) || a.fullName.localeCompare(b.fullName, "ka")).map((r) => [
       r.fullName, r.phone ?? "", r.examCategory ? examLabel(r.examCategory) : "", REG_STATUS_LABELS[r.status],
     ]),
   );
@@ -123,12 +134,12 @@ async function xlsx(id: string) {
   sheet(
     "ინდივიდუალური მოთხოვნები",
     [
-      { header: "სახელი გვარი", width: 30 }, { header: "სტუდია", width: 26 }, { header: "ტელეფონი", width: 16 },
+      { header: "სახელი გვარი", width: 30 }, { header: "მეწყვილე", width: 26 }, { header: "სტუდია", width: 26 }, { header: "ტელეფონი", width: 16 },
       { header: "ელფოსტა", width: 28 }, { header: "სტატუსი", width: 16 }, { header: "ლექტორი", width: 24 },
       { header: "დრო", width: 22 }, { header: "შენიშვნა", width: 30 }, { header: "მოთხოვნის დრო", width: 20 },
     ],
     s.requests.map((q) => [
-      q.fullName ?? "", q.clubName ?? "", q.contactPhone ?? "", q.email ?? "", REQUEST_STATUS_LABELS[q.status],
+      q.fullName ?? "", q.partnerName ?? "", q.clubName ?? "", q.contactPhone ?? "", q.email ?? "", REQUEST_STATUS_LABELS[q.status],
       q.coach?.name ?? "", q.scheduledStart ? fmtDateTime(q.scheduledStart) : "", q.adminNote ?? "", fmtDateTime(q.createdAt),
     ]),
   );

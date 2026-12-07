@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-const KINDS: PdfKind[] = ["summary", "participants", "studios", "sheet", "slots", "full"];
+const KINDS: PdfKind[] = ["summary", "participants", "studios", "sheet", "slots", "judges", "full"];
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();

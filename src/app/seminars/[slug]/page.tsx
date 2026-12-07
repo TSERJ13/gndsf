@@ -48,7 +48,7 @@ const field =
   "mt-1 w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2.5 text-sm text-white placeholder-white/30 outline-none focus:border-[#c49a5b]";
 const lab = "block text-[11px] font-semibold uppercase tracking-wider text-white/60";
 const submit =
-  "rounded-lg bg-[#c49a5b] px-7 py-3 text-sm font-bold uppercase tracking-wider text-black hover:bg-[#d8b274] transition-colors";
+  "w-full sm:w-auto rounded-lg bg-[#c49a5b] px-7 py-3 text-sm font-bold uppercase tracking-wider text-black hover:bg-[#d8b274] transition-colors";
 
 function kindStyle(s: Sess) {
   if (s.kind === "JUDGES_SEMINAR") return { bar: "border-l-sky-400", chip: "bg-sky-400/15 text-sky-200" };
@@ -87,13 +87,20 @@ async function ParticipantForm({ slug, role, button }: { slug: string; role: Sem
       <input type="hidden" name="role" value={role} />
       <PersonFields club={role !== "JUDGE"} />
       {role === "JUDGE" && (
-        <label className={`${lab} block sm:max-w-xs`}>
-          {t("რომელ გამოცდას აბარებთ *")}
-          <select name="examCategory" required defaultValue="" className={field}>
-            <option value="" disabled>{t("აირჩიეთ კატეგორია")}</option>
-            {EXAM_CATEGORIES.map((c) => <option key={c} value={c}>{c} {t("კატეგორია")}</option>)}
-          </select>
-        </label>
+        <fieldset className="space-y-2">
+          <legend className={lab}>{t("რომელ გამოცდას აბარებთ *")}</legend>
+          <div className="grid grid-cols-3 gap-3 sm:max-w-lg">
+            {EXAM_CATEGORIES.map((c) => (
+              <label key={c} className="cursor-pointer">
+                <input type="radio" name="examCategory" value={c} required className="peer sr-only" />
+                <span className="flex flex-col items-center justify-center gap-0.5 rounded-xl border border-white/15 bg-black/40 px-2 py-3.5 text-white/80 transition peer-checked:border-[#c49a5b] peer-checked:bg-[#c49a5b] peer-checked:text-black peer-focus-visible:ring-2 peer-focus-visible:ring-[#c49a5b]/60 hover:border-[#c49a5b]/60">
+                  <span className="text-2xl font-bold leading-none">{c}</span>
+                  <span className="text-[11px] font-semibold uppercase tracking-wider opacity-80">{t("კატეგორია")}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
       )}
     </SmsForm>
   );
@@ -145,6 +152,10 @@ export default async function SeminarPage({
               <input type="hidden" name="slug" value={slug} />
               <p className="text-sm text-white/60">{t("დროს და ლექტორს ორგანიზატორი დაგიდასტურებთ — დაგიკავშირდებით მითითებულ ტელეფონზე.")}</p>
               <PersonFields />
+              <label className={`${lab} block`}>
+                {t("მეწყვილე (სურვილისამებრ)")}
+                <input name="partnerName" placeholder={t("მეწყვილის სახელი და გვარი")} className={field} />
+              </label>
             </SmsForm>
           ),
         }]

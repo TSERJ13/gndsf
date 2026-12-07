@@ -4,13 +4,14 @@ import { PDF_FONT_BOLD_B64, PDF_FONT_REGULAR_B64 } from "./fonts";
 import { REG_STATUS_LABELS, REQUEST_STATUS_LABELS, ROLE_LABELS, examLabel, fmtDay, fmtDateTime } from "@/lib/seminars";
 import type { Report } from "@/lib/seminar-report";
 
-export type PdfKind = "summary" | "participants" | "studios" | "sheet" | "slots" | "full";
+export type PdfKind = "summary" | "participants" | "studios" | "sheet" | "slots" | "judges" | "full";
 export const PDF_TITLES: Record<PdfKind, string> = {
   summary: "ანალიტიკური ანგარიში",
   participants: "მონაწილეთა სია",
   studios: "სტუდიების ანგარიში",
   sheet: "რეგისტრაციის უწყისი (ხელმოწერებით)",
   slots: "ინდივიდუალური გაკვეთილის მოთხოვნები",
+  judges: "სამსაჯო გამოცდა — მონაწილეები კატეგორიების მიხედვით",
   full: "სრული ანგარიში",
 };
 
@@ -188,6 +189,18 @@ export async function buildSeminarPdf(
       [{ h: "სტატუსი", w: 215 }, { h: "რაოდენობა", w: 150, align: "right" }],
       (Object.keys(t.requestsByStatus) as (keyof typeof t.requestsByStatus)[]).map((k) => [REQUEST_STATUS_LABELS[k], String(t.requestsByStatus[k])]),
     );
+    if (r.finance.priced) {
+      h2("ფინანსები", `სულ ${r.finance.total} ლარი · დადასტურებული ${r.finance.paid} ლარი`);
+      table(
+        [{ h: "მიმართულება", w: 215 }, { h: "რაოდენობა", w: 70, align: "right" }, { h: "ფასი (ლარი)", w: 90, align: "right" }, { h: "ჯამი (ლარი)", w: 140, align: "right" }],
+        r.finance.items.filter((x) => x.count > 0 || x.unit > 0).map((x) => [x.label, String(x.count), String(x.unit), { text: String(x.amount), bold: true }]),
+      );
+      h2("შემოსავალი სტუდიების მიხედვით");
+      table(
+        [{ h: "სტუდია", w: 285 }, { h: "ადამიანი", w: 90, align: "center" }, { h: "ჯამი (ლარი)", w: 140, align: "right" }],
+        [...r.studios].sort((a, b) => b.amount - a.amount).filter((x) => x.amount > 0).map((x) => [x.name, String(x.people.length), { text: String(x.amount), bold: true }]),
+      );
+    }
     h2("რეგისტრაციის დინამიკა დღეების მიხედვით");
     table(
       [{ h: "დღე", w: 215 }, { h: "რეგისტრაცია", w: 150, align: "right" }, { h: "ინდივიდუალური", w: 150, align: "right" }],
@@ -196,7 +209,7 @@ export async function buildSeminarPdf(
   }
 
   function participants() {
-    const roles = opts.role ? [opts.role] : (["ATHLETE", "COACH", "JUDGE"] as SeminarParticipantRole[]);
+    const roles = opts.role ? [opts.role] : (["ATHLETE", "COACH"] as SeminarParticipantRole[]);
     banner(`${s.title}`, `${PDF_TITLES.participants}${opts.role ? ` · ${ROLE_LABELS[opts.role]}` : ""} · ${sub}`);
     for (const role of roles) {
       const list = r.people.filter((p) => p.roles.has(role));
@@ -218,7 +231,7 @@ export async function buildSeminarPdf(
     banner(`${s.title}`, `${PDF_TITLES.studios} · ${sub}`);
     for (const st of r.studios) {
       ensure(70);
-      h2(st.name, `${st.people.length} ადამიანი · ათლეტი ${st.byRole.ATHLETE} · ტრენერი ${st.byRole.COACH} · მსაჯი ${st.byRole.JUDGE}`);
+      h2(st.name, `${st.people.length} ადამიანი · ათლეტი ${st.byRole.ATHLETE} · ტრენერი ${st.byRole.COACH} · მსაჯი ${st.byRole.JUDGE}${r.finance.priced ? ` · ${st.amount} ლარი` : ""}`);
       table(
         [{ h: "№", w: 28, align: "center" }, { h: "სახელი გვარი", w: 170 }, { h: "როლი", w: 105 }, { h: "ტელეფონი", w: 85 }, { h: "გამოცდა / ინდივიდ.", w: 127, align: "center" }],
         st.people.map((p, i) => [
@@ -247,13 +260,41 @@ export async function buildSeminarPdf(
     });
   }
 
+  function judges() {
+    banner(`${s.title}`, `${PDF_TITLES.judges} · ${sub}`);
+    const list = r.people.filter((p) => p.roles.has("JUDGE"));
+    const cats = [3, 2, 1];
+    let any = false;
+    for (const c of cats) {
+      const group = list.filter((p) => p.exam === c).sort((a, b) => a.name.localeCompare(b.name, "ka"));
+      if (!group.length) continue;
+      any = true;
+      ensure(70);
+      h2(examLabel(c), `${group.length} ადამიანი`);
+      table(
+        [{ h: "№", w: 28, align: "center" }, { h: "სახელი გვარი", w: 200 }, { h: "ტელეფონი", w: 110 }, { h: "ელფოსტა", w: 177 }],
+        group.map((p, i) => [String(i + 1), { text: p.name, bold: true }, dash(p.phone), dash(p.email)]),
+      );
+    }
+    const none = list.filter((p) => !p.exam);
+    if (none.length) {
+      any = true;
+      h2("კატეგორია არ არის მითითებული", `${none.length} ადამიანი`);
+      table(
+        [{ h: "№", w: 28, align: "center" }, { h: "სახელი გვარი", w: 200 }, { h: "ტელეფონი", w: 110 }, { h: "ელფოსტა", w: 177 }],
+        none.map((p, i) => [String(i + 1), { text: p.name, bold: true }, dash(p.phone), dash(p.email)]),
+      );
+    }
+    if (!any) doc.text("ჯერ არავინ დარეგისტრირებულა სამსაჯო გამოცდაზე.", 40);
+  }
+
   function slots() {
     banner(`${s.title}`, `${PDF_TITLES.slots} · ${sub}`);
     table(
-      [{ h: "№", w: 26, align: "center" }, { h: "სახელი გვარი", w: 120 }, { h: "სტუდია", w: 90 }, { h: "ტელეფონი", w: 75 }, { h: "ლექტორი", w: 90 }, { h: "დრო / სტატუსი", w: 114 }],
+      [{ h: "№", w: 26, align: "center" }, { h: "სახელი გვარი", w: 112 }, { h: "სტუდია", w: 80 }, { h: "ტელეფონი", w: 90 }, { h: "ლექტორი", w: 78 }, { h: "დრო / სტატუსი", w: 129 }],
       s.requests.map((q, i) => [
         String(i + 1),
-        { text: q.fullName ?? "—", bold: true },
+        { text: `${q.fullName ?? "—"}${q.partnerName ? ` + ${q.partnerName}` : ""}`, bold: true },
         dash(q.clubName),
         dash(q.contactPhone),
         dash(q.coach?.name),
@@ -269,9 +310,11 @@ export async function buildSeminarPdf(
     case "studios": studios(); break;
     case "sheet": sheet(); break;
     case "slots": slots(); break;
+    case "judges": judges(); break;
     case "full":
       summary(); doc.addPage();
       participants(); doc.addPage();
+      judges(); doc.addPage();
       studios(); doc.addPage();
       sheet(); doc.addPage();
       slots();

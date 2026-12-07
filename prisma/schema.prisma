@@ -584,6 +584,13 @@ model Seminar {
   individualOpen       Boolean   @default(true)
   // SEMINAR_ORGANIZER account that runs this seminar and sees all its data.
   organizerId          String?
+  // prices in GEL (null = free); used for the finance overview
+  priceAthlete         Int?
+  priceCoach           Int?
+  priceExam3           Int?
+  priceExam2           Int?
+  priceExam1           Int?
+  priceIndividual      Int?
   createdAt            DateTime  @default(now())
 
   organizer      User?          @relation("SeminarOrganizer", fields: [organizerId], references: [id], onDelete: SetNull)

@@ -10,6 +10,13 @@ import { slugify } from "@/lib/slug";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const opt = (f: FormData, k: string) => str(f, k) || null;
+// price field → whole GEL ≥ 0, or null when empty/invalid
+const price = (f: FormData, k: string) => {
+  const v = str(f, k).replace(",", ".");
+  if (!v) return null;
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) && n >= 0 && n <= 1_000_000 ? n : null;
+};
 const disc = (v: string | null): Discipline | null => (v === "STANDARD" || v === "LATIN" ? v : null);
 
 function refresh(id?: string) {
@@ -79,6 +86,12 @@ export async function updateSeminar(formData: FormData) {
       registrationOpen: formData.get("registrationOpen") === "on",
       individualOpen: formData.get("individualOpen") === "on",
       organizerId: await organizerOrNull(opt(formData, "organizerId")),
+      priceAthlete: price(formData, "priceAthlete"),
+      priceCoach: price(formData, "priceCoach"),
+      priceExam3: price(formData, "priceExam3"),
+      priceExam2: price(formData, "priceExam2"),
+      priceExam1: price(formData, "priceExam1"),
+      priceIndividual: price(formData, "priceIndividual"),
     },
   });
   await audit(user.id, "SEMINAR_UPDATE", id);
