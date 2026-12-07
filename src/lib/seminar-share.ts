@@ -23,3 +23,8 @@ export const verifySig = (seminarId: string, sig: string) => safeEq(shareSig(sem
 export const shareCookieName = (seminarId: string) => `sem_share_${seminarId.slice(0, 8)}`;
 export const shareCookieValue = (seminarId: string) => hmac(`cookie:${seminarId}:${sharePasscode()}`);
 export const verifyCookie = (seminarId: string, v: string | undefined) => !!v && safeEq(shareCookieValue(seminarId), v);
+
+// Public (no passcode) schedule link: programme, individual lessons and exams only — names and times, no contact data.
+export const scheduleSig = (seminarId: string) => hmac(`schedule:${seminarId}`).slice(0, 24);
+export const scheduleUrl = (seminarId: string) => `https://www.gndsf.ge/schedule/${seminarId}/${scheduleSig(seminarId)}`;
+export const verifyScheduleSig = (seminarId: string, sig: string) => safeEq(scheduleSig(seminarId), sig);
