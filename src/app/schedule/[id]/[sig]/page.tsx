@@ -13,7 +13,7 @@ export default async function SchedulePage({
   params, searchParams,
 }: {
   params: Promise<{ id: string; sig: string }>;
-  searchParams: Promise<{ tab?: string; q?: string }>;
+  searchParams: Promise<{ tab?: string; q?: string; day?: string }>;
 }) {
   const { id, sig } = await params;
   const sp = await searchParams;
@@ -22,7 +22,7 @@ export default async function SchedulePage({
     where: { id },
     include: {
       sessions: { include: { coach: true }, orderBy: { startsAt: "asc" } },
-      requests: { where: { status: "SCHEDULED" }, include: { coach: true, lessonSlots: { include: { coach: true, hall: true }, orderBy: { startsAt: "asc" } } } },
+      requests: { where: { status: { notIn: ["DECLINED", "CANCELLED"] } }, include: { coach: true, lessonSlots: { include: { coach: true, hall: true }, orderBy: { startsAt: "asc" } } } },
     },
   });
   if (!s) notFound();
@@ -37,7 +37,17 @@ export default async function SchedulePage({
 
   const all = { program, individual, exams }[tab as "program" | "individual" | "exams"];
   const items = all.filter((x) => !q || `${x.title} ${x.sub} ${x.lecturer} ${x.place}`.toLowerCase().includes(q));
-  const days = [...new Set(items.map((x) => dayKey(x.start)))];
+  const allDays = [...new Set(all.map((x) => dayKey(x.start)))].sort();
+  const day = allDays.includes(sp.day ?? "") ? sp.day! : "";
+  const shown = day ? items.filter((x) => dayKey(x.start) === day) : items;
+  const days = [...new Set(shown.map((x) => dayKey(x.start)))];
+  const href = (o: { tab?: string; day?: string }) => {
+    const u = new URLSearchParams();
+    u.set("tab", o.tab ?? tab);
+    const d = o.day ?? day; if (d) u.set("day", d);
+    if (sp.q) u.set("q", sp.q);
+    return `?${u.toString()}`;
+  };
 
   return (
     <main className="mx-auto max-w-4xl space-y-5 px-4 py-6 md:py-10">
@@ -49,14 +59,25 @@ export default async function SchedulePage({
 
       <nav className="flex gap-1 overflow-x-auto rounded-xl bg-neutral-100 p-1">
         {TABS.map(([k, l]) => (
-          <a key={k} href={`?tab=${k}`} className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium ${tab === k ? "bg-white text-[#7a1620] shadow-sm" : "text-neutral-500"}`}>
+          <a key={k} href={href({ tab: k })} className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium ${tab === k ? "bg-white text-[#7a1620] shadow-sm" : "text-neutral-500"}`}>
             {l}<span className="rounded-full bg-neutral-200/70 px-1.5 text-[11px]">{{ program, individual, exams }[k].length}</span>
           </a>
         ))}
       </nav>
 
+      {allDays.length > 1 && (
+        <div className="flex gap-2 overflow-x-auto">
+          <a href={href({ day: "" })} className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium ${!day ? "border-[#7a1620] bg-[#7a1620] text-white" : "border-neutral-300 bg-white text-neutral-700"}`}>ყველა დღე</a>
+          {allDays.map((d) => {
+            const first = all.find((x) => dayKey(x.start) === d)!;
+            return <a key={d} href={href({ day: d })} className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-medium ${day === d ? "border-[#7a1620] bg-[#7a1620] text-white" : "border-neutral-300 bg-white text-neutral-700"}`}>{fmtDay(first.start)}</a>;
+          })}
+        </div>
+      )}
+
       <form className="flex gap-2">
         <input type="hidden" name="tab" value={tab} />
+        {day && <input type="hidden" name="day" value={day} />}
         <input name="q" defaultValue={sp.q ?? ""} placeholder={tab === "individual" ? "მოძებნეთ თქვენი სახელი ან სტუდია" : "ძებნა"} className="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm" />
         <button className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white">ძებნა</button>
       </form>
