@@ -7,7 +7,8 @@ import { redirect } from "next/navigation";
 import type { Discipline, SeminarRegStatus, SeminarRequestStatus, SeminarSessionKind } from "@prisma/client";
 import { db } from "@/lib/db";
 import { asCurrency, fmtMoney } from "@/lib/currency";
-import { seminarRequestScheduled, seminarScheduleToStaff } from "@/lib/notify";
+import { seminarProgramMail, seminarRequestScheduled, seminarScheduleToStaff } from "@/lib/notify";
+import { scheduleUrl } from "@/lib/seminar-share";
 import { buildSeminarPdf } from "@/lib/pdf/seminar-pdf";
 import { loadReport } from "@/lib/seminar-report";
 import { requireCapability } from "@/lib/rbac";
@@ -475,6 +476,36 @@ export async function calSendMails(seminarId: string): Promise<{ ok: boolean; co
   await audit(user.id, "SEMINAR_CALENDAR_MAILS", seminarId, `${ids.length}`);
   refresh(seminarId);
   return { ok: true, count: ids.length };
+}
+
+// Seminar programme / judges' exam schedule to confirmed participants (separate from the individual-lessons mail).
+export async function calSendProgramMails(seminarId: string, kind: "sem" | "exam"): Promise<{ ok: boolean; count: number }> {
+  const { user } = await requireSeminarAccess(seminarId);
+  const sem = await db.seminar.findUnique({
+    where: { id: seminarId },
+    include: { sessions: { include: { coach: true, coach2: true }, orderBy: { startsAt: "asc" } }, registrations: { where: { status: "CONFIRMED", email: { not: null } } } },
+  });
+  if (!sem) return { ok: false, count: 0 };
+  const exam = kind === "exam";
+  const sessions = sem.sessions.filter((x) => (x.kind === "QUALIFICATION_EXAM") === exam);
+  if (sessions.length === 0) return { ok: true, count: 0 };
+  const seen = new Set<string>();
+  const jobs: { to: string; fullName: string; list: typeof sessions }[] = [];
+  for (const r of sem.registrations) {
+    const to = r.email!.trim().toLowerCase();
+    if (!to || seen.has(to) || (exam ? r.role !== "JUDGE" : r.role === "JUDGE")) continue;
+    seen.add(to);
+    const list = exam && r.examCategory ? sessions.filter((x) => !/\d\s*კატეგორია/.test(x.title) || x.title.includes(`${r.examCategory} კატეგორია`)) : sessions;
+    jobs.push({ to, fullName: r.fullName, list });
+  }
+  const url = scheduleUrl(seminarId);
+  after(async () => {
+    for (const j of jobs) {
+      await seminarProgramMail(j.to, sem, { fullName: j.fullName, kind, publicUrl: url, sessions: j.list.map((x) => ({ startsAt: x.startsAt, endsAt: x.endsAt, title: x.title, room: x.room, lecturer: [x.coach?.name, x.coach2?.name].filter(Boolean).join(", ") || null })) }).catch((e) => console.error("program mail", e));
+    }
+  });
+  await audit(user.id, "SEMINAR_PROGRAM_MAILS", seminarId, `${kind}:${jobs.length}`);
+  return { ok: true, count: jobs.length };
 }
 
 // ── Halls ──

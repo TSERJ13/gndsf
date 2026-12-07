@@ -24,6 +24,8 @@ export type Props = {
   unplace: (id: string) => Promise<R>;
   setLessonsCount: (id: string, n: number) => Promise<R>;
   sendMails: (seminarId: string) => Promise<{ ok: boolean; count: number }>;
+  sendProgram: (seminarId: string, kind: "sem" | "exam") => Promise<{ ok: boolean; count: number }>;
+  programRecipients: { sem: number; exam: number };
   sessSave: (i: { id: string | null; seminarId: string; kind: string; title: string; coachId: string | null; coach2Id: string | null; room: string; day: string; start: number; dur: number }) => Promise<R>;
   sessRemove: (id: string) => Promise<R>;
   hallAdd: (seminarId: string, name: string) => Promise<R>;
@@ -58,6 +60,7 @@ export default function CalendarApp(p: Props) {
   const [pop, setPop] = useState<{ kind: "lesson" | "sess"; id: string; x: number; y: number } | null>(null);
   const [dirty, setDirty] = useState<Set<string>>(() => new Set(p.requests.filter((r) => r.dirty).map((r) => r.id)));
   const [modal, setModal] = useState(false);
+  const [progModal, setProgModal] = useState(false);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState("");
   const [pending, setPending] = useState(0);
@@ -225,6 +228,7 @@ export default function CalendarApp(p: Props) {
   const mailList = reqs.filter((r) => r.email && placed(r.id) >= r.lessons && placed(r.id) > 0 && dirty.has(r.id));
   const noMail = reqs.filter((r) => !r.email && placed(r.id) >= r.lessons && placed(r.id) > 0);
   const send = async () => { setBusy(true); await saveNow(); const r = await p.sendMails(p.seminarId); setBusy(false); setModal(false); setDirty(new Set()); note(r.count ? `იგზავნება ${r.count} წერილი` : "გასაგზავნი წერილი არ არის"); };
+  const sendProg = async () => { setBusy(true); await saveNow(); const r = await p.sendProgram(p.seminarId, view === "exam" ? "exam" : "sem"); setBusy(false); setProgModal(false); note(r.count ? `იგზავნება ${r.count} წერილი` : "მიმღები არ არის"); };
   const setCount = async (r: Req, n: number) => { const v = Math.min(20, Math.max(1, placed(r.id), n)); if (v === r.lessons) return; setReqs((a) => a.map((x) => (x.id === r.id ? { ...x, lessons: v } : x))); const res = await track(p.setLessonsCount(r.id, v)); if (!res.ok) { setReqs((a) => a.map((x) => (x.id === r.id ? r : x))); note("ვერ შეინახა"); } };
 
   // ── print (calendar style) ──────────────────────────────────
@@ -339,7 +343,7 @@ export default function CalendarApp(p: Props) {
           {VIEWS.map(([k, l]) => <button key={k} className={view === k ? "on" : ""} onClick={() => { setView(k); setPop(null); setSel(null); setHi(null); }}>{l}</button>)}
         </nav>
         <div className="cal-actions">
-          <button className="cal-btn" title="საჯარო განრიგის ბმული" onClick={() => setSettings(true)}>🔗 საჯარო ბმული</button>
+          <button className="cal-btn cal-link" title="საჯარო განრიგის ბმული" onClick={() => setSettings(true)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>ბმული</button>
           <div className="cal-menuwrap">
             <button className="cal-btn" onClick={() => setMenu(!menu)}>🖨 ბეჭდვა</button>
             {menu && (<><div className="cal-veil" onPointerDown={() => setMenu(false)} />
@@ -353,7 +357,8 @@ export default function CalendarApp(p: Props) {
                 <a href={p.pdfAll} target="_blank" rel="noopener">PDF · ინდივიდუალურების ცხრილი</a>
               </div></>)}
           </div>
-          {(view === "ind" || view === "all") && <button className="cal-btn" disabled={mailList.length === 0} onClick={() => setModal(true)}>✉ წერილები <span className="bdg">{mailList.length}</span></button>}
+          {view === "ind" && <button className="cal-btn" disabled={mailList.length === 0} onClick={() => setModal(true)}>✉ წერილები <span className="bdg">{mailList.length}</span></button>}
+          {view !== "ind" && <button className="cal-btn" disabled={(view === "exam" ? p.programRecipients.exam : p.programRecipients.sem) === 0} onClick={() => setProgModal(true)} title={view === "exam" ? "გამოცდის განრიგი მსაჯებს" : "სემინარების განრიგი მონაწილეებს"}>✉ წერილები <span className="bdg">{view === "exam" ? p.programRecipients.exam : p.programRecipients.sem}</span></button>}
           <button className={`cal-save${pending ? " busy" : ""}`} onClick={saveNow}>{pending ? "ინახება…" : saved ? "✓ შენახულია" : "შენახვა"}</button>
         </div>
       </header>
@@ -384,7 +389,7 @@ export default function CalendarApp(p: Props) {
         {rail && (
           <aside className="cal-rail">
             {view === "ind" && (<>
-              <p className="rail-help">1. აირჩიეთ გაკვეთილი ქვემოდან და გადაათრიეთ კალენდარზე.<br />2. წერილს შემდეგ ერთი ღილაკით გააგზავნით.</p>
+              <p className="rail-help">გაკვეთილი ჩადეთ კალენდარში: აიღეთ ქვემოდან და გადაიტანეთ სასურველ დროზე.<br />დაგეგმვის შემდეგ „წერილები“ ღილაკით მონაწილეს განრიგი გაუგზავნეთ.</p>
               <div className="rail-h"><input placeholder="ძებნა: სახელი, სტუდია…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
               <div className="rail-list">
                 {reqs.length === 0 && <p className="rail-empty">მოთხოვნები არ არის</p>}
@@ -475,6 +480,16 @@ export default function CalendarApp(p: Props) {
               {noMail.length > 0 && <><h5>ელფოსტა არ აქვთ ({noMail.length})</h5>{noMail.map((r) => <div key={r.id} className="mrow"><b>{full(r)}</b><small>გამოტოვდება</small></div>)}</>}
             </div>
             <footer><button className="cal-btn" disabled={busy} onClick={() => setModal(false)}>გაუქმება</button><button className="cal-save" disabled={busy} onClick={send}>{busy ? "იგზავნება…" : `გაგზავნა (${mailList.length})`}</button></footer>
+          </div>
+        </div>
+      )}
+      {progModal && (
+        <div className="cal-modalbg" onPointerDown={(e) => e.target === e.currentTarget && !busy && setProgModal(false)}>
+          <div className="cal-modal">
+            <h3>{view === "exam" ? "გამოცდის განრიგი მსაჯებს" : "სემინარების განრიგი მონაწილეებს"}</h3>
+            <p>{view === "exam" ? "დადასტურებულ მსაჯებს გაეგზავნებათ მხოლოდ საკვალიფიკაციო გამოცდის განრიგი (მათი კატეგორიის მიხედვით)." : "დადასტურებულ სპორტსმენებსა და მწვრთნელებს გაეგზავნებათ მხოლოდ სემინარების განრიგი. ინდივიდუალური გაკვეთილების წერილი ცალკეა და არ ერევა."} წერილში ჩანს ცხრილი და საჯარო განრიგის ბმული.</p>
+            <div className="mb-scroll"><h5>მიმღებები: {view === "exam" ? p.programRecipients.exam : p.programRecipients.sem}</h5></div>
+            <footer><button className="cal-btn" disabled={busy} onClick={() => setProgModal(false)}>გაუქმება</button><button className="cal-save" disabled={busy} onClick={sendProg}>{busy ? "იგზავნება…" : "გაგზავნა"}</button></footer>
           </div>
         </div>
       )}

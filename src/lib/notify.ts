@@ -352,3 +352,38 @@ export function seminarSlotsBooked(
     cta: seminarCta(s),
   });
 }
+
+
+// Seminar programme (or judges' exam schedule) for registered participants — a separate letter
+// from the individual-lessons table; each person only gets the kind that concerns them.
+export function seminarProgramMail(
+  to: string | null | undefined,
+  s: SeminarForMail,
+  p: { fullName: string; kind: "sem" | "exam"; sessions: { startsAt: Date; endsAt: Date; title: string; lecturer: string | null; room: string | null }[]; publicUrl: string },
+) {
+  const sessions = [...p.sessions].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+  const days = new Map<string, typeof sessions>();
+  sessions.forEach((x) => days.set(dayKey(x.startsAt), [...(days.get(dayKey(x.startsAt)) ?? []), x]));
+  const exam = p.kind === "exam";
+  return send(
+    to,
+    `GNDSF — ${exam ? "საკვალიფიკაციო გამოცდის განრიგი" : "სემინარების განრიგი"}: ${s.title}`,
+    {
+      heading: exam ? "საკვალიფიკაციო გამოცდის განრიგი" : "სემინარების განრიგი",
+      paragraphs: [
+        `გამარჯობა, ${p.fullName}!`,
+        exam ? `გიგზავნით ღონისძიების „${s.title}“ საკვალიფიკაციო გამოცდის განრიგს.` : `გიგზავნით ღონისძიების „${s.title}“ სემინარების განრიგს.`,
+        s.contactPhone ? `კითხვებისთვის: ${s.contactPhone}` : "",
+      ].filter(Boolean),
+      schedule: {
+        title: exam ? "გამოცდა" : "სემინარები",
+        days: [...days.values()].map((d) => ({
+          label: fmtDay(d[0].startsAt),
+          rows: d.map((x) => ({ time: `${fmtTime(x.startsAt)}–${fmtTime(x.endsAt)}`, title: x.title, detail: [x.lecturer, x.room].filter(Boolean).join(" · ") || undefined })),
+        })),
+      },
+      facts: seminarFacts(s, []),
+      cta: { label: "სრული განრიგი", url: p.publicUrl, note: "გრაფიკი შეიძლება განახლდეს — ყოველთვის ამ ბმულზეა ბოლო ვერსია." },
+    },
+  );
+}

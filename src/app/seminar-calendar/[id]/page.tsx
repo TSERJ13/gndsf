@@ -4,7 +4,7 @@ import { loadReport } from "@/lib/seminar-report";
 import { scheduleUrl } from "@/lib/seminar-share";
 import { scheduleSig } from "@/lib/schedule-sig";
 import { dayKey, fmtDay, fmtDayShort, requireSeminarAccess, toTbilisiInput } from "@/lib/seminars";
-import { calPlace, calSendMails, calSetLessons, calUnplace, hallAddJson, hallRemoveJson, sessRemove, sessSave } from "@/app/portal/seminars/actions";
+import { calPlace, calSendMails, calSendProgramMails, calSetLessons, calUnplace, hallAddJson, hallRemoveJson, sessRemove, sessSave } from "@/app/portal/seminars/actions";
 import CalendarApp from "./CalendarApp";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +22,9 @@ export default async function SeminarCalendarPage({ params, searchParams }: { pa
   if (!r) notFound();
   const s = r.seminar;
   const sessions = await db.seminarSession.findMany({ where: { seminarId: id }, orderBy: { startsAt: "asc" } });
+  const regs = await db.seminarRegistration.findMany({ where: { seminarId: id, status: "CONFIRMED", email: { not: null } }, select: { email: true, role: true } });
+  const uniq = (judge: boolean) => new Set(regs.filter((x) => (x.role === "JUDGE") === judge).map((x) => x.email!.trim().toLowerCase())).size;
+  const programRecipients = { sem: uniq(false), exam: uniq(true) };
 
   const days: { key: string; label: string; short: string }[] = [];
   for (let d = new Date(s.startDate.getTime()), n = 0; dayKey(d) <= dayKey(s.endDate) && n < 14; d = new Date(d.getTime() + 86400000), n++) {
@@ -57,6 +60,8 @@ export default async function SeminarCalendarPage({ params, searchParams }: { pa
       unplace={calUnplace}
       setLessonsCount={calSetLessons}
       sendMails={calSendMails}
+      sendProgram={calSendProgramMails}
+      programRecipients={programRecipients}
       sessSave={sessSave}
       sessRemove={sessRemove}
       hallAdd={hallAddJson}

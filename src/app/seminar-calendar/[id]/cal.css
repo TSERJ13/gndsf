@@ -235,3 +235,6 @@
   .cal-pl tr{break-inside:avoid}
   .cal-pl footer{margin-top:3mm;font-size:9pt;color:#777;text-align:right}
 }
+
+.cal-btn.cal-link{display:inline-flex;align-items:center;gap:7px;color:var(--red);border-color:rgba(122,22,32,.3);font-weight:700}
+.cal-btn.cal-link:hover{background:var(--red);color:#fff}
