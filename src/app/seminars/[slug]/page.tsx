@@ -166,7 +166,16 @@ export default async function SeminarPage({
           id: "individual", label: t("ინდივიდუალური"),
           node: (
             <div className="space-y-5">
-              <p className="text-sm text-white/70">{t("ინდივიდუალური გაკვეთილისთვის მოგვწერეთ WhatsApp-ზე — მიუთითეთ სახელი, გვარი, მეწყვილე და სასურველი ლექტორი. დროს და ლექტორს ჩვენ დაგიდასტურებთ.")}</p>
+              <div>
+                <h3 className="text-xl font-semibold text-white">{t("ინდივიდუალური გაკვეთილის დასაჯავშნად მოგვწერეთ WhatsApp-ზე")}</h3>
+                <p className="mt-2 text-sm text-white/60">{t("მიუთითეთ:")}</p>
+                <ul className="mt-1 space-y-1 text-sm text-white/80">
+                  <li>• {t("სახელი და გვარი")}</li>
+                  <li>• {t("მეწყვილის სახელი და გვარი")}</li>
+                  <li>• {t("სტუდია და სასურველი ლექტორი")}</li>
+                </ul>
+                <p className="mt-3 text-sm text-white/60">{t("დროს ჩვენ დაგიდასტურებთ.")}</p>
+              </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 {WHATSAPP.map((n) => (
                   <a
