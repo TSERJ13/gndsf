@@ -6,7 +6,7 @@ import { verifyScheduleSig } from "@/lib/seminar-share";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "სემინარის განრიგი", robots: { index: false, follow: false, nocache: true } };
 
-const TABS = [["all", "ყველა"], ["program", "სემინარები"], ["individual", "ინდივიდუალურები"], ["exams", "გამოცდები"]] as const;
+const TABS = [["program", "სემინარები"], ["individual", "ინდივიდუალურები"], ["exams", "გამოცდები"]] as const;
 type Item = { id: string; start: Date; end: Date; title: string; sub: string; lecturer: string; place: string; lects: string[]; type: "sem" | "ind" | "exam" };
 const mins = (d: Date) => { const [h, m] = fmtTime(d).split(":").map(Number); return h * 60 + m; };
 function lanes<T extends { start: Date; end: Date }>(xs: T[]) {
@@ -41,7 +41,7 @@ export default async function SchedulePage({
     },
   });
   if (!s) notFound();
-  const tab = TABS.some(([k]) => k === sp.tab) ? sp.tab! : "all";
+  const tab = TABS.some(([k]) => k === sp.tab) ? sp.tab! : "program";
   const view = sp.view === "cal" ? "cal" : "list";
   
   const program: Item[] = s.sessions.filter((x) => x.kind !== "QUALIFICATION_EXAM").map((x) => ({ id: x.id, start: x.startsAt, end: x.endsAt, title: x.title, sub: KIND_LABELS[x.kind], lecturer: [x.coach?.name, x.coach2?.name].filter(Boolean).join(" · "), place: x.room ?? "", lects: [x.coach?.name, x.coach2?.name].filter(Boolean) as string[], type: "sem" as const }));
@@ -51,7 +51,7 @@ export default async function SchedulePage({
   ).sort((a, b) => a.start.getTime() - b.start.getTime());
 
   const everything = [...program, ...individual, ...exams].sort((a, b) => a.start.getTime() - b.start.getTime());
-  const all = { all: everything, program, individual, exams }[tab as "all" | "program" | "individual" | "exams"];
+  const all = { program, individual, exams }[tab as "program" | "individual" | "exams"];
   const items = all;
   const allDays = [...new Set(all.map((x) => dayKey(x.start)))].sort();
   const day = allDays.includes(sp.day ?? "") ? sp.day! : view === "cal" ? (allDays[0] ?? "") : "";
@@ -76,7 +76,7 @@ export default async function SchedulePage({
       <nav className="flex gap-1 overflow-x-auto rounded-xl bg-neutral-100 p-1">
         {TABS.map(([k, l]) => (
           <a key={k} href={href({ tab: k })} className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium ${tab === k ? "bg-white text-[#7a1620] shadow-sm" : "text-neutral-500"}`}>
-            {l}<span className="rounded-full bg-neutral-200/70 px-1.5 text-[11px]">{{ all: everything, program, individual, exams }[k].length}</span>
+            {l}<span className="rounded-full bg-neutral-200/70 px-1.5 text-[11px]">{{ program, individual, exams }[k].length}</span>
           </a>
         ))}
       </nav>
