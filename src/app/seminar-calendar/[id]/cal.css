@@ -164,3 +164,9 @@
 .cal-settings .hrow button{border:0;background:none;color:var(--bad);font-weight:700}
 .cal-settings form{display:flex;gap:8px}.cal-settings input{flex:1;border:1px solid var(--line);border-radius:10px;padding:9px 12px}
 .cal-settings .lnk{display:flex;gap:8px}.cal-settings .lnk input{font-size:12px;background:#faf9f7}
+
+.cal-halls{display:flex;align-items:center;gap:6px}
+.cal-halls span{font-size:12px;color:var(--mut);font-weight:600}
+.cal-halls button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 12px;font-size:12px;font-weight:700}
+.cal-halls button.on{background:var(--red);border-color:var(--red);color:#fff}
+.cal-halls button.add{padding:5px 9px;color:var(--mut)}

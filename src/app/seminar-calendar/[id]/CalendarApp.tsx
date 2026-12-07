@@ -46,7 +46,8 @@ export default function CalendarApp(p: Props) {
   const [settings, setSettings] = useState(false);
   const [newHall, setNewHall] = useState("");
   const [copied, setCopied] = useState(false);
-  const [by, setBy] = useState<"coach" | "hall">("coach");
+  const by = "coach" as "coach" | "hall"; // columns are always lecturers; the hall is picked from the toolbar
+  const [hallSel, setHallSel] = useState("");
   const [rail, setRail] = useState(true);
   const [q, setQ] = useState("");
   const [focus, setFocus] = useState<string | null>(p.focusId ?? null);
@@ -120,14 +121,14 @@ export default function CalendarApp(p: Props) {
 
   const items: GItem[] = [];
   if (view === "ind" || (view === "all" && show.has("ind"))) {
-    for (const l of lessons.filter((x) => x.day === day)) {
+    for (const l of lessons.filter((x) => x.day === day && (!hallSel || x.hallId === hallSel))) {
       const r = reqById.get(l.reqId);
       items.push({ id: l.id, colKey: view === "ind" && by === "hall" ? l.hallId : l.coachId, start: l.start, dur: l.dur, color: coachById.get(l.coachId)?.color ?? "#7a1620", variant: "ind",
         lines: [r?.name ?? "", ...(r?.partner ? [r.partner] : [])], sub: r?.club, meta: view === "ind" && by === "hall" ? (last(l.coachId) || "ლექტორი არ არის") : (hallById.get(l.hallId)?.name ?? ""),
         bad: bad.has(l.id), dim: !!focus && focus !== l.reqId, foc: focus === l.reqId });
     }
   }
-  for (const s of sessions.filter((x) => x.day === day)) {
+  for (const s of sessions.filter((x) => x.day === day && (view === "exam" || !hallSel || x.room === (hallById.get(hallSel)?.name ?? "")))) {
     const isExam = s.kind === "QUALIFICATION_EXAM";
     if (view === "sem" && isExam) continue;
     if (view === "exam" && !isExam) continue;
@@ -145,10 +146,10 @@ export default function CalendarApp(p: Props) {
     let ev: Ev;
     if (lesson) ev = { id: lesson.id, reqId: lesson.reqId, coachId: view === "ind" && by === "hall" ? lesson.coachId : colKey, room: view === "ind" && by === "hall" ? hallById.get(colKey)?.name ?? "" : hallById.get(lesson.hallId)?.name ?? "", day, start, dur };
     else if (sess) ev = { id: sess.id, coachId: view === "exam" ? sess.coachId : colKey, room: view === "exam" ? colKey : sess.room, day, start, dur };
-    else if (pl?.type === "req") ev = { id: "new", reqId: pl.reqId, coachId: by === "hall" ? "" : colKey, room: by === "hall" ? hallById.get(colKey)?.name ?? "" : "", day, start, dur };
+    else if (pl?.type === "req") ev = { id: "new", reqId: pl.reqId, coachId: by === "hall" ? "" : colKey, room: by === "hall" ? hallById.get(colKey)?.name ?? "" : hallById.get(hallSel)?.name ?? "", day, start, dur };
     else ev = { id: "new", coachId: view === "exam" ? "" : colKey, room: view === "exam" ? colKey : "", day, start, dur };
     return clash(ev, events);
-  }, [lessons, sessions, events, view, by, day, hallById, clash]);
+  }, [lessons, sessions, events, view, by, day, hallById, hallSel, clash]);
 
   const onMove = (id: string, colKey: string, start: number) => {
     const l = lessons.find((x) => x.id === id);
@@ -162,13 +163,13 @@ export default function CalendarApp(p: Props) {
   };
   const newSess = (kind: string, title: string, colKey: string, start: number, dur: number) => {
     const exam = kind === "QUALIFICATION_EXAM";
-    const s: Sess = { id: tmp(), kind, title, coachId: exam ? "" : colKey, room: exam ? colKey : "", day, start, dur };
+    const s: Sess = { id: tmp(), kind, title, coachId: exam ? "" : colKey, room: exam ? colKey : hallById.get(hallSel)?.name ?? "", day, start, dur };
     setSessions((a) => [...a, s]); void saveSess(s, null);
     return s;
   };
   const newLesson = (reqId: string, colKey: string, start: number) => {
     const byHall = view === "ind" && by === "hall";
-    const l: Lesson = { id: tmp(), reqId, day, start, dur: IND_DUR, coachId: byHall ? "" : colKey, hallId: byHall ? colKey : "" };
+    const l: Lesson = { id: tmp(), reqId, day, start, dur: IND_DUR, coachId: byHall ? "" : colKey, hallId: byHall ? colKey : hallSel };
     setLessons((a) => [...a, l]); void saveLesson(l, null);
     const r = reqById.get(reqId); if (r && placed(reqId) + 1 >= r.lessons) setSel(null);
   };
@@ -282,7 +283,12 @@ export default function CalendarApp(p: Props) {
           {p.days.map((d) => <button key={d.key} className={day === d.key ? "on" : ""} onClick={() => setDay(d.key)}>{d.label}<span>{dayN(d.key)}</span></button>)}
         </div>
         <div className="cal-tools">
-          {view === "ind" && <div className="cal-seg"><button className={by === "coach" ? "on" : ""} onClick={() => setBy("coach")}>ლექტორები</button><button className={by === "hall" ? "on" : ""} onClick={() => setBy("hall")}>დარბაზები</button></div>}
+          {view !== "exam" && (
+            <div className="cal-halls"><span>დარბაზი:</span>
+              <button className={hallSel === "" ? "on" : ""} onClick={() => setHallSel("")}>ყველა</button>
+              {halls.map((h) => <button key={h.id} className={hallSel === h.id ? "on" : ""} onClick={() => setHallSel(h.id)}>{h.name}</button>)}
+              <button className="add" onClick={() => setSettings(true)} title="დარბაზის დამატება">＋</button>
+            </div>)}
           {view === "ind" && <span className="cal-prog"><b>{Math.min(total, lessons.length)}/{total}</b> გაკვეთილი დაგეგმილია</span>}
           {bad.size > 0 ? <span className="cal-flag bad">⚠ {bad.size} გადაფარვა</span> : <span className="cal-flag ok">✓ გადაფარვა არ არის</span>}
           <button className="cal-btn ghost" onClick={() => setRail(!rail)}>{rail ? "პანელის დახურვა" : "პანელის გახსნა"}</button>
@@ -351,7 +357,7 @@ export default function CalendarApp(p: Props) {
         <main className="cal-stage">
           {view === "ind" && sel && <div className="cal-hint">აირჩიეთ ადგილი კალენდარზე (ან გადაათრიეთ) — {full(reqById.get(sel))}</div>}
           <TimeGrid cols={cols} items={items} startMin={startMin} endMin={endMin} apiRef={api} check={check} onMove={onMove} onResize={onResize} onOpen={onOpen} onDropNew={onDropNew} onCreate={onCreate}
-            empty={view === "ind" && by === "hall" ? "დარბაზი ჯერ არ არის დამატებული (სემინარის გვერდზე, „კალენდარი“ ტაბში)." : "ლექტორი არ არის დამატებული."} />
+            empty="ლექტორი არ არის დამატებული." />
         </main>
       </div>
 
