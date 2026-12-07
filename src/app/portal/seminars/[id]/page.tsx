@@ -507,44 +507,72 @@ export default async function AdminSeminar({
         </section>
       )}
 
-      {tab === "prices" && (
-        <form action={updatePrices} className={`${card} space-y-5`}>
-          <input type="hidden" name="id" value={s.id} />
-          <div>
-            <h2 className="font-semibold">ფასები და ვალუტა</h2>
-            <p className="mt-1 text-xs text-neutral-500">ცარიელი = უფასო. ამის მიხედვით ანალიტიკაში ითვლება შემოსავალი და თითო ადამიანის გადასახდელი. გაუქმებული რეგისტრაციები არ ითვლება.</p>
+      {tab === "prices" && (() => {
+        const field = "w-full rounded-lg border border-neutral-300 bg-white py-2.5 pl-3 pr-10 text-right text-base font-semibold tabular-nums outline-none transition focus:border-[#7a1620] focus:ring-2 focus:ring-[#7a1620]/15";
+        const Money = ({ name, defaultValue, placeholder, aria }: { name: string; defaultValue: number | null; placeholder?: string; aria?: string }) => (
+          <div className="relative">
+            <input name={name} type="number" inputMode="numeric" min={0} step={1} defaultValue={defaultValue ?? ""} placeholder={placeholder ?? "0"} aria-label={aria} className={field} />
+            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-medium text-neutral-400">{cur}</span>
           </div>
-          <label className={`${label} block max-w-xs`}>გადახდის ვალუტა
-            <FormSelect name="currency" defaultValue={s.currency} options={CURRENCIES.map((c) => ({ value: c, label: CURRENCY_LABEL[c] }))} />
-          </label>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <label className={label}>ათლეტი ({cur})<input name="priceAthlete" type="number" min={0} step={1} defaultValue={s.priceAthlete ?? ""} className={input} /></label>
-            <label className={label}>ტრენერი ({cur})<input name="priceCoach" type="number" min={0} step={1} defaultValue={s.priceCoach ?? ""} className={input} /></label>
-            <label className={label}>ინდივიდუალური, ნაგულისხმევი ({cur} / გაკვეთილი)<input name="priceIndividual" type="number" min={0} step={1} defaultValue={s.priceIndividual ?? ""} className={input} /></label>
-            <label className={label}>გამოცდა — 3 კატეგორია ({cur})<input name="priceExam3" type="number" min={0} step={1} defaultValue={s.priceExam3 ?? ""} className={input} /></label>
-            <label className={label}>გამოცდა — 2 კატეგორია ({cur})<input name="priceExam2" type="number" min={0} step={1} defaultValue={s.priceExam2 ?? ""} className={input} /></label>
-            <label className={label}>გამოცდა — 1 კატეგორია ({cur})<input name="priceExam1" type="number" min={0} step={1} defaultValue={s.priceExam1 ?? ""} className={input} /></label>
-          </div>
-          {s.coaches.length > 0 && (
-            <div>
-              <h3 className="mb-1 text-sm font-semibold">ინდივიდუალური — ლექტორების ფასი</h3>
-              <p className="mb-3 text-xs text-neutral-500">ცარიელი ველის შემთხვევაში ნაგულისხმევი ფასი ითვლება.</p>
-              <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200">
-                {s.coaches.map((c) => (
-                  <li key={c.id} className="flex items-center justify-between gap-3 px-3 py-2">
-                    <span className="text-sm font-medium">{c.name}</span>
-                    <span className="flex items-center gap-1.5">
-                      <input name={`coach_${c.id}`} type="number" min={0} step={1} defaultValue={c.priceIndividual ?? ""} placeholder={s.priceIndividual != null ? `${s.priceIndividual}` : "ფასი"} aria-label={`${c.name} — ფასი`} className="w-24 rounded border border-neutral-300 px-2 py-1.5 text-sm" />
-                      <span className="text-xs text-neutral-400">{cur}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
+        );
+        const Row = ({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) => (
+          <div className="flex items-center justify-between gap-4 px-4 py-3">
+            <div className="min-w-0">
+              <div className="text-sm font-medium text-neutral-900">{title}</div>
+              {hint && <div className="text-xs text-neutral-500">{hint}</div>}
             </div>
-          )}
-          <button className={btn}>შენახვა</button>
-        </form>
-      )}
+            <div className="w-36 shrink-0 sm:w-44">{children}</div>
+          </div>
+        );
+        const Group = ({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) => (
+          <section>
+            <div className="mb-2 px-1">
+              <h3 className="text-sm font-semibold text-neutral-900">{title}</h3>
+              {sub && <p className="text-xs text-neutral-500">{sub}</p>}
+            </div>
+            <div className="divide-y divide-neutral-100 overflow-hidden rounded-xl border border-neutral-200 bg-white">{children}</div>
+          </section>
+        );
+        return (
+          <form action={updatePrices} className="mx-auto max-w-3xl space-y-6">
+            <input type="hidden" name="id" value={s.id} />
+            <div className="flex flex-wrap items-end justify-between gap-4 rounded-xl border border-neutral-200 bg-white p-4">
+              <div className="min-w-0 flex-1">
+                <h2 className="text-base font-semibold">ფასები და ვალუტა</h2>
+                <p className="mt-0.5 text-xs text-neutral-500">ცარიელი = უფასო. ამის მიხედვით ანალიტიკაში ითვლება შემოსავალი და თითო ადამიანის გადასახდელი. გაუქმებული რეგისტრაციები არ ითვლება.</p>
+              </div>
+              <label className={`${label} w-full sm:w-56`}>გადახდის ვალუტა
+                <FormSelect name="currency" defaultValue={s.currency} options={CURRENCIES.map((c) => ({ value: c, label: CURRENCY_LABEL[c] }))} />
+              </label>
+            </div>
+
+            <Group title="მონაწილეობა" sub="ერთჯერადი საფასური თითო ადამიანზე">
+              <Row title="ათლეტი"><Money name="priceAthlete" defaultValue={s.priceAthlete} aria="ათლეტის ფასი" /></Row>
+              <Row title="ტრენერი"><Money name="priceCoach" defaultValue={s.priceCoach} aria="ტრენერის ფასი" /></Row>
+            </Group>
+
+            <Group title="სამსაჯო გამოცდა" sub="ფასი კატეგორიების რაოდენობის მიხედვით">
+              <Row title="3 კატეგორია"><Money name="priceExam3" defaultValue={s.priceExam3} aria="გამოცდა 3 კატეგორია" /></Row>
+              <Row title="2 კატეგორია"><Money name="priceExam2" defaultValue={s.priceExam2} aria="გამოცდა 2 კატეგორია" /></Row>
+              <Row title="1 კატეგორია"><Money name="priceExam1" defaultValue={s.priceExam1} aria="გამოცდა 1 კატეგორია" /></Row>
+            </Group>
+
+            <Group title="ინდივიდუალური გაკვეთილი" sub="ფასი ერთ გაკვეთილზე. ლექტორს ცალკე ფასი რომ არ აქვს, ნაგულისხმევი ითვლება.">
+              <Row title="ნაგულისხმევი ფასი" hint="ყველა ლექტორზე, ვისაც ცალკე ფასი არ აქვს"><Money name="priceIndividual" defaultValue={s.priceIndividual} aria="ინდივიდუალურის ნაგულისხმევი ფასი" /></Row>
+              {s.coaches.length === 0 && <p className="px-4 py-3 text-xs text-neutral-500">ლექტორები ჯერ არ არის დამატებული.</p>}
+              {s.coaches.map((c) => (
+                <Row key={c.id} title={c.name} hint={[c.country, c.discipline ? DISCIPLINE_GE[c.discipline] : null].filter(Boolean).join(" · ") || undefined}>
+                  <Money name={`coach_${c.id}`} defaultValue={c.priceIndividual} placeholder={s.priceIndividual != null ? `${s.priceIndividual}` : "ნაგულისხმევი"} aria={`${c.name} — ფასი`} />
+                </Row>
+              ))}
+            </Group>
+
+            <div className="sticky bottom-3 flex justify-end">
+              <button className="rounded-lg bg-[#7a1620] px-6 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:bg-[#5e1019]">შენახვა</button>
+            </div>
+          </form>
+        );
+      })()}
 
       {tab === "manage" && (
         <div className="space-y-10">
