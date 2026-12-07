@@ -74,8 +74,9 @@ export async function loadReport(id: string) {
     INDIVIDUAL: { count: 0, amount: 0, paid: 0 },
   };
   const studioAmount = new Map<string, number>();
-  const addMoney = (key: ItemKey, n: number, club: string | null, confirmed: boolean, person: Person) => {
-    const amt = unit[key] * n;
+  const byLecturer = new Map<string, { name: string; lessons: number; amount: number; unit: number }>();
+  const addMoney = (key: ItemKey, n: number, club: string | null, confirmed: boolean, person: Person, unitOverride?: number) => {
+    const amt = (unitOverride ?? unit[key]) * n;
     items[key].count += n;
     items[key].amount += amt;
     if (confirmed) items[key].paid += amt;
@@ -100,7 +101,15 @@ export async function loadReport(id: string) {
     if (!q.fullName) continue;
     const p = ensure(q.fullName, q.clubName, q.contactPhone, q.createdAt, q.email);
     p.requests++;
-    if (q.status !== "DECLINED" && q.status !== "CANCELLED") addMoney("INDIVIDUAL", Math.max(1, q.lessons ?? 1), q.clubName, q.status === "SCHEDULED", p);
+    if (q.status !== "DECLINED" && q.status !== "CANCELLED") {
+      const n = Math.max(1, q.lessons ?? 1);
+      const u = q.coach?.priceIndividual ?? unit.INDIVIDUAL;
+      addMoney("INDIVIDUAL", n, q.clubName, q.status === "SCHEDULED", p, u);
+      const lk = q.coach?.id ?? "—";
+      const le = byLecturer.get(lk) ?? { name: q.coach?.name ?? "ლექტორი არ არის მითითებული", lessons: 0, amount: 0, unit: u };
+      le.lessons += n; le.amount += u * n;
+      byLecturer.set(lk, le);
+    }
   }
   const peopleList = [...people.values()].sort((a, b) => a.name.localeCompare(b.name, "ka"));
 
@@ -137,7 +146,8 @@ export async function loadReport(id: string) {
     items: financeItems,
     total: financeItems.reduce((n, x) => n + x.amount, 0),
     paid: financeItems.reduce((n, x) => n + x.paid, 0),
-    priced: Object.values(unit).some((v) => v > 0),
+    priced: Object.values(unit).some((v) => v > 0) || s.coaches.some((c) => (c.priceIndividual ?? 0) > 0),
+    byLecturer: [...byLecturer.values()].sort((a, b) => b.amount - a.amount),
   };
 
   // ── counters ────────────────────────────────────────────────

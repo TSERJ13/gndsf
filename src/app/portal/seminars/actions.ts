@@ -122,12 +122,22 @@ export async function addCoach(formData: FormData) {
       photoUrl: opt(formData, "photoUrl"),
       discipline: disc(opt(formData, "discipline")),
       bio: opt(formData, "bio"),
+      priceIndividual: price(formData, "priceIndividual"),
       sortOrder: count,
     },
   });
   await audit(user.id, "SEMINAR_COACH_ADD", seminarId, str(formData, "name"));
   refresh(seminarId);
   redirect(`/portal/seminars/${seminarId}?tab=manage&ok=coach#coaches`);
+}
+
+export async function setCoachPrice(formData: FormData) {
+  const user = await requireCapability("SEMINAR_MANAGE");
+  const id = str(formData, "id");
+  const c = await db.seminarCoach.update({ where: { id }, data: { priceIndividual: price(formData, "priceIndividual") } });
+  await audit(user.id, "SEMINAR_COACH_PRICE", c.seminarId, c.name);
+  refresh(c.seminarId);
+  redirect(`/portal/seminars/${c.seminarId}?tab=manage&ok=saved#coaches`);
 }
 
 export async function deleteCoach(formData: FormData) {
