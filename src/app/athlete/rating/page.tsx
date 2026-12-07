@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
 import { CATEGORY_LABELS, DISCIPLINE_LABELS, fmtDate as fmtDateBase } from "@/lib/labels";
 import { loadMe, fmtPoints } from "@/lib/athleteApp";
-import { Band, card } from "../Hero";
+import { Band, BandTabs, card } from "../Hero";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -10,7 +10,8 @@ export async function generateMetadata() {
   return { title: t("რეიტინგი") };
 }
 
-export default async function AthleteRating() {
+export default async function AthleteRating({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const pointsTab = (await searchParams).tab === "points";
   const t = await getT();
   const fmtDate = (d: Date) => fmtDateBase(d, t.lang);
   const { athlete } = await loadMe();
@@ -37,8 +38,16 @@ export default async function AthleteRating() {
           <span className="text-[40px] font-bold leading-none tabular-nums">{fmtPoints(total)}</span>
           <span className="text-[13px] text-white/80">{t("აქტიური ქულა")}</span>
         </div>
+        <BandTabs
+          label={t("რეიტინგი")}
+          tabs={[
+            { href: "/athlete/rating", label: t("ჩემი პოზიციები"), on: !pointsTab },
+            { href: "/athlete/rating?tab=points", label: t("ქულების ისტორია"), on: pointsTab },
+          ]}
+        />
       </Band>
       <div className="mx-auto max-w-lg space-y-5 px-4 pt-4">
+        {!pointsTab && (
         <section>
           <h2 className="mb-2 px-1 text-[13px] font-bold uppercase tracking-wider text-neutral-500">{t("ჩემი პოზიციები")}</h2>
           {ranks.length === 0 ? (
@@ -69,7 +78,9 @@ export default async function AthleteRating() {
             </ul>
           )}
         </section>
+        )}
 
+        {pointsTab && (
         <section>
           <h2 className="mb-1 px-1 text-[13px] font-bold uppercase tracking-wider text-neutral-500">{t("ქულების ისტორია")}</h2>
           <p className="mb-2 px-1 text-[12px] text-neutral-500">{t("ქულა მოქმედებს მიღებიდან 12 თვის განმავლობაში.")}</p>
@@ -96,6 +107,7 @@ export default async function AthleteRating() {
             </ul>
           )}
         </section>
+        )}
       </div>
     </div>
   );

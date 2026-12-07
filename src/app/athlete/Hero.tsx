@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 // Red header band shared by the athlete screens. Full-bleed (also on a wide browser window),
 // content is kept in the phone-width column; it draws under the status bar in the app.
@@ -40,4 +41,21 @@ export function DateChip({ date, lang, tone = "soft" }: { date: Date; lang: "ka"
 
 export function SectionTitle({ children }: { children: React.ReactNode }) {
   return <h2 className="mb-2 px-1 text-[12px] font-bold uppercase tracking-[0.12em] text-neutral-500">{children}</h2>;
+}
+
+// Two-or-more tab switcher drawn inside the red band (server-rendered links, ?tab=...).
+export function BandTabs({ tabs, label }: { tabs: { href: string; label: string; on: boolean }[]; label: string }) {
+  return (
+    <nav
+      className="mt-4 grid rounded-full bg-white/12 p-1 text-center text-[14px] font-bold"
+      style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
+      aria-label={label}
+    >
+      {tabs.map((x) => (
+        <Link key={x.href} href={x.href} replace scroll={false} aria-current={x.on ? "page" : undefined} className={`rounded-full py-2 transition-colors ${x.on ? "bg-white text-[#8B1E0F] shadow-sm" : "text-white/80"}`}>
+          {x.label}
+        </Link>
+      ))}
+    </nav>
+  );
 }
