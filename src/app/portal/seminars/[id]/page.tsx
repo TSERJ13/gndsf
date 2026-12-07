@@ -196,7 +196,7 @@ export default async function AdminSeminar({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ ok?: string; error?: string; tab?: string; cal?: string; q?: string; role?: string; session?: string; status?: string; cat?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; tab?: string; cal?: string; focus?: string; q?: string; role?: string; session?: string; status?: string; cat?: string }>;
 }) {
   const { id } = await params;
   const { access } = await requireSeminarAccess(id);
@@ -535,39 +535,60 @@ export default async function AdminSeminar({
               </form>
             </div>
           </div>
-          <p className="text-sm text-neutral-500">რეგისტრანტი მხოლოდ სახელს, სტუდიას, ტელეფონს (SMS-ით დადასტურებულს) და ელფოსტას მიუთითებს. ლექტორს, გაკვეთილების რაოდენობას და დროებს თქვენ ადგენთ აქ. „დაგეგმილი“ სტატუსით შენახვისას მონაწილეს ავტომატურად გაუგზავნება წერილი თავისი ცხრილით (PDF-ითაც).</p>
+          <p className="text-sm text-neutral-500">დროებს, ლექტორსა და დარბაზს კალენდარში წყვეტთ — „📅 კალენდარში“ ღილაკი გახსნის ამ წყვილს. დეტალებში ხელით რედაქტირებაა.</p>
           {s.requests.length === 0 && <p className={`${card} text-sm text-neutral-500`}>მოთხოვნები ჯერ არ არის.</p>}
-          <div className="space-y-4">
+          <div className="space-y-2">
             {s.requests.map((q) => {
               const initial = (q.lessonSlots.length ? q.lessonSlots : q.scheduledStart && q.scheduledEnd ? [{ startsAt: q.scheduledStart, endsAt: q.scheduledEnd, coachId: q.coachId, hallId: null as string | null }] : []).map((l) => ({ s: toTbilisiInput(l.startsAt), e: toTbilisiInput(l.endsAt), c: l.coachId ?? "", h: l.hallId ?? "" }));
+              const stBadge: Record<string, string> = { PENDING: "bg-amber-100 text-amber-800", SCHEDULED: "bg-green-100 text-green-800", DECLINED: "bg-red-100 text-red-800", CANCELLED: "bg-neutral-200 text-neutral-600" };
+              const placed = q.lessonSlots.length;
+              const calHref = `/portal/seminars/${s.id}?tab=calendar&focus=${q.id}`;
+              const act = "inline-flex h-8 items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-2.5 text-xs font-medium text-neutral-800 shadow-sm transition hover:border-[#7a1620] hover:text-[#7a1620]";
               return (
-                <div key={q.id} className={`${card} space-y-4`}>
-                  <div className="flex flex-wrap items-start justify-between gap-3">
+                <details key={q.id} id={`req-${q.id}`} className="group rounded-xl border border-neutral-200 bg-white shadow-sm open:shadow-md">
+                  <summary className="grid cursor-pointer list-none [&::-webkit-details-marker]:hidden grid-cols-1 items-center gap-x-4 gap-y-2 px-4 py-3 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.4fr)_auto_auto]">
                     <div className="min-w-0">
-                      <div className="font-medium">{q.fullName}</div>
-                      {q.partnerName && <div className="text-xs text-neutral-600">მეწყვილე: <b>{q.partnerName}</b></div>}
-                      <div className="text-xs text-neutral-500">{q.clubName ?? "—"}</div>
-                      <div className="mt-1 text-xs tabular-nums">{q.contactPhone ?? "—"}{q.email ? ` · ${q.email}` : ""}</div>
-                      <div className="mt-1 text-[11px] text-neutral-400">{fmtDateTime(q.createdAt)}</div>
+                      <div className="font-semibold leading-snug">{q.fullName}{q.partnerName ? <span className="font-normal text-neutral-500"> / {q.partnerName}</span> : null}</div>
+                      <div className="truncate text-xs text-neutral-500">{q.clubName ?? "—"} · <span className="tabular-nums">{q.contactPhone ?? "—"}</span></div>
                     </div>
-                    <div className="flex flex-wrap items-center justify-end gap-2">
-                      {q.scheduleSentAt && <span className="rounded-full bg-green-50 px-2.5 py-1 text-[11px] font-medium text-green-800">წერილი გაიგზავნა · {fmtDateTime(q.scheduleSentAt)}</span>}
-                      <a target="_blank" rel="noopener" href={pdf("request", `&rid=${q.id}`)} className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 shadow-sm transition hover:border-[#7a1620] hover:text-[#7a1620]"><svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" /></svg>PDF · ცხრილი</a>
+                    <div className="min-w-0 text-xs text-neutral-600">
+                      <span className={`mr-2 rounded-full px-2 py-0.5 font-semibold ${placed >= q.lessons && placed > 0 ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>{placed}/{q.lessons} გაკვ.</span>
+                      {q.lessonSlots.slice(0, 3).map((l) => <span key={l.id} className="mr-2 inline-block whitespace-nowrap tabular-nums">{fmtDay(l.startsAt).split(",")[0]} {fmtTime(l.startsAt)} · {(l.coach ?? q.coach)?.name.split(" ").slice(-1)[0] ?? "—"}{l.hall ? ` · ${l.hall.name}` : ""}</span>)}
+                      {q.lessonSlots.length > 3 && <span className="text-neutral-400">+{q.lessonSlots.length - 3}</span>}
+                      {placed === 0 && <span className="text-neutral-400">ჯერ არ არის დაგეგმილი</span>}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${stBadge[q.status] ?? ""}`}>{REQUEST_STATUS_LABELS[q.status]}</span>
+                      {q.status === "SCHEDULED" && q.email && <span title={q.scheduleSentAt ? `წერილი გაიგზავნა ${fmtDateTime(q.scheduleSentAt)}` : "წერილი ჯერ არ გაგზავნილა"} className={`text-sm ${q.scheduleSentAt ? "text-green-700" : "text-neutral-300"}`}>✉</span>}
+                    </div>
+                    <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                      <Link href={calHref} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#7a1620] px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-[#5e1019]">📅 კალენდარში</Link>
+                      <span className={`${act} group-open:border-[#7a1620] group-open:text-[#7a1620]`}>დეტალები ▾</span>
+                    </div>
+                  </summary>
+                  <div className="space-y-4 border-t border-neutral-100 px-4 py-4">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-500">
+                      <span>{q.email ?? "ელფოსტის გარეშე"}</span><span>·</span><span>მოთხოვნა: {fmtDateTime(q.createdAt)}</span>
+                      <span className="flex-1" />
+                      <a target="_blank" rel="noopener" href={pdf("request", `&rid=${q.id}`)} className={act}>PDF · ცხრილი</a>
                       {q.status === "SCHEDULED" && q.email && (
-                        <form action={resendRequestMail}><input type="hidden" name="id" value={q.id} /><button className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 shadow-sm transition hover:border-[#7a1620] hover:text-[#7a1620]">{q.scheduleSentAt ? "ხელახლა გაგზავნა" : "გაგზავნა მეილზე"}</button></form>
+                        <form action={resendRequestMail}><input type="hidden" name="id" value={q.id} /><button className={act}>{q.scheduleSentAt ? "ხელახლა გაგზავნა" : "გაგზავნა მეილზე"}</button></form>
                       )}
                     </div>
+                    <form action={scheduleRequest} className="space-y-4">
+                      <input type="hidden" name="id" value={q.id} />
+                      <div className="grid gap-3 sm:grid-cols-[220px_1fr]">
+                        <label className={label}>სტატუსი
+                          <FormSelect name="status" defaultValue={q.status} options={Object.entries(REQUEST_STATUS_LABELS).map(([k, v]) => ({ value: k, label: v }))} />
+                        </label>
+                        <label className={label}>შენიშვნა (წერილშიც ჩანს)<input name="adminNote" defaultValue={q.adminNote ?? ""} className={input} /></label>
+                      </div>
+                      <p className="text-xs text-neutral-500">დროების მოსაწესრიგებლად უმჯობესია გამოიყენოთ <Link href={calHref} className="font-semibold text-[#7a1620] underline">კალენდარი</Link>. აქ ხელით შეგიძლიათ:</p>
+                      <LessonFields initial={initial} lessons={q.lessons} coaches={s.coaches.map((c) => ({ value: c.id, label: c.name }))} halls={s.halls.map((h) => ({ value: h.id, label: h.name }))} />
+                      <div className="flex gap-2"><button className={btn}>შენახვა</button><DeleteButton action={deleteRequest} message={`წაიშალოს მოთხოვნა: ${q.fullName ?? ""}? ეს მოქმედება ვერ გაუქმდება.`} className="py-2 text-sm" /></div>
+                    </form>
                   </div>
-                  <form action={scheduleRequest} className="space-y-4">
-                  <input type="hidden" name="id" value={q.id} />
-                  <label className={`${label} block max-w-xs`}>სტატუსი
-                    <FormSelect name="status" defaultValue={q.status} options={Object.entries(REQUEST_STATUS_LABELS).map(([k, v]) => ({ value: k, label: v }))} />
-                  </label>
-                  <LessonFields initial={initial} lessons={q.lessons} coaches={s.coaches.map((c) => ({ value: c.id, label: c.name }))} halls={s.halls.map((h) => ({ value: h.id, label: h.name }))} />
-                  <label className={`${label} block`}>შენიშვნა (წერილშიც ჩანს)<input name="adminNote" defaultValue={q.adminNote ?? ""} className={input} /></label>
-                  <div className="flex gap-2"><button className={btn}>შენახვა</button><DeleteButton action={deleteRequest} message={`წაიშალოს მოთხოვნა: ${q.fullName ?? ""}? ეს მოქმედება ვერ გაუქმდება.`} className="py-2 text-sm" /></div>
-                  </form>
-                </div>
+                </details>
               );
             })}
           </div>
@@ -606,6 +627,8 @@ export default async function AdminSeminar({
               days={days}
               coaches={s.coaches.map((c, i) => ({ id: c.id, name: c.name, color: PALETTE[i % PALETTE.length] }))}
               halls={s.halls.map((h) => ({ id: h.id, name: h.name }))}
+              focusId={sp.focus}
+              reqBase={`/portal/seminars/${s.id}?tab=requests`}
               title={s.title}
               pdfAll={pdf("slots")}
               setLessonsCount={calSetLessons}
