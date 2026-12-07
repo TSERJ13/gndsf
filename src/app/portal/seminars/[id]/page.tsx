@@ -6,8 +6,6 @@ import StatusSelect from "./StatusSelect";
 import DeleteButton from "./DeleteButton";
 import LessonFields from "./LessonFields";
 import FormSelect from "./FormSelect";
-import Scheduler from "./Scheduler";
-import SessionsCalendar from "./SessionsCalendar";
 import { scheduleSig } from "@/lib/schedule-sig";
 import { CURRENCIES, CURRENCY_LABEL, currencySymbol, fmtMoney } from "@/lib/currency";
 import { shareUrl, scheduleUrl } from "@/lib/seminar-share";
@@ -39,13 +37,7 @@ import {
   setRegistrationStatus,
   updateSeminar,
   updatePrices,
-  calPlace,
-  calUnplace,
-  calSendMails,
-  calSetLessons,
   addHall,
-  addSession,
-  deleteSession,
   deleteHall,
 } from "../actions";
 import { db } from "@/lib/db";
@@ -217,7 +209,6 @@ export default async function AdminSeminar({
   const fin = r.finance;
   const owed = new Map(r.people.map((x) => [x.key, x.amount]));
   const organizers = canManage ? await db.user.findMany({ where: { role: "SEMINAR_ORGANIZER", isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true, email: true } }) : [];
-  const sessionRows = tab === "calendar" ? await db.seminarSession.findMany({ where: { seminarId: id }, orderBy: { startsAt: "asc" } }) : [];
   const pdf = (type: string, extra = "") => `/portal/seminars/${s.id}/pdf?type=${type}${extra}&inline=1`;
   const xlsx = `/portal/seminars/${s.id}/export?format=xlsx`;
   const tabHref = (k: string) => `/portal/seminars/${s.id}?tab=${k}`;
@@ -542,7 +533,7 @@ export default async function AdminSeminar({
               const initial = (q.lessonSlots.length ? q.lessonSlots : q.scheduledStart && q.scheduledEnd ? [{ startsAt: q.scheduledStart, endsAt: q.scheduledEnd, coachId: q.coachId, hallId: null as string | null }] : []).map((l) => ({ s: toTbilisiInput(l.startsAt), e: toTbilisiInput(l.endsAt), c: l.coachId ?? "", h: l.hallId ?? "" }));
               const stBadge: Record<string, string> = { PENDING: "bg-amber-100 text-amber-800", SCHEDULED: "bg-green-100 text-green-800", DECLINED: "bg-red-100 text-red-800", CANCELLED: "bg-neutral-200 text-neutral-600" };
               const placed = q.lessonSlots.length;
-              const calHref = `/portal/seminars/${s.id}?tab=calendar&focus=${q.id}`;
+              const calHref = `/seminar-calendar/${s.id}?view=ind&focus=${q.id}`;
               const act = "inline-flex h-8 items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-2.5 text-xs font-medium text-neutral-800 shadow-sm transition hover:border-[#7a1620] hover:text-[#7a1620]";
               return (
                 <details key={q.id} id={`req-${q.id}`} className="group rounded-xl border border-neutral-200 bg-white shadow-sm open:shadow-md">
@@ -595,114 +586,44 @@ export default async function AdminSeminar({
         </section>
       )}
 
-      {tab === "calendar" && (() => {
-        const PALETTE = ["#7a1620", "#b45309", "#0369a1", "#15803d", "#7c3aed", "#be185d"];
-        const days: { key: string; label: string }[] = [];
-        for (let d = new Date(s.startDate.getTime()), n = 0; dayKey(d) <= dayKey(s.endDate) && n < 14; d = new Date(d.getTime() + 86400000), n++) days.push({ key: dayKey(d), label: fmtDay(d) });
-        const mins = (d: Date) => { const [h, m] = toTbilisiInput(d).slice(11).split(":").map(Number); return h * 60 + m; };
-        const schedReqs = s.requests.filter((q) => q.status !== "DECLINED" && q.status !== "CANCELLED");
-        return (
-          <section id="calendar" className="sch-wide space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex gap-1 rounded-xl bg-neutral-100 p-1">
-                {[["individual", "ინდივიდუალურები"], ["sessions", "სრული კალენდარი"]].map(([k, l]) => (
-                  <Link key={k} href={`/portal/seminars/${s.id}?tab=calendar&cal=${k}`} className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${(sp.cal === "sessions" ? "sessions" : "individual") === k ? "bg-white text-[#7a1620] shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`}>{l}</Link>
-                ))}
-              </div>
-              <p className="text-sm text-neutral-500">{sp.cal === "sessions" ? "ყველაფერი ერთად: პროგრამა, გამოცდები და ინდივიდუალურები. ფილტრებით ჩართე/გამორთე." : "გადაათრიეთ წყვილის გაკვეთილი კალენდარზე · ფერი = ლექტორი."}</p>
+      {tab === "calendar" && (
+        <section id="calendar" className="space-y-5">
+          <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-gradient-to-br from-white to-[#faf3f3] p-6 shadow-sm md:p-8">
+            <h2 className="text-xl font-bold text-neutral-900">სემინარის კალენდარი</h2>
+            <p className="mt-1 max-w-2xl text-sm text-neutral-600">ცალკე სრულეკრანიანი სივრცე: სემინარები (ლექტორების დროის დაწყობა), ინდივიდუალურები, სამსაჯო გამოცდა და სრული კალენდარი. გადათრევა, დროის რედაქტირება, ბეჭდვა, წერილების გაგზავნა.</p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              {[["sem", "სემინარები"], ["ind", "ინდივიდუალურები"], ["exam", "სამსაჯო გამოცდა"], ["all", "სრული კალენდარი"]].map(([k, l], i) => (
+                <Link key={k} href={`/seminar-calendar/${s.id}?view=${k}`} className={`rounded-xl px-5 py-3 text-sm font-semibold shadow-sm transition ${i === 0 ? "bg-[#7a1620] text-white hover:bg-[#5e1019]" : "border border-neutral-300 bg-white text-neutral-800 hover:border-[#7a1620] hover:text-[#7a1620]"}`}>{l} →</Link>
+              ))}
             </div>
-            {sp.cal === "sessions" ? (
-              <SessionsCalendar
-                title={s.title}
-                days={days}
-                coaches={s.coaches.map((c, i) => ({ id: c.id, name: c.name, color: PALETTE[i % PALETTE.length] }))}
-                sessions={[
-                  ...sessionRows.map((x) => ({ id: x.id, title: x.title, kind: x.kind as string, day: dayKey(x.startsAt), start: mins(x.startsAt), dur: Math.round((x.endsAt.getTime() - x.startsAt.getTime()) / 60000), coachId: x.coachId ?? "", room: x.room ?? "", sub: x.discipline ? DISCIPLINE_GE[x.discipline] ?? "" : "" })),
-                  ...schedReqs.flatMap((q) => q.lessonSlots.map((l) => ({ id: l.id, title: [q.fullName, q.partnerName].filter(Boolean).join(" / "), kind: "INDIVIDUAL", day: dayKey(l.startsAt), start: mins(l.startsAt), dur: Math.round((l.endsAt.getTime() - l.startsAt.getTime()) / 60000), coachId: l.coachId ?? "", room: l.hallId ? s.halls.find((h) => h.id === l.hallId)?.name ?? "" : "", sub: q.clubName ?? "" }))),
-                ]}
-              />
-            ) : (
-            <Scheduler
-              seminarId={s.id}
-              days={days}
-              coaches={s.coaches.map((c, i) => ({ id: c.id, name: c.name, color: PALETTE[i % PALETTE.length] }))}
-              halls={s.halls.map((h) => ({ id: h.id, name: h.name }))}
-              focusId={sp.focus}
-              reqBase={`/portal/seminars/${s.id}?tab=requests`}
-              title={s.title}
-              pdfAll={pdf("slots")}
-              setLessonsCount={calSetLessons}
-              requests={schedReqs.map((q) => ({
-                id: q.id,
-                pdf: pdf("request", `&rid=${q.id}`),
-                name: q.fullName ?? "—",
-                partner: q.partnerName ?? "",
-                club: q.clubName ?? "",
-                lessons: q.lessons,
-                email: !!q.email,
-                dirty: q.lessonSlots.length > 0 && scheduleSig(q.lessonSlots) !== q.scheduleSig,
-              }))}
-              initial={schedReqs.flatMap((q) => q.lessonSlots.map((l) => ({ id: l.id, reqId: q.id, day: dayKey(l.startsAt), start: mins(l.startsAt), dur: Math.round((l.endsAt.getTime() - l.startsAt.getTime()) / 60000), coachId: l.coachId ?? "", hallId: l.hallId ?? "" })))}
-              place={calPlace}
-              unplace={calUnplace}
-              sendMails={calSendMails}
-            />
-            )}
-            {sp.cal === "sessions" && (
-              <div id="sessions" className={`${card} space-y-4`}>
-                <h3 className="font-semibold text-neutral-900">პროგრამა და გამოცდები</h3>
-                <p className="text-sm text-neutral-500">დაამატეთ სემინარის გაკვეთილი, მსაჯთა სემინარი ან საკვალიფიკაციო გამოცდა — კალენდარზე და საჯარო განრიგში გამოჩნდება.</p>
-                <form action={addSession} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  <input type="hidden" name="seminarId" value={s.id} /><input type="hidden" name="back" value="calendar" />
-                  <label className={`${label} lg:col-span-2`}>დასახელება<input name="title" required maxLength={120} placeholder="მაგ. საკვალიფიკაციო გამოცდა — 3 კატეგორია" className={input} /></label>
-                  <div className={label}>ტიპი<FormSelect name="kind" defaultValue="GROUP_MASTERCLASS" options={Object.entries(KIND_LABELS).map(([k, v]) => ({ value: k, label: v as string }))} /></div>
-                  <div className={label}>ლექტორი / მსაჯი<FormSelect name="coachId" defaultValue="" options={[{ value: "", label: "— საერთო —" }, ...s.coaches.map((c) => ({ value: c.id, label: c.name }))]} /></div>
-                  <label className={label}>დასაწყისი<input name="startsAt" type="datetime-local" required className={input} /></label>
-                  <label className={label}>დასასრული<input name="endsAt" type="datetime-local" required className={input} /></label>
-                  <label className={label}>დარბაზი<input name="room" maxLength={60} className={input} /></label>
-                  <div className="flex items-end"><button className={btn}>დამატება</button></div>
+          </div>
+          <div className={`${card} space-y-2`}>
+            <h3 className="font-semibold text-neutral-900">საჯარო განრიგის ლინკი</h3>
+            <p className="text-sm text-neutral-500">ცალკე ჩანს სემინარების, ინდივიდუალურების და გამოცდების გრაფიკი, სახელით ძებნით. მხოლოდ სახელები და დროებია, ტელეფონი/ელფოსტა არ ჩანს. კოდი არ სჭირდება.</p>
+            <CopyLink url={scheduleUrl(s.id)} />
+          </div>
+          <div id="halls" className={`${card} space-y-3`}>
+            <h3 className="font-semibold text-neutral-900">დარბაზები</h3>
+            <p className="text-sm text-neutral-500">დაამატეთ დარბაზები — კალენდარში გაკვეთილებსა და გამოცდებს დარბაზს მიუთითებთ.</p>
+            <div className="flex flex-wrap gap-2">
+              {s.halls.length === 0 && <span className="text-sm text-neutral-400">დარბაზი ჯერ არ არის.</span>}
+              {s.halls.map((h) => (
+                <form key={h.id} action={deleteHall} className="flex items-center gap-2 rounded-full border border-neutral-200 bg-neutral-50 py-1 pl-3 pr-1 text-sm">
+                  <input type="hidden" name="id" value={h.id} />
+                  <span className="font-medium">{h.name}</span>{h.note && <span className="text-neutral-500">· {h.note}</span>}
+                  <button title="წაშლა" className="flex h-6 w-6 items-center justify-center rounded-full text-neutral-500 hover:bg-red-100 hover:text-red-700">×</button>
                 </form>
-                <div className="divide-y divide-neutral-100">
-                  {sessionRows.length === 0 && <p className="text-sm text-neutral-400">პროგრამაში ჯერ არაფერია.</p>}
-                  {sessionRows.map((x) => (
-                    <form key={x.id} action={deleteSession} className="flex items-center gap-3 py-2 text-sm">
-                      <input type="hidden" name="id" value={x.id} /><input type="hidden" name="back" value="calendar" />
-                      <span className="w-44 shrink-0 tabular-nums text-neutral-500">{fmtDay(x.startsAt).split(",")[0]} {fmtTime(x.startsAt)}–{fmtTime(x.endsAt)}</span>
-                      <span className="min-w-0 flex-1"><b>{x.title}</b> <span className="text-neutral-500">· {KIND_LABELS[x.kind]}{x.room ? ` · ${x.room}` : ""}</span></span>
-                      <button title="წაშლა" className="flex h-7 w-7 items-center justify-center rounded-full text-neutral-500 hover:bg-red-100 hover:text-red-700">×</button>
-                    </form>
-                  ))}
-                </div>
-              </div>
-            )}
-            <div className={`${card} space-y-2`}>
-              <h3 className="font-semibold text-neutral-900">საჯარო განრიგის ლინკი</h3>
-              <p className="text-sm text-neutral-500">ცალკე ჩანს სემინარების, ინდივიდუალურების და გამოცდების გრაფიკი, სახელით ძებნით. მხოლოდ სახელები და დროებია, ტელეფონი/ელფოსტა არ ჩანს. კოდი არ სჭირდება — გაუგზავნეთ ვისაც გინდათ.</p>
-              <CopyLink url={scheduleUrl(s.id)} />
+              ))}
             </div>
-            <div id="halls" className={`${card} space-y-3`}>
-              <h3 className="font-semibold text-neutral-900">დარბაზები</h3>
-              <p className="text-sm text-neutral-500">დაამატეთ დარბაზები — მაშინ კალენდარზე შეძლებთ მათ არჩევას და ინდივიდუალურის სხვა დარბაზში დაგეგმვას.</p>
-              <div className="flex flex-wrap gap-2">
-                {s.halls.length === 0 && <span className="text-sm text-neutral-400">დარბაზი ჯერ არ არის.</span>}
-                {s.halls.map((h) => (
-                  <form key={h.id} action={deleteHall} className="flex items-center gap-2 rounded-full border border-neutral-200 bg-neutral-50 py-1 pl-3 pr-1 text-sm">
-                    <input type="hidden" name="id" value={h.id} />
-                    <span className="font-medium">{h.name}</span>{h.note && <span className="text-neutral-500">· {h.note}</span>}
-                    <button title="წაშლა" className="flex h-6 w-6 items-center justify-center rounded-full text-neutral-500 hover:bg-red-100 hover:text-red-700">×</button>
-                  </form>
-                ))}
-              </div>
-              <form action={addHall} className="flex flex-wrap items-end gap-2">
-                <input type="hidden" name="seminarId" value={s.id} />
-                <label className={label}>სახელი<input name="name" required maxLength={60} placeholder="მაგ. დარბაზი A" className={input} /></label>
-                <label className={label}>შენიშვნა<input name="note" maxLength={80} placeholder="სურვილისამებრ" className={input} /></label>
-                <button className={btn}>დამატება</button>
-              </form>
-            </div>
-          </section>
-        );
-      })()}
+            <form action={addHall} className="flex flex-wrap items-end gap-2">
+              <input type="hidden" name="seminarId" value={s.id} />
+              <label className={label}>სახელი<input name="name" required maxLength={60} placeholder="მაგ. დარბაზი A" className={input} /></label>
+              <label className={label}>შენიშვნა<input name="note" maxLength={80} placeholder="სურვილისამებრ" className={input} /></label>
+              <button className={btn}>დამატება</button>
+            </form>
+          </div>
+        </section>
+      )}
 
       {tab === "prices" && (() => {
         const field = "w-full rounded-lg border border-neutral-300 bg-white py-2.5 pl-3 pr-10 text-right text-base font-semibold tabular-nums outline-none transition focus:border-[#7a1620] focus:ring-2 focus:ring-[#7a1620]/15";

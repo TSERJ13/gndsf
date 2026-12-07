@@ -17,7 +17,7 @@ export default auth((req) => {
     return NextResponse.next({ request: { headers } });
   }
   // Secret read-only seminar link: bare shell, never indexed
-  if (path.startsWith("/share/") || path.startsWith("/schedule/")) {
+  if (path.startsWith("/share/") || path.startsWith("/schedule/") || path.startsWith("/seminar-calendar/")) {
     const headers = new Headers(req.headers);
     headers.set("x-bare-shell", "1");
     const res = NextResponse.next({ request: { headers } });
@@ -36,5 +36,5 @@ export default auth((req) => {
 });
 
 export const config = {
-  matcher: ["/portal/:path*", "/cabinet/:path*", "/athlete/:path*", "/share/:path*", "/schedule/:path*"],
+  matcher: ["/portal/:path*", "/cabinet/:path*", "/athlete/:path*", "/share/:path*", "/schedule/:path*", "/seminar-calendar/:path*"],
 };

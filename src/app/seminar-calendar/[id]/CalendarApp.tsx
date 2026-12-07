@@ -1,0 +1,410 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import TimeGrid, { hhmm, type GCol, type GItem, type GridApi } from "./TimeGrid";
+import "./cal.css";
+
+export type Coach = { id: string; name: string; color: string };
+export type Hall = { id: string; name: string };
+export type Lesson = { id: string; reqId: string; day: string; start: number; dur: number; coachId: string; hallId: string };
+export type Sess = { id: string; kind: string; title: string; coachId: string; room: string; day: string; start: number; dur: number };
+export type Req = { id: string; name: string; partner: string; club: string; lessons: number; email: boolean; dirty: boolean; pdf: string };
+type R = { ok: boolean; id?: string; error?: string };
+type View = "ind" | "sem" | "exam" | "all";
+
+export type Props = {
+  seminarId: string; title: string; sub: string;
+  days: { key: string; label: string; short: string }[];
+  coaches: Coach[]; halls: Hall[]; requests: Req[]; lessons: Lesson[]; sessions: Sess[];
+  judgeCounts: { cat: number; n: number }[];
+  initialView: View; focusId?: string;
+  backUrl: string; reqBase: string; pdfAll: string; publicUrl: string;
+  place: (i: { requestId: string; lessonId: string | null; day: string; start: number; dur: number; coachId: string | null; hallId: string | null }) => Promise<R>;
+  unplace: (id: string) => Promise<R>;
+  setLessonsCount: (id: string, n: number) => Promise<R>;
+  sendMails: (seminarId: string) => Promise<{ ok: boolean; count: number }>;
+  sessSave: (i: { id: string | null; seminarId: string; kind: string; title: string; coachId: string | null; room: string; day: string; start: number; dur: number }) => Promise<R>;
+  sessRemove: (id: string) => Promise<R>;
+};
+
+const KINDS: Record<string, string> = { GROUP_MASTERCLASS: "მასტერკლასი", JUDGES_SEMINAR: "მსაჯთა სემინარი", QUALIFICATION_EXAM: "საკვალიფიკაციო გამოცდა" };
+const EXAM_COLOR = "#b45309", NEUTRAL = "#6b7280", IND_DUR = 45;
+const VIEWS: [View, string][] = [["sem", "სემინარები"], ["ind", "ინდივიდუალურები"], ["exam", "სამსაჯო გამოცდა"], ["all", "სრული კალენდარი"]];
+const toMin = (v: string) => { const [h, m] = v.split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+let seq = 0; const tmp = () => `tmp${Date.now()}_${seq++}`;
+
+export default function CalendarApp(p: Props) {
+  const [view, setView] = useState<View>(p.initialView);
+  const [day, setDay] = useState(() => p.lessons.filter((l) => l.reqId === p.focusId).map((l) => l.day).sort()[0] ?? p.days[0]?.key ?? "");
+  const [lessons, setLessons] = useState(p.lessons);
+  const [sessions, setSessions] = useState(p.sessions);
+  const [reqs, setReqs] = useState(p.requests);
+  const [by, setBy] = useState<"coach" | "hall">("coach");
+  const [rail, setRail] = useState(true);
+  const [q, setQ] = useState("");
+  const [tabF, setTabF] = useState<"wait" | "done" | "all">("wait");
+  const [focus, setFocus] = useState<string | null>(p.focusId ?? null);
+  const [sel, setSel] = useState<string | null>(null);
+  const [show, setShow] = useState<Set<string>>(new Set(["ind", "sem", "exam"]));
+  const [pop, setPop] = useState<{ kind: "lesson" | "sess"; id: string; x: number; y: number } | null>(null);
+  const [dirty, setDirty] = useState<Set<string>>(() => new Set(p.requests.filter((r) => r.dirty).map((r) => r.id)));
+  const [modal, setModal] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [toast, setToast] = useState("");
+  const [pending, setPending] = useState(0);
+  const [saved, setSaved] = useState(true);
+  const [menu, setMenu] = useState(false);
+  const [printScope, setPrintScope] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const api = useRef<GridApi | null>(null);
+  const inflight = useRef<Set<Promise<unknown>>>(new Set());
+  const note = (m: string) => { setToast(m); setTimeout(() => setToast(""), 2400); };
+
+  const track = useCallback(<T,>(pr: Promise<T>) => {
+    inflight.current.add(pr); setPending((n) => n + 1); setSaved(false);
+    const done = () => { inflight.current.delete(pr); setPending((n) => n - 1); setSaved(true); };
+    pr.then(done, done); return pr;
+  }, []);
+  const saveNow = async () => { await Promise.allSettled([...inflight.current]); note("ყველაფერი შენახულია ✓"); };
+
+  const coachById = useMemo(() => new Map(p.coaches.map((c) => [c.id, c])), [p.coaches]);
+  const hallById = useMemo(() => new Map(p.halls.map((h) => [h.id, h])), [p.halls]);
+  const reqById = useMemo(() => new Map(reqs.map((r) => [r.id, r])), [reqs]);
+  const placed = (rid: string) => lessons.filter((l) => l.reqId === rid).length;
+  const last = (id: string) => coachById.get(id)?.name.split(" ").slice(-1)[0] ?? "";
+  const full = (r?: Req) => (r ? (r.partner ? `${r.name} / ${r.partner}` : r.name) : "");
+
+  // ── time range & conflicts ──────────────────────────────────
+  const startMin = useMemo(() => Math.min(9 * 60, ...lessons.map((l) => Math.floor(l.start / 60) * 60), ...sessions.map((s) => Math.floor(s.start / 60) * 60)), [lessons, sessions]);
+  const endMin = useMemo(() => Math.max(21 * 60, ...lessons.map((l) => Math.ceil((l.start + l.dur) / 60) * 60), ...sessions.map((s) => Math.ceil((s.start + s.dur) / 60) * 60)), [lessons, sessions]);
+  type Ev = { id: string; reqId?: string; coachId: string; room: string; day: string; start: number; dur: number };
+  const events = useMemo<Ev[]>(() => [
+    ...lessons.map((l) => ({ id: l.id, reqId: l.reqId, coachId: l.coachId, room: p.halls.find((h) => h.id === l.hallId)?.name ?? "", day: l.day, start: l.start, dur: l.dur })),
+    ...sessions.map((s) => ({ id: s.id, coachId: s.coachId, room: s.room, day: s.day, start: s.start, dur: s.dur })),
+  ], [lessons, sessions, p.halls]);
+  const clash = useCallback((a: Ev, all: Ev[]) => all.some((o) => o.id !== a.id && o.day === a.day && o.start < a.start + a.dur && a.start < o.start + o.dur && ((a.reqId && o.reqId === a.reqId) || (a.coachId && o.coachId === a.coachId) || (a.room && o.room === a.room))), []);
+  const bad = useMemo(() => new Set(events.filter((e) => clash(e, events)).map((e) => e.id)), [events, clash]);
+
+  // ── persistence helpers ─────────────────────────────────────
+  const saveLesson = (l: Lesson, before: Lesson | null) => {
+    setDirty((d) => new Set(d).add(l.reqId));
+    return track(p.place({ requestId: l.reqId, lessonId: l.id.startsWith("tmp") ? null : l.id, day: l.day, start: l.start, dur: l.dur, coachId: l.coachId || null, hallId: l.hallId || null })).then((r) => {
+      if (r.ok && r.id) setLessons((a) => a.map((x) => (x.id === l.id ? { ...x, id: r.id! } : x)));
+      else { setLessons((a) => (before ? a.map((x) => (x.id === l.id ? before : x)) : a.filter((x) => x.id !== l.id))); note("ვერ შეინახა"); }
+    });
+  };
+  const saveSess = (s: Sess, before: Sess | null) =>
+    track(p.sessSave({ id: s.id.startsWith("tmp") ? null : s.id, seminarId: p.seminarId, kind: s.kind, title: s.title, coachId: s.coachId || null, room: s.room, day: s.day, start: s.start, dur: s.dur })).then((r) => {
+      if (r.ok && r.id) { setSessions((a) => a.map((x) => (x.id === s.id ? { ...x, id: r.id! } : x))); setPop((pp) => (pp && pp.id === s.id ? { ...pp, id: r.id! } : pp)); }
+      else { setSessions((a) => (before ? a.map((x) => (x.id === s.id ? before : x)) : a.filter((x) => x.id !== s.id))); note("ვერ შეინახა"); }
+    });
+  const patchLesson = (l: Lesson, ch: Partial<Lesson>) => { const n = { ...l, ...ch }; setLessons((a) => a.map((x) => (x.id === l.id ? n : x))); void saveLesson(n, l); };
+  const patchSess = (s: Sess, ch: Partial<Sess>) => { const n = { ...s, ...ch }; setSessions((a) => a.map((x) => (x.id === s.id ? n : x))); void saveSess(n, s); };
+  const removeLesson = (l: Lesson) => { setPop(null); setLessons((a) => a.filter((x) => x.id !== l.id)); setDirty((d) => new Set(d).add(l.reqId)); if (!l.id.startsWith("tmp")) void track(p.unplace(l.id)).then((r) => { if (!r.ok) { setLessons((a) => [...a, l]); note("ვერ წაიშალა"); } }); };
+  const removeSess = (s: Sess) => { setPop(null); setSessions((a) => a.filter((x) => x.id !== s.id)); if (!s.id.startsWith("tmp")) void track(p.sessRemove(s.id)).then((r) => { if (!r.ok) { setSessions((a) => [...a, s]); note("ვერ წაიშალა"); } }); };
+
+  // ── grid model for the active view ─────────────────────────
+  const hasNoCoach = (view === "sem" || view === "all") && sessions.some((s) => s.day === day && !s.coachId && (view === "all" || s.kind !== "QUALIFICATION_EXAM"));
+  const coachCols: GCol[] = [...p.coaches.map((c) => ({ key: c.id, name: c.name, color: c.color })), ...(hasNoCoach || view === "sem" ? [{ key: "", name: "საერთო", sub: "ლექტორის გარეშე", color: NEUTRAL }] : [])];
+  const hallCols: GCol[] = [...p.halls.map((h) => ({ key: h.id, name: h.name, color: "#7a1620" }))];
+  const roomCols: GCol[] = [...p.halls.map((h) => ({ key: h.name, name: h.name, color: EXAM_COLOR })), { key: "", name: "დარბაზი მიუთითებელია", color: NEUTRAL }];
+  const baseCols = view === "exam" ? roomCols : view === "ind" && by === "hall" ? hallCols : coachCols;
+  const withMissing = (cs: GCol[], its: GItem[]) => [...cs, ...[...new Set(its.map((i) => i.colKey))].filter((k) => !cs.some((c) => c.key === k)).map((k) => ({ key: k, name: k || "მითითების გარეშე", color: NEUTRAL }))];
+
+  const items: GItem[] = [];
+  if (view === "ind" || (view === "all" && show.has("ind"))) {
+    for (const l of lessons.filter((x) => x.day === day)) {
+      const r = reqById.get(l.reqId);
+      items.push({ id: l.id, colKey: view === "ind" && by === "hall" ? l.hallId : l.coachId, start: l.start, dur: l.dur, color: coachById.get(l.coachId)?.color ?? "#7a1620", variant: "ind",
+        lines: [r?.name ?? "", ...(r?.partner ? [r.partner] : [])], sub: r?.club, meta: view === "ind" && by === "hall" ? (last(l.coachId) || "ლექტორი არ არის") : (hallById.get(l.hallId)?.name ?? ""),
+        bad: bad.has(l.id), dim: !!focus && focus !== l.reqId, foc: focus === l.reqId });
+    }
+  }
+  for (const s of sessions.filter((x) => x.day === day)) {
+    const isExam = s.kind === "QUALIFICATION_EXAM";
+    if (view === "sem" && isExam) continue;
+    if (view === "exam" && !isExam) continue;
+    if (view === "all" && !show.has(isExam ? "exam" : "sem")) continue;
+    items.push({ id: s.id, colKey: view === "exam" ? s.room : s.coachId, start: s.start, dur: s.dur, color: isExam ? EXAM_COLOR : coachById.get(s.coachId)?.color ?? NEUTRAL, variant: isExam ? "exam" : "sem",
+      lines: [s.title], sub: KINDS[s.kind], meta: [view === "exam" ? last(s.coachId) : s.room, ""].filter(Boolean).join(" · "), bad: bad.has(s.id) });
+  }
+
+  const cols = withMissing(baseCols, items);
+
+  // ── grid callbacks ──────────────────────────────────────────
+  const check = useCallback<React.ComponentProps<typeof TimeGrid>["check"]>(({ id, colKey, start, dur, payload }) => {
+    const pl = payload as { type?: string; reqId?: string } | undefined;
+    const lesson = id ? lessons.find((l) => l.id === id) : null, sess = id ? sessions.find((s) => s.id === id) : null;
+    let ev: Ev;
+    if (lesson) ev = { id: lesson.id, reqId: lesson.reqId, coachId: view === "ind" && by === "hall" ? lesson.coachId : colKey, room: view === "ind" && by === "hall" ? hallById.get(colKey)?.name ?? "" : hallById.get(lesson.hallId)?.name ?? "", day, start, dur };
+    else if (sess) ev = { id: sess.id, coachId: view === "exam" ? sess.coachId : colKey, room: view === "exam" ? colKey : sess.room, day, start, dur };
+    else if (pl?.type === "req") ev = { id: "new", reqId: pl.reqId, coachId: by === "hall" ? "" : colKey, room: by === "hall" ? hallById.get(colKey)?.name ?? "" : "", day, start, dur };
+    else ev = { id: "new", coachId: view === "exam" ? "" : colKey, room: view === "exam" ? colKey : "", day, start, dur };
+    return clash(ev, events);
+  }, [lessons, sessions, events, view, by, day, hallById, clash]);
+
+  const onMove = (id: string, colKey: string, start: number) => {
+    const l = lessons.find((x) => x.id === id);
+    if (l) { const ch: Partial<Lesson> = view === "ind" && by === "hall" ? { hallId: colKey, start, day } : { coachId: colKey, start, day }; patchLesson(l, ch); return; }
+    const s = sessions.find((x) => x.id === id);
+    if (s) patchSess(s, view === "exam" ? { room: colKey, start, day } : { coachId: colKey, start, day });
+  };
+  const onResize = (id: string, dur: number) => {
+    const l = lessons.find((x) => x.id === id); if (l) return patchLesson(l, { dur });
+    const s = sessions.find((x) => x.id === id); if (s) patchSess(s, { dur });
+  };
+  const newSess = (kind: string, title: string, colKey: string, start: number, dur: number) => {
+    const exam = kind === "QUALIFICATION_EXAM";
+    const s: Sess = { id: tmp(), kind, title, coachId: exam ? "" : colKey, room: exam ? colKey : "", day, start, dur };
+    setSessions((a) => [...a, s]); void saveSess(s, null);
+    return s;
+  };
+  const newLesson = (reqId: string, colKey: string, start: number) => {
+    const byHall = view === "ind" && by === "hall";
+    const l: Lesson = { id: tmp(), reqId, day, start, dur: IND_DUR, coachId: byHall ? "" : colKey, hallId: byHall ? colKey : "" };
+    setLessons((a) => [...a, l]); void saveLesson(l, null);
+    const r = reqById.get(reqId); if (r && placed(reqId) + 1 >= r.lessons) setSel(null);
+  };
+  const onDropNew = (payload: unknown, colKey: string, start: number) => {
+    const pl = payload as { type: string; reqId?: string; kind?: string; title?: string; dur?: number };
+    if (pl.type === "req" && pl.reqId) newLesson(pl.reqId, colKey, start);
+    else if (pl.type === "blk" && pl.kind) { const s = newSess(pl.kind, pl.title ?? KINDS[pl.kind], colKey, start, pl.dur ?? 60); setPop({ kind: "sess", id: s.id, x: window.innerWidth / 2 - 150, y: 160 }); }
+  };
+  const onCreate = (colKey: string, start: number, dur: number) => {
+    if (view === "ind") { if (sel) newLesson(sel, colKey, start); return; }
+    const kind = view === "exam" ? "QUALIFICATION_EXAM" : "GROUP_MASTERCLASS";
+    const s = newSess(kind, KINDS[kind], colKey, start, dur || 60);
+    setPop({ kind: "sess", id: s.id, x: window.innerWidth / 2 - 150, y: 160 });
+  };
+  const onOpen = (id: string, x: number, y: number) => {
+    if (lessons.some((l) => l.id === id)) setPop({ kind: "lesson", id, x, y }); else setPop({ kind: "sess", id, x, y });
+  };
+
+  // ── stats / mail ────────────────────────────────────────────
+  const total = reqs.reduce((n, r) => n + r.lessons, 0);
+  const mailList = reqs.filter((r) => r.email && placed(r.id) >= r.lessons && placed(r.id) > 0 && dirty.has(r.id));
+  const noMail = reqs.filter((r) => !r.email && placed(r.id) >= r.lessons && placed(r.id) > 0);
+  const send = async () => { setBusy(true); await saveNow(); const r = await p.sendMails(p.seminarId); setBusy(false); setModal(false); setDirty(new Set()); note(r.count ? `იგზავნება ${r.count} წერილი` : "გასაგზავნი წერილი არ არის"); };
+  const setCount = async (r: Req, n: number) => { const v = Math.min(20, Math.max(1, placed(r.id), n)); if (v === r.lessons) return; setReqs((a) => a.map((x) => (x.id === r.id ? { ...x, lessons: v } : x))); const res = await track(p.setLessonsCount(r.id, v)); if (!res.ok) { setReqs((a) => a.map((x) => (x.id === r.id ? r : x))); note("ვერ შეინახა"); } };
+
+  // ── print (calendar style) ──────────────────────────────────
+  const doPrint = (scope: string) => { setMenu(false); setPrintScope(scope); setTimeout(() => { window.print(); setPrintScope(null); }, 120); };
+  const colsFor = (dk: string): GCol[] => (view === "exam" ? roomCols : view === "ind" && by === "hall" ? hallCols : coachCols).filter((c) => c.key !== "" || events.some((e) => e.day === dk));
+  const itemsFor = (dk: string): GItem[] => {
+    const out: GItem[] = [];
+    if (view === "ind" || (view === "all" && show.has("ind"))) for (const l of lessons.filter((x) => x.day === dk)) { const r = reqById.get(l.reqId); out.push({ id: l.id, colKey: view === "ind" && by === "hall" ? l.hallId : l.coachId, start: l.start, dur: l.dur, color: coachById.get(l.coachId)?.color ?? "#7a1620", variant: "ind", lines: [r?.name ?? "", ...(r?.partner ? [r.partner] : [])], sub: r?.club, meta: hallById.get(l.hallId)?.name }); }
+    for (const s of sessions.filter((x) => x.day === dk)) { const ex = s.kind === "QUALIFICATION_EXAM"; if ((view === "sem" && ex) || (view === "exam" && !ex) || (view === "all" && !show.has(ex ? "exam" : "sem")) || view === "ind") continue; out.push({ id: s.id, colKey: view === "exam" ? s.room : s.coachId, start: s.start, dur: s.dur, color: ex ? EXAM_COLOR : coachById.get(s.coachId)?.color ?? NEUTRAL, variant: ex ? "exam" : "sem", lines: [s.title], sub: KINDS[s.kind], meta: s.room }); }
+    return out;
+  };
+  const viewName = VIEWS.find(([k]) => k === view)![1];
+  const printDays = printScope === null ? [] : (printScope === "all" ? p.days : p.days.filter((d) => d.key === printScope)).filter((d) => itemsFor(d.key).length > 0);
+  const PrintPages = () => {
+    const mm = (m: number, a: number, b: number) => ((m - a) * 150) / Math.max(60, b - a);
+    return (
+      <div className="cal-print-root">
+        {printDays.map((d) => {
+          const its = itemsFor(d.key), cs = withMissing(colsFor(d.key), its).filter((c) => its.some((i) => i.colKey === c.key) || c.key !== "");
+          const a = Math.floor(Math.min(...its.map((i) => i.start)) / 60) * 60, b = Math.ceil(Math.max(...its.map((i) => i.start + i.dur)) / 60) * 60;
+          const hrs: number[] = []; for (let m = a; m <= b; m += 60) hrs.push(m);
+          return (
+            <section key={d.key} className="cal-pp">
+              <header><div><h1>{p.title}</h1><p>{viewName} · {d.label}</p></div><span>GNDSF</span></header>
+              <div className="pp-head" style={{ gridTemplateColumns: `34px repeat(${cs.length}, 1fr)` }}><div />{cs.map((c) => <div key={c.key}><i style={{ background: c.color }} />{c.name}</div>)}</div>
+              <div className="pp-body" style={{ gridTemplateColumns: `34px repeat(${cs.length}, 1fr)`, height: `${mm(b, a, b)}mm` }}>
+                <div className="pp-gut">{hrs.map((m) => <span key={m} style={{ top: `${mm(m, a, b)}mm` }}>{hhmm(m)}</span>)}</div>
+                {cs.map((c) => (
+                  <div key={c.key} className="pp-col">
+                    {hrs.map((m) => <div key={m} className="pp-hl" style={{ top: `${mm(m, a, b)}mm` }} />)}
+                    {its.filter((i) => i.colKey === c.key).map((i) => (
+                      <div key={i.id} className="pp-blk" style={{ top: `${mm(i.start, a, b)}mm`, height: `${(i.dur * 150) / Math.max(60, b - a) - 0.4}mm`, ["--c" as string]: i.color }}>
+                        <b>{hhmm(i.start)}–{hhmm(i.start + i.dur)}</b>{i.lines.map((l, k) => <div key={k}>{l}</div>)}{i.sub && <small>{i.sub}</small>}{i.meta && <small>{i.meta}</small>}
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    );
+  };
+
+  // ── side rail ───────────────────────────────────────────────
+  const matchQ = (r: Req) => `${r.name} ${r.partner} ${r.club}`.toLowerCase().includes(q.toLowerCase());
+  const isWait = (r: Req) => placed(r.id) < r.lessons;
+  const list = reqs.filter(matchQ).filter((r) => (tabF === "all" ? true : tabF === "wait" ? isWait(r) : !isWait(r))).sort((a, b) => Number(isWait(b)) - Number(isWait(a)) || a.name.localeCompare(b.name, "ka"));
+  const waitN = reqs.filter(isWait).length;
+  const dayN = (k: string) => (view === "ind" ? lessons.filter((l) => l.day === k).length : view === "sem" ? sessions.filter((s) => s.day === k && s.kind !== "QUALIFICATION_EXAM").length : view === "exam" ? sessions.filter((s) => s.day === k && s.kind === "QUALIFICATION_EXAM").length : lessons.filter((l) => l.day === k).length + sessions.filter((s) => s.day === k).length);
+  const chip = (label: string, payload: unknown, dur: number, color: string, hint?: string) => (
+    <div key={label} className="cal-chip" style={{ ["--c" as string]: color }} onPointerDown={(e) => api.current?.begin(e, payload, label, dur)}>
+      <span className="grip">⋮⋮</span><b>{label}</b>{hint && <small>{hint}</small>}
+    </div>
+  );
+  const popL = pop?.kind === "lesson" ? lessons.find((l) => l.id === pop.id) : null;
+  const popS = pop?.kind === "sess" ? sessions.find((s) => s.id === pop.id) : null;
+  const dayLabel = (k: string) => p.days.find((d) => d.key === k)?.short ?? k;
+
+  return (
+    <div className="cal-app">
+      <header className="cal-top">
+        <a className="cal-back" href={p.backUrl} title="უკან სემინარზე">←</a>
+        <div className="cal-title"><b>{p.title}</b><span>{p.sub}</span></div>
+        <nav className="cal-views">
+          {VIEWS.map(([k, l]) => <button key={k} className={view === k ? "on" : ""} onClick={() => { setView(k); setPop(null); setSel(null); }}>{l}</button>)}
+        </nav>
+        <div className="cal-actions">
+          <div className="cal-menuwrap">
+            <button className="cal-btn" onClick={() => setMenu(!menu)}>🖨 ბეჭდვა</button>
+            {menu && (<><div className="cal-veil" onPointerDown={() => setMenu(false)} />
+              <div className="cal-menu">
+                <button onClick={() => doPrint(day)}>ეს დღე · {dayLabel(day)}</button>
+                <button onClick={() => doPrint("all")}>ყველა დღე (თითო გვერდზე)</button>
+                <a href={p.pdfAll} target="_blank" rel="noopener">PDF · ინდივიდუალურების ცხრილი</a>
+                <a href={p.publicUrl} target="_blank" rel="noopener">საჯარო განრიგის გახსნა ↗</a>
+              </div></>)}
+          </div>
+          {(view === "ind" || view === "all") && <button className="cal-btn" disabled={mailList.length === 0} onClick={() => setModal(true)}>✉ წერილები <span className="bdg">{mailList.length}</span></button>}
+          <button className={`cal-save${pending ? " busy" : ""}`} onClick={saveNow}>{pending ? "ინახება…" : saved ? "✓ შენახულია" : "შენახვა"}</button>
+        </div>
+      </header>
+
+      <div className="cal-sub">
+        <div className="cal-days">
+          {p.days.map((d) => <button key={d.key} className={day === d.key ? "on" : ""} onClick={() => setDay(d.key)}>{d.label}<span>{dayN(d.key)}</span></button>)}
+        </div>
+        <div className="cal-tools">
+          {view === "ind" && <div className="cal-seg"><button className={by === "coach" ? "on" : ""} onClick={() => setBy("coach")}>ლექტორები</button><button className={by === "hall" ? "on" : ""} onClick={() => setBy("hall")}>დარბაზები</button></div>}
+          {view === "ind" && <span className="cal-prog"><b>{Math.min(total, lessons.length)}/{total}</b> გაკვეთილი დაგეგმილია</span>}
+          {bad.size > 0 ? <span className="cal-flag bad">⚠ {bad.size} გადაფარვა</span> : <span className="cal-flag ok">✓ გადაფარვა არ არის</span>}
+          <button className="cal-btn ghost" onClick={() => setRail(!rail)}>{rail ? "პანელის დახურვა" : "პანელის გახსნა"}</button>
+        </div>
+      </div>
+
+      <div className={`cal-main${rail ? "" : " solo"}`}>
+        {rail && (
+          <aside className="cal-rail">
+            {view === "ind" && (<>
+              <div className="rail-h">
+                <input placeholder="ძებნა: სახელი, სტუდია…" value={q} onChange={(e) => setQ(e.target.value)} />
+                <div className="cal-seg full"><button className={tabF === "wait" ? "on" : ""} onClick={() => setTabF("wait")}>მოლოდინში {waitN}</button><button className={tabF === "done" ? "on" : ""} onClick={() => setTabF("done")}>დაგეგმილი {reqs.length - waitN}</button><button className={tabF === "all" ? "on" : ""} onClick={() => setTabF("all")}>ყველა</button></div>
+              </div>
+              <div className="rail-list">
+                {list.length === 0 && <p className="rail-empty">{reqs.length ? "ამ ფილტრით არავინაა" : "მოთხოვნები არ არის"}</p>}
+                {list.map((r) => {
+                  const pl = placed(r.id), left = r.lessons - pl, mine = lessons.filter((l) => l.reqId === r.id).sort((a, b) => (a.day + hhmm(a.start)).localeCompare(b.day + hhmm(b.start)));
+                  return (
+                    <div key={r.id} className={`rq${focus === r.id ? " foc" : ""}${left <= 0 ? " ok" : ""}`}>
+                      <div className="rq-top">
+                        <button className="rq-nm" onClick={() => setFocus(focus === r.id ? null : r.id)}>{r.name}{r.partner && <><br />{r.partner}</>}</button>
+                        <a href={`${p.reqBase}#req-${r.id}`} title="მოთხოვნის დეტალები">↗</a><a href={r.pdf} target="_blank" rel="noopener" title="PDF">🖨</a>
+                      </div>
+                      <div className="rq-sub">{r.club || "—"}</div>
+                      <div className="rq-cnt"><span>გაკვეთილები</span><button disabled={r.lessons <= Math.max(1, pl)} onClick={() => setCount(r, r.lessons - 1)}>−</button><b>{pl}/{r.lessons}</b><button onClick={() => setCount(r, r.lessons + 1)}>+</button>
+                        {left <= 0 && <em className={r.email ? (dirty.has(r.id) ? "m" : "g") : ""}>{r.email ? (dirty.has(r.id) ? "● გასაგზავნი" : "✓ გაგზავნილი") : "ელფოსტის გარეშე"}</em>}</div>
+                      {left > 0 && <div className="rq-chips">{Array.from({ length: left }, (_, i) => (
+                        <div key={i} className={`cal-chip sm${sel === r.id ? " sel" : ""}`} onPointerDown={(e) => api.current?.begin(e, { type: "req", reqId: r.id }, `${full(r)} · ${pl + i + 1}`, IND_DUR)} onClick={() => setSel(sel === r.id ? null : r.id)}><span className="grip">⋮⋮</span><b>გაკვეთილი {pl + i + 1}</b><small>45 წთ</small></div>))}</div>}
+                      {mine.length > 0 && <div className="rq-tl">{mine.map((l) => <div key={l.id}>{dayLabel(l.day)} · {hhmm(l.start)}–{hhmm(l.start + l.dur)} · {last(l.coachId) || "—"}{l.hallId ? ` · ${hallById.get(l.hallId)?.name}` : ""}</div>)}</div>}
+                    </div>
+                  );
+                })}
+              </div>
+            </>)}
+            {view === "sem" && (<div className="rail-pad">
+              <h3>სემინარის პროგრამა</h3>
+              <p>გადმოათრიეთ ბლოკი კალენდარზე ან დააჭირეთ ცარიელ ადგილს (გადათრევით დრო ირჩევა). ბლოკზე დაჭერით ცვლით დროს, ლექტორს, დარბაზს. გადაათრიეთ სხვა ლექტორთან ან დროზე.</p>
+              {chip("მასტერკლასი", { type: "blk", kind: "GROUP_MASTERCLASS", dur: 90 }, 90, "#7a1620", "90 წთ")}
+              {chip("მსაჯთა სემინარი", { type: "blk", kind: "JUDGES_SEMINAR", dur: 120 }, 120, "#0369a1", "120 წთ")}
+              <h4>ამ დღეს</h4>
+              {sessions.filter((s) => s.day === day && s.kind !== "QUALIFICATION_EXAM").sort((a, b) => a.start - b.start).map((s) => <button key={s.id} className="rail-row" onClick={(e) => setPop({ kind: "sess", id: s.id, x: e.clientX + 20, y: e.clientY })}><b>{hhmm(s.start)}–{hhmm(s.start + s.dur)}</b> {s.title}<small>{last(s.coachId) || "საერთო"}{s.room ? ` · ${s.room}` : ""}</small></button>)}
+            </div>)}
+            {view === "exam" && (<div className="rail-pad">
+              <h3>სამსაჯო გამოცდა</h3>
+              <p>სვეტები დარბაზებია. გადმოათრიეთ გამოცდის ბლოკი სასურველ დარბაზსა და დროზე; ბლოკზე დაჭერით მიუთითებთ მსაჯს/ლექტორს.</p>
+              {p.judgeCounts.map((j) => chip(`${j.cat} კატეგორია`, { type: "blk", kind: "QUALIFICATION_EXAM", title: `საკვალიფიკაციო გამოცდა · ${j.cat} კატეგორია`, dur: 60 }, 60, EXAM_COLOR, `${j.n} მსაჯი`))}
+              {chip("სხვა გამოცდა", { type: "blk", kind: "QUALIFICATION_EXAM", title: "გამოცდა", dur: 60 }, 60, EXAM_COLOR)}
+              <h4>ამ დღეს</h4>
+              {sessions.filter((s) => s.day === day && s.kind === "QUALIFICATION_EXAM").sort((a, b) => a.start - b.start).map((s) => <button key={s.id} className="rail-row" onClick={(e) => setPop({ kind: "sess", id: s.id, x: e.clientX + 20, y: e.clientY })}><b>{hhmm(s.start)}–{hhmm(s.start + s.dur)}</b> {s.title}<small>{s.room || "დარბაზი არ არის"}{s.coachId ? ` · ${last(s.coachId)}` : ""}</small></button>)}
+            </div>)}
+            {view === "all" && (<div className="rail-pad">
+              <h3>სრული კალენდარი</h3>
+              <p>ყველაფერი ერთად, ლექტორების მიხედვით. რედაქტირება ისევე შეიძლება, როგორც ცალკეულ ხედებში.</p>
+              {([["sem", "სემინარები", "#7a1620"], ["ind", "ინდივიდუალურები", "#0369a1"], ["exam", "გამოცდები", EXAM_COLOR]] as const).map(([k, l, c]) => (
+                <label key={k} className="rail-chk"><input type="checkbox" checked={show.has(k)} onChange={() => setShow((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; })} /><i style={{ background: c }} />{l}</label>
+              ))}
+              <h4>ლექტორები</h4>
+              {p.coaches.map((c) => <div key={c.id} className="rail-lg"><i style={{ background: c.color }} />{c.name}</div>)}
+            </div>)}
+          </aside>
+        )}
+        <main className="cal-stage">
+          {view === "ind" && sel && <div className="cal-hint">აირჩიეთ ადგილი კალენდარზე (ან გადაათრიეთ) — {full(reqById.get(sel))}</div>}
+          <TimeGrid cols={cols} items={items} startMin={startMin} endMin={endMin} apiRef={api} check={check} onMove={onMove} onResize={onResize} onOpen={onOpen} onDropNew={onDropNew} onCreate={onCreate}
+            empty={view === "ind" && by === "hall" ? "დარბაზი ჯერ არ არის დამატებული (სემინარის გვერდზე, „კალენდარი“ ტაბში)." : "ლექტორი არ არის დამატებული."} />
+        </main>
+      </div>
+
+      {pop && (popL || popS) && (
+        <>
+          <div className="cal-veil" onPointerDown={() => setPop(null)} />
+          <div className="cal-pop" style={{ left: Math.max(8, Math.min(pop.x + 10, (typeof window !== "undefined" ? window.innerWidth : 1200) - 340)), top: Math.max(8, Math.min(pop.y, (typeof window !== "undefined" ? window.innerHeight : 800) - 520)) }}>
+            {popL && (() => {
+              const r = reqById.get(popL.reqId);
+              return (<>
+                <h4>{full(r)}</h4><p>{r?.club}</p>
+                <Field label="დრო"><input type="time" step={300} value={hhmm(popL.start)} onChange={(e) => e.target.value && patchLesson(popL, { start: toMin(e.target.value) })} /><span className="mid">–</span><b>{hhmm(popL.start + popL.dur)}</b></Field>
+                <Field label="ხანგრძლივობა"><Dur v={popL.dur} on={(d) => patchLesson(popL, { dur: d })} /></Field>
+                <Field label="ლექტორი"><Opts items={p.coaches.map((c) => ({ id: c.id, label: c.name.split(" ").slice(-1)[0], color: c.color }))} v={popL.coachId} on={(v) => patchLesson(popL, { coachId: v })} /></Field>
+                {p.halls.length > 0 && <Field label="დარბაზი"><Opts items={p.halls.map((h) => ({ id: h.id, label: h.name }))} v={popL.hallId} on={(v) => patchLesson(popL, { hallId: v })} /></Field>}
+                <Field label="დღე"><Opts items={p.days.map((d) => ({ id: d.key, label: d.short }))} v={popL.day} on={(v) => patchLesson(popL, { day: v })} /></Field>
+                <div className="pop-row"><a href={`${p.reqBase}#req-${popL.reqId}`}>მოთხოვნა →</a><button className="del" onClick={() => removeLesson(popL)}>მოხსნა</button></div>
+              </>);
+            })()}
+            {popS && <SessEditor key={popS.id} s={popS} coaches={p.coaches} halls={p.halls} days={p.days} onSave={(ch) => { patchSess(popS, ch); setPop(null); }} onDelete={() => removeSess(popS)} />}
+          </div>
+        </>
+      )}
+
+      {modal && (
+        <div className="cal-modalbg" onPointerDown={(e) => e.target === e.currentTarget && !busy && setModal(false)}>
+          <div className="cal-modal">
+            <h3>წერილების გაგზავნა</h3><p>თითოეულს გაეგზავნება მისი ცხრილი (PDF-ითაც). იგზავნება მხოლოდ ახალი ან შეცვლილი ცხრილის მქონეებზე.</p>
+            <div className="mb-scroll">
+              <h5>გაიგზავნება ({mailList.length})</h5>
+              {mailList.map((r) => <div key={r.id} className="mrow"><b>{full(r)}</b><small>{lessons.filter((l) => l.reqId === r.id).sort((a, b) => (a.day + hhmm(a.start)).localeCompare(b.day + hhmm(b.start))).map((l) => `${dayLabel(l.day)} ${hhmm(l.start)}`).join(" · ")}</small></div>)}
+              {noMail.length > 0 && <><h5>ელფოსტა არ აქვთ ({noMail.length})</h5>{noMail.map((r) => <div key={r.id} className="mrow"><b>{full(r)}</b><small>გამოტოვდება</small></div>)}</>}
+            </div>
+            <footer><button className="cal-btn" disabled={busy} onClick={() => setModal(false)}>გაუქმება</button><button className="cal-save" disabled={busy} onClick={send}>{busy ? "იგზავნება…" : `გაგზავნა (${mailList.length})`}</button></footer>
+          </div>
+        </div>
+      )}
+      {toast && <div className="cal-toast">{toast}</div>}
+      {mounted && printScope !== null && createPortal(<PrintPages />, document.body)}
+    </div>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) { return <div className="pf"><label>{label}</label><div className="pf-in">{children}</div></div>; }
+function Opts({ items, v, on }: { items: { id: string; label: string; color?: string }[]; v: string; on: (v: string) => void }) {
+  return <div className="opts">{items.map((i) => <button key={i.id} type="button" className={v === i.id ? "on" : ""} style={{ ["--c" as string]: i.color ?? "#7a1620" }} onClick={() => on(i.id)}>{i.color && <i />}{i.label}</button>)}</div>;
+}
+function Dur({ v, on }: { v: number; on: (d: number) => void }) {
+  return <div className="durs"><button onClick={() => on(Math.max(15, v - 15))}>−</button><b>{v} წთ</b><button onClick={() => on(Math.min(600, v + 15))}>+</button>{[45, 60, 90].map((d) => <button key={d} className={v === d ? "on" : ""} onClick={() => on(d)}>{d}</button>)}</div>;
+}
+function SessEditor({ s, coaches, halls, days, onSave, onDelete }: { s: Sess; coaches: Coach[]; halls: Hall[]; days: { key: string; short: string }[]; onSave: (c: Partial<Sess>) => void; onDelete: () => void }) {
+  const [d, setD] = useState(s);
+  const set = (c: Partial<Sess>) => setD((x) => ({ ...x, ...c }));
+  return (<>
+    <h4>{s.kind === "QUALIFICATION_EXAM" ? "გამოცდა" : "სესია"}</h4>
+    <Field label="დასახელება"><input className="txt" value={d.title} onChange={(e) => set({ title: e.target.value })} /></Field>
+    <Field label="ტიპი"><Opts items={Object.entries(KINDS).map(([k, l]) => ({ id: k, label: l }))} v={d.kind} on={(v) => set({ kind: v })} /></Field>
+    <Field label="ლექტორი / მსაჯი"><Opts items={[{ id: "", label: "საერთო" }, ...coaches.map((c) => ({ id: c.id, label: c.name.split(" ").slice(-1)[0], color: c.color }))]} v={d.coachId} on={(v) => set({ coachId: v })} /></Field>
+    <Field label="დარბაზი">{halls.length > 0 ? <Opts items={[{ id: "", label: "—" }, ...halls.map((h) => ({ id: h.name, label: h.name }))]} v={d.room} on={(v) => set({ room: v })} /> : <input className="txt" value={d.room} onChange={(e) => set({ room: e.target.value })} placeholder="დარბაზი" />}</Field>
+    <Field label="დრო"><input type="time" step={300} value={hhmm(d.start)} onChange={(e) => e.target.value && set({ start: toMin(e.target.value) })} /><span className="mid">–</span><input type="time" step={300} value={hhmm(d.start + d.dur)} onChange={(e) => e.target.value && toMin(e.target.value) > d.start && set({ dur: toMin(e.target.value) - d.start })} /></Field>
+    <Field label="ხანგრძლივობა"><Dur v={d.dur} on={(x) => set({ dur: x })} /></Field>
+    <Field label="დღე"><Opts items={days.map((x) => ({ id: x.key, label: x.short }))} v={d.day} on={(v) => set({ day: v })} /></Field>
+    <div className="pop-row"><button className="del" onClick={onDelete}>წაშლა</button><button className="cal-save" onClick={() => onSave({ title: d.title || KINDS[d.kind], kind: d.kind, coachId: d.coachId, room: d.room, day: d.day, start: d.start, dur: d.dur })}>მზადაა</button></div>
+  </>);
+}
