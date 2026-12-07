@@ -13,6 +13,7 @@ const ROLE_LABELS: Record<string, string> = {
   GENERAL_SECRETARY: "გენ. მდივანი",
   REGIONAL_REP: "რეგიონული წარმ.",
   CLUB_MANAGER: "კლუბის მენეჯერი",
+  SEMINAR_ORGANIZER: "სემინარის ორგანიზატორი",
   ATHLETE: "სპორტსმენი",
 };
 
@@ -59,7 +60,7 @@ export default async function AdminUsers({
 
   // Partition users into 3 categories
   const adminUsers = users.filter((u) =>
-    ["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT", "GENERAL_SECRETARY", "REGIONAL_REP"].includes(
+    ["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT", "GENERAL_SECRETARY", "REGIONAL_REP", "SEMINAR_ORGANIZER"].includes(
       u.role,
     ),
   );
@@ -402,6 +403,7 @@ export default async function AdminUsers({
                 <option value="VICE_PRESIDENT">ვიცე-პრეზიდენტი</option>
                 <option value="REGIONAL_REP">რეგიონული წარმომადგენელი</option>
                 <option value="CLUB_MANAGER">კლუბის მენეჯერი</option>
+                <option value="SEMINAR_ORGANIZER">სემინარის ორგანიზატორი (მხოლოდ თავისი სემინარი)</option>
               </select>
             </div>
             <div>

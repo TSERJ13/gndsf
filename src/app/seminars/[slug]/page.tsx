@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import type { Prisma, SeminarParticipantRole } from "@prisma/client";
 import { db } from "@/lib/db";
 import {
-  DISCIPLINE_GE,
+  EXAM_CATEGORIES,
   KIND_LABELS,
   currentUser,
   dayKey,
@@ -14,12 +14,9 @@ import {
   fmtRange,
   fmtTime,
   isStaff,
-  toTbilisiInput,
 } from "@/lib/seminars";
-import { registerParticipant, bookSlots } from "./actions";
+import { registerParticipant, requestIndividual } from "./actions";
 import SmsForm from "./SmsForm";
-import PartnerToggle from "./PartnerToggle";
-import SlotPicker, { type SlotView } from "./SlotPicker";
 import RegistrationTabs from "./RegistrationTabs";
 import { getT, getLang } from "@/lib/i18n/server";
 
@@ -41,9 +38,7 @@ const MSG: Record<string, string> = {
   email: "მიუთითეთ სწორი ელფოსტა — მასზე გამოგიგზავნით დადასტურებას და გრაფიკს.",
   fields: "შეავსეთ სახელი, გვარი და (მსაჯის გარდა) სტუდია.",
   sms: "SMS კოდი არასწორია ან ვადა გაუვიდა. დააჭირეთ რეგისტრაციას და სცადეთ თავიდან.",
-  slot: "აირჩიეთ სულ მცირე ერთი დრო.",
-  toomany: "ერთდროულად მაქსიმუმ 4 დროის არჩევა შეიძლება.",
-  taken: "სამწუხაროდ, არჩეული დრო უკვე დაკავდა. აირჩიეთ სხვა.",
+  exam: "აირჩიეთ საგამოცდო კატეგორია (3, 2 ან 1).",
   choose: "აირჩიეთ სულ მცირე ერთი სესია.",
   day: "სასურველი დღე სემინარის თარიღებს გარეთაა.",
   exists: "ამ ლექტორთან თქვენი მოთხოვნა უკვე გაგზავნილია.",
@@ -52,7 +47,6 @@ const MSG: Record<string, string> = {
 const field =
   "mt-1 w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2.5 text-sm text-white placeholder-white/30 outline-none focus:border-[#c49a5b]";
 const lab = "block text-[11px] font-semibold uppercase tracking-wider text-white/60";
-const step = "text-sm font-bold uppercase tracking-wider text-white";
 const submit =
   "rounded-lg bg-[#c49a5b] px-7 py-3 text-sm font-bold uppercase tracking-wider text-black hover:bg-[#d8b274] transition-colors";
 
@@ -69,7 +63,7 @@ function groupByDay(list: Sess[]) {
   return [...m.entries()].sort(([a], [b]) => a.localeCompare(b));
 }
 
-async function PersonFields({ club = true, partner = false }: { club?: boolean; partner?: boolean }) {
+async function PersonFields({ club = true }: { club?: boolean }) {
   const t = await getT();
   return (
     <>
@@ -77,7 +71,6 @@ async function PersonFields({ club = true, partner = false }: { club?: boolean; 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className={lab}>{t("სახელი *")}<input name="firstName" required autoComplete="given-name" className={field} /></label>
         <label className={lab}>{t("გვარი *")}<input name="lastName" required autoComplete="family-name" className={field} /></label>
-        {partner && <PartnerToggle labelClass={lab} fieldClass={field} />}
         {club && <label className={lab}>{t("სტუდია / კლუბი *")}<input name="club" required className={field} /></label>}
         <label className={lab}>{t("მობილური *")}{" "}<span className="normal-case text-white/40">{t("(დასადასტურებლად მოგივა SMS კოდი)")}</span><input name="phone" type="tel" required inputMode="tel" autoComplete="tel" placeholder="5XX XXX XXX" className={field} /></label>
         <label className={lab}>{t("ელფოსტა *")}{" "}<span className="normal-case text-white/40">{t("(დასტურისა და გრაფიკის მისაღებად)")}</span><input name="email" type="email" required inputMode="email" autoComplete="email" placeholder="name@example.com" className={field} /></label>
@@ -86,12 +79,22 @@ async function PersonFields({ club = true, partner = false }: { club?: boolean; 
   );
 }
 
-function ParticipantForm({ slug, role, button }: { slug: string; role: SeminarParticipantRole; button: string }) {
+async function ParticipantForm({ slug, role, button }: { slug: string; role: SeminarParticipantRole; button: string }) {
+  const t = await getT();
   return (
     <SmsForm action={registerParticipant} className="space-y-6" buttonLabel={button} buttonClass={submit}>
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="role" value={role} />
       <PersonFields club={role !== "JUDGE"} />
+      {role === "JUDGE" && (
+        <label className={`${lab} block sm:max-w-xs`}>
+          {t("რომელ გამოცდას აბარებთ *")}
+          <select name="examCategory" required defaultValue="" className={field}>
+            <option value="" disabled>{t("აირჩიეთ კატეგორია")}</option>
+            {EXAM_CATEGORIES.map((c) => <option key={c} value={c}>{c} {t("კატეგორია")}</option>)}
+          </select>
+        </label>
+      )}
     </SmsForm>
   );
 }
@@ -117,29 +120,9 @@ export default async function SeminarPage({
   });
   if (!seminar || (!seminar.isPublished && !staff)) notFound();
 
-  const slotRows = await db.seminarSlot.findMany({ where: { seminarId: seminar.id }, orderBy: { startsAt: "asc" } });
-  const slotViews: SlotView[] = slotRows.map((x) => ({
-    id: x.id,
-    coachId: x.coachId,
-    dayKey: dayKey(x.startsAt),
-    dayLabel: fmtDay(x.startsAt),
-    dayShort: new Intl.DateTimeFormat("ka-GE", { day: "numeric", month: "short", timeZone: "Asia/Tbilisi" }).format(x.startsAt),
-    weekday: new Intl.DateTimeFormat("ka-GE", { weekday: "short", timeZone: "Asia/Tbilisi" }).format(x.startsAt),
-    startMs: x.startsAt.getTime(),
-    endMs: x.endsAt.getTime(),
-    time: `${fmtTime(x.startsAt)}–${fmtTime(x.endsAt)}`,
-    booked: !!x.bookedAt,
-    room: x.room,
-  }));
-  const coachViews = seminar.coaches.filter((c) => slotRows.some((x) => x.coachId === c.id)).map((c) => ({ id: c.id, name: c.name, country: c.country, discipline: c.discipline ? t(DISCIPLINE_GE[c.discipline]) : null, photoUrl: c.photoUrl }));
-
   const deadlinePassed = !!seminar.registrationDeadline && seminar.registrationDeadline.getTime() < Date.now();
   const regOpen = seminar.registrationOpen && !deadlinePassed;
-  const indOpen = seminar.individualOpen && !deadlinePassed && coachViews.length > 0;
-
-  // day options for the individual request
-  const days = new Set<string>();
-  for (let t = +seminar.startDate; t <= +seminar.endDate; t += 864e5) days.add(toTbilisiInput(new Date(t), false));
+  const indOpen = seminar.individualOpen && !deadlinePassed;
 
   const tabs = [
     {
@@ -158,13 +141,10 @@ export default async function SeminarPage({
       ? [{
           id: "individual", label: t("ინდივიდუალური"),
           node: (
-            <SmsForm action={bookSlots} className="space-y-6" buttonLabel={t("დროის დაჯავშნა")} buttonClass={submit}>
+            <SmsForm action={requestIndividual} className="space-y-6" buttonLabel={t("ინდივიდუალურის მოთხოვნა")} buttonClass={submit}>
               <input type="hidden" name="slug" value={slug} />
-              <div className={step}>{t("თქვენი მონაცემები")}</div>
-              <PersonFields partner />
-              <div className={step}>{t("აირჩიეთ ლექტორი და დრო")}</div>
-              <SlotPicker coaches={coachViews} slots={slotViews} />
-              <label className={`${lab} block`}>{t("შენიშვნა")}<textarea name="note" rows={2} className={field} /></label>
+              <p className="text-sm text-white/60">{t("დროს და ლექტორს ორგანიზატორი დაგიდასტურებთ — დაგიკავშირდებით მითითებულ ტელეფონზე.")}</p>
+              <PersonFields />
             </SmsForm>
           ),
         }]
@@ -218,7 +198,7 @@ export default async function SeminarPage({
           <p className="mt-2 text-sm text-white/60">{t("ანგარიშის გარეშე — აირჩიე, როგორ რეგისტრირდები.")}</p>
           {ok && (
             <p className="mt-4 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200">
-              {ok === "dup" ? t("თქვენ უკვე რეგისტრირებული ხართ. დადასტურება და გრაფიკი ხელახლა გამოგიგზავნეთ ელფოსტაზე.") : ok === "ind" ? t("დრო დაჯავშნილია! გმადლობთ.") : t("რეგისტრაცია მიღებულია. გმადლობთ!")}
+              {ok === "dup" ? t("თქვენ უკვე რეგისტრირებული ხართ. დადასტურება და გრაფიკი ხელახლა გამოგიგზავნეთ ელფოსტაზე.") : ok === "inddup" ? t("თქვენი მოთხოვნა უკვე გვაქვს — ორგანიზატორი დაგიკავშირდებათ.") : ok === "ind" ? t("მოთხოვნა მიღებულია! ორგანიზატორი დაგიკავშირდებათ.") : t("რეგისტრაცია მიღებულია. გმადლობთ!")}
             </p>
           )}
           {error && MSG[error] && <p className="mt-4 rounded-lg border border-rose-400/40 bg-rose-400/10 px-4 py-3 text-sm text-rose-200">{t(MSG[error])}</p>}

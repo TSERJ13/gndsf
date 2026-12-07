@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { requireCapability } from "@/lib/rbac";
+import { can, requireAnyUser } from "@/lib/rbac";
+import { redirect } from "next/navigation";
 import { fmtRange } from "@/lib/seminars";
 import { createSeminar } from "./actions";
 
@@ -11,12 +12,19 @@ const input = "mt-1 w-full rounded border border-neutral-300 bg-white px-3 py-2 
 const label = "text-xs uppercase tracking-wider text-neutral-500";
 
 export default async function AdminSeminars({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
-  await requireCapability("SEMINAR_MANAGE");
+  const user = await requireAnyUser();
+  const manage = can(user, "SEMINAR_MANAGE");
+  if (!manage && !can(user, "SEMINAR_ORGANIZE")) redirect("/portal");
   const { ok, error } = await searchParams;
   const seminars = await db.seminar.findMany({
+    // an organizer sees only the seminars assigned to them
+    where: manage ? {} : { organizerId: user.id },
     orderBy: { startDate: "desc" },
     include: { _count: { select: { registrations: true, requests: true } } },
   });
+
+  // an organizer with a single seminar goes straight to it
+  if (!manage && seminars.length === 1) redirect(`/portal/seminars/${seminars[0].id}`);
 
   return (
     <div>
@@ -26,7 +34,7 @@ export default async function AdminSeminars({ searchParams }: { searchParams: Pr
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_340px]">
         <ul className="h-fit divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
-          {seminars.length === 0 && <li className="px-4 py-6 text-sm text-neutral-500">ჯერ არცერთი სემინარი არ არის.</li>}
+          {seminars.length === 0 && <li className="px-4 py-6 text-sm text-neutral-500">{manage ? "ჯერ არცერთი სემინარი არ არის." : "ჯერ არცერთი სემინარი არ გაქვთ მიბმული. დაუკავშირდით ფედერაციას."}</li>}
           {seminars.map((s) => (
             <li key={s.id}>
               <Link href={`/portal/seminars/${s.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-neutral-50">
@@ -44,7 +52,7 @@ export default async function AdminSeminars({ searchParams }: { searchParams: Pr
           ))}
         </ul>
 
-        <form action={createSeminar} className="h-fit space-y-3 rounded-lg border border-neutral-200 bg-white p-4">
+        {manage && <form action={createSeminar} className="h-fit space-y-3 rounded-lg border border-neutral-200 bg-white p-4">
           <h2 className="font-semibold">ახალი სემინარი</h2>
           <label className={label}>სახელი (ქართ.) *<input name="title" required className={input} /></label>
           <label className={label}>სახელი (ინგლ.)<input name="titleEn" className={input} /></label>
@@ -56,7 +64,7 @@ export default async function AdminSeminars({ searchParams }: { searchParams: Pr
           </div>
           <label className={label}>საკონტაქტო ტელეფონი<input name="contactPhone" className={input} /></label>
           <button className="rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700">შექმნა (დრაფტად)</button>
-        </form>
+        </form>}
       </div>
     </div>
   );

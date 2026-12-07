@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import { can } from "@/lib/rbac";
+import { seminarAccess } from "@/lib/seminars";
 import { loadReport } from "@/lib/seminar-report";
 import { buildSeminarPdf, type PdfKind } from "@/lib/pdf/seminar-pdf";
 
@@ -12,9 +12,9 @@ const KINDS: PdfKind[] = ["summary", "participants", "studios", "sheet", "slots"
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
   const user = session?.user as { role: never } | undefined;
-  if (!user || !can(user, "SEMINAR_MANAGE")) return new Response("Forbidden", { status: 403 });
-
   const { id } = await params;
+  if (!user || !(await seminarAccess(user as never, id))) return new Response("Forbidden", { status: 403 });
+
   const sp = new URL(req.url).searchParams;
   const kind = (sp.get("type") ?? "summary") as PdfKind;
   if (!KINDS.includes(kind)) return new Response("Bad type", { status: 400 });

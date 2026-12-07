@@ -84,6 +84,7 @@ enum Role {
   GENERAL_SECRETARY
   REGIONAL_REP
   CLUB_MANAGER
+  SEMINAR_ORGANIZER // sees only the seminars assigned to them (Seminar.organizerId)
 }
 
 // ─────────────────────── Identity & clubs ───────────────────────
@@ -330,6 +331,7 @@ model User {
   reviewedClubSignups ClubRegistration[]
   authTokens          AuthToken[]
   deviceTokens        DeviceToken[]
+  organizedSeminars   Seminar[]             @relation("SeminarOrganizer")
 }
 
 model News {
@@ -580,13 +582,18 @@ model Seminar {
   isPublished          Boolean   @default(false)
   registrationOpen     Boolean   @default(true)
   individualOpen       Boolean   @default(true)
+  // SEMINAR_ORGANIZER account that runs this seminar and sees all its data.
+  organizerId          String?
   createdAt            DateTime  @default(now())
 
+  organizer      User?          @relation("SeminarOrganizer", fields: [organizerId], references: [id], onDelete: SetNull)
   coaches        SeminarCoach[]
   sessions       SeminarSession[]
   registrations  SeminarRegistration[]
   requests       SeminarIndividualRequest[]
   slots          SeminarSlot[]
+
+  @@index([organizerId])
 }
 
 model SeminarCoach {
@@ -645,6 +652,8 @@ model SeminarRegistration {
   clubName     String?
   status       SeminarRegStatus @default(PENDING)
   note         String?
+  // Judges' qualification exam: which category they sit (1, 2 or 3)
+  examCategory Int?
   registeredById String?
   createdAt    DateTime         @default(now())
 
@@ -663,7 +672,8 @@ model SeminarRegistration {
 model SeminarIndividualRequest {
   id             String               @id @default(uuid())
   seminarId      String
-  coachId        String
+  // optional: the organizer assigns the coach/time after the request
+  coachId        String?
   athleteId      String?
   fullName       String?
   clubName       String?
@@ -675,6 +685,7 @@ model SeminarIndividualRequest {
   preferredTime  String?
   note           String?
   contactPhone   String?
+  email          String?
   status         SeminarRequestStatus @default(PENDING)
   scheduledStart DateTime?
   scheduledEnd   DateTime?
@@ -683,7 +694,7 @@ model SeminarIndividualRequest {
   createdAt      DateTime             @default(now())
 
   seminar Seminar      @relation(fields: [seminarId], references: [id], onDelete: Cascade)
-  coach   SeminarCoach @relation(fields: [coachId], references: [id], onDelete: Cascade)
+  coach   SeminarCoach? @relation(fields: [coachId], references: [id], onDelete: SetNull)
   athlete Athlete?     @relation(fields: [athleteId], references: [id], onDelete: SetNull)
 
   @@index([seminarId, status])

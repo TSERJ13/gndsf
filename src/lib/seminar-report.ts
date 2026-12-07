@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { dayKey } from "@/lib/seminars";
-import type { SeminarParticipantRole, SeminarRegStatus } from "@prisma/client";
+import type { SeminarParticipantRole, SeminarRegStatus, SeminarRequestStatus } from "@prisma/client";
 
 export const ROLES: SeminarParticipantRole[] = ["ATHLETE", "COACH", "JUDGE"];
 
@@ -13,8 +13,12 @@ export type Person = {
   club: string;
   phone: string;
   roles: Set<SeminarParticipantRole>;
+  email: string;
+  // judges' exam category (1–3) — highest/any entered, null when not a judge
+  exam: number | null;
   regs: { id: string; status: SeminarRegStatus; role: SeminarParticipantRole; createdAt: Date }[];
   slots: { id: string; startsAt: Date; endsAt: Date; coach: string }[];
+  requests: number;
   firstSeen: Date;
 };
 
@@ -33,6 +37,7 @@ export async function loadReport(id: string) {
     include: {
       coaches: { orderBy: { sortOrder: "asc" } },
       registrations: { orderBy: [{ createdAt: "asc" }] },
+      requests: { include: { coach: true }, orderBy: [{ createdAt: "asc" }] },
       slots: { include: { coach: true }, orderBy: [{ startsAt: "asc" }] },
     },
   });
@@ -40,19 +45,21 @@ export async function loadReport(id: string) {
 
   // ── people (unique by name + studio) ─────────────────────────
   const people = new Map<string, Person>();
-  const ensure = (name: string, club: string | null, phone: string | null, at: Date) => {
+  const ensure = (name: string, club: string | null, phone: string | null, at: Date, email?: string | null) => {
     const key = personKey(name, club);
     let p = people.get(key);
     if (!p) {
-      p = { key, name: name.trim(), club: (club ?? "").trim(), phone: phone ?? "", roles: new Set(), regs: [], slots: [], firstSeen: at };
+      p = { key, name: name.trim(), club: (club ?? "").trim(), phone: phone ?? "", email: email ?? "", exam: null, roles: new Set(), regs: [], slots: [], requests: 0, firstSeen: at };
       people.set(key, p);
     }
     if (!p.phone && phone) p.phone = phone;
+    if (!p.email && email) p.email = email;
     if (at < p.firstSeen) p.firstSeen = at;
     return p;
   };
   for (const r of s.registrations) {
-    const p = ensure(r.fullName, r.clubName, r.phone, r.createdAt);
+    const p = ensure(r.fullName, r.clubName, r.phone, r.createdAt, r.email);
+    if (r.role === "JUDGE" && r.examCategory) p.exam = r.examCategory;
     p.roles.add(r.role);
     p.regs.push({ id: r.id, status: r.status, role: r.role, createdAt: r.createdAt });
   }
@@ -60,6 +67,11 @@ export async function loadReport(id: string) {
     if (!x.bookedAt || !x.fullName) continue;
     const p = ensure(x.fullName, x.clubName, x.phone, x.bookedAt);
     p.slots.push({ id: x.id, startsAt: x.startsAt, endsAt: x.endsAt, coach: x.coach.name });
+  }
+  for (const q of s.requests) {
+    if (!q.fullName) continue;
+    const p = ensure(q.fullName, q.clubName, q.contactPhone, q.createdAt, q.email);
+    p.requests++;
   }
   const peopleList = [...people.values()].sort((a, b) => a.name.localeCompare(b.name, "ka"));
 
@@ -91,6 +103,13 @@ export async function loadReport(id: string) {
   const status = { CONFIRMED: 0, PENDING: 0, WAITLIST: 0, CANCELLED: 0 } as Record<SeminarRegStatus, number>;
   for (const r of s.registrations) status[r.status]++;
 
+  const examByCategory: Record<number, number> = { 1: 0, 2: 0, 3: 0 };
+  for (const r of s.registrations) {
+    if (r.role === "JUDGE" && r.status !== "CANCELLED" && r.examCategory) examByCategory[r.examCategory] = (examByCategory[r.examCategory] ?? 0) + 1;
+  }
+  const requestsByStatus = { PENDING: 0, SCHEDULED: 0, DECLINED: 0, CANCELLED: 0 } as Record<SeminarRequestStatus, number>;
+  for (const q of s.requests) requestsByStatus[q.status]++;
+
   const slotsBooked = s.slots.filter((x) => x.bookedAt).length;
   const coachSlots = s.coaches.map((c) => {
     const list = s.slots.filter((x) => x.coachId === c.id);
@@ -103,6 +122,12 @@ export async function loadReport(id: string) {
     const k = dayKey(r.createdAt);
     const e = tl.get(k) ?? { regs: 0, slots: 0 };
     e.regs++;
+    tl.set(k, e);
+  }
+  for (const q of s.requests) {
+    const k = dayKey(q.createdAt);
+    const e = tl.get(k) ?? { regs: 0, slots: 0 };
+    e.slots++;
     tl.set(k, e);
   }
   for (const x of s.slots) {
@@ -128,6 +153,9 @@ export async function loadReport(id: string) {
       status,
       slotsTotal: s.slots.length,
       slotsBooked,
+      examByCategory,
+      requests: s.requests.length,
+      requestsByStatus,
     },
   };
 }

@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireCapability } from "@/lib/rbac";
 import { loadReport, ROLES } from "@/lib/seminar-report";
 import {
   DISCIPLINE_GE,
-  KIND_LABELS,
+  REQUEST_STATUS_LABELS,
+  examLabel,
+  requireSeminarAccess,
   REG_STATUS_LABELS,
   REG_STATUS_STYLE,
   ROLE_LABELS,
@@ -18,12 +19,11 @@ import {
   addCoach,
   deleteCoach,
   deleteSeminar,
-  generateSlots,
-  deleteSlot,
-  freeSlot,
+  scheduleRequest,
   setRegistrationStatus,
   updateSeminar,
 } from "../actions";
+import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "სემინარი · ადმინი" };
@@ -37,7 +37,7 @@ const TABS = [
   ["overview", "ანალიტიკა"],
   ["people", "მონაწილეები"],
   ["studios", "სტუდიები"],
-  ["slots", "ინდივიდუალური"],
+  ["requests", "ინდივიდუალური"],
   ["manage", "მართვა"],
 ] as const;
 
@@ -73,11 +73,13 @@ export default async function AdminSeminar({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ ok?: string; error?: string; tab?: string; q?: string; role?: string; session?: string; status?: string }>;
 }) {
-  await requireCapability("SEMINAR_MANAGE");
   const { id } = await params;
+  const { access } = await requireSeminarAccess(id);
+  const canManage = access === "manage";
   const sp = await searchParams;
   const { ok, error } = sp;
-  const tab = TABS.some(([k]) => k === sp.tab) ? (sp.tab as (typeof TABS)[number][0]) : "overview";
+  const visibleTabs = TABS.filter(([k]) => canManage || k !== "manage");
+  const tab = visibleTabs.some(([k]) => k === sp.tab) ? (sp.tab as (typeof TABS)[number][0]) : "overview";
 
   const r = await loadReport(id);
   if (!r) notFound();
@@ -85,15 +87,16 @@ export default async function AdminSeminar({
   const t = r.totals;
 
   const pendingRegs = t.status.PENDING;
-  const bookedSlots = t.slotsBooked;
+  const organizers = canManage ? await db.user.findMany({ where: { role: "SEMINAR_ORGANIZER", isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true, email: true } }) : [];
   const pdf = (type: string, extra = "") => `/portal/seminars/${s.id}/pdf?type=${type}${extra}`;
+  const xlsx = `/portal/seminars/${s.id}/export?format=xlsx`;
   const tabHref = (k: string) => `/portal/seminars/${s.id}?tab=${k}`;
 
   return (
     <div className="space-y-8">
       {/* Header */}
       <div className="space-y-3">
-        <Link href="/portal/seminars" className="text-sm text-neutral-500 hover:text-neutral-900">← სემინარები</Link>
+        {canManage && <Link href="/portal/seminars" className="text-sm text-neutral-500 hover:text-neutral-900">← სემინარები</Link>}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold">{s.title}</h1>
@@ -112,17 +115,19 @@ export default async function AdminSeminar({
           <a className="rounded border border-neutral-300 px-3 py-1.5 hover:bg-neutral-50" href={pdf("participants")}>ყველა მონაწილე</a>
           <a className="rounded border border-neutral-300 px-3 py-1.5 hover:bg-neutral-50" href={pdf("studios")}>სტუდიები</a>
           <a className="rounded border border-neutral-300 px-3 py-1.5 hover:bg-neutral-50" href={pdf("sheet")}>ხელმოწერის უწყისი</a>
-          <a className="rounded border border-neutral-300 px-3 py-1.5 hover:bg-neutral-50" href={pdf("slots")}>ინდივიდუალურის გრაფიკი</a>
+          <a className="rounded border border-neutral-300 px-3 py-1.5 hover:bg-neutral-50" href={pdf("slots")}>ინდივიდუალური მოთხოვნები</a>
           <a className="rounded bg-neutral-900 px-3 py-1.5 font-medium text-white hover:bg-neutral-700" href={pdf("full")}>სრული ანგარიში</a>
           <span className="mx-1 h-5 w-px bg-neutral-200" />
-          <a className="text-neutral-600 underline" href={`/portal/seminars/${s.id}/export`}>CSV</a>
+          <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-neutral-500">Excel</span>
+          <a className="rounded bg-green-700 px-3 py-1.5 font-medium text-white hover:bg-green-800" href={xlsx}>ჩამოტვირთვა (.xlsx)</a>
+          <a className="text-neutral-500 underline" href={`/portal/seminars/${s.id}/export`}>CSV</a>
         </div>
 
         {ok && <p className="rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">შენახულია.</p>}
         {error && <p className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">გადაამოწმეთ შევსებული ველები (დრო/დასრულება დაწყების შემდეგ უნდა იყოს).</p>}
 
         <nav className="flex gap-1 overflow-x-auto border-b border-neutral-200">
-          {TABS.map(([k, l]) => (
+          {visibleTabs.map(([k, l]) => (
             <Link
               key={k}
               href={tabHref(k)}
@@ -131,7 +136,7 @@ export default async function AdminSeminar({
               {l}
               {k === "people" && <span className="ml-1.5 rounded-full bg-neutral-100 px-1.5 text-[11px] text-neutral-600">{t.regs}</span>}
               {k === "studios" && <span className="ml-1.5 rounded-full bg-neutral-100 px-1.5 text-[11px] text-neutral-600">{t.studios}</span>}
-              {k === "slots" && <span className="ml-1.5 rounded-full bg-neutral-100 px-1.5 text-[11px] text-neutral-600">{t.slotsBooked}/{t.slotsTotal}</span>}
+              {k === "requests" && <span className="ml-1.5 rounded-full bg-neutral-100 px-1.5 text-[11px] text-neutral-600">{t.requests}</span>}
             </Link>
           ))}
         </nav>
@@ -146,8 +151,8 @@ export default async function AdminSeminar({
             <Kpi label="მსაჯი" value={t.byRole.JUDGE} />
             <Kpi label="სტუდია / კლუბი" value={t.studios} />
             <Kpi label="განხილვაში" value={pendingRegs} sub={`მოლოდინში: ${t.status.WAITLIST}`} />
-            <Kpi label="ინდივიდუალური დაჯავშნა" value={`${t.slotsBooked} / ${t.slotsTotal}`} />
-            <Kpi label="თავისუფალი ლოტი" value={t.slotsTotal - t.slotsBooked} sub="ინდივიდუალურზე" />
+            <Kpi label="ინდივიდუალური მოთხოვნა" value={t.requests} sub={`დაგეგმილი: ${t.requestsByStatus.SCHEDULED} · განხილვაში: ${t.requestsByStatus.PENDING}`} />
+            <Kpi label="გამოცდა (მსაჯი)" value={t.examByCategory[1] + t.examByCategory[2] + t.examByCategory[3]} sub={`3 კატ.: ${t.examByCategory[3]} · 2 კატ.: ${t.examByCategory[2]} · 1 კატ.: ${t.examByCategory[1]}`} />
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
@@ -190,12 +195,12 @@ export default async function AdminSeminar({
               </div>
             </div>
             <div className={card}>
-              <h3 className="mb-3 font-semibold">ინდივიდუალური გაკვეთილები ლექტორებით</h3>
+              <h3 className="mb-3 font-semibold">ინდივიდუალური მოთხოვნები სტატუსით</h3>
               <div className="space-y-3">
-                {r.coachSlots.map((c) => (
-                  <div key={c.coach.id}>
-                    <div className="mb-1 flex justify-between text-sm"><span className="truncate pr-2">{c.coach.name}</span><span className="tabular-nums"><b>{c.booked}</b> / {c.total}</span></div>
-                    <Bar pct={c.total ? (c.booked / c.total) * 100 : 0} color="bg-sky-600" />
+                {(Object.keys(t.requestsByStatus) as (keyof typeof t.requestsByStatus)[]).map((k) => (
+                  <div key={k}>
+                    <div className="mb-1 flex justify-between text-sm"><span>{REQUEST_STATUS_LABELS[k]}</span><span className="font-semibold tabular-nums">{t.requestsByStatus[k]}</span></div>
+                    <Bar pct={t.requests ? (t.requestsByStatus[k] / t.requests) * 100 : 0} color={k === "SCHEDULED" ? "bg-green-600" : k === "PENDING" ? "bg-amber-500" : "bg-neutral-400"} />
                   </div>
                 ))}
               </div>
@@ -221,7 +226,7 @@ export default async function AdminSeminar({
                 })()}
               </div>
             )}
-            <div className="mt-2 flex gap-4 text-xs text-neutral-500"><span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-[#7a1620]" />რეგისტრაცია</span><span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-sky-600" />ინდივიდუალური</span></div>
+            <div className="mt-2 flex gap-4 text-xs text-neutral-500"><span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-[#7a1620]" />რეგისტრაცია</span><span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-sky-600" />ინდივიდუალური მოთხოვნა</span></div>
           </div>
         </div>
       )}
@@ -261,16 +266,17 @@ export default async function AdminSeminar({
             <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
               <table className="w-full text-sm">
                 <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wider text-neutral-500">
-                  <tr><th className="px-3 py-2">#</th><th className="px-3 py-2">სახელი</th><th className="px-3 py-2">როლი</th><th className="px-3 py-2">სტუდია</th><th className="px-3 py-2">ტელეფონი</th><th className="px-3 py-2">ელფოსტა</th><th className="px-3 py-2">რეგისტრაცია</th><th className="px-3 py-2">სტატუსი</th></tr>
+                  <tr><th className="px-3 py-2">#</th><th className="px-3 py-2">სახელი</th><th className="px-3 py-2">როლი</th><th className="px-3 py-2">სტუდია</th><th className="px-3 py-2">გამოცდა</th><th className="px-3 py-2">ტელეფონი</th><th className="px-3 py-2">ელფოსტა</th><th className="px-3 py-2">რეგისტრაცია</th><th className="px-3 py-2">სტატუსი</th></tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-100">
-                  {list.length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-neutral-500">ჩანაწერები ვერ მოიძებნა.</td></tr>}
+                  {list.length === 0 && <tr><td colSpan={9} className="px-3 py-6 text-center text-neutral-500">ჩანაწერები ვერ მოიძებნა.</td></tr>}
                   {list.map((x, i) => (
                     <tr key={x.id}>
                       <td className="px-3 py-2 text-xs text-neutral-400">{i + 1}</td>
                       <td className="px-3 py-2 font-medium">{x.fullName}</td>
                       <td className="px-3 py-2"><span className={`rounded-full border px-2 py-0.5 text-xs ${ROLE_BADGE[x.role]}`}>{ROLE_LABELS[x.role]}</span></td>
                       <td className="px-3 py-2">{x.clubName ?? "—"}</td>
+                      <td className="px-3 py-2 text-xs">{x.role === "JUDGE" ? examLabel(x.examCategory) || "—" : ""}</td>
                       <td className="px-3 py-2 text-xs tabular-nums">{x.phone ?? "—"}</td>
                       <td className="px-3 py-2 text-xs">{x.email ?? "—"}</td>
                       <td className="px-3 py-2 text-xs text-neutral-500 whitespace-nowrap">{fmtDateTime(x.createdAt)}</td>
@@ -306,7 +312,7 @@ export default async function AdminSeminar({
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="rounded-full bg-neutral-900 px-2.5 py-0.5 font-medium text-white">{st.people.length} ადამიანი</span>
                   {ROLES.map((x) => st.byRole[x] > 0 && <span key={x} className={`rounded-full border px-2 py-0.5 ${ROLE_BADGE[x]}`}>{ROLE_LABELS[x]} {st.byRole[x]}</span>)}
-                  {st.slots > 0 && <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-sky-800">ინდივ. {st.slots}</span>}
+                  {st.people.some((p) => p.requests > 0) && <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-sky-800">ინდივ. {st.people.reduce((n, p) => n + p.requests, 0)}</span>}
                 </div>
               </summary>
               <div className="border-t border-neutral-100 px-4 py-2">
@@ -317,7 +323,8 @@ export default async function AdminSeminar({
                         <td className="py-1.5 pr-3 font-medium">{p.name}</td>
                         <td className="py-1.5 pr-3">{[...p.roles].map((x) => <span key={x} className={`mr-1 rounded-full border px-2 py-0.5 text-xs ${ROLE_BADGE[x]}`}>{ROLE_LABELS[x]}</span>)}</td>
                         <td className="py-1.5 pr-3 text-xs tabular-nums text-neutral-500">{p.phone || "—"}</td>
-                        <td className="py-1.5 text-xs text-neutral-500">{p.slots.length ? `${p.slots.length} ინდივ. ლოტი` : ""}</td>
+                        <td className="py-1.5 pr-3 text-xs text-neutral-500">{p.exam ? examLabel(p.exam) : ""}</td>
+                        <td className="py-1.5 text-xs text-neutral-500">{p.requests ? "ინდივიდუალური მოთხოვნა" : ""}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -328,65 +335,46 @@ export default async function AdminSeminar({
         </section>
       )}
 
-      {tab === "slots" && (
-        <div className="space-y-4">
-          <div className="text-right text-sm"><a className="underline" href={pdf("slots")}>PDF · გრაფიკი</a></div>
-      <section id="slots" className="space-y-3">
-        <h2 className="text-lg font-semibold">
-          ინდივიდუალური გაკვეთილების დროები ({s.slots.length})
-          <span className="ml-2 rounded bg-green-100 px-2 py-0.5 text-xs text-green-800">{bookedSlots} დაჯავშნილი</span>
-        </h2>
-        <form action={generateSlots} className={`${card} grid gap-3 md:grid-cols-4 md:items-end`}>
-          <input type="hidden" name="seminarId" value={s.id} />
-          <label className={label}>ლექტორი *
-            <select name="coachId" required className={input} defaultValue="">
-              <option value="" disabled>აირჩიეთ…</option>
-              {s.coaches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          </label>
-          <label className={label}>დღე *<input name="day" type="date" required defaultValue={toTbilisiInput(s.startDate, false)} className={input} /></label>
-          <label className={label}>დან *<input name="from" type="time" required defaultValue="09:00" className={input} /></label>
-          <label className={label}>მდე *<input name="to" type="time" required defaultValue="12:00" className={input} /></label>
-          <label className={label}>გაკვეთილი (წთ)<input name="minutes" type="number" min="10" defaultValue="45" className={input} /></label>
-          <label className={label}>შესვენება (წთ)<input name="gap" type="number" min="0" defaultValue="0" className={input} /></label>
-          <label className={label}>დარბაზი<input name="room" className={input} /></label>
-          <button className={btn}>დროების შექმნა</button>
-          <p className="text-xs text-neutral-500 md:col-span-4">მაგ. 09:00–12:00 და 45 წთ → 09:00, 09:45, 10:30, 11:15. ერთდროულად მაქს. 40.</p>
-        </form>
-        <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
-          <table className="w-full text-sm">
-            <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wider text-neutral-500">
-              <tr><th className="px-3 py-2">დრო</th><th className="px-3 py-2">ლექტორი</th><th className="px-3 py-2">დაჯავშნა</th><th className="px-3 py-2">კონტაქტი</th><th className="px-3 py-2"></th></tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-100">
-              {s.slots.length === 0 && <tr><td colSpan={5} className="px-3 py-4 text-neutral-500">დროები ჯერ არ არის.</td></tr>}
-              {s.slots.map((x) => (
-                <tr key={x.id} className={x.bookedAt ? "bg-green-50/50" : ""}>
-                  <td className="px-3 py-2 whitespace-nowrap">{fmtDateTime(x.startsAt)}–{fmtDateTime(x.endsAt).split(", ")[1]}</td>
-                  <td className="px-3 py-2">{x.coach.name}</td>
-                  <td className="px-3 py-2">
-                    {x.bookedAt ? (
-                      <>
-                        <span className="font-medium">{x.fullName}</span>
-                        <div className="text-xs text-neutral-500">{[x.clubName, x.partnerName ? `პარტნიორი: ${x.partnerName}` : null, x.discipline ? DISCIPLINE_GE[x.discipline] : null, x.note].filter(Boolean).join(" · ")}</div>
-                      </>
-                    ) : <span className="text-neutral-400">თავისუფალია</span>}
-                  </td>
-                  <td className="px-3 py-2 text-xs">{x.phone}</td>
-                  <td className="px-3 py-2 text-right whitespace-nowrap">
-                    {x.bookedAt && (
-                      <form action={freeSlot} className="inline"><input type="hidden" name="id" value={x.id} /><button className="mr-3 text-xs underline">გათავისუფლება</button></form>
-                    )}
-                    <form action={deleteSlot} className="inline"><input type="hidden" name="id" value={x.id} /><button className="text-xs text-red-700 underline">წაშლა</button></form>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-        </div>
+      {tab === "requests" && (
+        <section id="requests" className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-neutral-600">
+            <h2 className="text-lg font-semibold text-neutral-900">
+              ინდივიდუალური გაკვეთილის მოთხოვნები ({s.requests.length})
+              <span className="ml-2 rounded bg-green-100 px-2 py-0.5 text-xs text-green-800">{t.requestsByStatus.SCHEDULED} დაგეგმილი</span>
+            </h2>
+            <a className="underline" href={pdf("slots")}>PDF · მოთხოვნები</a>
+          </div>
+          <p className="text-sm text-neutral-500">რეგისტრანტი მხოლოდ სახელს, სტუდიას, ტელეფონს (SMS-ით დადასტურებულს) და ელფოსტას მიუთითებს. ლექტორსა და დროს თქვენ ადგენთ აქ.</p>
+          {s.requests.length === 0 && <p className={`${card} text-sm text-neutral-500`}>მოთხოვნები ჯერ არ არის.</p>}
+          <div className="space-y-3">
+            {s.requests.map((q) => (
+              <form key={q.id} action={scheduleRequest} className={`${card} grid gap-3 md:grid-cols-[1.3fr_1fr_1fr_auto] md:items-end`}>
+                <input type="hidden" name="id" value={q.id} />
+                <div className="md:row-span-2">
+                  <div className="font-medium">{q.fullName}</div>
+                  <div className="text-xs text-neutral-500">{q.clubName ?? "—"}</div>
+                  <div className="mt-1 text-xs tabular-nums">{q.contactPhone ?? "—"}{q.email ? ` · ${q.email}` : ""}</div>
+                  <div className="mt-1 text-[11px] text-neutral-400">{fmtDateTime(q.createdAt)}</div>
+                </div>
+                <label className={label}>სტატუსი
+                  <select name="status" defaultValue={q.status} className={`${input} ${REG_STATUS_STYLE[q.status]}`}>
+                    {Object.entries(REQUEST_STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select>
+                </label>
+                <label className={label}>ლექტორი
+                  <select name="coachId" defaultValue={q.coachId ?? ""} className={input}>
+                    <option value="">—</option>
+                    {s.coaches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </label>
+                <button className={btn}>შენახვა</button>
+                <label className={label}>დაწყება<input name="scheduledStart" type="datetime-local" defaultValue={toTbilisiInput(q.scheduledStart)} className={input} /></label>
+                <label className={label}>დასრულება<input name="scheduledEnd" type="datetime-local" defaultValue={toTbilisiInput(q.scheduledEnd)} className={input} /></label>
+                <label className={label}>შენიშვნა<input name="adminNote" defaultValue={q.adminNote ?? ""} className={input} /></label>
+              </form>
+            ))}
+          </div>
+        </section>
       )}
 
       {tab === "manage" && (
@@ -404,6 +392,13 @@ export default async function AdminSeminar({
         <label className={label}>რეგისტრაციის ბოლო ვადა<input name="registrationDeadline" type="datetime-local" defaultValue={toTbilisiInput(s.registrationDeadline)} className={input} /></label>
         <label className={label}>საკონტაქტო ტელეფონი<input name="contactPhone" defaultValue={s.contactPhone ?? ""} className={input} /></label>
         <label className={`${label} md:col-span-2`}>აღწერა<textarea name="description" rows={3} defaultValue={s.description ?? ""} className={input} /></label>
+        <label className={`${label} md:col-span-2`}>ორგანიზატორი (ხედავს მხოლოდ ამ სემინარს)
+          <select name="organizerId" defaultValue={s.organizerId ?? ""} className={input}>
+            <option value="">— არ არის მიბმული —</option>
+            {organizers.map((o) => <option key={o.id} value={o.id}>{o.name} · {o.email}</option>)}
+          </select>
+          <span className="mt-1 block normal-case tracking-normal text-neutral-400">ანგარიში ჯერ შექმენით: მომხმარებლები → ახალი თანამშრომელი → როლი „სემინარის ორგანიზატორი“.</span>
+        </label>
         <div className="flex flex-wrap gap-6 text-sm md:col-span-2">
           <label className="flex items-center gap-2"><input type="checkbox" name="isPublished" defaultChecked={s.isPublished} /> გამოქვეყნებული (საჯაროდ ჩანს)</label>
           <label className="flex items-center gap-2"><input type="checkbox" name="registrationOpen" defaultChecked={s.registrationOpen} /> რეგისტრაცია ღიაა</label>

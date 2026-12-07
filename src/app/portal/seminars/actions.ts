@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import type { Discipline, SeminarRegStatus, SeminarRequestStatus, SeminarSessionKind } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireCapability } from "@/lib/rbac";
-import { parseTbilisi } from "@/lib/seminars";
+import { parseTbilisi, requireSeminarAccess } from "@/lib/seminars";
 import { slugify } from "@/lib/slug";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -20,6 +20,13 @@ function refresh(id?: string) {
 
 async function audit(userId: string, action: string, entityId: string, detail?: string) {
   await db.auditLog.create({ data: { userId, action, entity: "Seminar", entityId, detail } });
+}
+
+// Only an active SEMINAR_ORGANIZER account may run a seminar.
+async function organizerOrNull(id: string | null) {
+  if (!id) return null;
+  const u = await db.user.findFirst({ where: { id, role: "SEMINAR_ORGANIZER", isActive: true }, select: { id: true } });
+  return u?.id ?? null;
 }
 
 export async function createSeminar(formData: FormData) {
@@ -71,6 +78,7 @@ export async function updateSeminar(formData: FormData) {
       isPublished: formData.get("isPublished") === "on",
       registrationOpen: formData.get("registrationOpen") === "on",
       individualOpen: formData.get("individualOpen") === "on",
+      organizerId: await organizerOrNull(opt(formData, "organizerId")),
     },
   });
   await audit(user.id, "SEMINAR_UPDATE", id);
@@ -156,9 +164,10 @@ export async function deleteSession(formData: FormData) {
 }
 
 export async function setRegistrationStatus(formData: FormData) {
-  const user = await requireCapability("SEMINAR_MANAGE");
   const id = str(formData, "id");
   const status = str(formData, "status") as SeminarRegStatus;
+  const r0 = await db.seminarRegistration.findUniqueOrThrow({ where: { id }, select: { seminarId: true } });
+  const { user } = await requireSeminarAccess(r0.seminarId);
   const r = await db.seminarRegistration.update({ where: { id }, data: { status } });
   await audit(user.id, "SEMINAR_REG_STATUS", r.seminarId, `${r.fullName}: ${status}`);
   refresh(r.seminarId);
@@ -210,18 +219,22 @@ export async function freeSlot(formData: FormData) {
   redirect(`/portal/seminars/${x.seminarId}?tab=slots&ok=saved#slots`);
 }
 
+// Organizer / staff processes a private-lesson request: pick coach + time (optional), set status, add a note.
 export async function scheduleRequest(formData: FormData) {
-  const user = await requireCapability("SEMINAR_MANAGE");
   const id = str(formData, "id");
   const status = str(formData, "status") as SeminarRequestStatus;
+  const r0 = await db.seminarIndividualRequest.findUniqueOrThrow({ where: { id } });
+  const { user } = await requireSeminarAccess(r0.seminarId);
   const start = parseTbilisi(str(formData, "scheduledStart"));
   const end = parseTbilisi(str(formData, "scheduledEnd"));
-  const r0 = await db.seminarIndividualRequest.findUniqueOrThrow({ where: { id } });
-  if (status === "SCHEDULED" && (!start || !end || end <= start)) redirect(`/portal/seminars/${r0.seminarId}?error=slot#requests`);
+  if (status === "SCHEDULED" && (!start || !end || end <= start)) redirect(`/portal/seminars/${r0.seminarId}?tab=requests&error=slot`);
+  const coachId = opt(formData, "coachId");
+  const coach = coachId ? await db.seminarCoach.findFirst({ where: { id: coachId, seminarId: r0.seminarId }, select: { id: true } }) : null;
   const r = await db.seminarIndividualRequest.update({
     where: { id },
     data: {
       status,
+      coachId: coach?.id ?? null,
       scheduledStart: status === "SCHEDULED" ? start : null,
       scheduledEnd: status === "SCHEDULED" ? end : null,
       adminNote: opt(formData, "adminNote"),
@@ -229,5 +242,5 @@ export async function scheduleRequest(formData: FormData) {
   });
   await audit(user.id, "SEMINAR_REQUEST_UPDATE", r.seminarId, `${id}: ${status}`);
   refresh(r.seminarId);
-  redirect(`/portal/seminars/${r.seminarId}?ok=saved#requests`);
+  redirect(`/portal/seminars/${r.seminarId}?tab=requests&ok=saved`);
 }

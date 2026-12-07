@@ -47,6 +47,7 @@ export type Capability =
   | "CALENDAR_MANAGE"
   | "DOCUMENT_MANAGE"
   | "SEMINAR_MANAGE" // სემინარების/მასტერკლასების მართვა, რეგისტრაციები, ინდივიდუალური მოთხოვნები
+  | "SEMINAR_ORGANIZE" // მხოლოდ თავისი სემინარის (Seminar.organizerId) ნახვა, რეგისტრაციები, ექსპორტი
   // E-Card
   | "ECARD_REVIEW"
   // ფოსტა
@@ -156,6 +157,7 @@ const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
     "TRANSFER_REVIEW",
     "SETTINGS_ACCESS",
   ],
+  SEMINAR_ORGANIZER: ["SEMINAR_ORGANIZE"],
   ATHLETE: [],
 };
 

@@ -236,6 +236,23 @@ export function seminarRegistered(to: string | null | undefined, s: SeminarForMa
   });
 }
 
+export function seminarIndividualRequested(
+  to: string | null | undefined,
+  s: SeminarForMail,
+  p: { fullName: string; clubName: string },
+) {
+  return send(to, `GNDSF — ინდივიდუალური გაკვეთილის მოთხოვნა მიღებულია: ${s.title}`, {
+    heading: "მოთხოვნა მიღებულია",
+    paragraphs: [
+      `გამარჯობა, ${p.fullName}!`,
+      `თქვენი მოთხოვნა ინდივიდუალურ გაკვეთილზე ღონისძიებაზე „${s.title}“ მივიღეთ. ორგანიზატორი დაგიკავშირდებათ და შეგითანხმებთ ლექტორსა და დროს.`,
+      s.contactPhone ? `კითხვებისთვის: ${s.contactPhone}` : "",
+    ].filter(Boolean),
+    facts: seminarFacts(s, [["მონაწილე", p.fullName], ["სტუდია", p.clubName]]),
+    cta: seminarCta(s),
+  });
+}
+
 export function seminarSlotsBooked(
   to: string | null | undefined,
   s: SeminarForMail,
