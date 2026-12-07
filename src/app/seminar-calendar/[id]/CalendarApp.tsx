@@ -64,6 +64,7 @@ export default function CalendarApp(p: Props) {
   const [saved, setSaved] = useState(true);
   const [menu, setMenu] = useState(false);
   const [printScope, setPrintScope] = useState<string | null>(null);
+  const [printMode, setPrintMode] = useState<"cal" | "list">("cal");
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const api = useRef<GridApi | null>(null);
@@ -227,7 +228,7 @@ export default function CalendarApp(p: Props) {
   const setCount = async (r: Req, n: number) => { const v = Math.min(20, Math.max(1, placed(r.id), n)); if (v === r.lessons) return; setReqs((a) => a.map((x) => (x.id === r.id ? { ...x, lessons: v } : x))); const res = await track(p.setLessonsCount(r.id, v)); if (!res.ok) { setReqs((a) => a.map((x) => (x.id === r.id ? r : x))); note("ვერ შეინახა"); } };
 
   // ── print (calendar style) ──────────────────────────────────
-  const doPrint = (scope: string) => { setMenu(false); setPrintScope(scope); setTimeout(() => { window.print(); setPrintScope(null); }, 120); };
+  const doPrint = (scope: string, mode: "cal" | "list" = "cal") => { setMenu(false); setPrintMode(mode); setPrintScope(scope); setTimeout(() => { window.print(); setPrintScope(null); }, 120); };
   const colsFor = (dk: string): GCol[] => (view === "exam" ? roomCols : view === "ind" && by === "hall" ? hallCols : coachCols).filter((c) => c.key !== "" || events.some((e) => e.day === dk));
   const itemsFor = (dk: string): GItem[] => {
     const out: GItem[] = [];
@@ -237,7 +238,33 @@ export default function CalendarApp(p: Props) {
   };
   const viewName = VIEWS.find(([k]) => k === view)![1];
   const printDays = printScope === null ? [] : (printScope === "all" ? p.days : p.days.filter((d) => d.key === printScope)).filter((d) => itemsFor(d.key).length > 0);
+  const listRows = (dk: string) => {
+    const rows: { id: string; start: number; dur: number; title: string; sub: string; who: string; room: string; color: string }[] = [];
+    if (view === "ind") for (const l of lessons.filter((x) => x.day === dk)) { const r = reqById.get(l.reqId); rows.push({ id: l.id, start: l.start, dur: l.dur, title: full(r), sub: r?.club ?? "", who: coachById.get(l.coachId)?.name ?? "", room: hallById.get(l.hallId)?.name ?? "", color: coachById.get(l.coachId)?.color ?? "#7a1620" }); }
+    else for (const x of sessions.filter((q) => q.day === dk && (view === "exam") === (q.kind === "QUALIFICATION_EXAM"))) rows.push({ id: x.id, start: x.start, dur: x.dur, title: x.title, sub: KINDS[x.kind], who: [x.coachId, x.coach2Id].filter(Boolean).map((c) => coachById.get(c)?.name).filter(Boolean).join(", "), room: x.room, color: coachById.get(x.coachId)?.color ?? NEUTRAL });
+    return rows.sort((a, b) => a.start - b.start || a.who.localeCompare(b.who));
+  };
+  const PrintList = () => (
+    <div className="cal-print-root">
+      {p.days.filter((d) => (printScope === "all" || d.key === printScope) && listRows(d.key).length > 0).map((d) => {
+        const rows = listRows(d.key);
+        return (
+          <section key={d.key} className="cal-pp cal-pl">
+            <header><div><h1>{p.title}</h1><p>{viewName} · {d.label}</p></div><span>GNDSF</span></header>
+            <table>
+              <thead><tr><th>დრო</th><th>{view === "ind" ? "წყვილი / მოცეკვავე" : "დასახელება"}</th><th>{view === "ind" ? "კლუბი" : "ტიპი"}</th><th>{view === "exam" ? "მსაჯი" : "ლექტორი"}</th><th>დარბაზი</th></tr></thead>
+              <tbody>{rows.map((r) => (
+                <tr key={r.id}><td className="t" style={{ ["--c" as string]: r.color }}><b>{hhmm(r.start)}–{hhmm(r.start + r.dur)}</b></td><td className="n">{r.title}</td><td>{r.sub}</td><td>{r.who || "—"}</td><td>{r.room || "—"}</td></tr>
+              ))}</tbody>
+            </table>
+            <footer>სულ: {rows.length}</footer>
+          </section>
+        );
+      })}
+    </div>
+  );
   const PrintPages = () => {
+    if (printMode === "list") return <PrintList />;
     const mm = (m: number, a: number, b: number) => ((m - a) * 150) / Math.max(60, b - a);
     return (
       <div className="cal-print-root">
@@ -278,17 +305,24 @@ export default function CalendarApp(p: Props) {
   const [durs, setDurs] = useState<Record<string, number>>({});
   useEffect(() => { try { setDurs(JSON.parse(localStorage.getItem(`cal-durs-${p.seminarId}`) ?? "{}")); } catch {} }, [p.seminarId]);
   const setDur = (k: string, v: number) => setDurs((d) => { const n = { ...d, [k]: Math.max(15, Math.min(480, v)) }; try { localStorage.setItem(`cal-durs-${p.seminarId}`, JSON.stringify(n)); } catch {} return n; });
+  const [editChip, setEditChip] = useState<string | null>(null);
   const chip = (label: string, payload: unknown, dur: number, color: string, hint?: string) => {
     const d = durs[label] ?? dur;
     return (
-      <div key={label} className="cal-chip" style={{ ["--c" as string]: color }} onPointerDown={(e) => api.current?.begin(e, { ...(payload as object), dur: d }, label, d)}>
+      <div key={label} className={`cal-chip${editChip === label ? " edit" : ""}`} style={{ ["--c" as string]: color }} onPointerDown={(e) => api.current?.begin(e, { ...(payload as object), dur: d }, label, d)}>
         <svg className="grip" viewBox="0 0 10 16" width="10" height="16" aria-hidden><g fill="currentColor"><circle cx="2.5" cy="3" r="1.5" /><circle cx="7.5" cy="3" r="1.5" /><circle cx="2.5" cy="8" r="1.5" /><circle cx="7.5" cy="8" r="1.5" /><circle cx="2.5" cy="13" r="1.5" /><circle cx="7.5" cy="13" r="1.5" /></g></svg>
-        <div className="cc-t"><b>{label}</b>{hint && <small>{hint}</small>}</div>
-        <div className="cc-dur" onPointerDown={(e) => e.stopPropagation()} title="ხანგრძლივობა (წთ)">
-          <button type="button" onClick={() => setDur(label, d - 15)}>−</button>
-          <input type="number" min={15} max={480} step={5} value={d} onChange={(e) => setDur(label, Number(e.target.value) || d)} /><span>წთ</span>
-          <button type="button" onClick={() => setDur(label, d + 15)}>+</button>
-        </div>
+        <div className="cc-t"><b>{label}</b><small>{hint ? `${hint} · ` : ""}{d} წთ</small></div>
+        <button type="button" className="cc-gear" title="სტანდარტული ხანგრძლივობა" onPointerDown={(e) => e.stopPropagation()} onClick={() => setEditChip(editChip === label ? null : label)}>⚙</button>
+        {editChip === label && (
+          <div className="cc-edit" onPointerDown={(e) => e.stopPropagation()}>
+            <span>სტანდარტული ხანგრძლივობა</span>
+            <div className="cc-dur">
+              <button type="button" onClick={() => setDur(label, d - 15)}>−</button>
+              <input type="number" min={15} max={480} step={5} value={d} onChange={(e) => setDur(label, Number(e.target.value) || d)} /><em>წთ</em>
+              <button type="button" onClick={() => setDur(label, d + 15)}>+</button>
+            </div>
+            <small>ეხება მხოლოდ ახლად დადებულ ბლოკებს. კალენდარში უკვე დაფიქსირებული არ იცვლება.</small>
+          </div>)}
       </div>
     );
   };
@@ -310,8 +344,12 @@ export default function CalendarApp(p: Props) {
             <button className="cal-btn" onClick={() => setMenu(!menu)}>🖨 ბეჭდვა</button>
             {menu && (<><div className="cal-veil" onPointerDown={() => setMenu(false)} />
               <div className="cal-menu">
-                <button onClick={() => doPrint(day)}>ეს დღე · {dayLabel(day)}</button>
-                <button onClick={() => doPrint("all")}>ყველა დღე (თითო გვერდზე)</button>
+                <div className="cal-menu-h">ეს დღე · {dayLabel(day)}</div>
+                <button onClick={() => doPrint(day, "cal")}>▦ კალენდრის სახით</button>
+                <button onClick={() => doPrint(day, "list")}>☰ სიის სახით</button>
+                <div className="cal-menu-h">ყველა დღე (თითო გვერდზე)</div>
+                <button onClick={() => doPrint("all", "cal")}>▦ კალენდრის სახით</button>
+                <button onClick={() => doPrint("all", "list")}>☰ სიის სახით</button>
                 <a href={p.pdfAll} target="_blank" rel="noopener">PDF · ინდივიდუალურების ცხრილი</a>
               </div></>)}
           </div>
