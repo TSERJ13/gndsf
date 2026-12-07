@@ -137,7 +137,7 @@ export default function CalendarApp(p: Props) {
 
   // ── grid model for the active view ─────────────────────────
   const hasNoCoach = (view === "sem" || view === "all") && sessions.some((s) => s.day === day && !s.coachId && (view === "all" || s.kind !== "QUALIFICATION_EXAM"));
-  const coachCols: GCol[] = [...p.coaches.map((c) => ({ key: c.id, name: c.name, color: c.color })), ...(hasNoCoach || view === "sem" ? [{ key: "", name: "საერთო", sub: "ლექტორის გარეშე", color: NEUTRAL }] : [])];
+  const coachCols: GCol[] = [...p.coaches.map((c) => ({ key: c.id, name: c.name, color: c.color })), ...(hasNoCoach || view === "sem" ? [{ key: "", name: "ლექტორი არ არის", sub: "აქ დადებული ბლოკი ჯერ არავის ეკუთვნის", color: NEUTRAL }] : [])];
   const hallCols: GCol[] = [...halls.map((h) => ({ key: h.id, name: h.name, color: "#7a1620" }))];
   const roomCols: GCol[] = [...halls.map((h) => ({ key: h.name, name: h.name, color: EXAM_COLOR })), { key: "", name: "დარბაზი მიუთითებელია", color: NEUTRAL }];
   const baseCols = view === "exam" ? roomCols : view === "ind" && by === "hall" ? hallCols : coachCols;
@@ -379,7 +379,7 @@ export default function CalendarApp(p: Props) {
               {chip("სემინარი", { type: "blk", kind: "GROUP_MASTERCLASS", dur: 90 }, 90, "#7a1620")}
               {chip("მსაჯთა სემინარი", { type: "blk", kind: "JUDGES_SEMINAR", dur: 120 }, 120, "#0369a1")}
               <h4>ამ დღეს</h4>
-              {sessions.filter((s) => s.day === day && s.kind !== "QUALIFICATION_EXAM").sort((a, b) => a.start - b.start).map((s) => <div key={s.id} className={`rail-rowwrap${hi === s.id ? " on" : ""}`}><button className="rail-row" onClick={(e) => { setHi(s.id); setPop({ kind: "sess", id: s.id, x: e.clientX + 20, y: e.clientY }); }}><b>{hhmm(s.start)}–{hhmm(s.start + s.dur)}</b> {s.title}<small>{[s.coachId, s.coach2Id].filter(Boolean).map(last).join(" · ") || "საერთო"}{s.room ? ` · ${s.room}` : ""}</small></button><button className="rail-del" title="წაშლა" onClick={() => removeSess(s)}>×</button></div>)}
+              {sessions.filter((s) => s.day === day && s.kind !== "QUALIFICATION_EXAM").sort((a, b) => a.start - b.start).map((s) => <div key={s.id} className={`rail-rowwrap${hi === s.id ? " on" : ""}`}><button className="rail-row" onClick={(e) => { setHi(s.id); setPop({ kind: "sess", id: s.id, x: e.clientX + 20, y: e.clientY }); }}><b>{hhmm(s.start)}–{hhmm(s.start + s.dur)}</b> {s.title}<small>{[s.coachId, s.coach2Id].filter(Boolean).map(last).join(" · ") || "ლექტორი არ არის"}{s.room ? ` · ${s.room}` : ""}</small></button><button className="rail-del" title="წაშლა" onClick={() => removeSess(s)}>×</button></div>)}
             </div>)}
             {view === "exam" && (<div className="rail-pad">
               <h3>სამსაჯო გამოცდა</h3>
