@@ -614,6 +614,8 @@ model SeminarCoach {
   discipline Discipline?
   bio        String?
   sortOrder  Int         @default(0)
+  // GEL per individual lesson with this lecturer (null = seminar default)
+  priceIndividual Int?
 
   seminar   Seminar                    @relation(fields: [seminarId], references: [id], onDelete: Cascade)
   sessions  SeminarSession[]

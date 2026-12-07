@@ -1,0 +1,1 @@
+ALTER TABLE "SeminarCoach" ADD COLUMN IF NOT EXISTS "priceIndividual" INTEGER;
