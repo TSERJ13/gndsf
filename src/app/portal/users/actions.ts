@@ -13,6 +13,7 @@ const STAFF_ROLES: Role[] = [
   "GENERAL_SECRETARY",
   "REGIONAL_REP",
   "CLUB_MANAGER",
+  "SEMINAR_ORGANIZER",
 ];
 
 async function audit(userId: string, action: string, entityId: string, detail: string) {

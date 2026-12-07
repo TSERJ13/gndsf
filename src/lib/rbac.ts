@@ -28,7 +28,16 @@ export const can = canCapability;
 export type { Capability };
 export { requireCapability };
 
+// Signed-in user, any role. A seminar organizer only ever works inside
+// /portal/seminars, so every registry/club/athlete page (which all start with
+// requireUser/requireStaff) bounces them there instead of showing federation data.
 export async function requireUser(): Promise<SessionUser> {
+  const user = await requireAnyUser();
+  if (user.role === "SEMINAR_ORGANIZER") redirect("/portal/seminars");
+  return user;
+}
+
+export async function requireAnyUser(): Promise<SessionUser> {
   const session = await auth();
   if (!session?.user) redirect("/login");
   return session.user as SessionUser;
@@ -37,6 +46,13 @@ export async function requireUser(): Promise<SessionUser> {
 // Admin-area gate: athletes belong in their cabinet, not the back office.
 export async function requireStaff(): Promise<SessionUser> {
   const user = await requireUser();
+  if (user.role === "ATHLETE") redirect("/athlete");
+  return user;
+}
+
+// Back-office shell (layout): federation staff AND seminar organizers.
+export async function requireBackoffice(): Promise<SessionUser> {
+  const user = await requireAnyUser();
   if (user.role === "ATHLETE") redirect("/athlete");
   return user;
 }

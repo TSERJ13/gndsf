@@ -1,7 +1,8 @@
 import type { Discipline, SeminarRegStatus, SeminarRequestStatus, SeminarSessionKind } from "@prisma/client";
+import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
-import type { SessionUser } from "@/lib/rbac";
+import { can, type SessionUser } from "@/lib/rbac";
 
 export const SEMINAR_TZ = "Asia/Tbilisi";
 
@@ -10,6 +11,9 @@ export const KIND_LABELS: Record<SeminarSessionKind, string> = {
   JUDGES_SEMINAR: "მსაჯთა სემინარი",
   QUALIFICATION_EXAM: "საკვალიფიკაციო გამოცდა",
 };
+
+export const EXAM_CATEGORIES = [3, 2, 1] as const;
+export const examLabel = (c: number | null | undefined) => (c ? `${c} კატეგორია` : "");
 
 export const ROLE_LABELS = {
   ATHLETE: "ათლეტი",
@@ -88,8 +92,29 @@ export async function currentUser(): Promise<SessionUser | null> {
   return (session?.user as SessionUser | undefined) ?? null;
 }
 
+// Federation staff (can preview unpublished seminars and register after the deadline).
+// A seminar organizer is deliberately NOT staff on the public pages.
 export function isStaff(user: SessionUser | null) {
-  return !!user && user.role !== "ATHLETE";
+  return !!user && user.role !== "ATHLETE" && user.role !== "SEMINAR_ORGANIZER";
+}
+
+// Who may open a seminar's back-office page: federation staff with SEMINAR_MANAGE
+// see every seminar, an organizer only the ones assigned to them.
+export async function seminarAccess(user: SessionUser, seminarId: string): Promise<"manage" | "organize" | null> {
+  if (can(user, "SEMINAR_MANAGE")) return "manage";
+  if (can(user, "SEMINAR_ORGANIZE")) {
+    const s = await db.seminar.findFirst({ where: { id: seminarId, organizerId: user.id }, select: { id: true } });
+    if (s) return "organize";
+  }
+  return null;
+}
+
+export async function requireSeminarAccess(seminarId: string) {
+  const user = await currentUser();
+  if (!user) redirect("/login");
+  const access = await seminarAccess(user, seminarId);
+  if (!access) redirect("/portal");
+  return { user, access };
 }
 
 // Athletes the signed-in user may register / request for:

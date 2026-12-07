@@ -1,4 +1,4 @@
-import { requireStaff, REGISTRY_ADMINS, can } from "@/lib/rbac";
+import { requireBackoffice, REGISTRY_ADMINS, can } from "@/lib/rbac";
 import { db } from "@/lib/db";
 import AdminSidebar from "@/components/portal/AdminSidebar";
 import PortalMobileNav from "@/components/portal/PortalMobileNav";
@@ -11,10 +11,12 @@ const ROLE_LABELS: Record<string, string> = {
   GENERAL_SECRETARY: "გენერალური მდივანი",
   REGIONAL_REP: "რეგიონული წარმომადგენელი",
   CLUB_MANAGER: "კლუბის მენეჯერი",
+  SEMINAR_ORGANIZER: "სემინარის ორგანიზატორი",
 };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireStaff();
+  const user = await requireBackoffice();
+  const organizerOnly = user.role === "SEMINAR_ORGANIZER";
   const isRegistryAdmin = REGISTRY_ADMINS.includes(user.role);
   const canReviewSignups = can(user, "CLUB_SIGNUP_REVIEW");
   let pendingSignups = 0;
@@ -44,8 +46,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   // Moved "ფოსტა" higher up below the main dashboard
   const nav = [
-    { href: "/portal", label: "დაფა", show: true },
-    { href: "/portal/workspace", label: "სამუშაო სივრცე", show: true },
+    { href: "/portal", label: "დაფა", show: !organizerOnly },
+    { href: "/portal/workspace", label: "სამუშაო სივრცე", show: !organizerOnly },
     { href: "/portal/mail", label: "ფოსტა", show: can(user, "MAIL_ACCESS") },
     { href: "/portal/e-cards", label: "E-Cards", show: can(user, "ECARD_REVIEW") },
     {
@@ -63,7 +65,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/portal/edit-requests", label: "პროფილის მოთხოვნები", show: can(user, "ATHLETE_EDIT_REVIEW") },
     { href: "/portal/clubs", label: "კლუბები", show: isRegistryAdmin },
     { href: "/portal/competitions", label: "შეჯიბრებები", show: isRegistryAdmin },
-    { href: "/portal/seminars", label: "სემინარები", show: can(user, "SEMINAR_MANAGE") },
+    { href: "/portal/seminars", label: "სემინარები", show: can(user, "SEMINAR_MANAGE") || can(user, "SEMINAR_ORGANIZE") },
     { href: "/portal/news", label: "სიახლეები", show: isRegistryAdmin },
     { href: "/portal/calendar", label: "კალენდარი", show: isRegistryAdmin },
     { href: "/portal/push", label: "შეტყობინებები (აპი)", show: isRegistryAdmin },

@@ -6,7 +6,7 @@ import type { SeminarParticipantRole } from "@prisma/client";
 import { db } from "@/lib/db";
 import { currentUser, isStaff } from "@/lib/seminars";
 import { normalizeGePhone, verifyOtp } from "@/lib/gosms";
-import { seminarRegistered, seminarSlotsBooked } from "@/lib/notify";
+import { seminarRegistered, seminarIndividualRequested } from "@/lib/notify";
 
 const ROLES: SeminarParticipantRole[] = ["ATHLETE", "COACH", "JUDGE"];
 
@@ -62,6 +62,9 @@ export async function registerParticipant(formData: FormData) {
   if (!firstName || !lastName || (role !== "JUDGE" && !clubName)) redirect(back("error=fields"));
   const email = readEmail(formData);
   if (!email) redirect(back("error=email"));
+  // judges also choose which qualification exam (category 3, 2 or 1) they sit
+  const examCategory = role === "JUDGE" ? parseInt(str(formData, "examCategory"), 10) : null;
+  if (role === "JUDGE" && ![1, 2, 3].includes(examCategory ?? 0)) redirect(back("error=exam"));
   const phone = await checkPhone(formData);
   if (!phone) redirect(back("error=sms"));
 
@@ -71,14 +74,16 @@ export async function registerParticipant(formData: FormData) {
   });
   if (dup) {
     // Already registered: keep the record, but (phone is verified) mail the confirmation again to the address entered.
-    if (!dup.email) await db.seminarRegistration.update({ where: { id: dup.id }, data: { email } });
+    if (!dup.email || (examCategory && dup.examCategory !== examCategory)) {
+      await db.seminarRegistration.update({ where: { id: dup.id }, data: { email: dup.email ?? email, ...(examCategory ? { examCategory } : {}) } });
+    }
     const again = await db.seminar.findUnique(withSessions(seminar.id));
     if (again) await seminarRegistered(email, again, { fullName, role, clubName: dup.clubName });
     redirect(back("ok=dup"));
   }
 
   await db.seminarRegistration.create({
-    data: { seminarId: seminar.id, sessionId: null, role, fullName, clubName: clubName || null, phone, email, status: "CONFIRMED", registeredById: user?.id ?? null },
+    data: { seminarId: seminar.id, sessionId: null, role, fullName, clubName: clubName || null, phone, email, examCategory, status: "CONFIRMED", registeredById: user?.id ?? null },
   });
   const full = await db.seminar.findUnique(withSessions(seminar.id));
   if (full) await seminarRegistered(email, full, { fullName, role, clubName: clubName || null });
@@ -87,8 +92,9 @@ export async function registerParticipant(formData: FormData) {
   redirect(back("ok=1"));
 }
 
-// ── Private lessons: book free slots (needs SMS-verified phone) ──
-export async function bookSlots(formData: FormData) {
+// ── Private lessons: a plain request (no coach / time / lesson count to pick).
+// The organizer agrees the coach and time afterwards. Needs an SMS-verified phone. ──
+export async function requestIndividual(formData: FormData) {
   const slug = str(formData, "slug");
   const back = (q: string) => `/seminars/${slug}?${q}&tab=individual#register`;
   const { seminar, staff } = await loadSeminar(slug);
@@ -98,52 +104,24 @@ export async function bookSlots(formData: FormData) {
   const firstName = str(formData, "firstName");
   const lastName = str(formData, "lastName");
   const clubName = str(formData, "club");
-  const slotIds = [...new Set(formData.getAll("slot").map(String))];
   if (!firstName || !lastName || !clubName) redirect(back("error=fields"));
-  if (slotIds.length === 0) redirect(back("error=slot"));
-  if (slotIds.length > 4) redirect(back("error=toomany"));
   const email = readEmail(formData);
   if (!email) redirect(back("error=email"));
   const phone = await checkPhone(formData);
   if (!phone) redirect(back("error=sms"));
 
-  // Atomic: each slot is claimed with UPDATE ... WHERE bookedAt IS NULL; if any
-  // slot was taken meanwhile, everything is rolled back.
-  const booked = await db
-    .$transaction(async (tx) => {
-      for (const id of slotIds) {
-        const r = await tx.seminarSlot.updateMany({
-          where: { id, seminarId: seminar.id, bookedAt: null },
-          data: {
-            bookedAt: new Date(),
-            fullName: `${firstName} ${lastName}`,
-            clubName,
-            phone,
-            email,
-            partnerName: [str(formData, "partnerFirst"), str(formData, "partnerLast")].filter(Boolean).join(" ") || null,
-            note: str(formData, "note") || null,
-          },
-        });
-        if (r.count !== 1) throw new Error("slot-taken");
-      }
-      return true;
-    })
-    .catch(() => false);
-  if (!booked) redirect(back("error=taken"));
-
-  const [full, taken] = await Promise.all([
-    db.seminar.findUnique(withSessions(seminar.id)),
-    db.seminarSlot.findMany({ where: { id: { in: slotIds } }, include: { coach: true } }),
-  ]);
-  if (full) {
-    await seminarSlotsBooked(email, full, {
-      fullName: `${firstName} ${lastName}`,
-      clubName,
-      slots: taken.map((x) => ({ startsAt: x.startsAt, endsAt: x.endsAt, coach: x.coach.name, room: x.room })),
+  const fullName = `${firstName} ${lastName}`;
+  const dup = await db.seminarIndividualRequest.findFirst({
+    where: { seminarId: seminar.id, contactPhone: phone, fullName: { equals: fullName, mode: "insensitive" }, status: { not: "CANCELLED" } },
+  });
+  if (!dup) {
+    await db.seminarIndividualRequest.create({
+      data: { seminarId: seminar.id, fullName, clubName, contactPhone: phone, email, status: "PENDING" },
     });
+    const full = await db.seminar.findUnique(withSessions(seminar.id));
+    if (full) await seminarIndividualRequested(email, full, { fullName, clubName });
   }
 
   revalidatePath(`/portal/seminars/${seminar.id}`);
-  revalidatePath(`/seminars/${slug}`);
-  redirect(back("ok=ind"));
+  redirect(back(dup ? "ok=inddup" : "ok=ind"));
 }
