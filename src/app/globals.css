@@ -161,7 +161,11 @@ html.intro-go #app-intro .intro-name i { animation: introLine 0.7s ease 3s forwa
 }
 
 /* ── Inside the mobile app ── */
-html.native-app, html.native-app body { overflow-x: hidden; }
+/* overflow-x:hidden on html+body makes iOS scroll in a nested container (laggy, jumpy):
+   clip the page sideways without creating a scroll container, and no smooth-scroll animation */
+html.native-app { scroll-behavior: auto; -webkit-tap-highlight-color: transparent; }
+html.native-app body { overflow-x: clip; overscroll-behavior-y: none; }
+html.native-app a, html.native-app button { touch-action: manipulation; }
 /* iOS zooms into inputs whose font is under 16px: keep them at 16px */
 @supports (-webkit-touch-callout: none) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),

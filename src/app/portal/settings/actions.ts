@@ -13,12 +13,8 @@ import { deleteUserAccount } from "@/lib/accountDeletion";
 
 // The "GNDSF Athletes" app posts back="/athlete/profile" so the athlete stays inside the app.
 const ATHLETE_APP_BACK = "/athlete/profile";
-const CABINET_BACKS = ["/cabinet/profile", "/cabinet/delete"];
-function backFor(role: string, formData: FormData) {
-  if (role === "ATHLETE" && formData.get("back") === ATHLETE_APP_BACK) return ATHLETE_APP_BACK;
-  const back = String(formData.get("back") ?? "");
-  if (role === "ATHLETE" && CABINET_BACKS.includes(back)) return back;
-  return role === "ATHLETE" ? "/cabinet/profile" : "/portal/settings";
+function backFor(role: string) {
+  return role === "ATHLETE" ? ATHLETE_APP_BACK : "/portal/settings";
 }
 
 // Shared by staff (/portal/settings) and athletes (/cabinet):
@@ -27,7 +23,7 @@ export async function changeOwnPassword(formData: FormData) {
   const user = await requireUser();
   const current = String(formData.get("current") ?? "");
   const next = String(formData.get("next") ?? "");
-  const back = backFor(user.role, formData);
+  const back = backFor(user.role);
 
   if (next.length < 8) redirect(`${back}?perror=short`);
 
@@ -137,7 +133,7 @@ export async function checkStorage() {
 // confirmation box, so a stray tap in the app can't remove an account.
 export async function deleteOwnAccount(formData: FormData) {
   const user = await requireUser();
-  const back = backFor(user.role, formData);
+  const back = backFor(user.role);
   const password = String(formData.get("password") ?? "");
   const confirmed = formData.get("confirm") === "yes";
 

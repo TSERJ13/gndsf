@@ -45,7 +45,7 @@ export default async function AthleteHome() {
   const title = (e: { title: string; titleEn: string | null }) => (t.lang === "en" && e.titleEn ? e.titleEn : e.title);
 
   const chip = (value: string, label: string) => (
-    <div className="flex-1 rounded-2xl bg-white/10 px-2 py-2.5 text-center ring-1 ring-white/10 backdrop-blur">
+    <div className="flex-1 rounded-2xl bg-white/10 px-2 py-2.5 text-center ring-1 ring-white/10">
       <div className="text-[20px] font-bold leading-none tabular-nums">{value}</div>
       <div className="mt-1 text-[10px] font-medium uppercase tracking-wider text-white/60">{label}</div>
     </div>
@@ -64,7 +64,7 @@ export default async function AthleteHome() {
             <Image src="/brand/logo-header@2x.png" alt="" width={40} height={40} className="brightness-0 invert opacity-80" />
           </div>
 
-          <Link href="/athlete/card" aria-label={t("ჩემი ციფრული ბარათი")} className="relative block overflow-hidden rounded-[28px] bg-[#fffaf3] p-5 text-neutral-900 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.65)] ring-1 ring-[#c49a5b]/50">
+          <Link href="/athlete/card" aria-label={t("ჩემი ციფრული ბარათი")} className="relative block overflow-hidden rounded-[28px] bg-[#fffaf3] p-5 text-neutral-900 shadow-2xl ring-1 ring-[#c49a5b]/50">
             <Image src="/brand/logo-header@2x.png" alt="" width={220} height={220} className="pointer-events-none absolute -bottom-10 -left-10 opacity-[0.05]" />
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">

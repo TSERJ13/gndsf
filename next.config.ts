@@ -1,6 +1,18 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // The website's old athlete cabinet is gone: athletes use the same screens as the
+  // "GNDSF Athletes" app (/athlete), on the web and inside the main GNDSF app.
+  async redirects() {
+    return [
+      { source: "/cabinet", destination: "/athlete", permanent: false },
+      { source: "/cabinet/card", destination: "/athlete/card", permanent: false },
+      { source: "/cabinet/rating", destination: "/athlete/rating", permanent: false },
+      { source: "/cabinet/results", destination: "/athlete/competitions", permanent: false },
+      { source: "/cabinet/calendar", destination: "/athlete/competitions", permanent: false },
+      { source: "/cabinet/:path*", destination: "/athlete/profile", permanent: false },
+    ];
+  },
   serverExternalPackages: ["@prisma/client", "bcryptjs", "sharp", "pdfkit"],
   // Photos are shrunk in the browser first; this leaves room for a
   // ~1600px JPEG while staying under Vercel's 4.5 MB request limit.
