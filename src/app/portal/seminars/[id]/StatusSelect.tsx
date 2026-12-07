@@ -10,6 +10,18 @@ const DOT: Record<string, string> = {
   WAITLIST: "bg-sky-500",
   CANCELLED: "bg-neutral-400",
 };
+const ROUND: Record<string, string> = {
+  PENDING: "bg-amber-500 text-white hover:bg-amber-600",
+  CONFIRMED: "bg-green-600 text-white hover:bg-green-700",
+  WAITLIST: "bg-sky-500 text-white hover:bg-sky-600",
+  CANCELLED: "bg-neutral-400 text-white hover:bg-neutral-500",
+};
+const GLYPH: Record<string, string> = {
+  PENDING: "M12 7v5l3 2",
+  CONFIRMED: "M6 12.5l4 4 8-9",
+  WAITLIST: "M7 8h10M7 12h10M7 16h6",
+  CANCELLED: "M7 7l10 10M17 7L7 17",
+};
 const PILL: Record<string, string> = {
   PENDING: "border-amber-200 bg-amber-50 text-amber-900",
   CONFIRMED: "border-green-200 bg-green-50 text-green-900",
@@ -19,13 +31,14 @@ const PILL: Record<string, string> = {
 
 // Custom status dropdown: saves immediately on pick (no OK button).
 export default function StatusSelect({
-  id, status, options, action, block = false,
+  id, status, options, action, block = false, icon = false,
 }: {
   id: string;
   status: string;
   options: Opt[];
   action: (fd: FormData) => void | Promise<void>;
   block?: boolean;
+  icon?: boolean; // compact round status button
 }) {
   const [value, setValue] = useState(status);
   const [open, setOpen] = useState(false);
@@ -78,6 +91,23 @@ export default function StatusSelect({
   const cur = options.find((o) => o.value === value);
   return (
     <>
+      {icon ? (
+        <button
+          ref={btn}
+          type="button"
+          onClick={toggle}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          title={cur?.label ?? value}
+          aria-label={cur?.label ?? value}
+          className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full shadow-sm transition ${ROUND[value] ?? ROUND.PENDING} ${open ? "ring-2 ring-offset-1 ring-neutral-300" : ""} ${pending ? "opacity-60" : ""}`}
+        >
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            {value === "PENDING" && <circle cx="12" cy="12" r="9" />}
+            <path d={GLYPH[value] ?? GLYPH.PENDING} />
+          </svg>
+        </button>
+      ) : (
       <button
         ref={btn}
         type="button"
@@ -89,6 +119,7 @@ export default function StatusSelect({
         <span className="flex items-center gap-2"><i className={`h-2 w-2 rounded-full ${DOT[value] ?? "bg-neutral-400"}`} />{cur?.label ?? value}</span>
         <svg viewBox="0 0 24 24" className={`h-3.5 w-3.5 transition ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M6 9l6 6 6-6" /></svg>
       </button>
+      )}
       {open && pos && (
         <div
           ref={box}

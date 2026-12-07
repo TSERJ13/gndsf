@@ -137,7 +137,7 @@ function shortDate(d: Date) {
 }
 
 function StatusChips({ id, status, compact = false }: { id: string; status: string; compact?: boolean }) {
-  return <StatusSelect id={id} status={status} options={STATUS_OPTS} action={setRegistrationStatus} block={!compact} />;
+  return <StatusSelect id={id} status={status} options={STATUS_OPTS} action={setRegistrationStatus} block={!compact} icon={compact} />;
 }
 
 type RegLite = { id: string; fullName: string; role: "ATHLETE" | "COACH" | "JUDGE"; clubName: string | null; phone: string | null; email: string | null; status: keyof typeof REG_STATUS_LABELS; examCategory: number | null; createdAt: Date };
@@ -456,12 +456,12 @@ export default async function AdminSeminar({
             <div className="hidden overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm lg:block">
               <table className="w-full table-fixed text-sm">
                 <colgroup>
-                  <col className="w-[24%]" />
-                  <col className="w-[14%]" />
-                  <col className="w-[22%]" />
-                  <col className="w-[11%]" />
-                  {fin.priced && <col className="w-[10%]" />}
-                  <col />
+                  <col className="w-[27%]" />
+                  <col className="w-[17%]" />
+                  <col className="w-[27%]" />
+                  <col className="w-[13%]" />
+                  {fin.priced && <col className="w-[11%]" />}
+                  <col className="w-[92px]" />
                 </colgroup>
                 <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wider text-neutral-500">
                   <tr><th className="px-3 py-2.5">მონაწილე</th><th className="px-3 py-2.5">სტუდია</th><th className="px-3 py-2.5">კონტაქტი</th><th className="px-3 py-2.5">რეგისტრაცია</th>{fin.priced && <th className="px-3 py-2.5 text-right">გადასახდელი</th>}<th className="px-3 py-2.5">სტატუსი</th></tr>
@@ -486,7 +486,7 @@ export default async function AdminSeminar({
                           <StatusChips id={x.id} status={x.status} compact />
                           <form action={deleteRegistration}>
                             <input type="hidden" name="id" value={x.id} />
-                            <DeleteButton title="წაშლა" className="!p-2" label={<svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" /></svg>} message={`წაიშალოს ${x.fullName}? ეს მოქმედება ვერ გაუქმდება.`} />
+                            <DeleteButton icon message={`წაიშალოს ${x.fullName}? ეს მოქმედება ვერ გაუქმდება.`} />
                           </form>
                         </div>
                       </td>
