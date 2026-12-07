@@ -294,7 +294,7 @@ export async function buildSeminarPdf(
       [{ h: "№", w: 26, align: "center" }, { h: "სახელი გვარი", w: 112 }, { h: "სტუდია", w: 80 }, { h: "ტელეფონი", w: 90 }, { h: "ლექტორი", w: 78 }, { h: "დრო / სტატუსი", w: 129 }],
       s.requests.map((q, i) => [
         String(i + 1),
-        { text: q.fullName ?? "—", bold: true },
+        { text: `${q.fullName ?? "—"}${q.partnerName ? ` + ${q.partnerName}` : ""}`, bold: true },
         dash(q.clubName),
         dash(q.contactPhone),
         dash(q.coach?.name),

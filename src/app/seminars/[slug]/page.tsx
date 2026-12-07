@@ -145,6 +145,10 @@ export default async function SeminarPage({
               <input type="hidden" name="slug" value={slug} />
               <p className="text-sm text-white/60">{t("დროს და ლექტორს ორგანიზატორი დაგიდასტურებთ — დაგიკავშირდებით მითითებულ ტელეფონზე.")}</p>
               <PersonFields />
+              <label className={`${lab} block`}>
+                {t("მეწყვილე (სურვილისამებრ)")}
+                <input name="partnerName" placeholder={t("მეწყვილის სახელი და გვარი")} className={field} />
+              </label>
             </SmsForm>
           ),
         }]

@@ -503,6 +503,7 @@ export default async function AdminSeminar({
                 <input type="hidden" name="id" value={q.id} />
                 <div className="md:row-span-2">
                   <div className="font-medium">{q.fullName}</div>
+                  {q.partnerName && <div className="text-xs text-neutral-600">მეწყვილე: <b>{q.partnerName}</b></div>}
                   <div className="text-xs text-neutral-500">{q.clubName ?? "—"}</div>
                   <div className="mt-1 text-xs tabular-nums">{q.contactPhone ?? "—"}{q.email ? ` · ${q.email}` : ""}</div>
                   <div className="mt-1 text-[11px] text-neutral-400">{fmtDateTime(q.createdAt)}</div>

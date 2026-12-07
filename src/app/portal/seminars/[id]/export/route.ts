@@ -134,12 +134,12 @@ async function xlsx(id: string) {
   sheet(
     "ინდივიდუალური მოთხოვნები",
     [
-      { header: "სახელი გვარი", width: 30 }, { header: "სტუდია", width: 26 }, { header: "ტელეფონი", width: 16 },
+      { header: "სახელი გვარი", width: 30 }, { header: "მეწყვილე", width: 26 }, { header: "სტუდია", width: 26 }, { header: "ტელეფონი", width: 16 },
       { header: "ელფოსტა", width: 28 }, { header: "სტატუსი", width: 16 }, { header: "ლექტორი", width: 24 },
       { header: "დრო", width: 22 }, { header: "შენიშვნა", width: 30 }, { header: "მოთხოვნის დრო", width: 20 },
     ],
     s.requests.map((q) => [
-      q.fullName ?? "", q.clubName ?? "", q.contactPhone ?? "", q.email ?? "", REQUEST_STATUS_LABELS[q.status],
+      q.fullName ?? "", q.partnerName ?? "", q.clubName ?? "", q.contactPhone ?? "", q.email ?? "", REQUEST_STATUS_LABELS[q.status],
       q.coach?.name ?? "", q.scheduledStart ? fmtDateTime(q.scheduledStart) : "", q.adminNote ?? "", fmtDateTime(q.createdAt),
     ]),
   );
