@@ -166,22 +166,24 @@ export async function deleteCoach(formData: FormData) {
 }
 
 export async function addSession(formData: FormData) {
-  const user = await requireCapability("SEMINAR_MANAGE");
   const seminarId = str(formData, "seminarId");
+  const { user } = await requireSeminarAccess(seminarId);
+  const back = str(formData, "back") === "calendar" ? `/portal/seminars/${seminarId}?tab=calendar&cal=sessions` : `/portal/seminars/${seminarId}?tab=manage`;
   const startsAt = parseTbilisi(str(formData, "startsAt"));
   const endsAt = parseTbilisi(str(formData, "endsAt"));
-  if (!str(formData, "title") || !startsAt || !endsAt || endsAt <= startsAt) redirect(`/portal/seminars/${seminarId}?tab=manage&error=session#sessions`);
+  const kind = str(formData, "kind");
+  if (!str(formData, "title") || !startsAt || !endsAt || endsAt <= startsAt || !["GROUP_MASTERCLASS", "JUDGES_SEMINAR", "QUALIFICATION_EXAM"].includes(kind)) redirect(`${back}&error=session#sessions`);
   const cap = parseInt(str(formData, "capacity"), 10);
   const price = parseInt(str(formData, "priceGel"), 10);
   await db.seminarSession.create({
     data: {
       seminarId,
       coachId: opt(formData, "coachId"),
-      kind: str(formData, "kind") as SeminarSessionKind,
+      kind: kind as SeminarSessionKind,
       discipline: disc(opt(formData, "discipline")),
       title: str(formData, "title"),
-      startsAt,
-      endsAt,
+      startsAt: startsAt!,
+      endsAt: endsAt!,
       room: opt(formData, "room"),
       capacity: Number.isFinite(cap) && cap > 0 ? cap : null,
       priceGel: Number.isFinite(price) && price >= 0 ? price : null,
@@ -190,16 +192,18 @@ export async function addSession(formData: FormData) {
   });
   await audit(user.id, "SEMINAR_SESSION_ADD", seminarId, str(formData, "title"));
   refresh(seminarId);
-  redirect(`/portal/seminars/${seminarId}?tab=manage&ok=session#sessions`);
+  redirect(`${back}&ok=session#sessions`);
 }
 
 export async function deleteSession(formData: FormData) {
-  const user = await requireCapability("SEMINAR_MANAGE");
   const id = str(formData, "id");
-  const s = await db.seminarSession.delete({ where: { id } });
-  await audit(user.id, "SEMINAR_SESSION_DELETE", s.seminarId, s.title);
-  refresh(s.seminarId);
-  redirect(`/portal/seminars/${s.seminarId}?tab=manage&ok=deleted#sessions`);
+  const s0 = await db.seminarSession.findUniqueOrThrow({ where: { id } });
+  const { user } = await requireSeminarAccess(s0.seminarId);
+  const back = str(formData, "back") === "calendar" ? `/portal/seminars/${s0.seminarId}?tab=calendar&cal=sessions` : `/portal/seminars/${s0.seminarId}?tab=manage`;
+  await db.seminarSession.delete({ where: { id } });
+  await audit(user.id, "SEMINAR_SESSION_DELETE", s0.seminarId, s0.title);
+  refresh(s0.seminarId);
+  redirect(`${back}&ok=deleted#sessions`);
 }
 
 export async function setRegistrationStatus(formData: FormData) {

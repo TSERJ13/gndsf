@@ -11,7 +11,29 @@ const PPM = 1.6;
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
 // Read-only timeline of the seminar programme (group classes, exams): one column per lecturer.
-export default function SessionsCalendar({ days, coaches, sessions, title }: Props) {
+const GROUPS = [["prog", "პროგრამა"], ["exam", "გამოცდები"], ["ind", "ინდივიდუალურები"]] as const;
+const grp = (k: string) => (k === "QUALIFICATION_EXAM" ? "exam" : k === "INDIVIDUAL" ? "ind" : "prog");
+
+// side-by-side lanes for overlapping blocks of one column
+function lanes(list: SSession[]) {
+  const sorted = [...list].sort((a, b) => a.start - b.start || b.dur - a.dur);
+  const out = new Map<string, { lane: number; n: number }>();
+  let cluster: SSession[] = [], clusterEnd = -1;
+  let laneEnd: number[] = [];
+  const flush = () => { const n = Math.max(1, ...cluster.map((c) => out.get(c.id)!.lane + 1)); cluster.forEach((c) => (out.get(c.id)!.n = n)); cluster = []; laneEnd = []; };
+  for (const x of sorted) {
+    if (cluster.length && x.start >= clusterEnd) { flush(); clusterEnd = -1; }
+    let l = laneEnd.findIndex((e) => e <= x.start); if (l < 0) l = laneEnd.length;
+    laneEnd[l] = x.start + x.dur; out.set(x.id, { lane: l, n: 1 }); cluster.push(x);
+    clusterEnd = Math.max(clusterEnd, x.start + x.dur);
+  }
+  flush();
+  return out;
+}
+
+export default function SessionsCalendar({ days, coaches, sessions: all, title }: Props) {
+  const [show, setShow] = useState<Set<string>>(new Set(["prog", "exam", "ind"]));
+  const sessions = useMemo(() => all.filter((x) => show.has(grp(x.kind))), [all, show]);
   const [day, setDay] = useState(days[0]?.key ?? "");
   const [scope, setScope] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
@@ -30,7 +52,9 @@ export default function SessionsCalendar({ days, coaches, sessions, title }: Pro
   return (
     <div className="sch">
       <div className="sch-top">
-        <div className="sch-bar"><span className="sch-pill">{sessions.length} სესია პროგრამაში</span></div>
+        <div className="sch-bar">{GROUPS.map(([k, l]) => (
+            <button key={k} type="button" className={`sch-opt${show.has(k) ? " on" : ""}`} onClick={() => setShow((p) => { const n = new Set(p); if (n.has(k)) n.delete(k); else n.add(k); return n; })}>{l} · {all.filter((x) => grp(x.kind) === k).length}</button>
+          ))}</div>
         <div className="sch-bar">
           <button className="sch-send ghost" onClick={() => print(day)}>🖨 ეს დღე</button>
           <button className="sch-send ghost" onClick={() => print("all")}>🖨 ყველა დღე</button>
@@ -48,14 +72,22 @@ export default function SessionsCalendar({ days, coaches, sessions, title }: Pro
               {cols.map((c) => (
                 <div key={c.key} className="sch-col" style={{ height: H, cursor: "default" }}>
                   {lines.map((m) => <div key={m} className={`sch-hl${m % 60 === 0 ? "" : " half"}`} style={{ top: (m - startMin) * PPM }} />)}
-                  {sessions.filter((s) => s.day === day && s.coachId === c.key).map((s) => (
-                    <div key={s.id} className="sch-blk" style={{ top: (s.start - startMin) * PPM, height: s.dur * PPM, cursor: "default", ["--c" as string]: colorOf(s.coachId) }}>
-                      <div className="t">{hhmm(s.start)} – {hhmm(s.start + s.dur)}</div>
-                      <div className="n">{s.title}</div>
-                      {s.sub && <div className="cl">{s.sub}</div>}
-                      {s.room && <div className="m">{s.room}</div>}
-                    </div>
-                  ))}
+                  {(() => {
+                    const mine = sessions.filter((x) => x.day === day && x.coachId === c.key);
+                    const ln = lanes(mine);
+                    return mine.map((x) => {
+                      const { lane, n } = ln.get(x.id)!;
+                      const g = grp(x.kind);
+                      return (
+                        <div key={x.id} className={`sch-blk k-${g}`} style={{ top: (x.start - startMin) * PPM, height: x.dur * PPM, left: `calc(${(lane / n) * 100}% + 4px)`, right: "auto", width: `calc(${100 / n}% - 8px)`, cursor: "default", ["--c" as string]: g === "exam" ? "#b45309" : colorOf(x.coachId) }}>
+                          <div className="t">{hhmm(x.start)} – {hhmm(x.start + x.dur)}{g === "exam" && " · გამოცდა"}</div>
+                          <div className="n">{x.title}</div>
+                          {x.sub && <div className="cl">{x.sub}</div>}
+                          {x.room && <div className="m">{x.room}</div>}
+                        </div>
+                      );
+                    });
+                  })()}
                 </div>
               ))}
             </div>
