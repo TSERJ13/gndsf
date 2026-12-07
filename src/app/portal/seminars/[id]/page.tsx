@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import ReportsMenu from "./ReportsMenu";
 import CopyLink from "./CopyLink";
 import StatusSelect from "./StatusSelect";
+import DeleteButton from "./DeleteButton";
+import FormSelect from "./FormSelect";
 import { shareUrl } from "@/lib/seminar-share";
 import { loadReport, personKey, ROLES } from "@/lib/seminar-report";
 import {
@@ -24,6 +26,8 @@ import {
   deleteCoach,
   setCoachPrice,
   deleteSeminar,
+  deleteRegistration,
+  deleteRequest,
   scheduleRequest,
   setRegistrationStatus,
   updateSeminar,
@@ -143,7 +147,10 @@ function RegCard({ x, amount }: { x: RegLite; amount?: number }) {
         <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-400">დრო</dt><dd>{fmtDateTime(x.createdAt)}</dd></div>
         {amount !== undefined && <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-400">გადასახდელი</dt><dd className="font-semibold">{GEL(amount)}</dd></div>}
       </dl>
-      <div className="mt-3 border-t border-neutral-100 pt-3"><StatusChips id={x.id} status={x.status} /></div>
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-neutral-100 pt-3">
+        <StatusChips id={x.id} status={x.status} />
+        <form action={deleteRegistration}><input type="hidden" name="id" value={x.id} /><DeleteButton message={`წაიშალოს ${x.fullName}? ეს მოქმედება ვერ გაუქმდება.`} /></form>
+      </div>
     </div>
   );
 }
@@ -218,7 +225,6 @@ export default async function AdminSeminar({
                       ["participants", "მონაწილეები", "ათლეტები და ტრენერები"],
                       ["judges", "სამსაჯო გამოცდა", "კატეგორიების მიხედვით"],
                       ["slots", "ინდივიდუალური მოთხოვნები", "ლექტორი და დრო"],
-                      ["sheet", "ხელმოწერის უწყისი", "დასაბეჭდად"],
                       ["full", "სრული ანგარიში", "ყველაფერი ერთად"],
                     ] as const).map(([k, title, sub]) => (
                       <li key={k}>
@@ -406,23 +412,22 @@ export default async function AdminSeminar({
               <input type="hidden" name="tab" value="people" />
               <label className={label}>ძებნა<input name="q" defaultValue={sp.q ?? ""} placeholder="სახელი, სტუდია, ტელეფონი, ელფოსტა" className={input} /></label>
               <label className={label}>როლი
-                <select name="role" defaultValue={sp.role ?? ""} className={input}>
-                  <option value="">ყველა</option>
-                  {ROLES.filter((x) => x !== "JUDGE").map((x) => <option key={x} value={x}>{ROLE_LABELS[x]}</option>)}
-                </select>
+                <FormSelect name="role" defaultValue={sp.role ?? ""} options={[{ value: "", label: "ყველა" }, ...ROLES.filter((x) => x !== "JUDGE").map((x) => ({ value: x, label: ROLE_LABELS[x] }))]} />
               </label>
               <label className={label}>სტატუსი
-                <select name="status" defaultValue={sp.status ?? ""} className={input}>
-                  <option value="">ყველა</option>
-                  {Object.entries(REG_STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
+                <FormSelect name="status" defaultValue={sp.status ?? ""} options={[{ value: "", label: "ყველა" }, ...Object.entries(REG_STATUS_LABELS).map(([k, v]) => ({ value: k, label: v }))]} />
               </label>
               <div className="flex gap-2"><button className={btn}>ფილტრი</button><Link href={tabHref("people")} className="rounded border border-neutral-300 px-3 py-2 text-sm">გასუფთავება</Link></div>
             </form>
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-neutral-600">
               <span>ნაპოვნია <b>{list.length}</b> ჩანაწერი</span>
-              <span className="flex gap-3">
-                {ROLES.filter((x) => x !== "JUDGE").map((x) => <a key={x} className="underline" target="_blank" rel="noopener" href={pdf("participants", `&role=${x}`)}>PDF · {ROLE_LABELS[x]}</a>)}
+              <span className="flex flex-wrap gap-2">
+                {ROLES.filter((x) => x !== "JUDGE").map((x) => (
+                  <a key={x} target="_blank" rel="noopener" href={pdf("participants", `&role=${x}`)} className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 shadow-sm transition hover:border-[#7a1620] hover:text-[#7a1620]">
+                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" /></svg>
+                    PDF · {x === "ATHLETE" ? "ათლეტები" : "ტრენერები"}
+                  </a>
+                ))}
               </span>
             </div>
             <div className="hidden overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm md:block">
@@ -443,7 +448,10 @@ export default async function AdminSeminar({
                       <td className="px-3 py-2 text-xs text-neutral-500 whitespace-nowrap">{fmtDateTime(x.createdAt)}</td>
                       {fin.priced && <td className="px-3 py-2 text-right text-xs font-semibold tabular-nums">{GEL(owed.get(personKey(x.fullName, x.clubName)) ?? 0)}</td>}
                       <td className="px-3 py-2">
-                        <StatusChips id={x.id} status={x.status} compact />
+                        <div className="flex items-center gap-2">
+                          <StatusChips id={x.id} status={x.status} compact />
+                          <form action={deleteRegistration}><input type="hidden" name="id" value={x.id} /><DeleteButton message={`წაიშალოს ${x.fullName}? ეს მოქმედება ვერ გაუქმდება.`} /></form>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -465,7 +473,7 @@ export default async function AdminSeminar({
               ინდივიდუალური გაკვეთილის მოთხოვნები ({s.requests.length})
               <span className="ml-2 rounded bg-green-100 px-2 py-0.5 text-xs text-green-800">{t.requestsByStatus.SCHEDULED} დაგეგმილი</span>
             </h2>
-            <a className="underline" target="_blank" rel="noopener" href={pdf("slots")}>PDF · მოთხოვნები</a>
+            <a target="_blank" rel="noopener" href={pdf("slots")} className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 shadow-sm transition hover:border-[#7a1620] hover:text-[#7a1620]"><svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" /></svg>PDF · მოთხოვნები</a>
           </div>
           <p className="text-sm text-neutral-500">რეგისტრანტი მხოლოდ სახელს, სტუდიას, ტელეფონს (SMS-ით დადასტურებულს) და ელფოსტას მიუთითებს. ლექტორსა და დროს თქვენ ადგენთ აქ.</p>
           {s.requests.length === 0 && <p className={`${card} text-sm text-neutral-500`}>მოთხოვნები ჯერ არ არის.</p>}
@@ -481,17 +489,12 @@ export default async function AdminSeminar({
                   <div className="mt-1 text-[11px] text-neutral-400">{fmtDateTime(q.createdAt)}</div>
                 </div>
                 <label className={label}>სტატუსი
-                  <select name="status" defaultValue={q.status} className={`${input} ${REG_STATUS_STYLE[q.status]}`}>
-                    {Object.entries(REQUEST_STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                  </select>
+                  <FormSelect name="status" defaultValue={q.status} options={Object.entries(REQUEST_STATUS_LABELS).map(([k, v]) => ({ value: k, label: v }))} />
                 </label>
                 <label className={label}>ლექტორი
-                  <select name="coachId" defaultValue={q.coachId ?? ""} className={input}>
-                    <option value="">—</option>
-                    {s.coaches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  </select>
+                  <FormSelect name="coachId" defaultValue={q.coachId ?? ""} options={[{ value: "", label: "—" }, ...s.coaches.map((c) => ({ value: c.id, label: c.name }))]} />
                 </label>
-                <button className={btn}>შენახვა</button>
+                <div className="flex gap-2"><button className={btn}>შენახვა</button><DeleteButton action={deleteRequest} message={`წაიშალოს მოთხოვნა: ${q.fullName ?? ""}? ეს მოქმედება ვერ გაუქმდება.`} className="py-2 text-sm" /></div>
                 <label className={label}>დაწყება<input name="scheduledStart" type="datetime-local" defaultValue={toTbilisiInput(q.scheduledStart)} className={input} /></label>
                 <label className={label}>დასრულება<input name="scheduledEnd" type="datetime-local" defaultValue={toTbilisiInput(q.scheduledEnd)} className={input} /></label>
                 <label className={label}>შენიშვნა<input name="adminNote" defaultValue={q.adminNote ?? ""} className={input} /></label>
@@ -517,10 +520,7 @@ export default async function AdminSeminar({
         <label className={label}>საკონტაქტო ტელეფონი<input name="contactPhone" defaultValue={s.contactPhone ?? ""} className={input} /></label>
         <label className={`${label} md:col-span-2`}>აღწერა<textarea name="description" rows={3} defaultValue={s.description ?? ""} className={input} /></label>
         <label className={`${label} md:col-span-2`}>ორგანიზატორი (ხედავს მხოლოდ ამ სემინარს)
-          <select name="organizerId" defaultValue={s.organizerId ?? ""} className={input}>
-            <option value="">— არ არის მიბმული —</option>
-            {organizers.map((o) => <option key={o.id} value={o.id}>{o.name} · {o.email}</option>)}
-          </select>
+          <FormSelect name="organizerId" defaultValue={s.organizerId ?? ""} options={[{ value: "", label: "— არ არის მიბმული —" }, ...organizers.map((o) => ({ value: o.id, label: `${o.name} · ${o.email}` }))]} />
           <span className="mt-1 block normal-case tracking-normal text-neutral-400">ანგარიში ჯერ შექმენით: მომხმარებლები → ახალი თანამშრომელი → როლი „სემინარის ორგანიზატორი“.</span>
         </label>
         <div className="md:col-span-2">
@@ -573,11 +573,7 @@ export default async function AdminSeminar({
             <label className={label}>სახელი (ინგლ.)<input name="nameEn" className={input} /></label>
             <label className={label}>ქვეყანა<input name="country" className={input} /></label>
             <label className={label}>მიმართულება
-              <select name="discipline" className={input} defaultValue="">
-                <option value="">ორივე / არ არის მითითებული</option>
-                <option value="STANDARD">{DISCIPLINE_GE.STANDARD}</option>
-                <option value="LATIN">{DISCIPLINE_GE.LATIN}</option>
-              </select>
+              <FormSelect name="discipline" defaultValue="" options={[{ value: "", label: "ორივე / არ არის მითითებული" }, { value: "STANDARD", label: DISCIPLINE_GE.STANDARD }, { value: "LATIN", label: DISCIPLINE_GE.LATIN }]} />
             </label>
             <label className={label}>ინდივიდუალურის ფასი (₾ / გაკვეთილი)<input name="priceIndividual" type="number" min={0} step={1} className={input} /></label>
             <label className={label}>ფოტოს ბმული<input name="photoUrl" className={input} /></label>
