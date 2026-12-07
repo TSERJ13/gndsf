@@ -45,7 +45,7 @@ export default async function SeminarCalendarPage({ params, searchParams }: { pa
         dirty: q.lessonSlots.length > 0 && scheduleSig(q.lessonSlots) !== q.scheduleSig, pdf: pdf("request", `&rid=${q.id}`),
       }))}
       lessons={reqs.flatMap((q) => q.lessonSlots.map((l) => ({ id: l.id, reqId: q.id, day: dayKey(l.startsAt), start: mins(l.startsAt), dur: dur(l.startsAt, l.endsAt), coachId: l.coachId ?? "", hallId: l.hallId ?? "" })))}
-      sessions={sessions.map((x) => ({ id: x.id, kind: x.kind, title: x.title, coachId: x.coachId ?? "", room: x.room ?? "", day: dayKey(x.startsAt), start: mins(x.startsAt), dur: dur(x.startsAt, x.endsAt) }))}
+      sessions={sessions.map((x) => ({ id: x.id, kind: x.kind, title: x.title, coachId: x.coachId ?? "", coach2Id: x.coach2Id ?? "", room: x.room ?? "", day: dayKey(x.startsAt), start: mins(x.startsAt), dur: dur(x.startsAt, x.endsAt) }))}
       judgeCounts={judgeCounts}
       initialView={view}
       focusId={sp.focus}

@@ -21,7 +21,7 @@ export default async function SchedulePage({
   const s = await db.seminar.findUnique({
     where: { id },
     include: {
-      sessions: { include: { coach: true }, orderBy: { startsAt: "asc" } },
+      sessions: { include: { coach: true, coach2: true }, orderBy: { startsAt: "asc" } },
       requests: { where: { status: { notIn: ["DECLINED", "CANCELLED"] } }, include: { coach: true, lessonSlots: { include: { coach: true, hall: true }, orderBy: { startsAt: "asc" } } } },
     },
   });
@@ -29,8 +29,8 @@ export default async function SchedulePage({
   const tab = TABS.some(([k]) => k === sp.tab) ? sp.tab! : "program";
   const q = (sp.q ?? "").trim().toLowerCase();
 
-  const program: Item[] = s.sessions.filter((x) => x.kind !== "QUALIFICATION_EXAM").map((x) => ({ id: x.id, start: x.startsAt, end: x.endsAt, title: x.title, sub: KIND_LABELS[x.kind], lecturer: x.coach?.name ?? "", place: x.room ?? "" }));
-  const exams: Item[] = s.sessions.filter((x) => x.kind === "QUALIFICATION_EXAM").map((x) => ({ id: x.id, start: x.startsAt, end: x.endsAt, title: x.title, sub: KIND_LABELS[x.kind], lecturer: x.coach?.name ?? "", place: x.room ?? "" }));
+  const program: Item[] = s.sessions.filter((x) => x.kind !== "QUALIFICATION_EXAM").map((x) => ({ id: x.id, start: x.startsAt, end: x.endsAt, title: x.title, sub: KIND_LABELS[x.kind], lecturer: [x.coach?.name, x.coach2?.name].filter(Boolean).join(" · "), place: x.room ?? "" }));
+  const exams: Item[] = s.sessions.filter((x) => x.kind === "QUALIFICATION_EXAM").map((x) => ({ id: x.id, start: x.startsAt, end: x.endsAt, title: x.title, sub: KIND_LABELS[x.kind], lecturer: [x.coach?.name, x.coach2?.name].filter(Boolean).join(" · "), place: x.room ?? "" }));
   const individual: Item[] = s.requests.flatMap((r) =>
     r.lessonSlots.map((l) => ({ id: l.id, start: l.startsAt, end: l.endsAt, title: [r.fullName, r.partnerName].filter(Boolean).join(" / "), sub: r.clubName ?? "", lecturer: (l.coach ?? r.coach)?.name ?? "", place: l.hall?.name ?? "" })),
   ).sort((a, b) => a.start.getTime() - b.start.getTime());

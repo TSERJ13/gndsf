@@ -620,7 +620,8 @@ model SeminarCoach {
   priceIndividual Int?
 
   seminar   Seminar                    @relation(fields: [seminarId], references: [id], onDelete: Cascade)
-  sessions  SeminarSession[]
+  sessions  SeminarSession[]            @relation("SessionCoach")
+  sessions2 SeminarSession[]            @relation("SessionCoach2")
   requests  SeminarIndividualRequest[]
   slots     SeminarSlot[]
   lessons   SeminarRequestLesson[]
@@ -646,6 +647,7 @@ model SeminarSession {
   id         String             @id @default(uuid())
   seminarId  String
   coachId    String?
+  coach2Id   String?
   kind       SeminarSessionKind
   discipline Discipline?
   title      String
@@ -658,7 +660,8 @@ model SeminarSession {
   notes      String?
 
   seminar       Seminar               @relation(fields: [seminarId], references: [id], onDelete: Cascade)
-  coach         SeminarCoach?         @relation(fields: [coachId], references: [id], onDelete: SetNull)
+  coach         SeminarCoach?         @relation("SessionCoach", fields: [coachId], references: [id], onDelete: SetNull)
+  coach2        SeminarCoach?         @relation("SessionCoach2", fields: [coach2Id], references: [id], onDelete: SetNull)
   registrations SeminarRegistration[]
 
   @@index([seminarId, startsAt])
