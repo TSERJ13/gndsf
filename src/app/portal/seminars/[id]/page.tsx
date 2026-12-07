@@ -10,10 +10,11 @@ import Scheduler from "./Scheduler";
 import SessionsCalendar from "./SessionsCalendar";
 import { scheduleSig } from "@/lib/schedule-sig";
 import { CURRENCIES, CURRENCY_LABEL, currencySymbol, fmtMoney } from "@/lib/currency";
-import { shareUrl } from "@/lib/seminar-share";
+import { shareUrl, scheduleUrl } from "@/lib/seminar-share";
 import { loadReport, personKey, ROLES } from "@/lib/seminar-report";
 import {
   DISCIPLINE_GE,
+  KIND_LABELS,
   REQUEST_STATUS_LABELS,
   examLabel,
   requireSeminarAccess,
@@ -43,6 +44,8 @@ import {
   calSendMails,
   calSetLessons,
   addHall,
+  addSession,
+  deleteSession,
   deleteHall,
 } from "../actions";
 import { db } from "@/lib/db";
@@ -214,7 +217,7 @@ export default async function AdminSeminar({
   const fin = r.finance;
   const owed = new Map(r.people.map((x) => [x.key, x.amount]));
   const organizers = canManage ? await db.user.findMany({ where: { role: "SEMINAR_ORGANIZER", isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true, email: true } }) : [];
-  const sessionRows = tab === "calendar" && sp.cal === "sessions" ? await db.seminarSession.findMany({ where: { seminarId: id }, orderBy: { startsAt: "asc" } }) : [];
+  const sessionRows = tab === "calendar" ? await db.seminarSession.findMany({ where: { seminarId: id }, orderBy: { startsAt: "asc" } }) : [];
   const pdf = (type: string, extra = "") => `/portal/seminars/${s.id}/pdf?type=${type}${extra}&inline=1`;
   const xlsx = `/portal/seminars/${s.id}/export?format=xlsx`;
   const tabHref = (k: string) => `/portal/seminars/${s.id}?tab=${k}`;
@@ -581,18 +584,21 @@ export default async function AdminSeminar({
           <section id="calendar" className="sch-wide space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex gap-1 rounded-xl bg-neutral-100 p-1">
-                {[["individual", "ინდივიდუალურები"], ["sessions", "სემინარის პროგრამა"]].map(([k, l]) => (
+                {[["individual", "ინდივიდუალურები"], ["sessions", "სრული კალენდარი"]].map(([k, l]) => (
                   <Link key={k} href={`/portal/seminars/${s.id}?tab=calendar&cal=${k}`} className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${(sp.cal === "sessions" ? "sessions" : "individual") === k ? "bg-white text-[#7a1620] shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`}>{l}</Link>
                 ))}
               </div>
-              <p className="text-sm text-neutral-500">{sp.cal === "sessions" ? "სემინარის ჯგუფური გაკვეთილებისა და გამოცდების განრიგი." : "გადაათრიეთ წყვილის გაკვეთილი კალენდარზე · ფერი = ლექტორი."}</p>
+              <p className="text-sm text-neutral-500">{sp.cal === "sessions" ? "ყველაფერი ერთად: პროგრამა, გამოცდები და ინდივიდუალურები. ფილტრებით ჩართე/გამორთე." : "გადაათრიეთ წყვილის გაკვეთილი კალენდარზე · ფერი = ლექტორი."}</p>
             </div>
             {sp.cal === "sessions" ? (
               <SessionsCalendar
                 title={s.title}
                 days={days}
                 coaches={s.coaches.map((c, i) => ({ id: c.id, name: c.name, color: PALETTE[i % PALETTE.length] }))}
-                sessions={sessionRows.map((x) => ({ id: x.id, title: x.title, kind: x.kind, day: dayKey(x.startsAt), start: mins(x.startsAt), dur: Math.round((x.endsAt.getTime() - x.startsAt.getTime()) / 60000), coachId: x.coachId ?? "", room: x.room ?? "", sub: x.discipline ? DISCIPLINE_GE[x.discipline] ?? "" : "" }))}
+                sessions={[
+                  ...sessionRows.map((x) => ({ id: x.id, title: x.title, kind: x.kind as string, day: dayKey(x.startsAt), start: mins(x.startsAt), dur: Math.round((x.endsAt.getTime() - x.startsAt.getTime()) / 60000), coachId: x.coachId ?? "", room: x.room ?? "", sub: x.discipline ? DISCIPLINE_GE[x.discipline] ?? "" : "" })),
+                  ...schedReqs.flatMap((q) => q.lessonSlots.map((l) => ({ id: l.id, title: [q.fullName, q.partnerName].filter(Boolean).join(" / "), kind: "INDIVIDUAL", day: dayKey(l.startsAt), start: mins(l.startsAt), dur: Math.round((l.endsAt.getTime() - l.startsAt.getTime()) / 60000), coachId: l.coachId ?? "", room: l.hallId ? s.halls.find((h) => h.id === l.hallId)?.name ?? "" : "", sub: q.clubName ?? "" }))),
+                ]}
               />
             ) : (
             <Scheduler
@@ -619,6 +625,38 @@ export default async function AdminSeminar({
               sendMails={calSendMails}
             />
             )}
+            {sp.cal === "sessions" && (
+              <div id="sessions" className={`${card} space-y-4`}>
+                <h3 className="font-semibold text-neutral-900">პროგრამა და გამოცდები</h3>
+                <p className="text-sm text-neutral-500">დაამატეთ სემინარის გაკვეთილი, მსაჯთა სემინარი ან საკვალიფიკაციო გამოცდა — კალენდარზე და საჯარო განრიგში გამოჩნდება.</p>
+                <form action={addSession} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <input type="hidden" name="seminarId" value={s.id} /><input type="hidden" name="back" value="calendar" />
+                  <label className={`${label} lg:col-span-2`}>დასახელება<input name="title" required maxLength={120} placeholder="მაგ. საკვალიფიკაციო გამოცდა — 3 კატეგორია" className={input} /></label>
+                  <div className={label}>ტიპი<FormSelect name="kind" defaultValue="GROUP_MASTERCLASS" options={Object.entries(KIND_LABELS).map(([k, v]) => ({ value: k, label: v as string }))} /></div>
+                  <div className={label}>ლექტორი / მსაჯი<FormSelect name="coachId" defaultValue="" options={[{ value: "", label: "— საერთო —" }, ...s.coaches.map((c) => ({ value: c.id, label: c.name }))]} /></div>
+                  <label className={label}>დასაწყისი<input name="startsAt" type="datetime-local" required className={input} /></label>
+                  <label className={label}>დასასრული<input name="endsAt" type="datetime-local" required className={input} /></label>
+                  <label className={label}>დარბაზი<input name="room" maxLength={60} className={input} /></label>
+                  <div className="flex items-end"><button className={btn}>დამატება</button></div>
+                </form>
+                <div className="divide-y divide-neutral-100">
+                  {sessionRows.length === 0 && <p className="text-sm text-neutral-400">პროგრამაში ჯერ არაფერია.</p>}
+                  {sessionRows.map((x) => (
+                    <form key={x.id} action={deleteSession} className="flex items-center gap-3 py-2 text-sm">
+                      <input type="hidden" name="id" value={x.id} /><input type="hidden" name="back" value="calendar" />
+                      <span className="w-44 shrink-0 tabular-nums text-neutral-500">{fmtDay(x.startsAt).split(",")[0]} {fmtTime(x.startsAt)}–{fmtTime(x.endsAt)}</span>
+                      <span className="min-w-0 flex-1"><b>{x.title}</b> <span className="text-neutral-500">· {KIND_LABELS[x.kind]}{x.room ? ` · ${x.room}` : ""}</span></span>
+                      <button title="წაშლა" className="flex h-7 w-7 items-center justify-center rounded-full text-neutral-500 hover:bg-red-100 hover:text-red-700">×</button>
+                    </form>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className={`${card} space-y-2`}>
+              <h3 className="font-semibold text-neutral-900">საჯარო განრიგის ლინკი</h3>
+              <p className="text-sm text-neutral-500">ცალკე ჩანს სემინარების, ინდივიდუალურების და გამოცდების გრაფიკი, სახელით ძებნით. მხოლოდ სახელები და დროებია, ტელეფონი/ელფოსტა არ ჩანს. კოდი არ სჭირდება — გაუგზავნეთ ვისაც გინდათ.</p>
+              <CopyLink url={scheduleUrl(s.id)} />
+            </div>
             <div id="halls" className={`${card} space-y-3`}>
               <h3 className="font-semibold text-neutral-900">დარბაზები</h3>
               <p className="text-sm text-neutral-500">დაამატეთ დარბაზები — მაშინ კალენდარზე შეძლებთ მათ არჩევას და ინდივიდუალურის სხვა დარბაზში დაგეგმვას.</p>

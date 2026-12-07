@@ -184,3 +184,5 @@
   .sch-print-root tr{break-inside:avoid}
   @page{size:A4 landscape;margin:10mm}
 }
+.sch-blk.k-exam{background:repeating-linear-gradient(135deg,#fff7e8 0 10px,#fdeccb 10px 20px);border-style:dashed}
+.sch-blk.k-ind{background:#fff}
