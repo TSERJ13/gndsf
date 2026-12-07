@@ -125,6 +125,17 @@ function SectionTitle({ title, sub }: { title: string; sub?: string }) {
 }
 
 const STATUS_OPTS = Object.entries(REG_STATUS_LABELS).map(([value, label]) => ({ value, label }));
+// "07.12.2026" over "13:27" (Tbilisi) — compact two-line cell
+function shortDate(d: Date) {
+  const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("ka-GE", { timeZone: "Asia/Tbilisi", ...o }).format(d);
+  return (
+    <>
+      <div>{f({ day: "2-digit", month: "2-digit", year: "numeric" })}</div>
+      <div className="text-neutral-400">{f({ hour: "2-digit", minute: "2-digit", hour12: false })}</div>
+    </>
+  );
+}
+
 function StatusChips({ id, status, compact = false }: { id: string; status: string; compact?: boolean }) {
   return <StatusSelect id={id} status={status} options={STATUS_OPTS} action={setRegistrationStatus} block={!compact} />;
 }
@@ -442,27 +453,41 @@ export default async function AdminSeminar({
                 ))}
               </span>
             </div>
-            <div className="hidden overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm md:block">
-              <table className="w-full text-sm">
+            <div className="hidden overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm lg:block">
+              <table className="w-full table-fixed text-sm">
+                <colgroup>
+                  <col className="w-[24%]" />
+                  <col className="w-[14%]" />
+                  <col className="w-[22%]" />
+                  <col className="w-[11%]" />
+                  {fin.priced && <col className="w-[10%]" />}
+                  <col />
+                </colgroup>
                 <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wider text-neutral-500">
-                  <tr><th className="px-3 py-2">#</th><th className="px-3 py-2">სახელი</th><th className="px-3 py-2">როლი</th><th className="px-3 py-2">სტუდია</th><th className="px-3 py-2">ტელეფონი</th><th className="px-3 py-2">ელფოსტა</th><th className="px-3 py-2">რეგისტრაცია</th>{fin.priced && <th className="px-3 py-2 text-right">გადასახდელი</th>}<th className="px-3 py-2">სტატუსი</th></tr>
+                  <tr><th className="px-3 py-2.5">მონაწილე</th><th className="px-3 py-2.5">სტუდია</th><th className="px-3 py-2.5">კონტაქტი</th><th className="px-3 py-2.5">რეგისტრაცია</th>{fin.priced && <th className="px-3 py-2.5 text-right">გადასახდელი</th>}<th className="px-3 py-2.5">სტატუსი</th></tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-100">
-                  {list.length === 0 && <tr><td colSpan={9} className="px-3 py-6 text-center text-neutral-500">ჩანაწერები ვერ მოიძებნა.</td></tr>}
-                  {list.map((x, i) => (
-                    <tr key={x.id}>
-                      <td className="px-3 py-2 text-xs text-neutral-400">{i + 1}</td>
-                      <td className="px-3 py-2 font-medium">{x.fullName}</td>
-                      <td className="px-3 py-2"><span className={`rounded-full border px-2 py-0.5 text-xs ${ROLE_BADGE[x.role]}`}>{ROLE_LABELS[x.role]}</span></td>
-                      <td className="px-3 py-2">{x.clubName ?? "—"}</td>
-                      <td className="px-3 py-2 text-xs tabular-nums">{x.phone ?? "—"}</td>
-                      <td className="px-3 py-2 text-xs">{x.email ?? "—"}</td>
-                      <td className="px-3 py-2 text-xs text-neutral-500 whitespace-nowrap">{fmtDateTime(x.createdAt)}</td>
-                      {fin.priced && <td className="px-3 py-2 text-right text-xs font-semibold tabular-nums">{GEL(owed.get(personKey(x.fullName, x.clubName)) ?? 0)}</td>}
-                      <td className="px-3 py-2">
-                        <div className="flex items-center gap-2">
+                  {list.length === 0 && <tr><td colSpan={fin.priced ? 6 : 5} className="px-3 py-6 text-center text-neutral-500">ჩანაწერები ვერ მოიძებნა.</td></tr>}
+                  {list.map((x) => (
+                    <tr key={x.id} className="align-middle">
+                      <td className="px-3 py-2.5">
+                        <div className="break-words font-medium leading-snug">{x.fullName}</div>
+                        <span className={`mt-1 inline-block rounded-full border px-2 py-0.5 text-[11px] ${ROLE_BADGE[x.role]}`}>{ROLE_LABELS[x.role]}</span>
+                      </td>
+                      <td className="break-words px-3 py-2.5 text-sm leading-snug">{x.clubName ?? "—"}</td>
+                      <td className="px-3 py-2.5 text-xs">
+                        <div className="tabular-nums">{x.phone ?? "—"}</div>
+                        <div className="break-all text-neutral-500">{x.email ?? "—"}</div>
+                      </td>
+                      <td className="px-3 py-2.5 text-xs leading-snug text-neutral-500">{shortDate(x.createdAt)}</td>
+                      {fin.priced && <td className="px-3 py-2.5 text-right text-xs font-semibold tabular-nums">{GEL(owed.get(personKey(x.fullName, x.clubName)) ?? 0)}</td>}
+                      <td className="px-3 py-2.5">
+                        <div className="flex items-center gap-1.5">
                           <StatusChips id={x.id} status={x.status} compact />
-                          <form action={deleteRegistration}><input type="hidden" name="id" value={x.id} /><DeleteButton message={`წაიშალოს ${x.fullName}? ეს მოქმედება ვერ გაუქმდება.`} /></form>
+                          <form action={deleteRegistration}>
+                            <input type="hidden" name="id" value={x.id} />
+                            <DeleteButton title="წაშლა" className="!p-2" label={<svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" /></svg>} message={`წაიშალოს ${x.fullName}? ეს მოქმედება ვერ გაუქმდება.`} />
+                          </form>
                         </div>
                       </td>
                     </tr>
@@ -470,7 +495,7 @@ export default async function AdminSeminar({
                 </tbody>
               </table>
             </div>
-            <div className="space-y-3 md:hidden">
+            <div className="space-y-3 lg:hidden">
               {list.length === 0 && <p className={`${card} text-center text-sm text-neutral-500`}>ჩანაწერები ვერ მოიძებნა.</p>}
               {list.map((x) => <RegCard key={x.id} x={x} amount={fin.priced ? GEL(owed.get(personKey(x.fullName, x.clubName)) ?? 0) : undefined} />)}
             </div>
