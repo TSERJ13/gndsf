@@ -18,7 +18,7 @@ export default async function LoginPage({
   const t = await getT();
   const session = await auth();
   if (session?.user) {
-    redirect((session.user as { role?: string }).role === "ATHLETE" ? "/cabinet" : "/portal");
+    redirect((session.user as { role?: string }).role === "ATHLETE" ? "/athlete" : "/portal");
   }
   const { error, set } = await searchParams;
 

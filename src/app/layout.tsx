@@ -93,7 +93,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
   const isLoggedIn = !!session;
   const userRole = (session?.user as { role?: string } | undefined)?.role;
-  const dashboardHref = userRole && userRole !== "ATHLETE" ? "/portal" : "/cabinet";
+  const dashboardHref = userRole && userRole !== "ATHLETE" ? "/portal" : "/athlete";
 
   // "GNDSF Athletes" app pages (/athlete/…) bring their own shell: no website header/footer.
   if ((await headers()).get("x-athlete-app") === "1") {

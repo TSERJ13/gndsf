@@ -18,7 +18,7 @@ export default function AthleteTabs({ items }: { items: Item[] }) {
   const path = usePathname();
   if (path === "/athlete/login") return null;
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl" aria-label="Tabs">
+    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-white pb-[env(safe-area-inset-bottom)]" aria-label="Tabs">
       <ul className="mx-auto flex max-w-lg">
         {items.map((it) => {
           const on = it.href === "/athlete" ? path === "/athlete" : path.startsWith(it.href);

@@ -123,8 +123,8 @@ export default function MobileNav({
               {isLoggedIn ? (
                 <>
                   <Link
-                    href={dashboardHref || "/cabinet"}
-                    onClick={(e) => go(e, dashboardHref || "/cabinet")}
+                    href={dashboardHref || "/athlete"}
+                    onClick={(e) => go(e, dashboardHref || "/athlete")}
                     className="block w-full px-6 py-4 border-2 border-[#8B1E0F] text-center text-[15px] font-bold uppercase tracking-wider text-[#8B1E0F] transition-colors hover:bg-[#8B1E0F] hover:text-white"
                   >
                     {t("კაბინეტი")}

@@ -37,7 +37,7 @@ export async function requireUser(): Promise<SessionUser> {
 // Admin-area gate: athletes belong in their cabinet, not the back office.
 export async function requireStaff(): Promise<SessionUser> {
   const user = await requireUser();
-  if (user.role === "ATHLETE") redirect("/cabinet");
+  if (user.role === "ATHLETE") redirect("/athlete");
   return user;
 }
 

@@ -6,6 +6,7 @@ import { getT } from "@/lib/i18n/server";
 import { CATEGORY_LABELS, categoryFor, fmtDate as fmtDateBase } from "@/lib/labels";
 import { loadMe } from "@/lib/athleteApp";
 import { changeOwnPassword } from "@/app/portal/settings/actions";
+import { db } from "@/lib/db";
 import { Avatar, Band, card } from "../Hero";
 import { appLogout, appUploadPhoto } from "./actions";
 
@@ -23,6 +24,7 @@ export default async function AthleteProfile({
   const t = await getT();
   const { ok, error, pok, perror, derror } = await searchParams;
   const { athlete, club, partner } = await loadMe();
+  const documents = await db.athleteDocument.findMany({ where: { athleteId: athlete.id }, orderBy: { createdAt: "desc" } });
   const row = "flex justify-between gap-4 border-b border-black/5 py-2.5 text-[14px] last:border-0";
   const input = "mt-1 w-full rounded-xl border border-black/15 bg-white px-4 py-3 text-[16px] outline-none focus:border-[#8B1E0F]";
   const btn = "rounded-full bg-gradient-to-b from-[#8B1E0F] to-[#4A0E05] px-6 py-3 text-[15px] font-bold text-white";
@@ -47,6 +49,26 @@ export default async function AthleteProfile({
           <div className={row}><span className="text-neutral-500">{t("პარტნიორი:")}</span><span className="text-right">{partner ? `${partner.firstName} ${partner.lastName}` : "—"}</span></div>
           <div className={row}><span className="text-neutral-500">{t("ენა")}</span><LangSwitch tone="light" /></div>
         </section>
+
+        {athlete.status === "APPROVED" && (
+          <Link href={`/athletes/${athlete.id}`} className={`${card} flex items-center justify-between font-semibold`}>
+            {t("ჩემი საჯარო პროფილი →")}
+          </Link>
+        )}
+
+        {documents.length > 0 && (
+          <section className={card}>
+            <h2 className="font-bold">{t("ჩემი დოკუმენტები")}</h2>
+            <ul className="mt-2">
+              {documents.map((d) => (
+                <li key={d.id} className="flex items-center justify-between gap-3 border-b border-black/5 py-2.5 text-[14px] last:border-0">
+                  <a href={d.url} target="_blank" rel="noreferrer" className="min-w-0 truncate font-medium">{d.name}</a>
+                  <span className="shrink-0 text-xs text-neutral-400">{fmtDateBase(d.createdAt, t.lang)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section className={card}>
           <h2 className="font-bold">{t("ფოტოს ატვირთვა")}</h2>
