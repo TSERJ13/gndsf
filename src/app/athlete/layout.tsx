@@ -1,4 +1,5 @@
 import AthleteTabs from "./AthleteTabs";
+import OfflineCardSync from "@/components/OfflineCardSync";
 import { getT } from "@/lib/i18n/server";
 
 export default async function AthleteLayout({ children }: { children: React.ReactNode }) {
@@ -7,6 +8,7 @@ export default async function AthleteLayout({ children }: { children: React.Reac
     <>
       {/* never show the website footer under the athlete screens (also after a soft navigation from the site) */}
       <style>{"body > footer{display:none}"}</style>
+      <OfflineCardSync />
       <div className="min-h-screen pb-[calc(84px+env(safe-area-inset-bottom))]">{children}</div>
       <AthleteTabs
         items={[
