@@ -108,7 +108,7 @@
 .cal-prev.bad{border-color:var(--bad);background:rgba(198,40,40,.1);color:var(--bad)}
 .cal-ghost{position:fixed;z-index:1000;pointer-events:none;background:#fff;border:1px solid var(--red);border-radius:10px;padding:7px 12px;font-weight:700;font-size:12.5px;box-shadow:0 12px 30px rgba(0,0,0,.25);transform:translate(-14px,-50%);white-space:nowrap}
 .cal-empty{padding:70px 20px;text-align:center;color:var(--mut)}
-.cal-pop{position:fixed;z-index:80;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.22);padding:14px;width:330px;max-height:calc(100vh - 20px);overflow:auto}
+.cal-pop{position:fixed;z-index:80;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.22);padding:14px;width:330px;max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain}
 .cal-pop h4{margin:0;font-size:14px}.cal-pop>p{margin:0 0 4px;color:var(--mut);font-size:12px}
 .pf{margin-top:10px}.pf>label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin-bottom:5px}
 .pf-in{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.pf-in .mid{color:var(--mut)}
@@ -180,3 +180,27 @@
 .cal-why-pop div{display:flex;flex-direction:column;gap:2px;font-size:12px;border-bottom:1px solid #f1e8e8;padding-bottom:6px}
 .cal-why-pop b{font-size:13px}.cal-why-pop span{color:var(--bad)}
 .cal-w{font-size:10.5px;font-weight:700;color:var(--bad);margin-top:2px;line-height:1.25}
+
+.rail-rowwrap{position:relative}
+.rail-rowwrap.on .rail-row{border-color:var(--red);box-shadow:0 0 0 2px rgba(122,22,32,.16)}
+.rail-del{position:absolute;top:6px;right:6px;width:22px;height:22px;border:0;border-radius:50%;background:#f3e9e9;color:var(--red);font-size:15px;line-height:1;cursor:pointer;opacity:0;transition:opacity .12s}
+.rail-rowwrap:hover .rail-del{opacity:1}.rail-del:hover{background:var(--red);color:#fff}
+.cal-why-pop span{overflow-wrap:anywhere;white-space:normal}
+.cal-blk.foc{outline:3px solid var(--c);outline-offset:1px}
+
+.cal-halls .hchip{position:relative;display:inline-flex}
+.cal-halls .hchip i{position:absolute;top:-6px;right:-4px;width:16px;height:16px;border-radius:50%;background:var(--red);color:#fff;font-style:normal;font-size:11px;line-height:16px;text-align:center;cursor:pointer;opacity:0;transition:opacity .12s}
+.cal-halls .hchip:hover i{opacity:1}
+.cal-halls .hadd{display:inline-flex;gap:6px;align-items:center}
+.cal-halls .hadd input{border:1px solid var(--red);border-radius:99px;padding:5px 12px;font-size:12px;width:160px;outline:none}
+.cal-halls .hadd button{background:var(--red);border-color:var(--red);color:#fff}
+.cal-settings .lnk a{text-decoration:none;display:inline-flex;align-items:center}
+
+.cal-chip{flex-wrap:wrap;row-gap:6px}
+.cal-chip .grip{color:#9b9189;flex:none}.cal-chip:hover .grip{color:var(--c,#7a1620)}
+.cal-chip .cc-t{display:flex;flex-direction:column;flex:1;min-width:0}.cal-chip .cc-t small{margin:0}
+.cal-chip .cc-dur{display:flex;align-items:center;gap:2px;cursor:default;background:#f6f3ef;border-radius:8px;padding:2px}
+.cal-chip .cc-dur button{width:22px;height:22px;border:0;border-radius:6px;background:#fff;font-weight:800;cursor:pointer;box-shadow:0 0 0 1px var(--line)}
+.cal-chip .cc-dur input{width:38px;border:0;background:transparent;text-align:center;font-weight:700;font-size:13px;-moz-appearance:textfield}
+.cal-chip .cc-dur input::-webkit-inner-spin-button{display:none}
+.cal-chip .cc-dur span{font-size:11px;color:var(--mut);margin-right:3px}

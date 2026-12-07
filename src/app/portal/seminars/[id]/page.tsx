@@ -280,7 +280,7 @@ export default async function AdminSeminar({
 
         <div className="flex items-center gap-2">
         <nav className="flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-xl bg-neutral-100 p-1">
-          {visibleTabs.filter(([k]) => k !== "prices").map(([k, l]) => {
+          {visibleTabs.filter(([k]) => k !== "prices" && k !== "calendar").map(([k, l]) => {
             const n = k === "people" ? t.byRole.ATHLETE + t.byRole.COACH : k === "judges" ? t.byRole.JUDGE  : k === "requests" ? t.requests : null;
             return (
               <Link
@@ -295,6 +295,17 @@ export default async function AdminSeminar({
             );
           })}
         </nav>
+        {visibleTabs.some(([k]) => k === "calendar") && (
+          <Link
+            href={`/seminar-calendar/${s.id}`}
+            target="_blank"
+            className="flex shrink-0 items-center gap-2 rounded-xl border border-[#7a1620]/25 bg-white px-4 py-2.5 text-sm font-semibold text-[#7a1620] shadow-sm transition hover:bg-[#7a1620] hover:text-white"
+          >
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="4.5" width="18" height="16" rx="2.5" /><path d="M3 9.5h18M8 3v3M16 3v3" /></svg>
+            კალენდარი
+            <span aria-hidden className="text-[11px] opacity-60">↗</span>
+          </Link>
+        )}
         <Link
           href={tabHref("prices")}
           className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm transition ${tab === "prices" ? "bg-[#7a1620] text-white ring-2 ring-[#7a1620]/25" : "border border-[#7a1620]/25 bg-white text-[#7a1620] hover:bg-[#7a1620] hover:text-white"}`}

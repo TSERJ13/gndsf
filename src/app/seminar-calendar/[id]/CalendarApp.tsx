@@ -32,7 +32,7 @@ export type Props = {
 
 const KINDS: Record<string, string> = { GROUP_MASTERCLASS: "სემინარი", JUDGES_SEMINAR: "მსაჯთა სემინარი", QUALIFICATION_EXAM: "საკვალიფიკაციო გამოცდა" };
 const EXAM_COLOR = "#b45309", NEUTRAL = "#6b7280", IND_DUR = 45;
-const VIEWS: [View, string][] = [["sem", "სემინარები"], ["ind", "ინდივიდუალურები"], ["exam", "სამსაჯო გამოცდა"], ["all", "სრული კალენდარი"]];
+const VIEWS: [View, string][] = [["sem", "სემინარები"], ["ind", "ინდივიდუალურები"], ["exam", "სამსაჯო გამოცდა"]];
 const toMin = (v: string) => { const [h, m] = v.split(":").map(Number); return (h || 0) * 60 + (m || 0); };
 let seq = 0; const tmp = () => `tmp${Date.now()}_${seq++}`;
 
@@ -44,6 +44,7 @@ export default function CalendarApp(p: Props) {
   const [reqs, setReqs] = useState(p.requests);
   const [halls, setHalls] = useState(p.halls);
   const [settings, setSettings] = useState(false);
+  const [addingHall, setAddingHall] = useState(false);
   const [newHall, setNewHall] = useState("");
   const [copied, setCopied] = useState(false);
   const by = "coach" as "coach" | "hall"; // columns are always lecturers; the hall is picked from the toolbar
@@ -52,6 +53,7 @@ export default function CalendarApp(p: Props) {
   const [q, setQ] = useState("");
   const [focus, setFocus] = useState<string | null>(p.focusId ?? null);
   const [sel, setSel] = useState<string | null>(null);
+  const [hi, setHi] = useState<string | null>(null);
   const [show, setShow] = useState<Set<string>>(new Set(["ind", "sem", "exam"]));
   const [pop, setPop] = useState<{ kind: "lesson" | "sess"; id: string; x: number; y: number } | null>(null);
   const [dirty, setDirty] = useState<Set<string>>(() => new Set(p.requests.filter((r) => r.dirty).map((r) => r.id)));
@@ -135,7 +137,7 @@ export default function CalendarApp(p: Props) {
 
   // ── grid model for the active view ─────────────────────────
   const hasNoCoach = (view === "sem" || view === "all") && sessions.some((s) => s.day === day && !s.coachId && (view === "all" || s.kind !== "QUALIFICATION_EXAM"));
-  const coachCols: GCol[] = [...p.coaches.map((c) => ({ key: c.id, name: c.name, color: c.color })), ...(hasNoCoach || view === "sem" ? [{ key: "", name: "საერთო", sub: "ლექტორის გარეშე", color: NEUTRAL }] : [])];
+  const coachCols: GCol[] = [...p.coaches.map((c) => ({ key: c.id, name: c.name, color: c.color })), ...(hasNoCoach || view === "sem" ? [{ key: "", name: "ლექტორი არ არის", sub: "აქ დადებული ბლოკი ჯერ არავის ეკუთვნის", color: NEUTRAL }] : [])];
   const hallCols: GCol[] = [...halls.map((h) => ({ key: h.id, name: h.name, color: "#7a1620" }))];
   const roomCols: GCol[] = [...halls.map((h) => ({ key: h.name, name: h.name, color: EXAM_COLOR })), { key: "", name: "დარბაზი მიუთითებელია", color: NEUTRAL }];
   const baseCols = view === "exam" ? roomCols : view === "ind" && by === "hall" ? hallCols : coachCols;
@@ -161,6 +163,8 @@ export default function CalendarApp(p: Props) {
     if (s.coach2Id && view !== "exam") items.push({ ...base, id: `${s.id}~2`, colKey: s.coach2Id, color: isExam ? EXAM_COLOR : coachById.get(s.coach2Id)?.color ?? NEUTRAL, bad: bad.has(`${s.id}~2`), why: why.get(`${s.id}~2`)?.[0] });
   }
 
+  if (hi) for (const it of items) { const hit = it.id.split("~")[0] === hi; it.foc = hit; it.dim = !hit; }
+  useEffect(() => { if (!hi) return; document.querySelector(`[data-id="${hi}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }); }, [hi]);
   const cols = withMissing(baseCols, items);
 
   // ── grid callbacks ──────────────────────────────────────────
@@ -209,7 +213,9 @@ export default function CalendarApp(p: Props) {
     const s = newSess(kind, KINDS[kind], colKey, start, dur || 60);
     setPop({ kind: "sess", id: s.id, x: window.innerWidth / 2 - 150, y: 160 });
   };
+  useEffect(() => { if (!pop) setHi(null); }, [pop]);
   const onOpen = (id: string, x: number, y: number) => {
+    setHi(id.split("~")[0]);
     if (lessons.some((l) => l.id === id)) setPop({ kind: "lesson", id, x, y }); else setPop({ kind: "sess", id: id.replace("~2", ""), x, y });
   };
 
@@ -269,11 +275,23 @@ export default function CalendarApp(p: Props) {
   const list = reqs.filter(matchQ).sort((a, b) => Number(isWait(b)) - Number(isWait(a)) || a.name.localeCompare(b.name, "ka"));
   const waitN = reqs.filter(isWait).length;
   const dayN = (k: string) => (view === "ind" ? lessons.filter((l) => l.day === k).length : view === "sem" ? sessions.filter((s) => s.day === k && s.kind !== "QUALIFICATION_EXAM").length : view === "exam" ? sessions.filter((s) => s.day === k && s.kind === "QUALIFICATION_EXAM").length : lessons.filter((l) => l.day === k).length + sessions.filter((s) => s.day === k).length);
-  const chip = (label: string, payload: unknown, dur: number, color: string, hint?: string) => (
-    <div key={label} className="cal-chip" style={{ ["--c" as string]: color }} onPointerDown={(e) => api.current?.begin(e, payload, label, dur)}>
-      <span className="grip">⋮⋮</span><b>{label}</b>{hint && <small>{hint}</small>}
-    </div>
-  );
+  const [durs, setDurs] = useState<Record<string, number>>({});
+  useEffect(() => { try { setDurs(JSON.parse(localStorage.getItem(`cal-durs-${p.seminarId}`) ?? "{}")); } catch {} }, [p.seminarId]);
+  const setDur = (k: string, v: number) => setDurs((d) => { const n = { ...d, [k]: Math.max(15, Math.min(480, v)) }; try { localStorage.setItem(`cal-durs-${p.seminarId}`, JSON.stringify(n)); } catch {} return n; });
+  const chip = (label: string, payload: unknown, dur: number, color: string, hint?: string) => {
+    const d = durs[label] ?? dur;
+    return (
+      <div key={label} className="cal-chip" style={{ ["--c" as string]: color }} onPointerDown={(e) => api.current?.begin(e, { ...(payload as object), dur: d }, label, d)}>
+        <svg className="grip" viewBox="0 0 10 16" width="10" height="16" aria-hidden><g fill="currentColor"><circle cx="2.5" cy="3" r="1.5" /><circle cx="7.5" cy="3" r="1.5" /><circle cx="2.5" cy="8" r="1.5" /><circle cx="7.5" cy="8" r="1.5" /><circle cx="2.5" cy="13" r="1.5" /><circle cx="7.5" cy="13" r="1.5" /></g></svg>
+        <div className="cc-t"><b>{label}</b>{hint && <small>{hint}</small>}</div>
+        <div className="cc-dur" onPointerDown={(e) => e.stopPropagation()} title="ხანგრძლივობა (წთ)">
+          <button type="button" onClick={() => setDur(label, d - 15)}>−</button>
+          <input type="number" min={15} max={480} step={5} value={d} onChange={(e) => setDur(label, Number(e.target.value) || d)} /><span>წთ</span>
+          <button type="button" onClick={() => setDur(label, d + 15)}>+</button>
+        </div>
+      </div>
+    );
+  };
   const popL = pop?.kind === "lesson" ? lessons.find((l) => l.id === pop.id) : null;
   const popS = pop?.kind === "sess" ? sessions.find((s) => s.id === pop.id) : null;
   const dayLabel = (k: string) => p.days.find((d) => d.key === k)?.short ?? k;
@@ -284,10 +302,10 @@ export default function CalendarApp(p: Props) {
         <a className="cal-back" href={p.backUrl} title="უკან სემინარზე">←</a>
         <div className="cal-title"><b>{p.title}</b><span>{p.sub}</span></div>
         <nav className="cal-views">
-          {VIEWS.map(([k, l]) => <button key={k} className={view === k ? "on" : ""} onClick={() => { setView(k); setPop(null); setSel(null); }}>{l}</button>)}
+          {VIEWS.map(([k, l]) => <button key={k} className={view === k ? "on" : ""} onClick={() => { setView(k); setPop(null); setSel(null); setHi(null); }}>{l}</button>)}
         </nav>
         <div className="cal-actions">
-          <button className="cal-btn" title="დარბაზები და საჯარო ლინკი" onClick={() => setSettings(true)}>⚙ დარბაზები</button>
+          <button className="cal-btn" title="საჯარო განრიგის ბმული" onClick={() => setSettings(true)}>🔗 საჯარო ბმული</button>
           <div className="cal-menuwrap">
             <button className="cal-btn" onClick={() => setMenu(!menu)}>🖨 ბეჭდვა</button>
             {menu && (<><div className="cal-veil" onPointerDown={() => setMenu(false)} />
@@ -295,7 +313,6 @@ export default function CalendarApp(p: Props) {
                 <button onClick={() => doPrint(day)}>ეს დღე · {dayLabel(day)}</button>
                 <button onClick={() => doPrint("all")}>ყველა დღე (თითო გვერდზე)</button>
                 <a href={p.pdfAll} target="_blank" rel="noopener">PDF · ინდივიდუალურების ცხრილი</a>
-                <a href={p.publicUrl} target="_blank" rel="noopener">საჯარო განრიგის გახსნა ↗</a>
               </div></>)}
           </div>
           {(view === "ind" || view === "all") && <button className="cal-btn" disabled={mailList.length === 0} onClick={() => setModal(true)}>✉ წერილები <span className="bdg">{mailList.length}</span></button>}
@@ -308,11 +325,15 @@ export default function CalendarApp(p: Props) {
           {p.days.map((d) => <button key={d.key} className={day === d.key ? "on" : ""} onClick={() => setDay(d.key)}>{d.label}<span>{dayN(d.key)}</span></button>)}
         </div>
         <div className="cal-tools">
-          {view !== "exam" && (
+          {(
             <div className="cal-halls"><span>დარბაზი:</span>
-              <button className={hallSel === "" ? "on" : ""} onClick={() => setHallSel("")}>ყველა</button>
-              {halls.map((h) => <button key={h.id} className={hallSel === h.id ? "on" : ""} onClick={() => setHallSel(h.id)}>{h.name}</button>)}
-              <button className="add" onClick={() => setSettings(true)} title="დარბაზის დამატება">＋</button>
+              {view !== "exam" && <button className={hallSel === "" ? "on" : ""} onClick={() => setHallSel("")}>ყველა</button>}
+              {halls.map((h) => <span key={h.id} className="hchip"><button className={hallSel === h.id ? "on" : ""} onClick={() => setHallSel(h.id)}>{h.name}</button><i title="დარბაზის წაშლა" onClick={async () => { if (hallSel === h.id) setHallSel(""); setHalls((a) => a.filter((x) => x.id !== h.id)); setLessons((a) => a.map((l) => (l.hallId === h.id ? { ...l, hallId: "" } : l))); await track(p.hallRemove(h.id)); note("დარბაზი წაიშალა"); }}>×</i></span>)}
+              {addingHall
+                ? <form className="hadd" onSubmit={async (e) => { e.preventDefault(); const n = newHall.trim(); setAddingHall(false); setNewHall(""); if (!n) return; const r = await track(p.hallAdd(p.seminarId, n)); if (r.ok && r.id) setHalls((a) => [...a, { id: r.id!, name: n }]); else note("ვერ დაემატა"); }}>
+                    <input autoFocus value={newHall} onChange={(e) => setNewHall(e.target.value)} onKeyDown={(e) => e.key === "Escape" && (setAddingHall(false), setNewHall(""))} onBlur={() => { if (!newHall.trim()) setAddingHall(false); }} placeholder="დარბაზის სახელი…" maxLength={60} /><button type="submit">დამატება</button>
+                  </form>
+                : <button className="add" onClick={() => setAddingHall(true)}>＋ დარბაზი</button>}
             </div>)}
           {view === "ind" && <span className="cal-prog"><b>{Math.min(total, lessons.length)}/{total}</b> გაკვეთილი დაგეგმილია</span>}
           {bad.size > 0 ? <span className="cal-whywrap"><button className="cal-flag bad" onClick={() => setShowWhy(!showWhy)}>⚠ {bad.size} გადაფარვა · რატომ?</button>
@@ -355,19 +376,17 @@ export default function CalendarApp(p: Props) {
             </>)}
             {view === "sem" && (<div className="rail-pad">
               <h3>სემინარის პროგრამა</h3>
-              <p>გადმოათრიეთ ბლოკი კალენდარზე ან დააჭირეთ ცარიელ ადგილს (გადათრევით დრო ირჩევა). ბლოკზე დაჭერით ცვლით დროს, ლექტორს, დარბაზს. გადაათრიეთ სხვა ლექტორთან ან დროზე.</p>
-              {chip("სემინარი", { type: "blk", kind: "GROUP_MASTERCLASS", dur: 90 }, 90, "#7a1620", "90 წთ")}
-              {chip("მსაჯთა სემინარი", { type: "blk", kind: "JUDGES_SEMINAR", dur: 120 }, 120, "#0369a1", "120 წთ")}
+              {chip("სემინარი", { type: "blk", kind: "GROUP_MASTERCLASS", dur: 90 }, 90, "#7a1620")}
+              {chip("მსაჯთა სემინარი", { type: "blk", kind: "JUDGES_SEMINAR", dur: 120 }, 120, "#0369a1")}
               <h4>ამ დღეს</h4>
-              {sessions.filter((s) => s.day === day && s.kind !== "QUALIFICATION_EXAM").sort((a, b) => a.start - b.start).map((s) => <button key={s.id} className="rail-row" onClick={(e) => setPop({ kind: "sess", id: s.id, x: e.clientX + 20, y: e.clientY })}><b>{hhmm(s.start)}–{hhmm(s.start + s.dur)}</b> {s.title}<small>{last(s.coachId) || "საერთო"}{s.room ? ` · ${s.room}` : ""}</small></button>)}
+              {sessions.filter((s) => s.day === day && s.kind !== "QUALIFICATION_EXAM").sort((a, b) => a.start - b.start).map((s) => <div key={s.id} className={`rail-rowwrap${hi === s.id ? " on" : ""}`}><button className="rail-row" onClick={(e) => { setHi(s.id); setPop({ kind: "sess", id: s.id, x: e.clientX + 20, y: e.clientY }); }}><b>{hhmm(s.start)}–{hhmm(s.start + s.dur)}</b> {s.title}<small>{[s.coachId, s.coach2Id].filter(Boolean).map(last).join(" · ") || "ლექტორი არ არის"}{s.room ? ` · ${s.room}` : ""}</small></button><button className="rail-del" title="წაშლა" onClick={() => removeSess(s)}>×</button></div>)}
             </div>)}
             {view === "exam" && (<div className="rail-pad">
               <h3>სამსაჯო გამოცდა</h3>
-              <p>სვეტები დარბაზებია. გადმოათრიეთ გამოცდის ბლოკი სასურველ დარბაზსა და დროზე; ბლოკზე დაჭერით მიუთითებთ მსაჯს/ლექტორს.</p>
               {p.judgeCounts.map((j) => chip(`${j.cat} კატეგორია`, { type: "blk", kind: "QUALIFICATION_EXAM", title: `საკვალიფიკაციო გამოცდა · ${j.cat} კატეგორია`, dur: 60 }, 60, EXAM_COLOR, `${j.n} მსაჯი`))}
               {chip("სხვა გამოცდა", { type: "blk", kind: "QUALIFICATION_EXAM", title: "გამოცდა", dur: 60 }, 60, EXAM_COLOR)}
               <h4>ამ დღეს</h4>
-              {sessions.filter((s) => s.day === day && s.kind === "QUALIFICATION_EXAM").sort((a, b) => a.start - b.start).map((s) => <button key={s.id} className="rail-row" onClick={(e) => setPop({ kind: "sess", id: s.id, x: e.clientX + 20, y: e.clientY })}><b>{hhmm(s.start)}–{hhmm(s.start + s.dur)}</b> {s.title}<small>{s.room || "დარბაზი არ არის"}{s.coachId ? ` · ${last(s.coachId)}` : ""}</small></button>)}
+              {sessions.filter((s) => s.day === day && s.kind === "QUALIFICATION_EXAM").sort((a, b) => a.start - b.start).map((s) => <div key={s.id} className={`rail-rowwrap${hi === s.id ? " on" : ""}`}><button className="rail-row" onClick={(e) => { setHi(s.id); setPop({ kind: "sess", id: s.id, x: e.clientX + 20, y: e.clientY }); }}><b>{hhmm(s.start)}–{hhmm(s.start + s.dur)}</b> {s.title}<small>{s.room || "დარბაზი არ არის"}{s.coachId ? ` · ${last(s.coachId)}` : ""}</small></button><button className="rail-del" title="წაშლა" onClick={() => removeSess(s)}>×</button></div>)}
             </div>)}
             {view === "all" && (<div className="rail-pad">
               <h3>სრული კალენდარი</h3>
@@ -390,7 +409,7 @@ export default function CalendarApp(p: Props) {
       {pop && (popL || popS) && (
         <>
           <div className="cal-veil" onPointerDown={() => setPop(null)} />
-          <div className="cal-pop" style={{ left: Math.max(8, Math.min(pop.x + 10, (typeof window !== "undefined" ? window.innerWidth : 1200) - 340)), top: Math.max(8, Math.min(pop.y, (typeof window !== "undefined" ? window.innerHeight : 800) - 520)) }}>
+          <div className="cal-pop" style={{ left: Math.max(8, Math.min(pop.x + 10, (typeof window !== "undefined" ? window.innerWidth : 1200) - 340)), top: Math.max(8, Math.min(pop.y, (typeof window !== "undefined" ? window.innerHeight : 800) - 780)) }}>
             {popL && (() => {
               const r = reqById.get(popL.reqId);
               return (<>
@@ -424,16 +443,9 @@ export default function CalendarApp(p: Props) {
       {settings && (
         <div className="cal-modalbg" onPointerDown={(e) => e.target === e.currentTarget && setSettings(false)}>
           <div className="cal-modal">
-            <h3>დარბაზები და საჯარო ლინკი</h3><p>დარბაზებს გაკვეთილებსა და გამოცდებზე ირჩევთ. ლინკი ხსნის განრიგს (სემინარები, ინდივიდუალურები, გამოცდები) კოდის გარეშე — ტელეფონი და ელფოსტა არ ჩანს.</p>
+            <h3>საჯარო განრიგის ბმული</h3><p>ბმული ხსნის განრიგს (სემინარები, ინდივიდუალურები, გამოცდები) კოდის გარეშე. ტელეფონი და ელფოსტა არ ჩანს.</p>
             <div className="cal-settings mb-scroll">
-              <h5>დარბაზები</h5>
-              {halls.length === 0 && <span style={{ color: "var(--mut)" }}>დარბაზი ჯერ არ არის.</span>}
-              {halls.map((h) => <div key={h.id} className="hrow"><b>{h.name}</b><button onClick={async () => { setHalls((a) => a.filter((x) => x.id !== h.id)); setLessons((a) => a.map((l) => (l.hallId === h.id ? { ...l, hallId: "" } : l))); await track(p.hallRemove(h.id)); }}>წაშლა</button></div>)}
-              <form onSubmit={async (e) => { e.preventDefault(); const n = newHall.trim(); if (!n) return; setNewHall(""); const r = await track(p.hallAdd(p.seminarId, n)); if (r.ok && r.id) setHalls((a) => [...a, { id: r.id!, name: n }]); else note("ვერ დაემატა"); }}>
-                <input value={newHall} onChange={(e) => setNewHall(e.target.value)} placeholder="ახალი დარბაზი, მაგ. დარბაზი A" maxLength={60} /><button className="cal-save">დამატება</button>
-              </form>
-              <h5>საჯარო განრიგის ლინკი</h5>
-              <div className="lnk"><input readOnly value={p.publicUrl} onFocus={(e) => e.currentTarget.select()} /><button className="cal-btn" onClick={async () => { try { await navigator.clipboard.writeText(p.publicUrl); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch {} }}>{copied ? "✓" : "კოპირება"}</button></div>
+              <div className="lnk"><input readOnly value={p.publicUrl} onFocus={(e) => e.currentTarget.select()} /><button className="cal-btn" onClick={async () => { try { await navigator.clipboard.writeText(p.publicUrl); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch {} }}>{copied ? "✓" : "კოპირება"}</button><a className="cal-btn" href={p.publicUrl} target="_blank" rel="noopener">გახსნა ↗</a></div>
             </div>
             <footer><button className="cal-btn" onClick={() => setSettings(false)}>დახურვა</button></footer>
           </div>

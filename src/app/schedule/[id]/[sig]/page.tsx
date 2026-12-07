@@ -9,6 +9,19 @@ export const metadata = { title: "სემინარის განრიგ
 const TABS = [["all", "ყველა"], ["program", "სემინარები"], ["individual", "ინდივიდუალურები"], ["exams", "გამოცდები"]] as const;
 type Item = { id: string; start: Date; end: Date; title: string; sub: string; lecturer: string; place: string; lects: string[]; type: "sem" | "ind" | "exam" };
 const mins = (d: Date) => { const [h, m] = fmtTime(d).split(":").map(Number); return h * 60 + m; };
+function lanes<T extends { start: Date; end: Date }>(xs: T[]) {
+  const sorted = [...xs].sort((a, b) => mins(a.start) - mins(b.start) || mins(b.end) - mins(a.end));
+  const out: { x: T; lane: number; n: number }[] = [];
+  let cluster: { x: T; lane: number; n: number }[] = [], ends: number[] = [], cEnd = -1;
+  const flush = () => { cluster.forEach((c) => (c.n = ends.length)); out.push(...cluster); cluster = []; ends = []; };
+  for (const x of sorted) {
+    if (mins(x.start) >= cEnd && cluster.length) flush();
+    let l = ends.findIndex((e) => e <= mins(x.start)); if (l < 0) { l = ends.length; ends.push(0); }
+    ends[l] = mins(x.end); cEnd = Math.max(cEnd, mins(x.end)); cluster.push({ x, lane: l, n: 1 });
+  }
+  flush();
+  return out;
+}
 const COLORS = ["#8a1a26", "#b8651b", "#1f5f99", "#2f7d4f", "#6b3fa0", "#a1447a", "#3b7f86", "#8a7a1a"];
 
 export default async function SchedulePage({
@@ -88,28 +101,28 @@ export default async function SchedulePage({
         const list = shown;
         if (!list.length) return <p className="rounded-xl border border-neutral-200 bg-white p-6 text-center text-sm text-neutral-500">განრიგი ჯერ არ არის გამოქვეყნებული.</p>;
         const cols = [...new Set(list.flatMap((x) => (x.lects.length ? x.lects : ["საერთო"])))];
-        const lo = Math.floor(Math.min(...list.map((x) => mins(x.start))) / 60) * 60;
-        const hi = Math.ceil(Math.max(...list.map((x) => mins(x.end))) / 60) * 60;
-        const ppm = 1.15, W = 150;
+        const lo = Math.min(9 * 60, Math.floor(Math.min(...list.map((x) => mins(x.start))) / 60) * 60);
+        const hi = Math.max(24 * 60, Math.ceil(Math.max(...list.map((x) => mins(x.end))) / 60) * 60);
+        const ppm = 1.1, W = 170;
         const hours = Array.from({ length: (hi - lo) / 60 + 1 }, (_, i) => lo + i * 60);
         return (
           <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
-            <div style={{ minWidth: 52 + cols.length * W }}>
+            <div style={{ minWidth: 56 + cols.length * W }}>
               <div className="flex border-b border-neutral-200 bg-neutral-50 text-xs font-semibold">
-                <div style={{ width: 52 }} />
-                {cols.map((c, i) => <div key={c} style={{ width: W, borderLeft: `3px solid ${COLORS[i % COLORS.length]}` }} className="px-2 py-2.5">{c}</div>)}
+                <div style={{ width: 56 }} className="shrink-0" />
+                {cols.map((c, i) => <div key={c} style={{ minWidth: W, borderTop: `3px solid ${COLORS[i % COLORS.length]}` }} className="flex-1 border-l border-neutral-200 px-3 py-3 text-sm font-bold text-neutral-800">{c}</div>)}
               </div>
               <div className="relative flex" style={{ height: (hi - lo) * ppm }}>
-                <div style={{ width: 52 }} className="relative shrink-0">
-                  {hours.map((h) => <div key={h} className="absolute right-2 -translate-y-1.5 text-[11px] text-neutral-400" style={{ top: (h - lo) * ppm }}>{String(h / 60).padStart(2, "0")}:00</div>)}
+                <div style={{ width: 56 }} className="relative shrink-0">
+                  {hours.map((h) => <div key={h} className="absolute right-2 -translate-y-1.5 bg-white px-0.5 text-[11px] text-neutral-400" style={{ top: (h - lo) * ppm }}>{String((h / 60) % 24).padStart(2, "0")}:00</div>)}
                 </div>
                 {cols.map((c, ci) => (
-                  <div key={c} style={{ width: W }} className="relative border-l border-neutral-100">
+                  <div key={c} style={{ minWidth: W }} className="relative flex-1 border-l border-neutral-200">
                     {hours.map((h) => <div key={h} className="absolute inset-x-0 border-t border-neutral-100" style={{ top: (h - lo) * ppm }} />)}
-                    {list.filter((x) => (x.lects.length ? x.lects : ["საერთო"]).includes(c)).map((x) => {
+                    {lanes(list.filter((x) => (x.lects.length ? x.lects : ["საერთო"]).includes(c))).map(({ x, lane, n }) => {
                       const col = x.type === "exam" ? "#444" : COLORS[ci % COLORS.length];
                       return (
-                        <div key={x.id + c} className="absolute inset-x-1 overflow-hidden rounded-md border px-1.5 py-1 text-[11px] leading-tight" style={{ top: (mins(x.start) - lo) * ppm + 1, height: (mins(x.end) - mins(x.start)) * ppm - 2, background: `${col}1a`, borderColor: col, borderLeftWidth: 4 }}>
+                        <div key={x.id + c} className="absolute overflow-hidden rounded-md border px-2 py-1 text-xs leading-tight shadow-sm" style={{ left: `calc(${(lane / n) * 100}% + 4px)`, width: `calc(${100 / n}% - 8px)`, top: (mins(x.start) - lo) * ppm + 1, height: (mins(x.end) - mins(x.start)) * ppm - 2, background: `${col}1a`, borderColor: col, borderLeftWidth: 4 }}>
                           <div className="font-semibold tabular-nums" style={{ color: col }}>{fmtTime(x.start)}–{fmtTime(x.end)}</div>
                           <div className="font-bold text-neutral-900">{x.title}</div>
                           {x.type === "sem" && x.lecturer && <div className="text-neutral-600">{x.lecturer}</div>}
