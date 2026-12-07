@@ -305,6 +305,7 @@ export const EN: Record<string, string> = {
   "დადასტურება და გრაფიკი ხელახლა გამოგიგზავნეთ ელფოსტაზე.": "We have re-sent the confirmation and schedule to your email.",
   "ორგანიზატორი დაგიკავშირდებათ მითითებულ ტელეფონზე.": "The organizer will contact you on the phone number you provided.",
   "დადასტურება გამოგეგზავნებათ მითითებულ ელფოსტაზე. გმადლობთ!": "A confirmation will be sent to your email. Thank you!",
+  "რეგისტრაცია მიმდინარეობს…": "Registering…",
   "კიდევ ერთი რეგისტრაცია": "Register another person",
   "მეწყვილის დამატება": "Add dance partner",
   "მეწყვილის სახელი": "Partner first name",
