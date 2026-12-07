@@ -11,17 +11,17 @@ import { uploadPhoto as uploadResized } from "@/lib/image";
 export async function uploadPhoto(formData: FormData) {
   const user = await requireAthlete();
   const file = formData.get("photo");
-  if (!(file instanceof File) || file.size === 0) redirect("/cabinet?error=nofile");
-  if (!process.env.BLOB_READ_WRITE_TOKEN) redirect("/cabinet?error=storage");
+  if (!(file instanceof File) || file.size === 0) redirect("/cabinet/profile?error=nofile");
+  if (!process.env.BLOB_READ_WRITE_TOKEN) redirect("/cabinet/profile?error=storage");
 
   let photoUrl: string | null = null;
   try {
     photoUrl = await uploadResized(file, `athletes/${user.athleteId}`);
   } catch (e) {
     console.error("photo upload failed:", e);
-    redirect("/cabinet?error=storage");
+    redirect("/cabinet/profile?error=storage");
   }
-  if (!photoUrl) redirect("/cabinet?error=type");
+  if (!photoUrl) redirect("/cabinet/profile?error=type");
 
   await db.athlete.update({
     where: { id: user.athleteId },
@@ -37,6 +37,6 @@ export async function uploadPhoto(formData: FormData) {
     },
   });
 
-  revalidatePath("/cabinet");
-  redirect("/cabinet?ok=photo");
+  revalidatePath("/cabinet", "layout");
+  redirect("/cabinet/profile?ok=photo");
 }

@@ -15,11 +15,13 @@ export default async function DeleteAccountSection({
   tone = "light",
   isAthlete = false,
   backTo,
+  defaultOpen = false,
 }: {
   error?: string;
   tone?: "light" | "dark";
   isAthlete?: boolean;
   backTo?: string;
+  defaultOpen?: boolean;
 }) {
   const t = await getT();
   const dark = tone === "dark";
@@ -31,7 +33,7 @@ export default async function DeleteAccountSection({
 
   return (
     <section id="delete-account" className="mt-10 max-w-md">
-      <details open={!!error} className={`rounded-lg border p-5 ${box}`}>
+      <details open={!!error || defaultOpen} className={`rounded-lg border p-5 ${box}`}>
         <summary className="cursor-pointer font-semibold text-red-600">{t("ანგარიშის წაშლა")}</summary>
         <p className={`mt-3 text-sm ${muted}`}>
           {t("წაიშლება თქვენი ანგარიში (ელფოსტა, პაროლი, შეტყობინებების იდენტიფიკატორები)")}

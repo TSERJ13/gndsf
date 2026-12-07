@@ -13,9 +13,12 @@ import { deleteUserAccount } from "@/lib/accountDeletion";
 
 // The "GNDSF Athletes" app posts back="/athlete/profile" so the athlete stays inside the app.
 const ATHLETE_APP_BACK = "/athlete/profile";
+const CABINET_BACKS = ["/cabinet/profile", "/cabinet/delete"];
 function backFor(role: string, formData: FormData) {
   if (role === "ATHLETE" && formData.get("back") === ATHLETE_APP_BACK) return ATHLETE_APP_BACK;
-  return role === "ATHLETE" ? "/cabinet" : "/portal/settings";
+  const back = String(formData.get("back") ?? "");
+  if (role === "ATHLETE" && CABINET_BACKS.includes(back)) return back;
+  return role === "ATHLETE" ? "/cabinet/profile" : "/portal/settings";
 }
 
 // Shared by staff (/portal/settings) and athletes (/cabinet):

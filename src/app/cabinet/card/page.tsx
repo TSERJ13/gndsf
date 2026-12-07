@@ -47,7 +47,7 @@ export default async function CardPage() {
 
   return (
     <div className="mx-auto max-w-md px-4 pt-10">
-      <Link href="/cabinet" className="text-sm text-smoke hover:text-wine">
+      <Link href="/cabinet" className="hidden">
         {t("← კაბინეტი")}
       </Link>
 
