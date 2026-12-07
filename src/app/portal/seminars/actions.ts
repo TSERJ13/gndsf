@@ -477,6 +477,28 @@ export async function calSendMails(seminarId: string): Promise<{ ok: boolean; co
   return { ok: true, count: ids.length };
 }
 
+// Organizer adds an individual-lessons participant by hand (name, optional partner/coach/contact).
+export async function calAddRequest(input: {
+  seminarId: string; fullName: string; partnerName?: string; clubName?: string; coachId?: string | null; lessons?: number; phone?: string; email?: string;
+}): Promise<CalResult> {
+  const { user } = await requireSeminarAccess(input.seminarId);
+  const fullName = input.fullName.trim().slice(0, 120);
+  if (!fullName) return { ok: false, error: "fields" };
+  const coach = input.coachId ? await db.seminarCoach.findFirst({ where: { id: input.coachId, seminarId: input.seminarId }, select: { id: true } }) : null;
+  const email = input.email?.trim().toLowerCase() || null;
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "email" };
+  const r = await db.seminarIndividualRequest.create({
+    data: {
+      seminarId: input.seminarId, fullName, partnerName: input.partnerName?.trim().slice(0, 120) || null, clubName: input.clubName?.trim().slice(0, 120) || null,
+      coachId: coach?.id ?? null, lessons: Math.min(20, Math.max(1, Math.round(input.lessons ?? 1) || 1)), contactPhone: input.phone?.trim().slice(0, 40) || null, email,
+      status: "PENDING", adminNote: "დაემატა ხელით",
+    },
+  });
+  await audit(user.id, "SEMINAR_REQUEST_ADD", input.seminarId, `${r.id}: ${fullName}`);
+  refresh(input.seminarId);
+  return { ok: true, id: r.id };
+}
+
 // ── Halls ──
 export async function addHall(formData: FormData) {
   const seminarId = str(formData, "seminarId");
