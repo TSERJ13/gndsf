@@ -195,3 +195,12 @@
 .cal-halls .hadd input{border:1px solid var(--red);border-radius:99px;padding:5px 12px;font-size:12px;width:160px;outline:none}
 .cal-halls .hadd button{background:var(--red);border-color:var(--red);color:#fff}
 .cal-settings .lnk a{text-decoration:none;display:inline-flex;align-items:center}
+
+.cal-chip{flex-wrap:wrap;row-gap:6px}
+.cal-chip .grip{color:#9b9189;flex:none}.cal-chip:hover .grip{color:var(--c,#7a1620)}
+.cal-chip .cc-t{display:flex;flex-direction:column;flex:1;min-width:0}.cal-chip .cc-t small{margin:0}
+.cal-chip .cc-dur{display:flex;align-items:center;gap:2px;cursor:default;background:#f6f3ef;border-radius:8px;padding:2px}
+.cal-chip .cc-dur button{width:22px;height:22px;border:0;border-radius:6px;background:#fff;font-weight:800;cursor:pointer;box-shadow:0 0 0 1px var(--line)}
+.cal-chip .cc-dur input{width:38px;border:0;background:transparent;text-align:center;font-weight:700;font-size:13px;-moz-appearance:textfield}
+.cal-chip .cc-dur input::-webkit-inner-spin-button{display:none}
+.cal-chip .cc-dur span{font-size:11px;color:var(--mut);margin-right:3px}

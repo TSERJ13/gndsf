@@ -275,11 +275,23 @@ export default function CalendarApp(p: Props) {
   const list = reqs.filter(matchQ).sort((a, b) => Number(isWait(b)) - Number(isWait(a)) || a.name.localeCompare(b.name, "ka"));
   const waitN = reqs.filter(isWait).length;
   const dayN = (k: string) => (view === "ind" ? lessons.filter((l) => l.day === k).length : view === "sem" ? sessions.filter((s) => s.day === k && s.kind !== "QUALIFICATION_EXAM").length : view === "exam" ? sessions.filter((s) => s.day === k && s.kind === "QUALIFICATION_EXAM").length : lessons.filter((l) => l.day === k).length + sessions.filter((s) => s.day === k).length);
-  const chip = (label: string, payload: unknown, dur: number, color: string, hint?: string) => (
-    <div key={label} className="cal-chip" style={{ ["--c" as string]: color }} onPointerDown={(e) => api.current?.begin(e, payload, label, dur)}>
-      <span className="grip">⋮⋮</span><b>{label}</b>{hint && <small>{hint}</small>}
-    </div>
-  );
+  const [durs, setDurs] = useState<Record<string, number>>({});
+  useEffect(() => { try { setDurs(JSON.parse(localStorage.getItem(`cal-durs-${p.seminarId}`) ?? "{}")); } catch {} }, [p.seminarId]);
+  const setDur = (k: string, v: number) => setDurs((d) => { const n = { ...d, [k]: Math.max(15, Math.min(480, v)) }; try { localStorage.setItem(`cal-durs-${p.seminarId}`, JSON.stringify(n)); } catch {} return n; });
+  const chip = (label: string, payload: unknown, dur: number, color: string, hint?: string) => {
+    const d = durs[label] ?? dur;
+    return (
+      <div key={label} className="cal-chip" style={{ ["--c" as string]: color }} onPointerDown={(e) => api.current?.begin(e, { ...(payload as object), dur: d }, label, d)}>
+        <svg className="grip" viewBox="0 0 10 16" width="10" height="16" aria-hidden><g fill="currentColor"><circle cx="2.5" cy="3" r="1.5" /><circle cx="7.5" cy="3" r="1.5" /><circle cx="2.5" cy="8" r="1.5" /><circle cx="7.5" cy="8" r="1.5" /><circle cx="2.5" cy="13" r="1.5" /><circle cx="7.5" cy="13" r="1.5" /></g></svg>
+        <div className="cc-t"><b>{label}</b>{hint && <small>{hint}</small>}</div>
+        <div className="cc-dur" onPointerDown={(e) => e.stopPropagation()} title="ხანგრძლივობა (წთ)">
+          <button type="button" onClick={() => setDur(label, d - 15)}>−</button>
+          <input type="number" min={15} max={480} step={5} value={d} onChange={(e) => setDur(label, Number(e.target.value) || d)} /><span>წთ</span>
+          <button type="button" onClick={() => setDur(label, d + 15)}>+</button>
+        </div>
+      </div>
+    );
+  };
   const popL = pop?.kind === "lesson" ? lessons.find((l) => l.id === pop.id) : null;
   const popS = pop?.kind === "sess" ? sessions.find((s) => s.id === pop.id) : null;
   const dayLabel = (k: string) => p.days.find((d) => d.key === k)?.short ?? k;
@@ -364,8 +376,8 @@ export default function CalendarApp(p: Props) {
             </>)}
             {view === "sem" && (<div className="rail-pad">
               <h3>სემინარის პროგრამა</h3>
-              {chip("სემინარი", { type: "blk", kind: "GROUP_MASTERCLASS", dur: 90 }, 90, "#7a1620", "90 წთ")}
-              {chip("მსაჯთა სემინარი", { type: "blk", kind: "JUDGES_SEMINAR", dur: 120 }, 120, "#0369a1", "120 წთ")}
+              {chip("სემინარი", { type: "blk", kind: "GROUP_MASTERCLASS", dur: 90 }, 90, "#7a1620")}
+              {chip("მსაჯთა სემინარი", { type: "blk", kind: "JUDGES_SEMINAR", dur: 120 }, 120, "#0369a1")}
               <h4>ამ დღეს</h4>
               {sessions.filter((s) => s.day === day && s.kind !== "QUALIFICATION_EXAM").sort((a, b) => a.start - b.start).map((s) => <div key={s.id} className={`rail-rowwrap${hi === s.id ? " on" : ""}`}><button className="rail-row" onClick={(e) => { setHi(s.id); setPop({ kind: "sess", id: s.id, x: e.clientX + 20, y: e.clientY }); }}><b>{hhmm(s.start)}–{hhmm(s.start + s.dur)}</b> {s.title}<small>{[s.coachId, s.coach2Id].filter(Boolean).map(last).join(" · ") || "საერთო"}{s.room ? ` · ${s.room}` : ""}</small></button><button className="rail-del" title="წაშლა" onClick={() => removeSess(s)}>×</button></div>)}
             </div>)}
