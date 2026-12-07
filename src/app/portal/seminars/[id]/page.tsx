@@ -5,6 +5,7 @@ import CopyLink from "./CopyLink";
 import StatusSelect from "./StatusSelect";
 import DeleteButton from "./DeleteButton";
 import FormSelect from "./FormSelect";
+import { CURRENCIES, CURRENCY_LABEL, currencySymbol, fmtMoney } from "@/lib/currency";
 import { shareUrl } from "@/lib/seminar-share";
 import { loadReport, personKey, ROLES } from "@/lib/seminar-report";
 import {
@@ -73,7 +74,6 @@ function Kpi({ label: l, value, sub, accent }: { label: string; value: string | 
   );
 }
 
-const GEL = (n: number) => `${n.toLocaleString("ka-GE")} ₾`;
 
 type Seg = { label: string; value: number; color: string; note?: string };
 function Donut({ title, segs, center, centerLabel, hint }: { title: string; segs: Seg[]; center: string | number; centerLabel: string; hint?: string }) {
@@ -129,7 +129,7 @@ function StatusChips({ id, status, compact = false }: { id: string; status: stri
 }
 
 type RegLite = { id: string; fullName: string; role: "ATHLETE" | "COACH" | "JUDGE"; clubName: string | null; phone: string | null; email: string | null; status: keyof typeof REG_STATUS_LABELS; examCategory: number | null; createdAt: Date };
-function RegCard({ x, amount }: { x: RegLite; amount?: number }) {
+function RegCard({ x, amount }: { x: RegLite; amount?: string }) {
   return (
     <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
       <div className="flex items-start justify-between gap-2">
@@ -145,7 +145,7 @@ function RegCard({ x, amount }: { x: RegLite; amount?: number }) {
         {x.phone && <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-400">ტელეფონი</dt><dd className="tabular-nums"><a href={`tel:${x.phone}`} className="underline-offset-2 hover:underline">{x.phone}</a></dd></div>}
         {x.email && <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-400">ელფოსტა</dt><dd className="min-w-0 truncate">{x.email}</dd></div>}
         <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-400">დრო</dt><dd>{fmtDateTime(x.createdAt)}</dd></div>
-        {amount !== undefined && <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-400">გადასახდელი</dt><dd className="font-semibold">{GEL(amount)}</dd></div>}
+        {amount !== undefined && <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-400">გადასახდელი</dt><dd className="font-semibold">{amount}</dd></div>}
       </dl>
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-neutral-100 pt-3">
         <StatusChips id={x.id} status={x.status} />
@@ -182,6 +182,8 @@ export default async function AdminSeminar({
   if (!r) notFound();
   const s = r.seminar;
   const t = r.totals;
+  const GEL = (n: number) => fmtMoney(n, s.currency);
+  const cur = currencySymbol(s.currency);
 
   const pendingRegs = t.status.PENDING;
   const fin = r.finance;
@@ -460,7 +462,7 @@ export default async function AdminSeminar({
             </div>
             <div className="space-y-3 md:hidden">
               {list.length === 0 && <p className={`${card} text-center text-sm text-neutral-500`}>ჩანაწერები ვერ მოიძებნა.</p>}
-              {list.map((x) => <RegCard key={x.id} x={x} amount={fin.priced ? owed.get(personKey(x.fullName, x.clubName)) ?? 0 : undefined} />)}
+              {list.map((x) => <RegCard key={x.id} x={x} amount={fin.priced ? GEL(owed.get(personKey(x.fullName, x.clubName)) ?? 0) : undefined} />)}
             </div>
           </section>
         );
@@ -524,8 +526,11 @@ export default async function AdminSeminar({
           <span className="mt-1 block normal-case tracking-normal text-neutral-400">ანგარიში ჯერ შექმენით: მომხმარებლები → ახალი თანამშრომელი → როლი „სემინარის ორგანიზატორი“.</span>
         </label>
         <div className="md:col-span-2">
-          <h3 className="mb-1 text-sm font-semibold">ფასები (₾)</h3>
+          <h3 className="mb-1 text-sm font-semibold">ფასები ({cur})</h3>
           <p className="mb-3 text-xs text-neutral-500">ცარიელი = უფასო. ამის მიხედვით ანალიტიკაში ითვლება შემოსავალი და თითო ადამიანის გადასახდელი. გაუქმებული რეგისტრაციები არ ითვლება. ინდივიდუალურს თითოეულ ლექტორს ქვემოთ „ლექტორები“ სიაში შეიძლება ცალკე ფასი მიეთითოს; ცარიელი ფასის შემთხვევაში ნაგულისხმევი ფასი ითვლება.</p>
+          <label className={`${label} mb-3 block max-w-xs`}>გადახდის ვალუტა
+            <FormSelect name="currency" defaultValue={s.currency} options={CURRENCIES.map((c) => ({ value: c, label: CURRENCY_LABEL[c] }))} />
+          </label>
           <div className="grid gap-3 sm:grid-cols-3">
             <label className={label}>ათლეტი<input name="priceAthlete" type="number" min={0} step={1} defaultValue={s.priceAthlete ?? ""} className={input} /></label>
             <label className={label}>ტრენერი<input name="priceCoach" type="number" min={0} step={1} defaultValue={s.priceCoach ?? ""} className={input} /></label>
@@ -559,7 +564,7 @@ export default async function AdminSeminar({
                   <form action={setCoachPrice} className="flex items-center gap-1.5">
                     <input type="hidden" name="id" value={c.id} />
                     <input name="priceIndividual" type="number" min={0} step={1} defaultValue={c.priceIndividual ?? ""} placeholder={s.priceIndividual != null ? `${s.priceIndividual}` : "ფასი"} aria-label="ინდივიდუალურის ფასი" className="w-20 rounded border border-neutral-300 px-2 py-1 text-sm" />
-                    <span className="text-xs text-neutral-400">₾</span>
+                    <span className="text-xs text-neutral-400">{cur}</span>
                     <button className="text-xs underline">OK</button>
                   </form>
                   <form action={deleteCoach}><input type="hidden" name="id" value={c.id} /><button className="text-xs text-red-700 underline">წაშლა</button></form>
@@ -575,7 +580,7 @@ export default async function AdminSeminar({
             <label className={label}>მიმართულება
               <FormSelect name="discipline" defaultValue="" options={[{ value: "", label: "ორივე / არ არის მითითებული" }, { value: "STANDARD", label: DISCIPLINE_GE.STANDARD }, { value: "LATIN", label: DISCIPLINE_GE.LATIN }]} />
             </label>
-            <label className={label}>ინდივიდუალურის ფასი (₾ / გაკვეთილი)<input name="priceIndividual" type="number" min={0} step={1} className={input} /></label>
+            <label className={label}>ინდივიდუალურის ფასი ({cur} / გაკვეთილი)<input name="priceIndividual" type="number" min={0} step={1} className={input} /></label>
             <label className={label}>ფოტოს ბმული<input name="photoUrl" className={input} /></label>
             <label className={label}>ბიო<textarea name="bio" rows={2} className={input} /></label>
             <button className={btn}>დამატება</button>

@@ -1,3 +1,4 @@
+import { currencySymbol } from "@/lib/currency";
 import ExcelJS from "exceljs";
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
@@ -102,7 +103,7 @@ async function xlsx(id: string) {
     "სტუდიების მიხედვით",
     [
       { header: "სტუდია / კლუბი", width: 30 }, { header: "სახელი გვარი", width: 30 }, { header: "როლი", width: 22 },
-      { header: "ტელეფონი", width: 16 }, { header: "გამოცდა", width: 14 }, { header: "ინდივიდუალური", width: 16 }, { header: "თანხა ₾", width: 12 },
+      { header: "ტელეფონი", width: 16 }, { header: "გამოცდა", width: 14 }, { header: "ინდივიდუალური", width: 16 }, { header: `თანხა ${currencySymbol(report.seminar.currency)}`, width: 12 },
     ],
     report.studios.flatMap((st) =>
       st.people.map((p) => [
@@ -114,7 +115,7 @@ async function xlsx(id: string) {
 
   sheet(
     "ფინანსები",
-    [{ header: "მიმართულება", width: 32 }, { header: "რაოდენობა", width: 12 }, { header: "ფასი ₾", width: 12 }, { header: "ჯამი ₾", width: 14 }, { header: "დადასტურებული ₾", width: 18 }],
+    [{ header: "მიმართულება", width: 32 }, { header: "რაოდენობა", width: 12 }, { header: `ფასი ${currencySymbol(report.seminar.currency)}`, width: 12 }, { header: `ჯამი ${currencySymbol(report.seminar.currency)}`, width: 14 }, { header: "დადასტურებული ₾", width: 18 }],
     [
       ...report.finance.items.map((x) => [x.label, x.count, x.unit, x.amount, x.paid]),
       ["სულ", "", "", report.finance.total, report.finance.paid],

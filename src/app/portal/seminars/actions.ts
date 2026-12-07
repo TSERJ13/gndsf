@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { Discipline, SeminarRegStatus, SeminarRequestStatus, SeminarSessionKind } from "@prisma/client";
 import { db } from "@/lib/db";
+import { asCurrency } from "@/lib/currency";
 import { requireCapability } from "@/lib/rbac";
 import { parseTbilisi, requireSeminarAccess } from "@/lib/seminars";
 import { slugify } from "@/lib/slug";
@@ -86,6 +87,7 @@ export async function updateSeminar(formData: FormData) {
       registrationOpen: formData.get("registrationOpen") === "on",
       individualOpen: formData.get("individualOpen") === "on",
       organizerId: await organizerOrNull(opt(formData, "organizerId")),
+      currency: asCurrency(str(formData, "currency")),
       priceAthlete: price(formData, "priceAthlete"),
       priceCoach: price(formData, "priceCoach"),
       priceExam3: price(formData, "priceExam3"),
