@@ -6,6 +6,10 @@ import { verifyScheduleSig } from "@/lib/seminar-share";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "სემინარის განრიგი", robots: { index: false, follow: false, nocache: true } };
 
+const WD = ["კვი", "ორშ", "სამ", "ოთხ", "ხუთ", "პარ", "შაბ"];
+const MON = ["იან", "თებ", "მარ", "აპრ", "მაი", "ივნ", "ივლ", "აგვ", "სექ", "ოქტ", "ნოე", "დეკ"];
+// "YYYY-MM-DD" → "პარ 22 იან"
+const shortDay = (k: string) => { const d = new Date(`${k}T12:00:00Z`); return `${WD[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]}`; };
 const TABS = [["program", "სემინარები"], ["individual", "ინდივიდუალურები"], ["exams", "გამოცდები"]] as const;
 type Item = { id: string; start: Date; end: Date; title: string; sub: string; lecturer: string; place: string; lects: string[]; type: "sem" | "ind" | "exam" };
 const mins = (d: Date) => { const [h, m] = fmtTime(d).split(":").map(Number); return h * 60 + m; };
@@ -56,7 +60,6 @@ export default async function SchedulePage({
   const rangeDays: string[] = [];
   for (let d = new Date(`${dayKey(s.startDate)}T12:00:00+04:00`); dayKey(d) <= dayKey(s.endDate) && rangeDays.length < 14; d = new Date(d.getTime() + 86400000)) rangeDays.push(dayKey(d));
   const allDays = [...new Set([...rangeDays, ...everything.map((x) => dayKey(x.start))])].sort();
-  const dayDate = (k: string) => new Date(`${k}T12:00:00+04:00`);
   const day = allDays.includes(sp.day ?? "") ? sp.day! : view === "cal" ? (allDays.find((k) => all.some((x) => dayKey(x.start) === k)) ?? allDays[0] ?? "") : "";
   const shown = day ? items.filter((x) => dayKey(x.start) === day) : items;
   const days = [...new Set(shown.map((x) => dayKey(x.start)))];
@@ -76,28 +79,29 @@ export default async function SchedulePage({
         <p className="mt-1 text-sm text-white/75">{s.city} · {fmtDay(s.startDate)} – {fmtDay(s.endDate)}</p>
       </div>
 
-      <nav className="flex gap-1 overflow-x-auto rounded-xl bg-neutral-100 p-1">
-        {TABS.map(([k, l]) => (
-          <a key={k} href={href({ tab: k })} className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium ${tab === k ? "bg-white text-[#7a1620] shadow-sm" : "text-neutral-500"}`}>
-            {l}<span className="rounded-full bg-neutral-200/70 px-1.5 text-[11px]">{{ program, individual, exams }[k].length}</span>
-          </a>
-        ))}
-      </nav>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
+        <nav className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-neutral-100 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {TABS.map(([k, l]) => (
+            <a key={k} href={href({ tab: k })} className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium md:px-4 ${tab === k ? "bg-white text-[#7a1620] shadow-sm" : "text-neutral-500"}`}>
+              {l}<span className="rounded-full bg-neutral-200/70 px-1.5 text-[11px]">{{ program, individual, exams }[k].length}</span>
+            </a>
+          ))}
+        </nav>
 
-      {allDays.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto">
-          {view !== "cal" && <a href={href({ day: "" })} className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium ${!day ? "border-[#7a1620] bg-[#7a1620] text-white" : "border-neutral-300 bg-white text-neutral-700"}`}>ყველა დღე</a>}
-          {allDays.map((d) => {
-            return <a key={d} href={href({ day: d })} className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-medium ${day === d ? "border-[#7a1620] bg-[#7a1620] text-white" : "border-neutral-300 bg-white text-neutral-700"}`}>{fmtDay(dayDate(d))}</a>;
-          })}
+        {allDays.length > 1 && (
+          <div className="flex min-w-0 max-w-full gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {view !== "cal" && <a href={href({ day: "" })} className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium ${!day ? "border-[#7a1620] bg-[#7a1620] text-white" : "border-neutral-300 bg-white text-neutral-700"}`}>ყველა</a>}
+            {allDays.map((d) => (
+              <a key={d} href={href({ day: d })} className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium ${day === d ? "border-[#7a1620] bg-[#7a1620] text-white" : "border-neutral-300 bg-white text-neutral-700"}`}>{shortDay(d)}</a>
+            ))}
+          </div>
+        )}
+
+        <div className="grid w-full grid-cols-2 rounded-xl border border-neutral-200 bg-white p-1 text-center text-sm font-semibold shadow-sm md:ml-auto md:inline-flex md:w-auto">
+          <a href={href({ view: "list" })} className={`rounded-md px-4 py-1.5 ${view === "list" ? "bg-[#7a1620] text-white" : "text-neutral-600"}`}>☰ სია</a>
+          <a href={href({ view: "cal" })} className={`rounded-md px-4 py-1.5 ${view === "cal" ? "bg-[#7a1620] text-white" : "text-neutral-600"}`}>▦ კალენდარი</a>
         </div>
-      )}
-
-      <div className="flex justify-end"><div className="inline-flex rounded-xl border border-neutral-200 bg-white p-1 text-sm font-semibold shadow-sm">
-        <a href={href({ view: "list" })} className={`rounded-md px-4 py-1.5 ${view === "list" ? "bg-[#7a1620] text-white" : "text-neutral-600"}`}>☰ სია</a>
-        <a href={href({ view: "cal" })} className={`rounded-md px-4 py-1.5 ${view === "cal" ? "bg-[#7a1620] text-white" : "text-neutral-600"}`}>▦ კალენდარი</a>
-      </div></div>
-
+      </div>
 
             {view === "cal" && (() => {
         const list = shown;
