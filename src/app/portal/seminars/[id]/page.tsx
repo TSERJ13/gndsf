@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import ReportsMenu from "./ReportsMenu";
 import CopyLink from "./CopyLink";
 import StatusSelect from "./StatusSelect";
@@ -198,6 +198,7 @@ export default async function AdminSeminar({
   const visibleTabs = TABS.filter(([k]) => canManage || k !== "manage");
   const tab = visibleTabs.some(([k]) => k === sp.tab) ? (sp.tab as (typeof TABS)[number][0]) : "overview";
 
+  if (sp.tab === "calendar") redirect(`/seminar-calendar/${id}`);
   const r = await loadReport(id);
   if (!r) notFound();
   const s = r.seminar;
@@ -284,10 +285,11 @@ export default async function AdminSeminar({
             return (
               <Link
                 key={k}
-                href={tabHref(k)}
+                href={k === "calendar" ? `/seminar-calendar/${s.id}` : tabHref(k)}
+                target={k === "calendar" ? "_blank" : undefined}
                 className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition md:px-4 ${tab === k ? "bg-white text-[#7a1620] shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`}
               >
-                {l}
+                {l}{k === "calendar" && <span aria-hidden className="text-[11px] opacity-60">↗</span>}
                 {n !== null && <span className={`rounded-full px-1.5 text-[11px] ${tab === k ? "bg-[#7a1620]/10 text-[#7a1620]" : "bg-white text-neutral-600"}`}>{n}</span>}
               </Link>
             );
@@ -582,45 +584,6 @@ export default async function AdminSeminar({
                 </details>
               );
             })}
-          </div>
-        </section>
-      )}
-
-      {tab === "calendar" && (
-        <section id="calendar" className="space-y-5">
-          <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-gradient-to-br from-white to-[#faf3f3] p-6 shadow-sm md:p-8">
-            <h2 className="text-xl font-bold text-neutral-900">სემინარის კალენდარი</h2>
-            <p className="mt-1 max-w-2xl text-sm text-neutral-600">ცალკე სრულეკრანიანი სივრცე: სემინარები (ლექტორების დროის დაწყობა), ინდივიდუალურები, სამსაჯო გამოცდა და სრული კალენდარი. გადათრევა, დროის რედაქტირება, ბეჭდვა, წერილების გაგზავნა.</p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              {[["sem", "სემინარები"], ["ind", "ინდივიდუალურები"], ["exam", "სამსაჯო გამოცდა"], ["all", "სრული კალენდარი"]].map(([k, l], i) => (
-                <Link key={k} href={`/seminar-calendar/${s.id}?view=${k}`} className={`rounded-xl px-5 py-3 text-sm font-semibold shadow-sm transition ${i === 0 ? "bg-[#7a1620] text-white hover:bg-[#5e1019]" : "border border-neutral-300 bg-white text-neutral-800 hover:border-[#7a1620] hover:text-[#7a1620]"}`}>{l} →</Link>
-              ))}
-            </div>
-          </div>
-          <div className={`${card} space-y-2`}>
-            <h3 className="font-semibold text-neutral-900">საჯარო განრიგის ლინკი</h3>
-            <p className="text-sm text-neutral-500">ცალკე ჩანს სემინარების, ინდივიდუალურების და გამოცდების გრაფიკი, სახელით ძებნით. მხოლოდ სახელები და დროებია, ტელეფონი/ელფოსტა არ ჩანს. კოდი არ სჭირდება.</p>
-            <CopyLink url={scheduleUrl(s.id)} />
-          </div>
-          <div id="halls" className={`${card} space-y-3`}>
-            <h3 className="font-semibold text-neutral-900">დარბაზები</h3>
-            <p className="text-sm text-neutral-500">დაამატეთ დარბაზები — კალენდარში გაკვეთილებსა და გამოცდებს დარბაზს მიუთითებთ.</p>
-            <div className="flex flex-wrap gap-2">
-              {s.halls.length === 0 && <span className="text-sm text-neutral-400">დარბაზი ჯერ არ არის.</span>}
-              {s.halls.map((h) => (
-                <form key={h.id} action={deleteHall} className="flex items-center gap-2 rounded-full border border-neutral-200 bg-neutral-50 py-1 pl-3 pr-1 text-sm">
-                  <input type="hidden" name="id" value={h.id} />
-                  <span className="font-medium">{h.name}</span>{h.note && <span className="text-neutral-500">· {h.note}</span>}
-                  <button title="წაშლა" className="flex h-6 w-6 items-center justify-center rounded-full text-neutral-500 hover:bg-red-100 hover:text-red-700">×</button>
-                </form>
-              ))}
-            </div>
-            <form action={addHall} className="flex flex-wrap items-end gap-2">
-              <input type="hidden" name="seminarId" value={s.id} />
-              <label className={label}>სახელი<input name="name" required maxLength={60} placeholder="მაგ. დარბაზი A" className={input} /></label>
-              <label className={label}>შენიშვნა<input name="note" maxLength={80} placeholder="სურვილისამებრ" className={input} /></label>
-              <button className={btn}>დამატება</button>
-            </form>
           </div>
         </section>
       )}

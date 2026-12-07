@@ -3,7 +3,9 @@
   position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.4;z-index:50;font-family:inherit}
 .cal-app *{box-sizing:border-box}
 .cal-app button,.cal-app input,.cal-app a{font:inherit}
-.cal-app button{cursor:pointer;color:inherit}
+.cal-app .cal-save{color:#fff}
+.cal-app button{cursor:pointer}
+:where(.cal-app) button{color:inherit}
 .cal-top{display:flex;align-items:center;gap:16px;padding:0 16px;height:60px;background:#fff;border-bottom:1px solid var(--line);flex:none}
 .cal-back{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;border:1px solid var(--line);text-decoration:none;color:var(--ink);font-size:18px}
 .cal-back:hover{border-color:var(--red);color:var(--red)}
@@ -149,3 +151,16 @@
   .pp-blk{position:absolute;left:.8mm;right:.8mm;overflow:hidden;border-radius:1.2mm;border:.2mm solid color-mix(in srgb,var(--c) 40%,#fff);border-left:1.2mm solid var(--c);background:color-mix(in srgb,var(--c) 11%,#fff);padding:.8mm 1.4mm;font-size:7.5pt;line-height:1.2}
   .pp-blk b{display:block;font-size:7pt;color:color-mix(in srgb,var(--c) 75%,#000)}.pp-blk small{display:block;color:#666;font-size:6.5pt}
 }
+
+.rail-sec{display:flex;align-items:center;justify-content:space-between;font-size:11px;letter-spacing:.07em;text-transform:uppercase;font-weight:700;color:var(--mut);padding:4px 2px 0}
+.rail-sec span{background:#efebe7;border-radius:99px;padding:1px 8px;letter-spacing:0}
+.rail-sec.wait span{background:#fdf0d3;color:#92400e}.rail-sec.done span{background:#eaf6ee;color:var(--ok)}
+.rail-help{margin:0;padding:10px 12px;background:var(--tint);color:var(--red2);font-size:12.5px;font-weight:600;border-bottom:1px solid var(--line)}
+.rq-badge{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:2px 9px;font-size:11px;font-weight:700;margin-top:6px}
+.rq-badge.wait{background:#fdf0d3;color:#92400e}.rq-badge.ok{background:#eaf6ee;color:var(--ok)}
+.rq.ok .rq-nm{color:#4b5563}
+.cal-settings{display:flex;flex-direction:column;gap:12px}
+.cal-settings .hrow{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.cal-settings .hrow button{border:0;background:none;color:var(--bad);font-weight:700}
+.cal-settings form{display:flex;gap:8px}.cal-settings input{flex:1;border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.cal-settings .lnk{display:flex;gap:8px}.cal-settings .lnk input{font-size:12px;background:#faf9f7}

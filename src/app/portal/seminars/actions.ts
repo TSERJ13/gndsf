@@ -556,3 +556,25 @@ export async function sessRemove(id: string): Promise<CalResult> {
   refresh(s0.seminarId);
   return { ok: true };
 }
+
+// ── Halls from the calendar (JSON) ──
+export async function hallAddJson(seminarId: string, name: string): Promise<CalResult> {
+  const { user } = await requireSeminarAccess(seminarId);
+  const n = name.trim().slice(0, 60);
+  if (!n) return { ok: false, error: "bad_input" };
+  const count = await db.seminarHall.count({ where: { seminarId } });
+  const h = await db.seminarHall.create({ data: { seminarId, name: n, sortOrder: count } });
+  await audit(user.id, "SEMINAR_HALL_ADD", seminarId, n);
+  refresh(seminarId);
+  return { ok: true, id: h.id };
+}
+
+export async function hallRemoveJson(id: string): Promise<CalResult> {
+  const h = await db.seminarHall.findUnique({ where: { id } });
+  if (!h) return { ok: false, error: "not_found" };
+  const { user } = await requireSeminarAccess(h.seminarId);
+  await db.seminarHall.delete({ where: { id } });
+  await audit(user.id, "SEMINAR_HALL_DELETE", h.seminarId, h.name);
+  refresh(h.seminarId);
+  return { ok: true };
+}
