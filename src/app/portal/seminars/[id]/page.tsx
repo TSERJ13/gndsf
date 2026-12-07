@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ReportsMenu from "./ReportsMenu";
+import CopyLink from "./CopyLink";
+import StatusSelect from "./StatusSelect";
+import { shareUrl } from "@/lib/seminar-share";
 import { loadReport, personKey, ROLES } from "@/lib/seminar-report";
 import {
   DISCIPLINE_GE,
@@ -116,6 +119,11 @@ function SectionTitle({ title, sub }: { title: string; sub?: string }) {
   );
 }
 
+const STATUS_OPTS = Object.entries(REG_STATUS_LABELS).map(([value, label]) => ({ value, label }));
+function StatusChips({ id, status, compact = false }: { id: string; status: string; compact?: boolean }) {
+  return <StatusSelect id={id} status={status} options={STATUS_OPTS} action={setRegistrationStatus} block={!compact} />;
+}
+
 type RegLite = { id: string; fullName: string; role: "ATHLETE" | "COACH" | "JUDGE"; clubName: string | null; phone: string | null; email: string | null; status: keyof typeof REG_STATUS_LABELS; examCategory: number | null; createdAt: Date };
 function RegCard({ x, amount }: { x: RegLite; amount?: number }) {
   return (
@@ -130,18 +138,12 @@ function RegCard({ x, amount }: { x: RegLite; amount?: number }) {
         </span>
       </div>
       <dl className="mt-3 grid grid-cols-1 gap-1 text-xs text-neutral-600">
-        {x.phone && <div className="flex gap-2"><dt className="w-16 text-neutral-400">ტელეფონი</dt><dd className="tabular-nums"><a href={`tel:${x.phone}`} className="underline-offset-2 hover:underline">{x.phone}</a></dd></div>}
-        {x.email && <div className="flex gap-2"><dt className="w-16 text-neutral-400">ელფოსტა</dt><dd className="min-w-0 truncate">{x.email}</dd></div>}
-        <div className="flex gap-2"><dt className="w-16 text-neutral-400">დრო</dt><dd>{fmtDateTime(x.createdAt)}</dd></div>
-        {amount !== undefined && <div className="flex gap-2"><dt className="w-16 text-neutral-400">გადასახდელი</dt><dd className="font-semibold">{GEL(amount)}</dd></div>}
+        {x.phone && <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-400">ტელეფონი</dt><dd className="tabular-nums"><a href={`tel:${x.phone}`} className="underline-offset-2 hover:underline">{x.phone}</a></dd></div>}
+        {x.email && <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-400">ელფოსტა</dt><dd className="min-w-0 truncate">{x.email}</dd></div>}
+        <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-400">დრო</dt><dd>{fmtDateTime(x.createdAt)}</dd></div>
+        {amount !== undefined && <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-400">გადასახდელი</dt><dd className="font-semibold">{GEL(amount)}</dd></div>}
       </dl>
-      <form action={setRegistrationStatus} className="mt-3 flex items-center gap-2">
-        <input type="hidden" name="id" value={x.id} />
-        <select name="status" defaultValue={x.status} className={`min-w-0 flex-1 rounded-lg border px-2 py-2 text-sm ${REG_STATUS_STYLE[x.status]}`}>
-          {Object.entries(REG_STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-        <button className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white">OK</button>
-      </form>
+      <div className="mt-3 border-t border-neutral-100 pt-3"><StatusChips id={x.id} status={x.status} /></div>
     </div>
   );
 }
@@ -231,6 +233,11 @@ export default async function AdminSeminar({
                   <div className="space-y-1 p-3">
                     <a href={xlsx} className="flex items-center justify-between rounded-lg bg-green-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-green-800">ჩამოტვირთვა (.xlsx)<span className="text-xs text-white/70">ყველა ფურცელი</span></a>
                     <a href={`/portal/seminars/${s.id}/export`} className="block px-1 pt-1 text-xs text-neutral-500 underline">მხოლოდ CSV</a>
+                  </div>
+                  <div className="border-y border-neutral-100 bg-neutral-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">საიდუმლო ბმული (კოდით)</div>
+                  <div className="space-y-2 p-3">
+                    <CopyLink url={shareUrl(s.id)} />
+                    <p className="text-[11px] leading-snug text-neutral-500">მხოლოდ ნახვა: მონაწილეები, სამსაჯო გამოცდა, ინდივიდუალური. ბმული არსად ქვეყნდება, მხოლოდ თქვენ აგზავნით. კოდს ითხოვს.</p>
                   </div>
                 </div>
               </ReportsMenu>
@@ -436,13 +443,7 @@ export default async function AdminSeminar({
                       <td className="px-3 py-2 text-xs text-neutral-500 whitespace-nowrap">{fmtDateTime(x.createdAt)}</td>
                       {fin.priced && <td className="px-3 py-2 text-right text-xs font-semibold tabular-nums">{GEL(owed.get(personKey(x.fullName, x.clubName)) ?? 0)}</td>}
                       <td className="px-3 py-2">
-                        <form action={setRegistrationStatus} className="flex items-center gap-2">
-                          <input type="hidden" name="id" value={x.id} />
-                          <select name="status" defaultValue={x.status} className={`rounded border px-2 py-1 text-xs ${REG_STATUS_STYLE[x.status]}`}>
-                            {Object.entries(REG_STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                          </select>
-                          <button className="text-xs underline">OK</button>
-                        </form>
+                        <StatusChips id={x.id} status={x.status} compact />
                       </td>
                     </tr>
                   ))}
