@@ -390,7 +390,7 @@ export default function CalendarApp(p: Props) {
       {pop && (popL || popS) && (
         <>
           <div className="cal-veil" onPointerDown={() => setPop(null)} />
-          <div className="cal-pop" style={{ left: Math.max(8, Math.min(pop.x + 10, (typeof window !== "undefined" ? window.innerWidth : 1200) - 340)), top: Math.max(8, Math.min(pop.y, (typeof window !== "undefined" ? window.innerHeight : 800) - 520)) }}>
+          <div className="cal-pop" style={{ left: Math.max(8, Math.min(pop.x + 10, (typeof window !== "undefined" ? window.innerWidth : 1200) - 340)), top: Math.max(8, Math.min(pop.y, (typeof window !== "undefined" ? window.innerHeight : 800) - 780)) }}>
             {popL && (() => {
               const r = reqById.get(popL.reqId);
               return (<>
