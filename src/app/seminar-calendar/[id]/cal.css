@@ -187,3 +187,11 @@
 .rail-rowwrap:hover .rail-del{opacity:1}.rail-del:hover{background:var(--red);color:#fff}
 .cal-why-pop span{overflow-wrap:anywhere;white-space:normal}
 .cal-blk.foc{outline:3px solid var(--c);outline-offset:1px}
+
+.cal-halls .hchip{position:relative;display:inline-flex}
+.cal-halls .hchip i{position:absolute;top:-6px;right:-4px;width:16px;height:16px;border-radius:50%;background:var(--red);color:#fff;font-style:normal;font-size:11px;line-height:16px;text-align:center;cursor:pointer;opacity:0;transition:opacity .12s}
+.cal-halls .hchip:hover i{opacity:1}
+.cal-halls .hadd{display:inline-flex;gap:6px;align-items:center}
+.cal-halls .hadd input{border:1px solid var(--red);border-radius:99px;padding:5px 12px;font-size:12px;width:160px;outline:none}
+.cal-halls .hadd button{background:var(--red);border-color:var(--red);color:#fff}
+.cal-settings .lnk a{text-decoration:none;display:inline-flex;align-items:center}
