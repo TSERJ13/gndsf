@@ -32,7 +32,7 @@ export type Props = {
 
 const KINDS: Record<string, string> = { GROUP_MASTERCLASS: "სემინარი", JUDGES_SEMINAR: "მსაჯთა სემინარი", QUALIFICATION_EXAM: "საკვალიფიკაციო გამოცდა" };
 const EXAM_COLOR = "#b45309", NEUTRAL = "#6b7280", IND_DUR = 45;
-const VIEWS: [View, string][] = [["sem", "სემინარები"], ["ind", "ინდივიდუალურები"], ["exam", "სამსაჯო გამოცდა"], ["all", "სრული კალენდარი"]];
+const VIEWS: [View, string][] = [["sem", "სემინარები"], ["ind", "ინდივიდუალურები"], ["exam", "სამსაჯო გამოცდა"]];
 const toMin = (v: string) => { const [h, m] = v.split(":").map(Number); return (h || 0) * 60 + (m || 0); };
 let seq = 0; const tmp = () => `tmp${Date.now()}_${seq++}`;
 

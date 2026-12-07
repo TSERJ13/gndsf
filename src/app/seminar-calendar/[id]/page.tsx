@@ -30,7 +30,7 @@ export default async function SeminarCalendarPage({ params, searchParams }: { pa
   const reqs = s.requests.filter((q) => q.status !== "DECLINED" && q.status !== "CANCELLED");
   const pdf = (type: string, extra = "") => `/portal/seminars/${id}/pdf?type=${type}${extra}&inline=1`;
   const judgeCounts = [3, 2, 1].map((cat) => ({ cat, n: s.registrations.filter((x) => x.role === "JUDGE" && x.examCategory === cat && x.status !== "CANCELLED").length }));
-  const view = (["sem", "ind", "exam", "all"] as const).find((v) => v === sp.view) ?? (sp.focus ? "ind" : "sem");
+  const view = (["sem", "ind", "exam"] as const).find((v) => v === sp.view) ?? (sp.focus ? "ind" : "sem");
 
   return (
     <CalendarApp
