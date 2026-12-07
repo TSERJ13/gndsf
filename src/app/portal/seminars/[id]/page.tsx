@@ -118,6 +118,33 @@ function SectionTitle({ title, sub }: { title: string; sub?: string }) {
   );
 }
 
+const CHIP_ACTIVE: Record<string, string> = {
+  PENDING: "border-amber-400 bg-amber-100 text-amber-900",
+  CONFIRMED: "border-green-600 bg-green-600 text-white",
+  WAITLIST: "border-sky-500 bg-sky-100 text-sky-900",
+  CANCELLED: "border-neutral-400 bg-neutral-200 text-neutral-700",
+};
+// One tap = status changes (each chip submits the form).
+function StatusChips({ id, status, compact = false }: { id: string; status: string; compact?: boolean }) {
+  return (
+    <form action={setRegistrationStatus} className="flex flex-wrap gap-1.5">
+      <input type="hidden" name="id" value={id} />
+      {Object.entries(REG_STATUS_LABELS).map(([k, v]) => (
+        <button
+          key={k}
+          name="status"
+          value={k}
+          disabled={k === status}
+          aria-pressed={k === status}
+          className={`rounded-full border font-medium transition ${compact ? "px-2.5 py-1 text-[11px]" : "px-3 py-1.5 text-xs"} ${k === status ? CHIP_ACTIVE[k] : "border-neutral-200 bg-white text-neutral-500 hover:border-neutral-400 hover:text-neutral-900"}`}
+        >
+          {k === status && "✓ "}{v}
+        </button>
+      ))}
+    </form>
+  );
+}
+
 type RegLite = { id: string; fullName: string; role: "ATHLETE" | "COACH" | "JUDGE"; clubName: string | null; phone: string | null; email: string | null; status: keyof typeof REG_STATUS_LABELS; examCategory: number | null; createdAt: Date };
 function RegCard({ x, amount }: { x: RegLite; amount?: number }) {
   return (
@@ -132,18 +159,12 @@ function RegCard({ x, amount }: { x: RegLite; amount?: number }) {
         </span>
       </div>
       <dl className="mt-3 grid grid-cols-1 gap-1 text-xs text-neutral-600">
-        {x.phone && <div className="flex gap-2"><dt className="w-16 text-neutral-400">ტელეფონი</dt><dd className="tabular-nums"><a href={`tel:${x.phone}`} className="underline-offset-2 hover:underline">{x.phone}</a></dd></div>}
-        {x.email && <div className="flex gap-2"><dt className="w-16 text-neutral-400">ელფოსტა</dt><dd className="min-w-0 truncate">{x.email}</dd></div>}
-        <div className="flex gap-2"><dt className="w-16 text-neutral-400">დრო</dt><dd>{fmtDateTime(x.createdAt)}</dd></div>
-        {amount !== undefined && <div className="flex gap-2"><dt className="w-16 text-neutral-400">გადასახდელი</dt><dd className="font-semibold">{GEL(amount)}</dd></div>}
+        {x.phone && <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-400">ტელეფონი</dt><dd className="tabular-nums"><a href={`tel:${x.phone}`} className="underline-offset-2 hover:underline">{x.phone}</a></dd></div>}
+        {x.email && <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-400">ელფოსტა</dt><dd className="min-w-0 truncate">{x.email}</dd></div>}
+        <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-400">დრო</dt><dd>{fmtDateTime(x.createdAt)}</dd></div>
+        {amount !== undefined && <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-400">გადასახდელი</dt><dd className="font-semibold">{GEL(amount)}</dd></div>}
       </dl>
-      <form action={setRegistrationStatus} className="mt-3 flex items-center gap-2">
-        <input type="hidden" name="id" value={x.id} />
-        <select name="status" defaultValue={x.status} className={`min-w-0 flex-1 rounded-lg border px-2 py-2 text-sm ${REG_STATUS_STYLE[x.status]}`}>
-          {Object.entries(REG_STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-        <button className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white">OK</button>
-      </form>
+      <div className="mt-3 border-t border-neutral-100 pt-3"><StatusChips id={x.id} status={x.status} /></div>
     </div>
   );
 }
@@ -441,13 +462,7 @@ export default async function AdminSeminar({
                       <td className="px-3 py-2 text-xs text-neutral-500 whitespace-nowrap">{fmtDateTime(x.createdAt)}</td>
                       {fin.priced && <td className="px-3 py-2 text-right text-xs font-semibold tabular-nums">{GEL(owed.get(personKey(x.fullName, x.clubName)) ?? 0)}</td>}
                       <td className="px-3 py-2">
-                        <form action={setRegistrationStatus} className="flex items-center gap-2">
-                          <input type="hidden" name="id" value={x.id} />
-                          <select name="status" defaultValue={x.status} className={`rounded border px-2 py-1 text-xs ${REG_STATUS_STYLE[x.status]}`}>
-                            {Object.entries(REG_STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                          </select>
-                          <button className="text-xs underline">OK</button>
-                        </form>
+                        <StatusChips id={x.id} status={x.status} compact />
                       </td>
                     </tr>
                   ))}
