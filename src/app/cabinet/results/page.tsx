@@ -22,9 +22,11 @@ export default async function CabinetResults() {
           <li className={`${box} text-sm text-neutral-500`}>{t("შეჯიბრებებში ჯერ არ მიგიღიათ მონაწილეობა.")}</li>
         )}
       </ul>
-      <Link href={`/athletes/${athlete.id}`} className="block px-1 text-[13px] font-semibold" style={{ color: RED }}>
-        {t("ჩემი საჯარო პროფილი →")}
-      </Link>
+      {athlete.status === "APPROVED" && (
+        <Link href={`/athletes/${athlete.id}`} className="block px-1 text-[13px] font-semibold" style={{ color: RED }}>
+          {t("ჩემი საჯარო პროფილი →")}
+        </Link>
+      )}
     </Page>
   );
 }

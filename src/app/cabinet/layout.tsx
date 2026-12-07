@@ -9,6 +9,8 @@ export default async function CabinetLayout({ children }: { children: React.Reac
   const { athlete, currentClub } = await loadCabinet();
   return (
     <div className="bg-[#f6f3f1] pb-4">
+      {/* the cabinet is a working screen: no website footer under it */}
+      <style>{"body > footer{display:none}"}</style>
       <header className="bg-[radial-gradient(120%_90%_at_50%_0%,#8B1E0F_0%,#3d0d06_60%,#170605_100%)] px-4 pb-6 pt-6 text-white">
         <div className="mx-auto flex max-w-2xl items-center gap-4">
           <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border-2 border-white/70 bg-white/15 sm:h-20 sm:w-20">
