@@ -512,3 +512,47 @@ export async function calSetLessons(requestId: string, lessons: number): Promise
   refresh(seminarId);
   return { ok: true };
 }
+
+// ── Programme sessions & exams from the calendar (JSON results, saved instantly) ──
+export async function sessSave(input: {
+  id: string | null;
+  seminarId: string;
+  kind: string;
+  title: string;
+  coachId: string | null;
+  room: string;
+  day: string;
+  start: number;
+  dur: number;
+}): Promise<CalResult> {
+  const { user } = await requireSeminarAccess(input.seminarId);
+  const start = Math.round(input.start), dur = Math.round(input.dur);
+  const title = input.title.trim().slice(0, 120);
+  if (!title || !["GROUP_MASTERCLASS", "JUDGES_SEMINAR", "QUALIFICATION_EXAM"].includes(input.kind) || !/^\d{4}-\d{2}-\d{2}$/.test(input.day) || !(start >= 0 && start < 1440) || !(dur >= 15 && dur <= 600)) return { ok: false, error: "bad_input" };
+  const startsAt = parseTbilisi(`${input.day}T${String(Math.floor(start / 60)).padStart(2, "0")}:${String(start % 60).padStart(2, "0")}`);
+  if (!startsAt) return { ok: false, error: "bad_input" };
+  const endsAt = new Date(startsAt.getTime() + dur * 60_000);
+  const coach = input.coachId ? await db.seminarCoach.findFirst({ where: { id: input.coachId, seminarId: input.seminarId }, select: { id: true } }) : null;
+  const data = { kind: input.kind as SeminarSessionKind, title, coachId: coach?.id ?? null, room: input.room.trim().slice(0, 60) || null, startsAt, endsAt };
+  let id = input.id;
+  if (id) {
+    const own = await db.seminarSession.findFirst({ where: { id, seminarId: input.seminarId }, select: { id: true } });
+    if (!own) return { ok: false, error: "not_found" };
+    await db.seminarSession.update({ where: { id }, data });
+  } else {
+    id = (await db.seminarSession.create({ data: { ...data, seminarId: input.seminarId } })).id;
+  }
+  await audit(user.id, "SEMINAR_SESSION_SAVE", input.seminarId, title);
+  refresh(input.seminarId);
+  return { ok: true, id };
+}
+
+export async function sessRemove(id: string): Promise<CalResult> {
+  const s0 = await db.seminarSession.findUnique({ where: { id } });
+  if (!s0) return { ok: false, error: "not_found" };
+  const { user } = await requireSeminarAccess(s0.seminarId);
+  await db.seminarSession.delete({ where: { id } });
+  await audit(user.id, "SEMINAR_SESSION_DELETE", s0.seminarId, s0.title);
+  refresh(s0.seminarId);
+  return { ok: true };
+}
