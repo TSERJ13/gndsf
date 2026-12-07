@@ -196,6 +196,27 @@ export async function setRegistrationStatus(formData: FormData) {
   refresh(r.seminarId); // stay on the same page/tab; the list re-renders in place
 }
 
+export async function deleteRegistration(formData: FormData) {
+  const id = str(formData, "id");
+  const r0 = await db.seminarRegistration.findUnique({ where: { id }, select: { seminarId: true, fullName: true } });
+  if (!r0) return;
+  const { user } = await requireSeminarAccess(r0.seminarId);
+  await db.seminarRegistration.delete({ where: { id } });
+  await audit(user.id, "SEMINAR_REG_DELETE", r0.seminarId, r0.fullName);
+  refresh(r0.seminarId);
+}
+
+export async function deleteRequest(formData: FormData) {
+  const id = str(formData, "id");
+  const r0 = await db.seminarIndividualRequest.findUnique({ where: { id }, select: { seminarId: true, fullName: true } });
+  if (!r0) return;
+  const { user } = await requireSeminarAccess(r0.seminarId);
+  await db.seminarIndividualRequest.delete({ where: { id } });
+  await audit(user.id, "SEMINAR_REQUEST_DELETE", r0.seminarId, r0.fullName ?? "");
+  refresh(r0.seminarId);
+  redirect(`/portal/seminars/${r0.seminarId}?tab=requests&ok=saved`);
+}
+
 export async function generateSlots(formData: FormData) {
   const user = await requireCapability("SEMINAR_MANAGE");
   const seminarId = str(formData, "seminarId");
