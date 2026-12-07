@@ -2,6 +2,7 @@ import { requireBackoffice, REGISTRY_ADMINS, can } from "@/lib/rbac";
 import { db } from "@/lib/db";
 import AdminSidebar from "@/components/portal/AdminSidebar";
 import PortalMobileNav from "@/components/portal/PortalMobileNav";
+import { doLogout } from "@/app/auth-actions";
 
 const ROLE_LABELS: Record<string, string> = {
   ATHLETE: "ათლეტი",
@@ -74,6 +75,32 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/portal/settings", label: "პარამეტრები", show: can(user, "SETTINGS_ACCESS") },
   ].filter((n) => n.show);
 
+
+  if (organizerOnly) {
+    return (
+      <div className="min-h-screen bg-[#f6f5f3] text-neutral-900">
+        <header className="sticky top-0 z-40 border-b border-neutral-200 bg-white/95 backdrop-blur">
+          <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 md:px-8">
+            <div className="flex min-w-0 items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand/logo-header@2x.png" alt="GNDSF" className="h-8 w-auto" />
+              <div className="min-w-0 leading-tight">
+                <div className="text-sm font-semibold">GNDSF</div>
+                <div className="truncate text-[11px] text-neutral-500">სემინარის ორგანიზატორი</div>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="hidden max-w-[220px] truncate text-xs text-neutral-500 sm:block">{user.email}</span>
+              <form action={doLogout}>
+                <button className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-medium hover:bg-neutral-50">გასვლა</button>
+              </form>
+            </div>
+          </div>
+        </header>
+        <main className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-8">{children}</main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#f6f5f3] text-neutral-900 flex flex-col">

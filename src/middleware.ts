@@ -10,6 +10,12 @@ const { auth } = NextAuth(authConfig);
 // layout looks at the x-athlete-app request header set here.
 export default auth((req) => {
   const path = req.nextUrl.pathname;
+  // Seminar organizers get a bare shell (no website header/footer, no back-office menu)
+  if (path.startsWith("/portal") && (req.auth?.user as { role?: string } | undefined)?.role === "SEMINAR_ORGANIZER") {
+    const headers = new Headers(req.headers);
+    headers.set("x-bare-shell", "1");
+    return NextResponse.next({ request: { headers } });
+  }
   if (!path.startsWith("/athlete")) return;
   const open = path === "/athlete/login";
   if (!req.auth?.user && !open) {

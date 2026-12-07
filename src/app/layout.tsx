@@ -95,6 +95,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const userRole = (session?.user as { role?: string } | undefined)?.role;
   const dashboardHref = userRole && userRole !== "ATHLETE" ? "/portal" : "/athlete";
 
+  // Seminar organizers: just the page, no website chrome.
+  if ((await headers()).get("x-bare-shell") === "1") {
+    return (
+      <html lang={lang} suppressHydrationWarning>
+        <body style={{ fontFamily: SANS }} className="min-h-screen bg-[#f6f5f3] text-neutral-900">
+          <LangProvider lang={lang}>{children}</LangProvider>
+        </body>
+      </html>
+    );
+  }
+
   // "GNDSF Athletes" app pages (/athlete/…) bring their own shell: no website header/footer.
   if ((await headers()).get("x-athlete-app") === "1") {
     return (
