@@ -30,9 +30,10 @@ export default async function CabinetLayout({ children }: { children: React.Reac
       <CabinetTabs
         items={[
           { href: "/cabinet", label: t("მთავარი") },
-          { href: "/cabinet/card", label: t("ბარათი") },
-          { href: "/cabinet/rating", label: t("რეიტინგი") },
+          { href: "/cabinet/calendar", label: t("კალენდარი") },
           { href: "/cabinet/results", label: t("შედეგები") },
+          { href: "/cabinet/rating", label: t("რეიტინგი") },
+          { href: "/cabinet/card", label: t("ბარათი") },
           { href: "/cabinet/profile", label: t("პროფილი") },
         ]}
       />
