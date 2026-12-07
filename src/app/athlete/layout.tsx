@@ -5,6 +5,8 @@ export default async function AthleteLayout({ children }: { children: React.Reac
   const t = await getT();
   return (
     <>
+      {/* never show the website footer under the athlete screens (also after a soft navigation from the site) */}
+      <style>{"body > footer{display:none}"}</style>
       <div className="min-h-screen pb-[calc(84px+env(safe-area-inset-bottom))]">{children}</div>
       <AthleteTabs
         items={[
