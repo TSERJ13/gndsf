@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import "./scheduler.css";
 
 export type SCoach = { id: string; name: string; color: string };
 export type SHall = { id: string; name: string };
 export type SLesson = { id: string; reqId: string; day: string; start: number; dur: number; coachId: string; hallId: string };
-export type SReq = { id: string; name: string; club: string; lessons: number; email: boolean; dirty: boolean };
+export type SReq = { id: string; name: string; partner: string; club: string; lessons: number; email: boolean; dirty: boolean; pdf: string };
 type Res = { ok: boolean; id?: string; error?: string };
 
 type Props = {
@@ -18,10 +19,13 @@ type Props = {
   place: (i: { requestId: string; lessonId: string | null; day: string; start: number; dur: number; coachId: string | null; hallId: string | null }) => Promise<Res>;
   unplace: (lessonId: string) => Promise<Res>;
   sendMails: (seminarId: string) => Promise<{ ok: boolean; count: number }>;
+  setLessonsCount: (requestId: string, n: number) => Promise<Res>;
   seminarId: string;
+  pdfAll: string;
+  title: string;
 };
 
-const PPM = 1.4, SNAP = 15;
+const PPM = 2, SNAP = 15;
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const DURS = [30, 45, 60, 90];
 
@@ -32,6 +36,14 @@ type Drag =
 type Prev = { key: string; day: string; start: number; dur: number; bad: boolean; coachId: string; hallId: string };
 
 export default function Scheduler(p: Props) {
+  const [reqs, setReqs] = useState<SReq[]>(p.requests);
+  const [panel, setPanel] = useState(true);
+  const [tabF, setTabF] = useState<"wait" | "done" | "all">("wait");
+  const [focus, setFocus] = useState<string | null>(null);
+  const [printScope, setPrintScope] = useState<string | null>(null);
+  const [printMenu, setPrintMenu] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const [lessons, setLessons] = useState<SLesson[]>(p.initial);
   const [day, setDay] = useState(p.days[0]?.key ?? "");
   const [view, setView] = useState<"coach" | "hall">("coach");
@@ -43,7 +55,7 @@ export default function Scheduler(p: Props) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const [prev, setPrev] = useState<Prev | null>(null);
   const [pop, setPop] = useState<{ id: string; x: number; y: number } | null>(null);
-  const [dirty, setDirty] = useState<Set<string>>(() => new Set(p.requests.filter((r) => r.dirty).map((r) => r.id)));
+  const [dirty, setDirty] = useState<Set<string>>(() => new Set(reqs.filter((r) => r.dirty).map((r) => r.id)));
   const [modal, setModal] = useState(false);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState("");
@@ -56,7 +68,7 @@ export default function Scheduler(p: Props) {
   const startMin = useMemo(() => Math.min(9 * 60, ...lessons.map((l) => Math.floor(l.start / 60) * 60)), [lessons]);
   const endMin = useMemo(() => Math.max(21 * 60, ...lessons.map((l) => Math.ceil((l.start + l.dur) / 60) * 60)), [lessons]);
   const H = (endMin - startMin) * PPM;
-  const reqById = useMemo(() => new Map(p.requests.map((r) => [r.id, r])), [p.requests]);
+  const reqById = useMemo(() => new Map(reqs.map((r) => [r.id, r])), [reqs]);
   const coachById = useMemo(() => new Map(p.coaches.map((c) => [c.id, c])), [p.coaches]);
   const hallById = useMemo(() => new Map(p.halls.map((h) => [h.id, h])), [p.halls]);
 
@@ -175,17 +187,30 @@ export default function Scheduler(p: Props) {
     if (placedCount(sel) + 1 >= (reqById.get(sel)?.lessons ?? 0)) setSel(null);
   };
 
-  const mailList = p.requests.filter((r) => r.email && placedCount(r.id) >= r.lessons && placedCount(r.id) > 0 && dirty.has(r.id));
-  const noMail = p.requests.filter((r) => !r.email && placedCount(r.id) >= r.lessons && placedCount(r.id) > 0);
-  const total = p.requests.reduce((n, r) => n + r.lessons, 0);
+  const mailList = reqs.filter((r) => r.email && placedCount(r.id) >= r.lessons && placedCount(r.id) > 0 && dirty.has(r.id));
+  const noMail = reqs.filter((r) => !r.email && placedCount(r.id) >= r.lessons && placedCount(r.id) > 0);
+  const total = reqs.reduce((n, r) => n + r.lessons, 0);
   const done = Math.min(total, lessons.length);
 
-  const waiting = p.requests.filter((r) => placedCount(r.id) < r.lessons && (r.name + r.club).toLowerCase().includes(q.toLowerCase()));
-  const finished = p.requests.filter((r) => placedCount(r.id) >= r.lessons && placedCount(r.id) > 0 && (r.name + r.club).toLowerCase().includes(q.toLowerCase()));
+  const match = (r: SReq) => `${r.name} ${r.partner} ${r.club}`.toLowerCase().includes(q.toLowerCase());
+  const isWait = (r: SReq) => placedCount(r.id) < r.lessons;
+  const list = reqs.filter(match).filter((r) => (tabF === "all" ? true : tabF === "wait" ? isWait(r) : !isWait(r))).sort((a, b) => Number(isWait(b)) - Number(isWait(a)) || a.name.localeCompare(b.name, "ka"));
+  const waitN = reqs.filter(isWait).length;
   const dayCount = (k: string) => lessons.filter((l) => l.day === k).length;
   const lines: number[] = []; for (let m = startMin; m <= endMin; m += 15) lines.push(m);
-  const gridCols = `56px repeat(${Math.max(cols.length, 1)}, minmax(150px, 1fr))`;
+  const gridCols = `60px repeat(${Math.max(cols.length, 1)}, minmax(190px, 1fr))`;
   const popL = pop ? lessons.find((l) => l.id === pop.id) : null;
+  const dayLabel = (k: string) => p.days.find((d) => d.key === k)?.label ?? k;
+  const short = (k: string) => dayLabel(k).split(",")[0];
+  const lec = (id: string) => coachById.get(id)?.name ?? "";
+  const setCount = async (r: SReq, n: number) => {
+    const min = Math.max(1, placedCount(r.id));
+    const v = Math.min(20, Math.max(min, n));
+    if (v === r.lessons) return;
+    setReqs((a) => a.map((x) => (x.id === r.id ? { ...x, lessons: v } : x)));
+    const res = await p.setLessonsCount(r.id, v);
+    if (!res.ok) { setReqs((a) => a.map((x) => (x.id === r.id ? r : x))); showToast("ვერ შეინახა"); }
+  };
 
   const send = async () => {
     setBusy(true);
@@ -194,77 +219,149 @@ export default function Scheduler(p: Props) {
     setDirty(new Set());
     showToast(r.count ? `იგზავნება ${r.count} წერილი` : "გასაგზავნი წერილი არ არის");
   };
+  const doPrint = (scope: string) => { setPrintMenu(false); setPrintScope(scope); setTimeout(() => { window.print(); setPrintScope(null); }, 80); };
+
+  // print layout: a matrix per day (rows = start times, columns = lecturers) + a list per pair
+  const printDays = printScope === null ? [] : printScope === "all" ? p.days : p.days.filter((d) => d.key === printScope);
+  const PrintView = () => (
+    <div className="sch-print-root">
+      <h1>{p.title}</h1>
+      {printDays.map((d) => {
+        const ls = lessons.filter((l) => l.day === d.key).sort((a, b) => a.start - b.start);
+        if (!ls.length) return null;
+        const starts = [...new Set(ls.map((l) => l.start))];
+        const cs = [...p.coaches.filter((c) => ls.some((l) => l.coachId === c.id)), ...(ls.some((l) => !l.coachId) ? [{ id: "", name: "—", color: "#999" }] : [])];
+        return (
+          <section key={d.key}>
+            <h2>{d.label}</h2>
+            <table><thead><tr><th>დრო</th>{cs.map((c) => <th key={c.id}>{c.name}</th>)}</tr></thead>
+              <tbody>{starts.map((st) => (
+                <tr key={st}><td className="tm">{hhmm(st)}</td>{cs.map((c) => (
+                  <td key={c.id}>{ls.filter((l) => l.start === st && l.coachId === c.id).map((l) => {
+                    const r = reqById.get(l.reqId);
+                    return <div key={l.id} className="cell"><b>{r?.name}</b>{r?.partner && <div>{r.partner}</div>}<small>{hhmm(l.start)}–{hhmm(l.start + l.dur)}{l.hallId ? ` · ${hallById.get(l.hallId)?.name}` : ""}{r?.club ? ` · ${r.club}` : ""}</small></div>;
+                  })}</td>
+                ))}</tr>
+              ))}</tbody></table>
+          </section>
+        );
+      })}
+      {printScope === "all" && (
+        <section className="brk">
+          <h2>მოცეკვავეების მიხედვით</h2>
+          <table><thead><tr><th>წყვილი</th><th>სტუდია</th><th>გაკვეთილები</th></tr></thead>
+            <tbody>{reqs.filter((r) => placedCount(r.id) > 0).sort((a, b) => a.name.localeCompare(b.name, "ka")).map((r) => (
+              <tr key={r.id}><td><b>{r.name}</b>{r.partner && <div>{r.partner}</div>}</td><td>{r.club}</td>
+                <td>{lessons.filter((l) => l.reqId === r.id).sort((a, b) => (a.day + hhmm(a.start)).localeCompare(b.day + hhmm(b.start))).map((l) => (
+                  <div key={l.id}>{short(l.day)} · {hhmm(l.start)}–{hhmm(l.start + l.dur)} · {lec(l.coachId) || "—"}{l.hallId ? ` · ${hallById.get(l.hallId)?.name}` : ""}</div>
+                ))}</td></tr>
+            ))}</tbody></table>
+        </section>
+      )}
+    </div>
+  );
 
   return (
     <div className="sch">
       <div className="sch-top">
         <div className="sch-bar">
+          <button type="button" className={`sch-send ghost${panel ? " on" : ""}`} onClick={() => setPanel(!panel)}>
+            👥 მოთხოვნები <span className="n">{waitN}</span>
+          </button>
           <div className="sch-progress">
             <b>{done} / {total}</b> <span style={{ color: "var(--muted)" }}>გაკვეთილი დაგეგმილია</span>
             <div className="sch-meter"><i style={{ width: `${total ? (done / total) * 100 : 0}%` }} /></div>
           </div>
           {bad.size > 0 ? <span className="sch-pill bad">⚠ {bad.size} გადაფარვა</span> : lessons.length > 0 ? <span className="sch-pill good">✓ გადაფარვის გარეშე</span> : null}
+          {focus && <button type="button" className="sch-pill" onClick={() => setFocus(null)}>ფილტრი: {reqById.get(focus)?.name} ✕</button>}
         </div>
-        <button className="sch-send" disabled={mailList.length === 0} onClick={() => setModal(true)}>
-          ✉ წერილების გაგზავნა <span className="n">{mailList.length}</span>
-        </button>
+        <div className="sch-bar">
+          <div className="sch-menuwrap">
+            <button type="button" className="sch-send ghost" onClick={() => setPrintMenu(!printMenu)}>🖨 ამობეჭდვა</button>
+            {printMenu && (
+              <>
+                <div style={{ position: "fixed", inset: 0, zIndex: 40 }} onPointerDown={() => setPrintMenu(false)} />
+                <div className="sch-menu">
+                  <button type="button" onClick={() => doPrint(day)}>კალენდარი · {short(day)}</button>
+                  <button type="button" onClick={() => doPrint("all")}>კალენდარი · ყველა დღე + მოცეკვავეების სია</button>
+                  <a href={p.pdfAll} target="_blank" rel="noopener">PDF · ყველა ინდივიდუალური</a>
+                </div>
+              </>
+            )}
+          </div>
+          <button className="sch-send" disabled={mailList.length === 0} onClick={() => setModal(true)}>
+            ✉ წერილების გაგზავნა <span className="n">{mailList.length}</span>
+          </button>
+        </div>
       </div>
 
-      <div className="sch-main">
-        <aside className={`sch-panel${drag?.kind === "move" ? " drop" : ""}`} data-trash>
+      <div className={`sch-main${panel ? "" : " solo"}`}>
+        {panel && (
+        <aside className={`sch-panel${drag?.kind === "move" ? " drop" : ""}`}>
           <div className="sch-ph">
-            <h2>მოთხოვნები <span>{waiting.length} მოლოდინში</span></h2>
-            <input className="sch-search" placeholder="ძებნა…" value={q} onChange={(e) => setQ(e.target.value)} />
-            <div className="sch-row">ახალი გაკვეთილის ხანგრძლივობა
+            <h2>მოთხოვნები <span>{reqs.length}</span></h2>
+            <input className="sch-search" placeholder="ძებნა სახელით ან სტუდიით…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <div className="sch-seg">
+              <button type="button" className={tabF === "wait" ? "on" : ""} onClick={() => setTabF("wait")}>მოლოდინში {waitN}</button>
+              <button type="button" className={tabF === "done" ? "on" : ""} onClick={() => setTabF("done")}>დაგეგმილი {reqs.length - waitN}</button>
+              <button type="button" className={tabF === "all" ? "on" : ""} onClick={() => setTabF("all")}>ყველა</button>
+            </div>
+            <div className="sch-row">გაკვეთილის ხანგრძლივობა
               <div className="sch-opts">{DURS.map((d) => <button key={d} type="button" className={`sch-opt${defDur === d ? " on" : ""}`} onClick={() => setDefDur(d)}>{d} წთ</button>)}</div>
             </div>
             {view === "hall" && p.coaches.length > 0 && (
-              <div className="sch-row">ლექტორი
+              <div className="sch-row">ლექტორი ჩაგდებისას
                 <div className="sch-opts">{p.coaches.map((c) => <button key={c.id} type="button" className={`sch-opt${defCoach === c.id ? " on" : ""}`} style={{ ["--c" as string]: c.color }} onClick={() => setDefCoach(c.id)}><i />{c.name.split(" ").slice(-1)[0]}</button>)}</div>
               </div>
             )}
             {view === "coach" && p.halls.length > 0 && (
-              <div className="sch-row">დარბაზი
+              <div className="sch-row">დარბაზი ჩაგდებისას
                 <div className="sch-opts">{p.halls.map((h) => <button key={h.id} type="button" className={`sch-opt${defHall === h.id ? " on" : ""}`} onClick={() => setDefHall(h.id)}>{h.name}</button>)}</div>
               </div>
             )}
           </div>
-          {sel && <div className="sch-hint" style={{ marginTop: 10 }}>აირჩიეთ ადგილი კალენდარზე (ან გააგრძელეთ გადათრევა)</div>}
+          {sel && <div className="sch-hint" style={{ marginTop: 10 }}>დააკლიკეთ კალენდარზე ადგილს (ან გადათრიეთ)</div>}
           <div className="sch-plist">
-            {waiting.length === 0 && finished.length === 0 && <div className="sch-empty">მოთხოვნები არ არის</div>}
-            {waiting.map((r) => {
-              const left = r.lessons - placedCount(r.id);
+            {list.length === 0 && <div className="sch-empty">{reqs.length === 0 ? "მოთხოვნები არ არის" : "ამ ფილტრით არავინაა"}</div>}
+            {list.map((r) => {
+              const placed = placedCount(r.id), left = r.lessons - placed;
+              const mine = lessons.filter((l) => l.reqId === r.id).sort((a, b) => (a.day + hhmm(a.start)).localeCompare(b.day + hhmm(b.start)));
               return (
-                <div key={r.id} className="sch-person">
-                  <div className="nm">{r.name}</div>
-                  <div className="sub">{r.club || "—"}</div>
-                  <div className="sch-chips">
-                    {Array.from({ length: left }, (_, i) => {
-                      const n = placedCount(r.id) + i + 1;
-                      return (
-                        <div key={i} className={`sch-chip${sel === r.id ? " sel" : ""}`}
-                          onPointerDown={(e) => { if (e.button !== 0) return; e.preventDefault(); begin({ kind: "new", reqId: r.id, label: `${r.name} · ${n}`, x: e.clientX, y: e.clientY }); }}
-                          onClick={() => setSel(sel === r.id ? null : r.id)}>
-                          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.8" /><circle cx="15" cy="6" r="1.8" /><circle cx="9" cy="12" r="1.8" /><circle cx="15" cy="12" r="1.8" /><circle cx="9" cy="18" r="1.8" /><circle cx="15" cy="18" r="1.8" /></svg>
-                          გაკვეთილი {n} <span className="d">{defDur} წთ</span>
-                        </div>
-                      );
-                    })}
+                <div key={r.id} className={`sch-person${focus === r.id ? " foc" : ""}${left <= 0 ? " ok" : ""}`}>
+                  <div className="top">
+                    <button type="button" className="nm" onClick={() => setFocus(focus === r.id ? null : r.id)} title="კალენდარზე გამოყოფა">{r.name}{r.partner && <><br />{r.partner}</>}</button>
+                    <a className="pr" href={r.pdf} target="_blank" rel="noopener" title="ამ წყვილის ცხრილი (PDF)">🖨</a>
                   </div>
+                  <div className="sub">{r.club || "—"}</div>
+                  <div className="cnt">
+                    <span>გაკვეთილები</span>
+                    <button type="button" onClick={() => setCount(r, r.lessons - 1)} disabled={r.lessons <= Math.max(1, placed)}>−</button>
+                    <b>{placed}/{r.lessons}</b>
+                    <button type="button" onClick={() => setCount(r, r.lessons + 1)}>+</button>
+                    {left <= 0 && <i className={r.email ? (dirty.has(r.id) ? "m" : "g") : ""}>{r.email ? (dirty.has(r.id) ? "● გასაგზავნი" : "✓ გაგზავნილი") : "ელფოსტის გარეშე"}</i>}
+                  </div>
+                  {left > 0 && (
+                    <div className="sch-chips">
+                      {Array.from({ length: left }, (_, i) => {
+                        const n = placed + i + 1;
+                        return (
+                          <div key={i} className={`sch-chip${sel === r.id ? " sel" : ""}`}
+                            onPointerDown={(e) => { if (e.button !== 0) return; e.preventDefault(); begin({ kind: "new", reqId: r.id, label: `${r.name}${r.partner ? " / " + r.partner : ""} · ${n}`, x: e.clientX, y: e.clientY }); }}
+                            onClick={() => setSel(sel === r.id ? null : r.id)}>
+                            <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.8" /><circle cx="15" cy="6" r="1.8" /><circle cx="9" cy="12" r="1.8" /><circle cx="15" cy="12" r="1.8" /><circle cx="9" cy="18" r="1.8" /><circle cx="15" cy="18" r="1.8" /></svg>
+                            გაკვეთილი {n}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {mine.length > 0 && <div className="tl">{mine.map((l) => <div key={l.id}>{short(l.day)} · {hhmm(l.start)}–{hhmm(l.start + l.dur)} · {lec(l.coachId).split(" ").slice(-1)[0] || "—"}{l.hallId ? ` · ${hallById.get(l.hallId)?.name}` : ""}</div>)}</div>}
                 </div>
               );
             })}
-            {finished.length > 0 && <div className="sch-sect">დაგეგმილი</div>}
-            {finished.map((r) => (
-              <div key={r.id} className="sch-done">
-                <div className="nm">{r.name} <i>{r.email ? (dirty.has(r.id) ? "● გასაგზავნი" : "✓ გაგზავნილი") : "ელფოსტის გარეშე"}</i></div>
-                <div className="tl">{lessons.filter((l) => l.reqId === r.id).sort((a, b) => (a.day + hhmm(a.start)).localeCompare(b.day + hhmm(b.start))).map((l) => (
-                  <div key={l.id}>{p.days.find((d) => d.key === l.day)?.label.split(",")[0]} · {hhmm(l.start)}–{hhmm(l.start + l.dur)} · {coachById.get(l.coachId)?.name.split(" ").slice(-1)[0] ?? "—"}{l.hallId ? ` · ${hallById.get(l.hallId)?.name}` : ""}</div>
-                ))}</div>
-              </div>
-            ))}
           </div>
         </aside>
+        )}
 
         <section className="sch-cal">
           <div className="sch-tabs">
@@ -287,7 +384,7 @@ export default function Scheduler(p: Props) {
                 <div className="sch-head" style={{ gridTemplateColumns: gridCols }}>
                   <div />
                   {cols.map((c) => (
-                    <div key={c.key}><div className="sch-lh"><span className="dot" style={{ background: c.color }} /><div><b>{c.name}</b><span>{c.sub}</span></div></div></div>
+                    <div key={c.key}><div className="sch-lh"><span className="dot" style={{ background: c.color }} /><div><b>{c.name}</b><span>{c.sub}{c.sub && " · "}{lessons.filter((l) => l.day === day && (view === "coach" ? l.coachId : l.hallId) === c.key).length} გაკვ.</span></div></div></div>
                   ))}
                 </div>
                 <div className="sch-body" style={{ gridTemplateColumns: gridCols, height: H }}>
@@ -298,10 +395,9 @@ export default function Scheduler(p: Props) {
                       {lessons.filter((l) => l.day === day && (view === "coach" ? l.coachId : l.hallId) === c.key).map((l) => {
                         const r = reqById.get(l.reqId);
                         const h = l.dur * PPM;
-                        const tight = h < 50;
                         const col = colorOf(l);
                         return (
-                          <div key={l.id} className={`sch-blk${tight ? " tight" : ""}${bad.has(l.id) ? " bad" : ""}${drag?.kind === "move" && drag.id === l.id ? " lift" : ""}`}
+                          <div key={l.id} className={`sch-blk${bad.has(l.id) ? " bad" : ""}${drag?.kind === "move" && drag.id === l.id ? " lift" : ""}${focus && focus !== l.reqId ? " dim" : ""}${focus === l.reqId ? " foc" : ""}`}
                             style={{ top: (l.start - startMin) * PPM, height: h, ["--c" as string]: col }}
                             onPointerDown={(e) => {
                               if (e.button !== 0 || (e.target as HTMLElement).dataset.rz) return;
@@ -314,11 +410,11 @@ export default function Scheduler(p: Props) {
                               window.addEventListener("pointermove", m); window.addEventListener("pointerup", u);
                             }}>
                             {bad.has(l.id) && <span className="warn">!</span>}
-                            {tight ? (<><span className="t">{hhmm(l.start)}</span><span className="n">{r?.name}</span></>) : (<>
-                              <div className="t">{hhmm(l.start)} – {hhmm(l.start + l.dur)}</div>
-                              <div className="n">{r?.name} {r?.club && <em>· {r.club}</em>}</div>
-                              <div className={`m${l.coachId ? "" : " none"}`}>{coachById.get(l.coachId)?.name ?? "ლექტორი არ არის"}{" "}{l.hallId && <span>· {hallById.get(l.hallId)?.name}</span>}</div>
-                            </>)}
+                            <div className="t">{hhmm(l.start)} – {hhmm(l.start + l.dur)}</div>
+                            <div className="n">{r?.name}</div>
+                            {r?.partner && <div className="n p">{r.partner}</div>}
+                            {h >= 110 && r?.club && <div className="cl">{r.club}</div>}
+                            <div className={`m${l.coachId ? "" : " none"}`}>{view === "hall" ? (lec(l.coachId) || "ლექტორი არ არის") : (l.hallId ? hallById.get(l.hallId)?.name : "")}{view === "coach" && !l.coachId ? "ლექტორი არ არის" : ""}</div>
                             <div className="rz" data-rz="1" onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); resizeBefore.current = l; begin({ kind: "resize", id: l.id }); }} />
                           </div>
                         );
@@ -337,7 +433,7 @@ export default function Scheduler(p: Props) {
           <div className="sch-legend">
             <span>ბლოკის ფერი = ლექტორი</span>
             {p.coaches.map((c) => <span key={c.id}><i style={{ background: c.color }} />{c.name}</span>)}
-            <span style={{ marginLeft: "auto" }}>გადაათრიეთ ბლოკი გადასატანად · ქვედა კიდე = ხანგრძლივობა · დაკლიკება = პარამეტრები</span>
+            <span style={{ marginLeft: "auto" }}>გადაათრიეთ გადასატანად · ქვედა კიდე = ხანგრძლივობა · კლიკი = პარამეტრები</span>
           </div>
         </section>
       </div>
@@ -347,9 +443,9 @@ export default function Scheduler(p: Props) {
       {popL && pop && (
         <>
           <div style={{ position: "fixed", inset: 0, zIndex: 899 }} onPointerDown={() => setPop(null)} />
-          <div className="sch-pop" style={{ left: Math.min(pop.x + 8, (typeof window !== "undefined" ? window.innerWidth : 1200) - 280), top: Math.min(pop.y + 8, (typeof window !== "undefined" ? window.innerHeight : 800) - 360) }}>
-            <h4>{reqById.get(popL.reqId)?.name}</h4>
-            <p>{hhmm(popL.start)}–{hhmm(popL.start + popL.dur)}</p>
+          <div className="sch-pop" style={{ left: Math.min(pop.x + 8, (typeof window !== "undefined" ? window.innerWidth : 1200) - 280), top: Math.min(pop.y + 8, (typeof window !== "undefined" ? window.innerHeight : 800) - 400) }}>
+            <h4>{reqById.get(popL.reqId)?.name}{reqById.get(popL.reqId)?.partner ? ` / ${reqById.get(popL.reqId)?.partner}` : ""}</h4>
+            <p>{short(popL.day)} · {hhmm(popL.start)}–{hhmm(popL.start + popL.dur)}</p>
             <div className="lab">ხანგრძლივობა</div>
             <div className="dur">{DURS.map((d) => <button key={d} type="button" className={popL.dur === d ? "on" : ""} onClick={() => patch(popL, { dur: d })}>{d}</button>)}</div>
             <div className="lab">ლექტორი</div>
@@ -370,7 +466,7 @@ export default function Scheduler(p: Props) {
             <div className="scr">
               <h5>გაიგზავნება ({mailList.length})</h5>
               {mailList.map((r) => (
-                <div key={r.id} className="sch-mrow"><div><b>{r.name}</b><small>{lessons.filter((l) => l.reqId === r.id).sort((a, b) => (a.day + hhmm(a.start)).localeCompare(b.day + hhmm(b.start))).map((l) => `${p.days.find((d) => d.key === l.day)?.label.split(",")[0]} ${hhmm(l.start)}`).join(" · ")}</small></div></div>
+                <div key={r.id} className="sch-mrow"><div><b>{r.name}{r.partner ? ` / ${r.partner}` : ""}</b><small>{lessons.filter((l) => l.reqId === r.id).sort((a, b) => (a.day + hhmm(a.start)).localeCompare(b.day + hhmm(b.start))).map((l) => `${short(l.day)} ${hhmm(l.start)}`).join(" · ")}</small></div></div>
               ))}
               {noMail.length > 0 && (<><h5>ელფოსტა არ აქვთ ({noMail.length})</h5>{noMail.map((r) => <div key={r.id} className="sch-mrow"><div><b>{r.name}</b></div><em>გამოტოვდება</em></div>)}</>)}
             </div>
@@ -379,6 +475,7 @@ export default function Scheduler(p: Props) {
         </div>
       )}
       {toast && <div className="sch-toast">{toast}</div>}
+      {mounted && printScope !== null && createPortal(<PrintView />, document.body)}
     </div>
   );
 }

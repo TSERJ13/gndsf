@@ -7,6 +7,7 @@ import DeleteButton from "./DeleteButton";
 import LessonFields from "./LessonFields";
 import FormSelect from "./FormSelect";
 import Scheduler from "./Scheduler";
+import SessionsCalendar from "./SessionsCalendar";
 import { scheduleSig } from "@/lib/schedule-sig";
 import { CURRENCIES, CURRENCY_LABEL, currencySymbol, fmtMoney } from "@/lib/currency";
 import { shareUrl } from "@/lib/seminar-share";
@@ -40,6 +41,7 @@ import {
   calPlace,
   calUnplace,
   calSendMails,
+  calSetLessons,
   addHall,
   deleteHall,
 } from "../actions";
@@ -191,7 +193,7 @@ export default async function AdminSeminar({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ ok?: string; error?: string; tab?: string; q?: string; role?: string; session?: string; status?: string; cat?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; tab?: string; cal?: string; q?: string; role?: string; session?: string; status?: string; cat?: string }>;
 }) {
   const { id } = await params;
   const { access } = await requireSeminarAccess(id);
@@ -212,6 +214,7 @@ export default async function AdminSeminar({
   const fin = r.finance;
   const owed = new Map(r.people.map((x) => [x.key, x.amount]));
   const organizers = canManage ? await db.user.findMany({ where: { role: "SEMINAR_ORGANIZER", isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true, email: true } }) : [];
+  const sessionRows = tab === "calendar" && sp.cal === "sessions" ? await db.seminarSession.findMany({ where: { seminarId: id }, orderBy: { startsAt: "asc" } }) : [];
   const pdf = (type: string, extra = "") => `/portal/seminars/${s.id}/pdf?type=${type}${extra}&inline=1`;
   const xlsx = `/portal/seminars/${s.id}/export?format=xlsx`;
   const tabHref = (k: string) => `/portal/seminars/${s.id}?tab=${k}`;
@@ -575,19 +578,36 @@ export default async function AdminSeminar({
         const mins = (d: Date) => { const [h, m] = toTbilisiInput(d).slice(11).split(":").map(Number); return h * 60 + m; };
         const schedReqs = s.requests.filter((q) => q.status !== "DECLINED" && q.status !== "CANCELLED");
         return (
-          <section id="calendar" className="space-y-6">
-            <div>
-              <h2 className="text-lg font-semibold text-neutral-900">ინდივიდუალურების კალენდარი</h2>
-              <p className="text-sm text-neutral-500">გადაათრიეთ მოთხოვნის გაკვეთილი მარცხნიდან კალენდარზე. ბლოკზე ჩანს მონაწილე და ვინ ატარებს გაკვეთილს. ფერი = ლექტორი. წერილები იგზავნება ერთი ღილაკით, როცა მზად იქნება.</p>
+          <section id="calendar" className="sch-wide space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex gap-1 rounded-xl bg-neutral-100 p-1">
+                {[["individual", "ინდივიდუალურები"], ["sessions", "სემინარის პროგრამა"]].map(([k, l]) => (
+                  <Link key={k} href={`/portal/seminars/${s.id}?tab=calendar&cal=${k}`} className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${(sp.cal === "sessions" ? "sessions" : "individual") === k ? "bg-white text-[#7a1620] shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`}>{l}</Link>
+                ))}
+              </div>
+              <p className="text-sm text-neutral-500">{sp.cal === "sessions" ? "სემინარის ჯგუფური გაკვეთილებისა და გამოცდების განრიგი." : "გადაათრიეთ წყვილის გაკვეთილი კალენდარზე · ფერი = ლექტორი."}</p>
             </div>
+            {sp.cal === "sessions" ? (
+              <SessionsCalendar
+                title={s.title}
+                days={days}
+                coaches={s.coaches.map((c, i) => ({ id: c.id, name: c.name, color: PALETTE[i % PALETTE.length] }))}
+                sessions={sessionRows.map((x) => ({ id: x.id, title: x.title, kind: x.kind, day: dayKey(x.startsAt), start: mins(x.startsAt), dur: Math.round((x.endsAt.getTime() - x.startsAt.getTime()) / 60000), coachId: x.coachId ?? "", room: x.room ?? "", sub: x.discipline ? DISCIPLINE_GE[x.discipline] ?? "" : "" }))}
+              />
+            ) : (
             <Scheduler
               seminarId={s.id}
               days={days}
               coaches={s.coaches.map((c, i) => ({ id: c.id, name: c.name, color: PALETTE[i % PALETTE.length] }))}
               halls={s.halls.map((h) => ({ id: h.id, name: h.name }))}
+              title={s.title}
+              pdfAll={pdf("slots")}
+              setLessonsCount={calSetLessons}
               requests={schedReqs.map((q) => ({
                 id: q.id,
-                name: q.partnerName ? `${q.fullName ?? ""} / ${q.partnerName}` : q.fullName ?? "—",
+                pdf: pdf("request", `&rid=${q.id}`),
+                name: q.fullName ?? "—",
+                partner: q.partnerName ?? "",
                 club: q.clubName ?? "",
                 lessons: q.lessons,
                 email: !!q.email,
@@ -598,6 +618,7 @@ export default async function AdminSeminar({
               unplace={calUnplace}
               sendMails={calSendMails}
             />
+            )}
             <div id="halls" className={`${card} space-y-3`}>
               <h3 className="font-semibold text-neutral-900">დარბაზები</h3>
               <p className="text-sm text-neutral-500">დაამატეთ დარბაზები — მაშინ კალენდარზე შეძლებთ მათ არჩევას და ინდივიდუალურის სხვა დარბაზში დაგეგმვას.</p>

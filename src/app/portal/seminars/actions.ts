@@ -495,3 +495,16 @@ export async function deleteHall(formData: FormData) {
   refresh(h.seminarId);
   redirect(`/portal/seminars/${h.seminarId}?tab=calendar&ok=deleted#halls`);
 }
+
+// Change how many private lessons a request has (never below the number already placed).
+export async function calSetLessons(requestId: string, lessons: number): Promise<CalResult> {
+  const q = await db.seminarIndividualRequest.findUnique({ where: { id: requestId }, include: { _count: { select: { lessonSlots: true } } } });
+  if (!q) return { ok: false, error: "not_found" };
+  const { user } = await requireSeminarAccess(q.seminarId);
+  const n = Math.min(20, Math.max(1, q._count.lessonSlots, Math.round(lessons) || 1));
+  await db.seminarIndividualRequest.update({ where: { id: requestId }, data: { lessons: n } });
+  const seminarId = await syncRequest(requestId);
+  await audit(user.id, "SEMINAR_REQUEST_LESSONS", seminarId, `${requestId}: ${n}`);
+  refresh(seminarId);
+  return { ok: true };
+}
