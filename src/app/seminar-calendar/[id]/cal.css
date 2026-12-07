@@ -173,3 +173,10 @@
 
 .cal-x{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:#78726c;font-size:14px;line-height:1;padding:0;opacity:0;transition:.12s;box-shadow:0 1px 3px rgba(0,0,0,.2);z-index:3}
 .cal-blk:hover .cal-x{opacity:1}.cal-x:hover{background:#c62828;color:#fff}
+
+.cal-flag{border:0;cursor:pointer;font-family:inherit}
+.cal-whywrap{position:relative}
+.cal-why-pop{position:absolute;right:0;top:34px;z-index:60;width:360px;max-height:320px;overflow:auto;background:#fff;border:1px solid #e5d6d6;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:10px;display:flex;flex-direction:column;gap:8px;text-align:left}
+.cal-why-pop div{display:flex;flex-direction:column;gap:2px;font-size:12px;border-bottom:1px solid #f1e8e8;padding-bottom:6px}
+.cal-why-pop b{font-size:13px}.cal-why-pop span{color:var(--bad)}
+.cal-w{font-size:10.5px;font-weight:700;color:var(--bad);margin-top:2px;line-height:1.25}

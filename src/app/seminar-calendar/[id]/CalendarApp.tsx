@@ -92,7 +92,28 @@ export default function CalendarApp(p: Props) {
     ...sessions.filter((s) => s.coach2Id).map((s) => ({ id: `${s.id}~2`, coachId: s.coach2Id, room: s.room, day: s.day, start: s.start, dur: s.dur })),
   ], [lessons, sessions, halls]);
   const clash = useCallback((a: Ev, all: Ev[]) => all.some((o) => o.id.split("~")[0] !== a.id.split("~")[0] && o.day === a.day && o.start < a.start + a.dur && a.start < o.start + o.dur && ((a.reqId && o.reqId === a.reqId) || (a.coachId && o.coachId === a.coachId) || (a.room && o.room === a.room))), []);
-  const bad = useMemo(() => new Set(events.filter((e) => clash(e, events)).map((e) => e.id)), [events, clash]);
+  const labelOf = useCallback((id: string) => {
+    const base = id.split("~")[0];
+    const l = lessons.find((x) => x.id === base);
+    if (l) return full(reqById.get(l.reqId)) || "ინდივიდუალური";
+    return sessions.find((x) => x.id === base)?.title ?? "";
+  }, [lessons, sessions, reqById]); // eslint-disable-line react-hooks/exhaustive-deps
+  const t = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  // why[id] = list of human-readable reasons
+  const why = useMemo(() => {
+    const m = new Map<string, string[]>();
+    for (const a of events) for (const o of events) {
+      if (a.id.split("~")[0] === o.id.split("~")[0] || a.day !== o.day || !(o.start < a.start + a.dur && a.start < o.start + o.dur)) continue;
+      const when = `${labelOf(o.id)} ${t(o.start)}–${t(o.start + o.dur)}`;
+      const add = (txt: string) => m.set(a.id, [...(m.get(a.id) ?? []), txt]);
+      if (a.reqId && o.reqId === a.reqId) add(`წყვილი ამავე დროს სხვაგან არის: ${when}`);
+      else if (a.coachId && o.coachId === a.coachId) add(`${last(a.coachId)} ამავე დროს დაკავებულია: ${when}`);
+      else if (a.room && o.room === a.room) add(`დარბაზი „${a.room}“ დაკავებულია: ${when}`);
+    }
+    return m;
+  }, [events, labelOf]); // eslint-disable-line react-hooks/exhaustive-deps
+  const bad = useMemo(() => new Set(why.keys()), [why]);
+  const [showWhy, setShowWhy] = useState(false);
 
   // ── persistence helpers ─────────────────────────────────────
   const saveLesson = (l: Lesson, before: Lesson | null) => {
@@ -126,7 +147,7 @@ export default function CalendarApp(p: Props) {
       const r = reqById.get(l.reqId);
       items.push({ id: l.id, colKey: view === "ind" && by === "hall" ? l.hallId : l.coachId, start: l.start, dur: l.dur, color: coachById.get(l.coachId)?.color ?? "#7a1620", variant: "ind",
         lines: [r?.name ?? "", ...(r?.partner ? [r.partner] : [])], sub: r?.club, meta: view === "ind" && by === "hall" ? (last(l.coachId) || "ლექტორი არ არის") : (hallById.get(l.hallId)?.name ?? ""),
-        bad: bad.has(l.id), dim: !!focus && focus !== l.reqId, foc: focus === l.reqId });
+        bad: bad.has(l.id), why: why.get(l.id)?.[0], dim: !!focus && focus !== l.reqId, foc: focus === l.reqId });
     }
   }
   for (const s of sessions.filter((x) => x.day === day && (view === "exam" || !hallSel || x.room === (hallById.get(hallSel)?.name ?? "")))) {
@@ -136,8 +157,8 @@ export default function CalendarApp(p: Props) {
     if (view === "all" && !show.has(isExam ? "exam" : "sem")) continue;
     const names = [s.coachId, s.coach2Id].filter(Boolean).map((c) => coachById.get(c)?.name).filter(Boolean).join(" · ");
     const base = { start: s.start, dur: s.dur, variant: (isExam ? "exam" : "sem") as "exam" | "sem", lines: [s.title], sub: KINDS[s.kind], meta: [names ? `ლექტორი: ${names}` : "", s.room].filter(Boolean).join(" · ") };
-    items.push({ ...base, id: s.id, colKey: view === "exam" ? s.room : s.coachId, color: isExam ? EXAM_COLOR : coachById.get(s.coachId)?.color ?? NEUTRAL, bad: bad.has(s.id) });
-    if (s.coach2Id && view !== "exam") items.push({ ...base, id: `${s.id}~2`, colKey: s.coach2Id, color: isExam ? EXAM_COLOR : coachById.get(s.coach2Id)?.color ?? NEUTRAL, bad: bad.has(`${s.id}~2`) });
+    items.push({ ...base, id: s.id, colKey: view === "exam" ? s.room : s.coachId, color: isExam ? EXAM_COLOR : coachById.get(s.coachId)?.color ?? NEUTRAL, bad: bad.has(s.id), why: why.get(s.id)?.[0] });
+    if (s.coach2Id && view !== "exam") items.push({ ...base, id: `${s.id}~2`, colKey: s.coach2Id, color: isExam ? EXAM_COLOR : coachById.get(s.coach2Id)?.color ?? NEUTRAL, bad: bad.has(`${s.id}~2`), why: why.get(`${s.id}~2`)?.[0] });
   }
 
   const cols = withMissing(baseCols, items);
@@ -294,7 +315,8 @@ export default function CalendarApp(p: Props) {
               <button className="add" onClick={() => setSettings(true)} title="დარბაზის დამატება">＋</button>
             </div>)}
           {view === "ind" && <span className="cal-prog"><b>{Math.min(total, lessons.length)}/{total}</b> გაკვეთილი დაგეგმილია</span>}
-          {bad.size > 0 ? <span className="cal-flag bad">⚠ {bad.size} გადაფარვა</span> : <span className="cal-flag ok">✓ გადაფარვა არ არის</span>}
+          {bad.size > 0 ? <span className="cal-whywrap"><button className="cal-flag bad" onClick={() => setShowWhy(!showWhy)}>⚠ {bad.size} გადაფარვა · რატომ?</button>
+            {showWhy && <div className="cal-why-pop">{[...why.entries()].filter(([id]) => !id.endsWith("~2")).map(([id, rs]) => <div key={id}><b>{labelOf(id)}</b>{rs.map((r, i) => <span key={i}>{r}</span>)}</div>)}</div>}</span> : <span className="cal-flag ok">✓ გადაფარვა არ არის</span>}
           <button className="cal-btn ghost" onClick={() => setRail(!rail)}>{rail ? "პანელის დახურვა" : "პანელის გახსნა"}</button>
         </div>
       </div>
