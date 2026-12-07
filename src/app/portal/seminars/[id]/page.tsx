@@ -6,6 +6,8 @@ import StatusSelect from "./StatusSelect";
 import DeleteButton from "./DeleteButton";
 import LessonFields from "./LessonFields";
 import FormSelect from "./FormSelect";
+import Scheduler from "./Scheduler";
+import { scheduleSig } from "@/lib/schedule-sig";
 import { CURRENCIES, CURRENCY_LABEL, currencySymbol, fmtMoney } from "@/lib/currency";
 import { shareUrl } from "@/lib/seminar-share";
 import { loadReport, personKey, ROLES } from "@/lib/seminar-report";
@@ -35,6 +37,11 @@ import {
   setRegistrationStatus,
   updateSeminar,
   updatePrices,
+  calPlace,
+  calUnplace,
+  calSendMails,
+  addHall,
+  deleteHall,
 } from "../actions";
 import { db } from "@/lib/db";
 
@@ -51,6 +58,7 @@ const TABS = [
   ["people", "მონაწილეები"],
   ["judges", "სამსაჯო გამოცდა"],
   ["requests", "ინდივიდუალური მოთხოვნები"],
+  ["calendar", "კალენდარი"],
   ["prices", "ფასები"],
   ["manage", "მართვა"],
 ] as const;
@@ -525,7 +533,7 @@ export default async function AdminSeminar({
           {s.requests.length === 0 && <p className={`${card} text-sm text-neutral-500`}>მოთხოვნები ჯერ არ არის.</p>}
           <div className="space-y-4">
             {s.requests.map((q) => {
-              const initial = (q.lessonSlots.length ? q.lessonSlots : q.scheduledStart && q.scheduledEnd ? [{ startsAt: q.scheduledStart, endsAt: q.scheduledEnd }] : []).map((l) => ({ s: toTbilisiInput(l.startsAt), e: toTbilisiInput(l.endsAt) }));
+              const initial = (q.lessonSlots.length ? q.lessonSlots : q.scheduledStart && q.scheduledEnd ? [{ startsAt: q.scheduledStart, endsAt: q.scheduledEnd, coachId: q.coachId, hallId: null as string | null }] : []).map((l) => ({ s: toTbilisiInput(l.startsAt), e: toTbilisiInput(l.endsAt), c: l.coachId ?? "", h: l.hallId ?? "" }));
               return (
                 <div key={q.id} className={`${card} space-y-4`}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -546,15 +554,10 @@ export default async function AdminSeminar({
                   </div>
                   <form action={scheduleRequest} className="space-y-4">
                   <input type="hidden" name="id" value={q.id} />
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <label className={label}>სტატუსი
-                      <FormSelect name="status" defaultValue={q.status} options={Object.entries(REQUEST_STATUS_LABELS).map(([k, v]) => ({ value: k, label: v }))} />
-                    </label>
-                    <label className={label}>ლექტორი
-                      <FormSelect name="coachId" defaultValue={q.coachId ?? ""} options={[{ value: "", label: "—" }, ...s.coaches.map((c) => ({ value: c.id, label: c.name }))]} />
-                    </label>
-                  </div>
-                  <LessonFields initial={initial} lessons={q.lessons} />
+                  <label className={`${label} block max-w-xs`}>სტატუსი
+                    <FormSelect name="status" defaultValue={q.status} options={Object.entries(REQUEST_STATUS_LABELS).map(([k, v]) => ({ value: k, label: v }))} />
+                  </label>
+                  <LessonFields initial={initial} lessons={q.lessons} coaches={s.coaches.map((c) => ({ value: c.id, label: c.name }))} halls={s.halls.map((h) => ({ value: h.id, label: h.name }))} />
                   <label className={`${label} block`}>შენიშვნა (წერილშიც ჩანს)<input name="adminNote" defaultValue={q.adminNote ?? ""} className={input} /></label>
                   <div className="flex gap-2"><button className={btn}>შენახვა</button><DeleteButton action={deleteRequest} message={`წაიშალოს მოთხოვნა: ${q.fullName ?? ""}? ეს მოქმედება ვერ გაუქმდება.`} className="py-2 text-sm" /></div>
                   </form>
@@ -564,6 +567,60 @@ export default async function AdminSeminar({
           </div>
         </section>
       )}
+
+      {tab === "calendar" && (() => {
+        const PALETTE = ["#7a1620", "#b45309", "#0369a1", "#15803d", "#7c3aed", "#be185d"];
+        const days: { key: string; label: string }[] = [];
+        for (let d = new Date(s.startDate.getTime()), n = 0; dayKey(d) <= dayKey(s.endDate) && n < 14; d = new Date(d.getTime() + 86400000), n++) days.push({ key: dayKey(d), label: fmtDay(d) });
+        const mins = (d: Date) => { const [h, m] = toTbilisiInput(d).slice(11).split(":").map(Number); return h * 60 + m; };
+        const schedReqs = s.requests.filter((q) => q.status !== "DECLINED" && q.status !== "CANCELLED");
+        return (
+          <section id="calendar" className="space-y-6">
+            <div>
+              <h2 className="text-lg font-semibold text-neutral-900">ინდივიდუალურების კალენდარი</h2>
+              <p className="text-sm text-neutral-500">გადაათრიეთ მოთხოვნის გაკვეთილი მარცხნიდან კალენდარზე. ბლოკზე ჩანს მონაწილე და ვინ ატარებს გაკვეთილს. ფერი = ლექტორი. წერილები იგზავნება ერთი ღილაკით, როცა მზად იქნება.</p>
+            </div>
+            <Scheduler
+              seminarId={s.id}
+              days={days}
+              coaches={s.coaches.map((c, i) => ({ id: c.id, name: c.name, color: PALETTE[i % PALETTE.length] }))}
+              halls={s.halls.map((h) => ({ id: h.id, name: h.name }))}
+              requests={schedReqs.map((q) => ({
+                id: q.id,
+                name: q.partnerName ? `${q.fullName ?? ""} / ${q.partnerName}` : q.fullName ?? "—",
+                club: q.clubName ?? "",
+                lessons: q.lessons,
+                email: !!q.email,
+                dirty: q.lessonSlots.length > 0 && scheduleSig(q.lessonSlots) !== q.scheduleSig,
+              }))}
+              initial={schedReqs.flatMap((q) => q.lessonSlots.map((l) => ({ id: l.id, reqId: q.id, day: dayKey(l.startsAt), start: mins(l.startsAt), dur: Math.round((l.endsAt.getTime() - l.startsAt.getTime()) / 60000), coachId: l.coachId ?? "", hallId: l.hallId ?? "" })))}
+              place={calPlace}
+              unplace={calUnplace}
+              sendMails={calSendMails}
+            />
+            <div id="halls" className={`${card} space-y-3`}>
+              <h3 className="font-semibold text-neutral-900">დარბაზები</h3>
+              <p className="text-sm text-neutral-500">დაამატეთ დარბაზები — მაშინ კალენდარზე შეძლებთ მათ არჩევას და ინდივიდუალურის სხვა დარბაზში დაგეგმვას.</p>
+              <div className="flex flex-wrap gap-2">
+                {s.halls.length === 0 && <span className="text-sm text-neutral-400">დარბაზი ჯერ არ არის.</span>}
+                {s.halls.map((h) => (
+                  <form key={h.id} action={deleteHall} className="flex items-center gap-2 rounded-full border border-neutral-200 bg-neutral-50 py-1 pl-3 pr-1 text-sm">
+                    <input type="hidden" name="id" value={h.id} />
+                    <span className="font-medium">{h.name}</span>{h.note && <span className="text-neutral-500">· {h.note}</span>}
+                    <button title="წაშლა" className="flex h-6 w-6 items-center justify-center rounded-full text-neutral-500 hover:bg-red-100 hover:text-red-700">×</button>
+                  </form>
+                ))}
+              </div>
+              <form action={addHall} className="flex flex-wrap items-end gap-2">
+                <input type="hidden" name="seminarId" value={s.id} />
+                <label className={label}>სახელი<input name="name" required maxLength={60} placeholder="მაგ. დარბაზი A" className={input} /></label>
+                <label className={label}>შენიშვნა<input name="note" maxLength={80} placeholder="სურვილისამებრ" className={input} /></label>
+                <button className={btn}>დამატება</button>
+              </form>
+            </div>
+          </section>
+        );
+      })()}
 
       {tab === "prices" && (() => {
         const field = "w-full rounded-lg border border-neutral-300 bg-white py-2.5 pl-3 pr-10 text-right text-base font-semibold tabular-nums outline-none transition focus:border-[#7a1620] focus:ring-2 focus:ring-[#7a1620]/15";

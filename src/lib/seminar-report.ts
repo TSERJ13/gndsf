@@ -39,7 +39,8 @@ export async function loadReport(id: string) {
     include: {
       coaches: { orderBy: { sortOrder: "asc" } },
       registrations: { orderBy: [{ createdAt: "asc" }] },
-      requests: { include: { coach: true, lessonSlots: { orderBy: { startsAt: "asc" } } }, orderBy: [{ createdAt: "asc" }] },
+      requests: { include: { coach: true, lessonSlots: { include: { coach: true, hall: true }, orderBy: { startsAt: "asc" } } }, orderBy: [{ createdAt: "asc" }] },
+      halls: { orderBy: { sortOrder: "asc" } },
       slots: { include: { coach: true }, orderBy: [{ startsAt: "asc" }] },
     },
   });
@@ -103,12 +104,16 @@ export async function loadReport(id: string) {
     p.requests++;
     if (q.status !== "DECLINED" && q.status !== "CANCELLED") {
       const n = Math.max(1, q.lessons ?? 1);
-      const u = q.coach?.priceIndividual ?? unit.INDIVIDUAL;
-      addMoney("INDIVIDUAL", n, q.clubName, q.status === "SCHEDULED", p, u);
-      const lk = q.coach?.id ?? "—";
-      const le = byLecturer.get(lk) ?? { name: q.coach?.name ?? "ლექტორი არ არის მითითებული", lessons: 0, amount: 0, unit: u };
-      le.lessons += n; le.amount += u * n;
-      byLecturer.set(lk, le);
+      // every lesson is priced by its own lecturer (falls back to the request's lecturer, then the default)
+      for (let i = 0; i < n; i++) {
+        const c = q.lessonSlots[i]?.coach ?? q.coach;
+        const u = c?.priceIndividual ?? unit.INDIVIDUAL;
+        addMoney("INDIVIDUAL", 1, q.clubName, q.status === "SCHEDULED", p, u);
+        const lk = c?.id ?? "—";
+        const le = byLecturer.get(lk) ?? { name: c?.name ?? "ლექტორი არ არის მითითებული", lessons: 0, amount: 0, unit: u };
+        le.lessons += 1; le.amount += u;
+        byLecturer.set(lk, le);
+      }
     }
   }
   const peopleList = [...people.values()].sort((a, b) => a.name.localeCompare(b.name, "ka"));

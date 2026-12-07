@@ -296,18 +296,19 @@ export async function buildSeminarPdf(
     const lessons = s.requests
       .filter((q) => q.status === "SCHEDULED")
       .flatMap((q) => {
-        const list = q.lessonSlots.length ? q.lessonSlots : q.scheduledStart && q.scheduledEnd ? [{ startsAt: q.scheduledStart, endsAt: q.scheduledEnd }] : [];
+        const list = q.lessonSlots.length ? q.lessonSlots : q.scheduledStart && q.scheduledEnd ? [{ startsAt: q.scheduledStart, endsAt: q.scheduledEnd, coach: q.coach, hall: null }] : [];
         return list.map((l, i) => ({ q, l, n: i + 1, of: list.length }));
       })
       .sort((a, b) => a.l.startsAt.getTime() - b.l.startsAt.getTime());
     h2("განრიგი", `${lessons.length} გაკვეთილი`);
     table(
-      [{ h: "№", w: 24, align: "center" }, { h: "თარიღი", w: 78 }, { h: "დრო", w: 66 }, { h: "ლექტორი", w: 100 }, { h: "მონაწილე", w: 150 }, { h: "სტუდია / ტელეფონი", w: 97 }],
+      [{ h: "№", w: 24, align: "center" }, { h: "თარიღი", w: 70 }, { h: "დრო", w: 62 }, { h: "ლექტორი", w: 92 }, { h: "დარბაზი", w: 54 }, { h: "მონაწილე", w: 130 }, { h: "სტუდია / ტელეფონი", w: 83 }],
       lessons.map(({ q, l, n, of }, i) => [
         String(i + 1),
         fmtDay(l.startsAt),
         `${fmtTime(l.startsAt)}–${fmtTime(l.endsAt)}`,
-        dash(q.coach?.name),
+        dash((l.coach ?? q.coach)?.name),
+        dash(l.hall?.name),
         { text: `${q.fullName ?? "—"}${q.partnerName ? ` + ${q.partnerName}` : ""}${of > 1 ? ` (${n}/${of})` : ""}`, bold: true },
         [q.clubName, q.contactPhone].filter(Boolean).join(" · ") || "—",
       ]),
@@ -340,7 +341,6 @@ export async function buildSeminarPdf(
       ["სტუდია", dash(q.clubName)],
       ["ტელეფონი", dash(q.contactPhone)],
       ["ელფოსტა", dash(q.email)],
-      ["ლექტორი", dash(q.coach?.name)],
       ["გაკვეთილების რაოდენობა", String(q.lessons)],
       ["სტატუსი", REQUEST_STATUS_LABELS[q.status]],
     ];
@@ -350,10 +350,10 @@ export async function buildSeminarPdf(
     }
     doc.moveDown(0.8);
     doc.font("R").fillColor(INK);
-    const list = q.lessonSlots.length ? q.lessonSlots : q.scheduledStart && q.scheduledEnd ? [{ startsAt: q.scheduledStart, endsAt: q.scheduledEnd }] : [];
+    const list = q.lessonSlots.length ? q.lessonSlots : q.scheduledStart && q.scheduledEnd ? [{ startsAt: q.scheduledStart, endsAt: q.scheduledEnd, coach: q.coach, hall: null }] : [];
     table(
-      [{ h: "№", w: 30, align: "center" }, { h: "თარიღი", w: 150 }, { h: "დრო", w: 110 }, { h: "ლექტორი", w: 225 }],
-      list.map((l, i) => [String(i + 1), fmtDay(l.startsAt), `${fmtTime(l.startsAt)}–${fmtTime(l.endsAt)}`, dash(q.coach?.name)]),
+      [{ h: "№", w: 30, align: "center" }, { h: "თარიღი", w: 130 }, { h: "დრო", w: 90 }, { h: "ლექტორი", w: 160 }, { h: "დარბაზი", w: 105 }],
+      list.map((l, i) => [String(i + 1), fmtDay(l.startsAt), `${fmtTime(l.startsAt)}–${fmtTime(l.endsAt)}`, dash((l.coach ?? q.coach)?.name), dash(l.hall?.name)]),
       { empty: "დრო ჯერ არ არის დადგენილი" },
     );
     if (q.adminNote) { h2("შენიშვნა"); doc.font("R").fontSize(9).text(q.adminNote, 40, doc.y, { width: W }); }

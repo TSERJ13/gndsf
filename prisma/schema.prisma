@@ -599,6 +599,7 @@ model Seminar {
   sessions       SeminarSession[]
   registrations  SeminarRegistration[]
   requests       SeminarIndividualRequest[]
+  halls          SeminarHall[]
   slots          SeminarSlot[]
 
   @@index([organizerId])
@@ -622,6 +623,21 @@ model SeminarCoach {
   sessions  SeminarSession[]
   requests  SeminarIndividualRequest[]
   slots     SeminarSlot[]
+  lessons   SeminarRequestLesson[]
+
+  @@index([seminarId])
+}
+
+// A room where individual lessons take place (optional; the calendar can group by it).
+model SeminarHall {
+  id        String @id @default(uuid())
+  seminarId String
+  name      String
+  note      String?
+  sortOrder Int    @default(0)
+
+  seminar Seminar                @relation(fields: [seminarId], references: [id], onDelete: Cascade)
+  lessons SeminarRequestLesson[]
 
   @@index([seminarId])
 }
@@ -721,8 +737,13 @@ model SeminarRequestLesson {
   startsAt  DateTime
   endsAt    DateTime
   sortOrder Int      @default(0)
+  // each lesson has its own lecturer and room
+  coachId   String?
+  hallId    String?
 
   request SeminarIndividualRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  coach   SeminarCoach?            @relation(fields: [coachId], references: [id], onDelete: SetNull)
+  hall    SeminarHall?             @relation(fields: [hallId], references: [id], onDelete: SetNull)
 
   @@index([requestId])
 }

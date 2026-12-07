@@ -270,15 +270,14 @@ export function seminarRequestScheduled(
     fullName: string;
     clubName: string | null;
     partnerName: string | null;
-    coach: string | null;
-    lessons: { startsAt: Date; endsAt: Date }[];
+    lessons: { startsAt: Date; endsAt: Date; coach: string | null; hall: string | null }[];
     amount: string | null;
     note: string | null;
   },
   attachments?: { filename: string; content: Buffer }[],
 ) {
   const lessons = [...p.lessons].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
-  const days = new Map<string, { startsAt: Date; endsAt: Date; n: number }[]>();
+  const days = new Map<string, { startsAt: Date; endsAt: Date; coach: string | null; hall: string | null; n: number }[]>();
   lessons.forEach((x, i) => days.set(dayKey(x.startsAt), [...(days.get(dayKey(x.startsAt)) ?? []), { ...x, n: i + 1 }]));
   return send(
     to,
@@ -298,7 +297,7 @@ export function seminarRequestScheduled(
           rows: d.map((x) => ({
             time: `${fmtTime(x.startsAt)}–${fmtTime(x.endsAt)}`,
             title: `გაკვეთილი ${x.n}`,
-            detail: p.coach ?? undefined,
+            detail: [x.coach, x.hall].filter(Boolean).join(" · ") || undefined,
           })),
         })),
       },
@@ -306,7 +305,7 @@ export function seminarRequestScheduled(
         ["მონაწილე", p.fullName],
         ...(p.partnerName ? [["მეწყვილე", p.partnerName] as [string, string]] : []),
         ...(p.clubName ? [["სტუდია", p.clubName] as [string, string]] : []),
-        ...(p.coach ? [["ლექტორი", p.coach] as [string, string]] : []),
+        ...(() => { const names = [...new Set(lessons.map((x) => x.coach).filter((x): x is string => !!x))]; return names.length ? [["ლექტორი", names.join(", ")] as [string, string]] : []; })(),
         ["გაკვეთილების რაოდენობა", String(lessons.length)],
         ...(p.amount ? [["გადასახდელი", p.amount] as [string, string]] : []),
       ]),

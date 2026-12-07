@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import FormSelect from "./FormSelect";
 
-type Row = { s: string; e: string };
+type Row = { s: string; e: string; c: string; h: string };
+type Opt = { value: string; label: string };
 
 const FIELD = "mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-[#7a1620] focus:ring-2 focus:ring-[#7a1620]/15";
 
@@ -14,8 +16,8 @@ const add = (v: string, min: number) => {
 const diff = (a: string, b: string) => (new Date(`${b}:00Z`).getTime() - new Date(`${a}:00Z`).getTime()) / 60_000;
 
 // Lesson count stepper + one start/end pair per lesson. Posts `lessons`, `ls_i`, `le_i`.
-export default function LessonFields({ initial, lessons }: { initial: Row[]; lessons: number }) {
-  const [rows, setRows] = useState<Row[]>(() => Array.from({ length: Math.max(1, lessons) }, (_, i) => initial[i] ?? { s: "", e: "" }));
+export default function LessonFields({ initial, lessons, coaches, halls }: { initial: Row[]; lessons: number; coaches: Opt[]; halls: Opt[] }) {
+  const [rows, setRows] = useState<Row[]>(() => Array.from({ length: Math.max(1, lessons) }, (_, i) => initial[i] ?? { s: "", e: "", c: initial[0]?.c ?? "", h: initial[0]?.h ?? "" }));
 
   const resize = (n: number) => {
     n = Math.min(20, Math.max(1, n));
@@ -25,12 +27,12 @@ export default function LessonFields({ initial, lessons }: { initial: Row[]; les
       while (next.length < n) {
         const prev = next[next.length - 1];
         const len = prev?.s && prev?.e && diff(prev.s, prev.e) > 0 ? diff(prev.s, prev.e) : 45;
-        next.push(prev?.e ? { s: prev.e, e: add(prev.e, len) } : { s: "", e: "" });
+        next.push(prev?.e ? { s: prev.e, e: add(prev.e, len), c: prev.c, h: prev.h } : { s: "", e: "", c: prev?.c ?? "", h: prev?.h ?? "" });
       }
       return next;
     });
   };
-  const set = (i: number, k: keyof Row, v: string) => setRows((cur) => cur.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
+  const set = (i: number, k: "s" | "e", v: string) => setRows((cur) => cur.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
 
   return (
     <div className="space-y-3">
@@ -48,7 +50,7 @@ export default function LessonFields({ initial, lessons }: { initial: Row[]; les
       </div>
       <ol className="space-y-2">
         {rows.map((r, i) => (
-          <li key={i} className="grid items-end gap-2 rounded-xl border border-neutral-200 bg-neutral-50/60 p-3 sm:grid-cols-[auto_1fr_1fr]">
+          <li key={i} className="grid items-end gap-2 rounded-xl border border-neutral-200 bg-neutral-50/60 p-3 sm:grid-cols-[auto_1fr_1fr] lg:grid-cols-[auto_1fr_1fr_1fr_1fr]">
             <span className="hidden h-9 w-9 items-center justify-center rounded-full bg-[#7a1620]/10 text-sm font-semibold text-[#7a1620] sm:flex">{i + 1}</span>
             <label className="text-xs uppercase tracking-wider text-neutral-500">
               <span className="sm:hidden">გაკვეთილი {i + 1} · </span>დაწყება
@@ -57,6 +59,14 @@ export default function LessonFields({ initial, lessons }: { initial: Row[]; les
             <label className="text-xs uppercase tracking-wider text-neutral-500">დასრულება
               <input name={`le_${i}`} type="datetime-local" value={r.e} onChange={(e) => set(i, "e", e.target.value)} className={FIELD} />
             </label>
+            <div className="text-xs uppercase tracking-wider text-neutral-500 sm:col-span-1">ლექტორი
+              <FormSelect name={`lc_${i}`} defaultValue={r.c} options={[{ value: "", label: "—" }, ...coaches]} />
+            </div>
+            {halls.length > 0 && (
+              <div className="text-xs uppercase tracking-wider text-neutral-500">დარბაზი
+                <FormSelect name={`lh_${i}`} defaultValue={r.h} options={[{ value: "", label: "—" }, ...halls]} />
+              </div>
+            )}
           </li>
         ))}
       </ol>
