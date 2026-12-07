@@ -568,6 +568,7 @@ export default async function AdminSeminar({
                     <div className="flex items-center gap-1.5">
                       <Link href={calHref} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#7a1620] px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-[#5e1019]">📅 კალენდარში</Link>
                       <span className={`${act} group-open:border-[#7a1620] group-open:text-[#7a1620]`}>დეტალები ▾</span>
+                      <form><input type="hidden" name="id" value={q.id} /><DeleteButton action={deleteRequest} icon title="მოთხოვნის წაშლა" message={`წაიშალოს მოთხოვნა: ${q.fullName ?? ""}? დაგეგმილი გაკვეთილებიც კალენდრიდან გაქრება. ეს მოქმედება ვერ გაუქმდება.`} /></form>
                     </div>
                   </summary>
                   <div className="space-y-4 border-t border-neutral-100 px-4 py-4">
