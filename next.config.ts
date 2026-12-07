@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   // "GNDSF Athletes" app (/athlete), on the web and inside the main GNDSF app.
   async redirects() {
     return [
+      { source: "/organizer", destination: "/login", permanent: false },
       { source: "/cabinet", destination: "/athlete", permanent: false },
       { source: "/cabinet/card", destination: "/athlete/card", permanent: false },
       { source: "/cabinet/rating", destination: "/athlete/rating", permanent: false },
@@ -13,7 +14,7 @@ const nextConfig: NextConfig = {
       { source: "/cabinet/:path*", destination: "/athlete/profile", permanent: false },
     ];
   },
-  serverExternalPackages: ["@prisma/client", "bcryptjs", "sharp", "pdfkit"],
+  serverExternalPackages: ["@prisma/client", "bcryptjs", "sharp", "pdfkit", "exceljs"],
   // Photos are shrunk in the browser first; this leaves room for a
   // ~1600px JPEG while staying under Vercel's 4.5 MB request limit.
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
