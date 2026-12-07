@@ -6,7 +6,7 @@ export type GCol = { key: string; name: string; sub?: string; color: string };
 export type GItem = {
   id: string; colKey: string; start: number; dur: number; color: string;
   variant: "ind" | "sem" | "exam"; lines: string[]; sub?: string; meta?: string;
-  bad?: boolean; dim?: boolean; foc?: boolean;
+  bad?: boolean; why?: string; dim?: boolean; foc?: boolean;
 };
 export type GridApi = { begin: (e: React.PointerEvent, payload: unknown, label: string, dur: number) => void };
 type Prev = { colKey: string; start: number; dur: number; bad: boolean };
@@ -157,6 +157,7 @@ export default function TimeGrid(p: Props) {
                       {it.lines.map((l, i) => <div key={i} className="cal-n">{l}</div>)}
                       {it.sub && dur * ppm > 96 && <div className="cal-s">{it.sub}</div>}
                       {it.meta && <div className="cal-m">{it.meta}</div>}
+                      {it.bad && it.why && <div className="cal-w">⚠ {it.why}</div>}
                       <button type="button" className="cal-x" data-x="1" title="წაშლა" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); pr.current.onRemove(it.id); }}>×</button>
                       <div className="cal-rz" data-rz="1" onPointerDown={(e) => startResize(e, it)} />
                     </div>

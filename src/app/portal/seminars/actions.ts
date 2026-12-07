@@ -520,6 +520,7 @@ export async function sessSave(input: {
   kind: string;
   title: string;
   coachId: string | null;
+  coach2Id?: string | null;
   room: string;
   day: string;
   start: number;
@@ -533,7 +534,8 @@ export async function sessSave(input: {
   if (!startsAt) return { ok: false, error: "bad_input" };
   const endsAt = new Date(startsAt.getTime() + dur * 60_000);
   const coach = input.coachId ? await db.seminarCoach.findFirst({ where: { id: input.coachId, seminarId: input.seminarId }, select: { id: true } }) : null;
-  const data = { kind: input.kind as SeminarSessionKind, title, coachId: coach?.id ?? null, room: input.room.trim().slice(0, 60) || null, startsAt, endsAt };
+  const coach2 = input.coach2Id && input.coach2Id !== coach?.id ? await db.seminarCoach.findFirst({ where: { id: input.coach2Id, seminarId: input.seminarId }, select: { id: true } }) : null;
+  const data = { kind: input.kind as SeminarSessionKind, title, coachId: coach?.id ?? null, coach2Id: coach2?.id ?? null, room: input.room.trim().slice(0, 60) || null, startsAt, endsAt };
   let id = input.id;
   if (id) {
     const own = await db.seminarSession.findFirst({ where: { id, seminarId: input.seminarId }, select: { id: true } });

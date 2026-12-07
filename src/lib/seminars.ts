@@ -7,7 +7,7 @@ import { can, type SessionUser } from "@/lib/rbac";
 export const SEMINAR_TZ = "Asia/Tbilisi";
 
 export const KIND_LABELS: Record<SeminarSessionKind, string> = {
-  GROUP_MASTERCLASS: "ჯგუფური მასტერკლასი",
+  GROUP_MASTERCLASS: "სემინარი",
   JUDGES_SEMINAR: "მსაჯთა სემინარი",
   QUALIFICATION_EXAM: "საკვალიფიკაციო გამოცდა",
 };

@@ -8,7 +8,7 @@ import "./cal.css";
 export type Coach = { id: string; name: string; color: string };
 export type Hall = { id: string; name: string };
 export type Lesson = { id: string; reqId: string; day: string; start: number; dur: number; coachId: string; hallId: string };
-export type Sess = { id: string; kind: string; title: string; coachId: string; room: string; day: string; start: number; dur: number };
+export type Sess = { id: string; kind: string; title: string; coachId: string; coach2Id: string; room: string; day: string; start: number; dur: number };
 export type Req = { id: string; name: string; partner: string; club: string; lessons: number; email: boolean; dirty: boolean; pdf: string };
 type R = { ok: boolean; id?: string; error?: string };
 type View = "ind" | "sem" | "exam" | "all";
@@ -24,13 +24,13 @@ export type Props = {
   unplace: (id: string) => Promise<R>;
   setLessonsCount: (id: string, n: number) => Promise<R>;
   sendMails: (seminarId: string) => Promise<{ ok: boolean; count: number }>;
-  sessSave: (i: { id: string | null; seminarId: string; kind: string; title: string; coachId: string | null; room: string; day: string; start: number; dur: number }) => Promise<R>;
+  sessSave: (i: { id: string | null; seminarId: string; kind: string; title: string; coachId: string | null; coach2Id: string | null; room: string; day: string; start: number; dur: number }) => Promise<R>;
   sessRemove: (id: string) => Promise<R>;
   hallAdd: (seminarId: string, name: string) => Promise<R>;
   hallRemove: (id: string) => Promise<R>;
 };
 
-const KINDS: Record<string, string> = { GROUP_MASTERCLASS: "მასტერკლასი", JUDGES_SEMINAR: "მსაჯთა სემინარი", QUALIFICATION_EXAM: "საკვალიფიკაციო გამოცდა" };
+const KINDS: Record<string, string> = { GROUP_MASTERCLASS: "სემინარი", JUDGES_SEMINAR: "მსაჯთა სემინარი", QUALIFICATION_EXAM: "საკვალიფიკაციო გამოცდა" };
 const EXAM_COLOR = "#b45309", NEUTRAL = "#6b7280", IND_DUR = 45;
 const VIEWS: [View, string][] = [["sem", "სემინარები"], ["ind", "ინდივიდუალურები"], ["exam", "სამსაჯო გამოცდა"], ["all", "სრული კალენდარი"]];
 const toMin = (v: string) => { const [h, m] = v.split(":").map(Number); return (h || 0) * 60 + (m || 0); };
@@ -89,9 +89,31 @@ export default function CalendarApp(p: Props) {
   const events = useMemo<Ev[]>(() => [
     ...lessons.map((l) => ({ id: l.id, reqId: l.reqId, coachId: l.coachId, room: halls.find((h) => h.id === l.hallId)?.name ?? "", day: l.day, start: l.start, dur: l.dur })),
     ...sessions.map((s) => ({ id: s.id, coachId: s.coachId, room: s.room, day: s.day, start: s.start, dur: s.dur })),
+    ...sessions.filter((s) => s.coach2Id).map((s) => ({ id: `${s.id}~2`, coachId: s.coach2Id, room: s.room, day: s.day, start: s.start, dur: s.dur })),
   ], [lessons, sessions, halls]);
-  const clash = useCallback((a: Ev, all: Ev[]) => all.some((o) => o.id !== a.id && o.day === a.day && o.start < a.start + a.dur && a.start < o.start + o.dur && ((a.reqId && o.reqId === a.reqId) || (a.coachId && o.coachId === a.coachId) || (a.room && o.room === a.room))), []);
-  const bad = useMemo(() => new Set(events.filter((e) => clash(e, events)).map((e) => e.id)), [events, clash]);
+  const clash = useCallback((a: Ev, all: Ev[]) => all.some((o) => o.id.split("~")[0] !== a.id.split("~")[0] && o.day === a.day && o.start < a.start + a.dur && a.start < o.start + o.dur && ((a.reqId && o.reqId === a.reqId) || (a.coachId && o.coachId === a.coachId) || (a.room && o.room === a.room))), []);
+  const labelOf = useCallback((id: string) => {
+    const base = id.split("~")[0];
+    const l = lessons.find((x) => x.id === base);
+    if (l) return full(reqById.get(l.reqId)) || "ინდივიდუალური";
+    return sessions.find((x) => x.id === base)?.title ?? "";
+  }, [lessons, sessions, reqById]); // eslint-disable-line react-hooks/exhaustive-deps
+  const t = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  // why[id] = list of human-readable reasons
+  const why = useMemo(() => {
+    const m = new Map<string, string[]>();
+    for (const a of events) for (const o of events) {
+      if (a.id.split("~")[0] === o.id.split("~")[0] || a.day !== o.day || !(o.start < a.start + a.dur && a.start < o.start + o.dur)) continue;
+      const when = `${labelOf(o.id)} ${t(o.start)}–${t(o.start + o.dur)}`;
+      const add = (txt: string) => m.set(a.id, [...(m.get(a.id) ?? []), txt]);
+      if (a.reqId && o.reqId === a.reqId) add(`წყვილი ამავე დროს სხვაგან არის: ${when}`);
+      else if (a.coachId && o.coachId === a.coachId) add(`${last(a.coachId)} ამავე დროს დაკავებულია: ${when}`);
+      else if (a.room && o.room === a.room) add(`დარბაზი „${a.room}“ დაკავებულია: ${when}`);
+    }
+    return m;
+  }, [events, labelOf]); // eslint-disable-line react-hooks/exhaustive-deps
+  const bad = useMemo(() => new Set(why.keys()), [why]);
+  const [showWhy, setShowWhy] = useState(false);
 
   // ── persistence helpers ─────────────────────────────────────
   const saveLesson = (l: Lesson, before: Lesson | null) => {
@@ -102,7 +124,7 @@ export default function CalendarApp(p: Props) {
     });
   };
   const saveSess = (s: Sess, before: Sess | null) =>
-    track(p.sessSave({ id: s.id.startsWith("tmp") ? null : s.id, seminarId: p.seminarId, kind: s.kind, title: s.title, coachId: s.coachId || null, room: s.room, day: s.day, start: s.start, dur: s.dur })).then((r) => {
+    track(p.sessSave({ id: s.id.startsWith("tmp") ? null : s.id, seminarId: p.seminarId, kind: s.kind, title: s.title, coachId: s.coachId || null, coach2Id: s.coach2Id || null, room: s.room, day: s.day, start: s.start, dur: s.dur })).then((r) => {
       if (r.ok && r.id) { setSessions((a) => a.map((x) => (x.id === s.id ? { ...x, id: r.id! } : x))); setPop((pp) => (pp && pp.id === s.id ? { ...pp, id: r.id! } : pp)); }
       else { setSessions((a) => (before ? a.map((x) => (x.id === s.id ? before : x)) : a.filter((x) => x.id !== s.id))); note("ვერ შეინახა"); }
     });
@@ -125,7 +147,7 @@ export default function CalendarApp(p: Props) {
       const r = reqById.get(l.reqId);
       items.push({ id: l.id, colKey: view === "ind" && by === "hall" ? l.hallId : l.coachId, start: l.start, dur: l.dur, color: coachById.get(l.coachId)?.color ?? "#7a1620", variant: "ind",
         lines: [r?.name ?? "", ...(r?.partner ? [r.partner] : [])], sub: r?.club, meta: view === "ind" && by === "hall" ? (last(l.coachId) || "ლექტორი არ არის") : (hallById.get(l.hallId)?.name ?? ""),
-        bad: bad.has(l.id), dim: !!focus && focus !== l.reqId, foc: focus === l.reqId });
+        bad: bad.has(l.id), why: why.get(l.id)?.[0], dim: !!focus && focus !== l.reqId, foc: focus === l.reqId });
     }
   }
   for (const s of sessions.filter((x) => x.day === day && (view === "exam" || !hallSel || x.room === (hallById.get(hallSel)?.name ?? "")))) {
@@ -133,8 +155,10 @@ export default function CalendarApp(p: Props) {
     if (view === "sem" && isExam) continue;
     if (view === "exam" && !isExam) continue;
     if (view === "all" && !show.has(isExam ? "exam" : "sem")) continue;
-    items.push({ id: s.id, colKey: view === "exam" ? s.room : s.coachId, start: s.start, dur: s.dur, color: isExam ? EXAM_COLOR : coachById.get(s.coachId)?.color ?? NEUTRAL, variant: isExam ? "exam" : "sem",
-      lines: [s.title], sub: KINDS[s.kind], meta: [view === "exam" ? last(s.coachId) : s.room, ""].filter(Boolean).join(" · "), bad: bad.has(s.id) });
+    const names = [s.coachId, s.coach2Id].filter(Boolean).map((c) => coachById.get(c)?.name).filter(Boolean).join(" · ");
+    const base = { start: s.start, dur: s.dur, variant: (isExam ? "exam" : "sem") as "exam" | "sem", lines: [s.title], sub: KINDS[s.kind], meta: [names ? `ლექტორი: ${names}` : "", s.room].filter(Boolean).join(" · ") };
+    items.push({ ...base, id: s.id, colKey: view === "exam" ? s.room : s.coachId, color: isExam ? EXAM_COLOR : coachById.get(s.coachId)?.color ?? NEUTRAL, bad: bad.has(s.id), why: why.get(s.id)?.[0] });
+    if (s.coach2Id && view !== "exam") items.push({ ...base, id: `${s.id}~2`, colKey: s.coach2Id, color: isExam ? EXAM_COLOR : coachById.get(s.coach2Id)?.color ?? NEUTRAL, bad: bad.has(`${s.id}~2`), why: why.get(`${s.id}~2`)?.[0] });
   }
 
   const cols = withMissing(baseCols, items);
@@ -142,10 +166,10 @@ export default function CalendarApp(p: Props) {
   // ── grid callbacks ──────────────────────────────────────────
   const check = useCallback<React.ComponentProps<typeof TimeGrid>["check"]>(({ id, colKey, start, dur, payload }) => {
     const pl = payload as { type?: string; reqId?: string } | undefined;
-    const lesson = id ? lessons.find((l) => l.id === id) : null, sess = id ? sessions.find((s) => s.id === id) : null;
+    const lesson = id ? lessons.find((l) => l.id === id) : null, sess = id ? sessions.find((s) => s.id === id.replace("~2", "")) : null;
     let ev: Ev;
     if (lesson) ev = { id: lesson.id, reqId: lesson.reqId, coachId: view === "ind" && by === "hall" ? lesson.coachId : colKey, room: view === "ind" && by === "hall" ? hallById.get(colKey)?.name ?? "" : hallById.get(lesson.hallId)?.name ?? "", day, start, dur };
-    else if (sess) ev = { id: sess.id, coachId: view === "exam" ? sess.coachId : colKey, room: view === "exam" ? colKey : sess.room, day, start, dur };
+    else if (sess) ev = { id: id!, coachId: view === "exam" ? sess.coachId : colKey, room: view === "exam" ? colKey : sess.room, day, start, dur };
     else if (pl?.type === "req") ev = { id: "new", reqId: pl.reqId, coachId: by === "hall" ? "" : colKey, room: by === "hall" ? hallById.get(colKey)?.name ?? "" : hallById.get(hallSel)?.name ?? "", day, start, dur };
     else ev = { id: "new", coachId: view === "exam" ? "" : colKey, room: view === "exam" ? colKey : "", day, start, dur };
     return clash(ev, events);
@@ -154,16 +178,17 @@ export default function CalendarApp(p: Props) {
   const onMove = (id: string, colKey: string, start: number) => {
     const l = lessons.find((x) => x.id === id);
     if (l) { const ch: Partial<Lesson> = view === "ind" && by === "hall" ? { hallId: colKey, start, day } : { coachId: colKey, start, day }; patchLesson(l, ch); return; }
-    const s = sessions.find((x) => x.id === id);
-    if (s) patchSess(s, view === "exam" ? { room: colKey, start, day } : { coachId: colKey, start, day });
+    const s2 = id.endsWith("~2");
+    const s = sessions.find((x) => x.id === id.replace("~2", ""));
+    if (s) patchSess(s, view === "exam" ? { room: colKey, start, day } : s2 ? { coach2Id: colKey, start, day } : { coachId: colKey, start, day });
   };
   const onResize = (id: string, dur: number) => {
     const l = lessons.find((x) => x.id === id); if (l) return patchLesson(l, { dur });
-    const s = sessions.find((x) => x.id === id); if (s) patchSess(s, { dur });
+    const s = sessions.find((x) => x.id === id.replace("~2", "")); if (s) patchSess(s, { dur });
   };
   const newSess = (kind: string, title: string, colKey: string, start: number, dur: number) => {
     const exam = kind === "QUALIFICATION_EXAM";
-    const s: Sess = { id: tmp(), kind, title, coachId: exam ? "" : colKey, room: exam ? colKey : hallById.get(hallSel)?.name ?? "", day, start, dur };
+    const s: Sess = { id: tmp(), kind, title, coachId: exam ? "" : colKey, coach2Id: "", room: exam ? colKey : hallById.get(hallSel)?.name ?? "", day, start, dur };
     setSessions((a) => [...a, s]); void saveSess(s, null);
     return s;
   };
@@ -185,7 +210,7 @@ export default function CalendarApp(p: Props) {
     setPop({ kind: "sess", id: s.id, x: window.innerWidth / 2 - 150, y: 160 });
   };
   const onOpen = (id: string, x: number, y: number) => {
-    if (lessons.some((l) => l.id === id)) setPop({ kind: "lesson", id, x, y }); else setPop({ kind: "sess", id, x, y });
+    if (lessons.some((l) => l.id === id)) setPop({ kind: "lesson", id, x, y }); else setPop({ kind: "sess", id: id.replace("~2", ""), x, y });
   };
 
   // ── stats / mail ────────────────────────────────────────────
@@ -290,7 +315,8 @@ export default function CalendarApp(p: Props) {
               <button className="add" onClick={() => setSettings(true)} title="დარბაზის დამატება">＋</button>
             </div>)}
           {view === "ind" && <span className="cal-prog"><b>{Math.min(total, lessons.length)}/{total}</b> გაკვეთილი დაგეგმილია</span>}
-          {bad.size > 0 ? <span className="cal-flag bad">⚠ {bad.size} გადაფარვა</span> : <span className="cal-flag ok">✓ გადაფარვა არ არის</span>}
+          {bad.size > 0 ? <span className="cal-whywrap"><button className="cal-flag bad" onClick={() => setShowWhy(!showWhy)}>⚠ {bad.size} გადაფარვა · რატომ?</button>
+            {showWhy && <div className="cal-why-pop">{[...why.entries()].filter(([id]) => !id.endsWith("~2")).map(([id, rs]) => <div key={id}><b>{labelOf(id)}</b>{rs.map((r, i) => <span key={i}>{r}</span>)}</div>)}</div>}</span> : <span className="cal-flag ok">✓ გადაფარვა არ არის</span>}
           <button className="cal-btn ghost" onClick={() => setRail(!rail)}>{rail ? "პანელის დახურვა" : "პანელის გახსნა"}</button>
         </div>
       </div>
@@ -330,7 +356,7 @@ export default function CalendarApp(p: Props) {
             {view === "sem" && (<div className="rail-pad">
               <h3>სემინარის პროგრამა</h3>
               <p>გადმოათრიეთ ბლოკი კალენდარზე ან დააჭირეთ ცარიელ ადგილს (გადათრევით დრო ირჩევა). ბლოკზე დაჭერით ცვლით დროს, ლექტორს, დარბაზს. გადაათრიეთ სხვა ლექტორთან ან დროზე.</p>
-              {chip("მასტერკლასი", { type: "blk", kind: "GROUP_MASTERCLASS", dur: 90 }, 90, "#7a1620", "90 წთ")}
+              {chip("სემინარი", { type: "blk", kind: "GROUP_MASTERCLASS", dur: 90 }, 90, "#7a1620", "90 წთ")}
               {chip("მსაჯთა სემინარი", { type: "blk", kind: "JUDGES_SEMINAR", dur: 120 }, 120, "#0369a1", "120 წთ")}
               <h4>ამ დღეს</h4>
               {sessions.filter((s) => s.day === day && s.kind !== "QUALIFICATION_EXAM").sort((a, b) => a.start - b.start).map((s) => <button key={s.id} className="rail-row" onClick={(e) => setPop({ kind: "sess", id: s.id, x: e.clientX + 20, y: e.clientY })}><b>{hhmm(s.start)}–{hhmm(s.start + s.dur)}</b> {s.title}<small>{last(s.coachId) || "საერთო"}{s.room ? ` · ${s.room}` : ""}</small></button>)}
@@ -356,7 +382,7 @@ export default function CalendarApp(p: Props) {
         )}
         <main className="cal-stage">
           {view === "ind" && sel && <div className="cal-hint">აირჩიეთ ადგილი კალენდარზე (ან გადაათრიეთ) — {full(reqById.get(sel))}</div>}
-          <TimeGrid cols={cols} items={items} startMin={startMin} endMin={endMin} apiRef={api} check={check} onMove={onMove} onResize={onResize} onOpen={onOpen} onRemove={(id) => { const l = lessons.find((x) => x.id === id); if (l) return removeLesson(l); const s = sessions.find((x) => x.id === id); if (s) removeSess(s); }} onDropNew={onDropNew} onCreate={onCreate}
+          <TimeGrid cols={cols} items={items} startMin={startMin} endMin={endMin} apiRef={api} check={check} onMove={onMove} onResize={onResize} onOpen={onOpen} onRemove={(id) => { const l = lessons.find((x) => x.id === id); if (l) return removeLesson(l); const s = sessions.find((x) => x.id === id.replace("~2", "")); if (s) removeSess(s); }} onDropNew={onDropNew} onCreate={onCreate}
             empty="ლექტორი არ არის დამატებული." />
         </main>
       </div>
@@ -433,11 +459,19 @@ function SessEditor({ s, coaches, halls, days, onSave, onDelete }: { s: Sess; co
     <h4>{s.kind === "QUALIFICATION_EXAM" ? "გამოცდა" : "სესია"}</h4>
     <Field label="დასახელება"><input className="txt" value={d.title} onChange={(e) => set({ title: e.target.value })} /></Field>
     <Field label="ტიპი"><Opts items={Object.entries(KINDS).map(([k, l]) => ({ id: k, label: l }))} v={d.kind} on={(v) => set({ kind: v })} /></Field>
-    <Field label="ლექტორი / მსაჯი"><Opts items={[{ id: "", label: "საერთო" }, ...coaches.map((c) => ({ id: c.id, label: c.name.split(" ").slice(-1)[0], color: c.color }))]} v={d.coachId} on={(v) => set({ coachId: v })} /></Field>
+    <Field label="ლექტორი / მსაჯი (მაქს. 2)"><div className="opts">
+      <button type="button" className={!d.coachId ? "on" : ""} onClick={() => set({ coachId: "", coach2Id: "" })}>საერთო</button>
+      {coaches.map((c) => { const on = d.coachId === c.id || d.coach2Id === c.id; return (
+        <button key={c.id} type="button" className={on ? "on" : ""} style={{ ["--c" as string]: c.color }} onClick={() => {
+          const cur = [d.coachId, d.coach2Id].filter(Boolean);
+          const next = on ? cur.filter((x) => x !== c.id) : cur.length >= 2 ? [cur[0], c.id] : [...cur, c.id];
+          set({ coachId: next[0] ?? "", coach2Id: next[1] ?? "" });
+        }}><i />{c.name.split(" ").slice(-1)[0]}</button>); })}
+    </div></Field>
     <Field label="დარბაზი">{halls.length > 0 ? <Opts items={[{ id: "", label: "—" }, ...halls.map((h) => ({ id: h.name, label: h.name }))]} v={d.room} on={(v) => set({ room: v })} /> : <input className="txt" value={d.room} onChange={(e) => set({ room: e.target.value })} placeholder="დარბაზი" />}</Field>
     <Field label="დრო"><input type="time" step={300} value={hhmm(d.start)} onChange={(e) => e.target.value && set({ start: toMin(e.target.value) })} /><span className="mid">–</span><input type="time" step={300} value={hhmm(d.start + d.dur)} onChange={(e) => e.target.value && toMin(e.target.value) > d.start && set({ dur: toMin(e.target.value) - d.start })} /></Field>
     <Field label="ხანგრძლივობა"><Dur v={d.dur} on={(x) => set({ dur: x })} /></Field>
     <Field label="დღე"><Opts items={days.map((x) => ({ id: x.key, label: x.short }))} v={d.day} on={(v) => set({ day: v })} /></Field>
-    <div className="pop-row"><button className="del" onClick={onDelete}>წაშლა</button><button className="cal-save" onClick={() => onSave({ title: d.title || KINDS[d.kind], kind: d.kind, coachId: d.coachId, room: d.room, day: d.day, start: d.start, dur: d.dur })}>მზადაა</button></div>
+    <div className="pop-row"><button className="del" onClick={onDelete}>წაშლა</button><button className="cal-save" onClick={() => onSave({ title: d.title || KINDS[d.kind], kind: d.kind, coachId: d.coachId, coach2Id: d.coach2Id, room: d.room, day: d.day, start: d.start, dur: d.dur })}>მზადაა</button></div>
   </>);
 }
