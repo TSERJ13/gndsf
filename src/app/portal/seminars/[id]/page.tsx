@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import ReportsMenu from "./ReportsMenu";
 import CopyLink from "./CopyLink";
+import StatusSelect from "./StatusSelect";
 import { shareUrl } from "@/lib/seminar-share";
 import { loadReport, personKey, ROLES } from "@/lib/seminar-report";
 import {
@@ -118,31 +119,9 @@ function SectionTitle({ title, sub }: { title: string; sub?: string }) {
   );
 }
 
-const CHIP_ACTIVE: Record<string, string> = {
-  PENDING: "border-amber-400 bg-amber-100 text-amber-900",
-  CONFIRMED: "border-green-600 bg-green-600 text-white",
-  WAITLIST: "border-sky-500 bg-sky-100 text-sky-900",
-  CANCELLED: "border-neutral-400 bg-neutral-200 text-neutral-700",
-};
-// One tap = status changes (each chip submits the form).
+const STATUS_OPTS = Object.entries(REG_STATUS_LABELS).map(([value, label]) => ({ value, label }));
 function StatusChips({ id, status, compact = false }: { id: string; status: string; compact?: boolean }) {
-  return (
-    <form action={setRegistrationStatus} className="flex flex-wrap gap-1.5">
-      <input type="hidden" name="id" value={id} />
-      {Object.entries(REG_STATUS_LABELS).map(([k, v]) => (
-        <button
-          key={k}
-          name="status"
-          value={k}
-          disabled={k === status}
-          aria-pressed={k === status}
-          className={`rounded-full border font-medium transition ${compact ? "px-2.5 py-1 text-[11px]" : "px-3 py-1.5 text-xs"} ${k === status ? CHIP_ACTIVE[k] : "border-neutral-200 bg-white text-neutral-500 hover:border-neutral-400 hover:text-neutral-900"}`}
-        >
-          {k === status && "✓ "}{v}
-        </button>
-      ))}
-    </form>
-  );
+  return <StatusSelect id={id} status={status} options={STATUS_OPTS} action={setRegistrationStatus} block={!compact} />;
 }
 
 type RegLite = { id: string; fullName: string; role: "ATHLETE" | "COACH" | "JUDGE"; clubName: string | null; phone: string | null; email: string | null; status: keyof typeof REG_STATUS_LABELS; examCategory: number | null; createdAt: Date };

@@ -193,8 +193,7 @@ export async function setRegistrationStatus(formData: FormData) {
   const { user } = await requireSeminarAccess(r0.seminarId);
   const r = await db.seminarRegistration.update({ where: { id }, data: { status } });
   await audit(user.id, "SEMINAR_REG_STATUS", r.seminarId, `${r.fullName}: ${status}`);
-  refresh(r.seminarId);
-  redirect(`/portal/seminars/${r.seminarId}?tab=people&ok=saved#registrations`);
+  refresh(r.seminarId); // stay on the same page/tab; the list re-renders in place
 }
 
 export async function generateSlots(formData: FormData) {
