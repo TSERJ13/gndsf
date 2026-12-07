@@ -63,7 +63,7 @@ function groupByDay(list: Sess[]) {
   return [...m.entries()].sort(([a], [b]) => a.localeCompare(b));
 }
 
-async function PersonFields({ club = true }: { club?: boolean }) {
+async function PersonFields({ club = true, partner = false }: { club?: boolean; partner?: boolean }) {
   const t = await getT();
   return (
     <>
@@ -71,6 +71,19 @@ async function PersonFields({ club = true }: { club?: boolean }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <label className={lab}>{t("სახელი *")}<input name="firstName" required autoComplete="given-name" className={field} /></label>
         <label className={lab}>{t("გვარი *")}<input name="lastName" required autoComplete="family-name" className={field} /></label>
+        {partner && (
+          <details className="group sm:col-span-2">
+            <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-lg border border-[#c9a56a]/50 px-4 py-2.5 text-sm font-medium text-[#c9a56a] transition hover:bg-[#c9a56a]/10 [&::-webkit-details-marker]:hidden">
+              <span className="text-lg leading-none group-open:hidden">+</span>
+              <span className="hidden text-lg leading-none group-open:inline">−</span>
+              {t("მეწყვილის დამატება")}
+            </summary>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <label className={lab}>{t("მეწყვილის სახელი")}<input name="partnerFirstName" autoComplete="off" className={field} /></label>
+              <label className={lab}>{t("მეწყვილის გვარი")}<input name="partnerLastName" autoComplete="off" className={field} /></label>
+            </div>
+          </details>
+        )}
         {club && <label className={lab}>{t("სტუდია / კლუბი *")}<input name="club" required className={field} /></label>}
         <label className={lab}>{t("მობილური *")}{" "}<span className="normal-case text-white/40">{t("(დასადასტურებლად მოგივა SMS კოდი)")}</span><input name="phone" type="tel" required inputMode="tel" autoComplete="tel" placeholder="5XX XXX XXX" className={field} /></label>
         <label className={lab}>{t("ელფოსტა *")}{" "}<span className="normal-case text-white/40">{t("(დასტურისა და გრაფიკის მისაღებად)")}</span><input name="email" type="email" required inputMode="email" autoComplete="email" placeholder="name@example.com" className={field} /></label>
@@ -151,11 +164,7 @@ export default async function SeminarPage({
             <SmsForm action={requestIndividual} className="space-y-6" buttonLabel={t("ინდივიდუალურის მოთხოვნა")} buttonClass={submit}>
               <input type="hidden" name="slug" value={slug} />
               <p className="text-sm text-white/60">{t("დროს და ლექტორს ორგანიზატორი დაგიდასტურებთ — დაგიკავშირდებით მითითებულ ტელეფონზე.")}</p>
-              <PersonFields />
-              <label className={`${lab} block`}>
-                {t("მეწყვილე (სურვილისამებრ)")}
-                <input name="partnerName" placeholder={t("მეწყვილის სახელი და გვარი")} className={field} />
-              </label>
+              <PersonFields partner />
             </SmsForm>
           ),
         }]
