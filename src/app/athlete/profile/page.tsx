@@ -7,7 +7,7 @@ import { CATEGORY_LABELS, categoryFor, fmtDate as fmtDateBase } from "@/lib/labe
 import { loadMe } from "@/lib/athleteApp";
 import { changeOwnPassword } from "@/app/portal/settings/actions";
 import { db } from "@/lib/db";
-import { Avatar, Band, card } from "../Hero";
+import { Avatar, Band, BandTabs, card } from "../Hero";
 import { appLogout, appUploadPhoto } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -19,10 +19,12 @@ export async function generateMetadata() {
 export default async function AthleteProfile({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; error?: string; pok?: string; perror?: string; derror?: string }>;
+  searchParams: Promise<{ tab?: string; ok?: string; error?: string; pok?: string; perror?: string; derror?: string }>;
 }) {
   const t = await getT();
-  const { ok, error, pok, perror, derror } = await searchParams;
+  const { tab, ok, error, pok, perror, derror } = await searchParams;
+  // form results (photo / password / delete errors) come back to this page and belong to the settings tab
+  const settings = tab === "settings" || (tab !== "info" && !!(ok || error || pok || perror || derror));
   const { athlete, club, partner } = await loadMe();
   const documents = await db.athleteDocument.findMany({ where: { athleteId: athlete.id }, orderBy: { createdAt: "desc" } });
   const row = "flex justify-between gap-4 border-b border-black/5 py-2.5 text-[14px] last:border-0";
@@ -39,9 +41,17 @@ export default async function AthleteProfile({
             <div className="text-[13px] text-white/80">GID {athlete.gid}</div>
           </div>
         </div>
+        <BandTabs
+          label={t("პროფილი")}
+          tabs={[
+            { href: "/athlete/profile", label: t("მონაცემები"), on: !settings },
+            { href: "/athlete/profile?tab=settings", label: t("პარამეტრები"), on: settings },
+          ]}
+        />
       </Band>
 
       <div className="mx-auto max-w-lg space-y-4 px-4 pt-4">
+        {!settings && (<>
         <section className={card}>
           <div className={row}><span className="text-neutral-500">{t("დაბადების თარიღი")}</span><span>{fmtDateBase(athlete.birthDate, t.lang)}</span></div>
           <div className={row}><span className="text-neutral-500">{t("ასაკობრივი კატეგორია")}</span><span>{CATEGORY_LABELS[categoryFor(athlete.birthDate)]}</span></div>
@@ -70,6 +80,9 @@ export default async function AthleteProfile({
           </section>
         )}
 
+        </>)}
+
+        {settings && (<>
         <section className={card}>
           <h2 className="font-bold">{t("ფოტოს ატვირთვა")}</h2>
           {ok === "photo" && <p className="mt-2 text-sm text-green-700">{t("ფოტო განახლდა.")}</p>}
@@ -100,6 +113,7 @@ export default async function AthleteProfile({
           <Link className="underline" href="/privacy">{t("კონფიდენციალურობის პოლიტიკა")}</Link>
         </p>
         <DeleteAccountSection isAthlete error={derror} backTo="/athlete/profile" />
+        </>)}
       </div>
     </div>
   );

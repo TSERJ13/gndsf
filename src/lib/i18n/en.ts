@@ -398,6 +398,7 @@ export const EN: Record<string, string> = {
   "ჩემი პოზიციები": "My positions",
   "ჩემი შედეგები": "My results",
   "ტურნირები": "Tournaments",
+  "მონაცემები": "Details",
   "ჩემი ისტორია": "My history",
   "ჩემი ციფრული ბარათი": "My digital card",
   "გახსნა": "Open",

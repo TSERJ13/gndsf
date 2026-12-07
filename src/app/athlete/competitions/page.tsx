@@ -1,9 +1,8 @@
-import Link from "next/link";
 import { db } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
 import { CATEGORY_LABELS, DISCIPLINE_LABELS, fmtDate as fmtDateBase } from "@/lib/labels";
 import { loadMe, loadUpcoming, daysUntil } from "@/lib/athleteApp";
-import { Band, DateChip, SectionTitle, card } from "../Hero";
+import { Band, BandTabs, DateChip, SectionTitle, card } from "../Hero";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -30,16 +29,13 @@ export default async function AthleteCompetitions({ searchParams }: { searchPara
   return (
     <div>
       <Band title={t("შეჯიბრებები")}>
-        <nav className="mt-4 grid grid-cols-2 rounded-full bg-white/12 p-1 text-center text-[14px] font-bold" aria-label={t("შეჯიბრებები")}>
-          {[
+        <BandTabs
+          label={t("შეჯიბრებები")}
+          tabs={[
             { href: "/athlete/competitions", label: t("ტურნირები"), on: !history },
             { href: "/athlete/competitions?tab=history", label: t("ჩემი ისტორია"), on: history },
-          ].map((x) => (
-            <Link key={x.href} href={x.href} replace scroll={false} aria-current={x.on ? "page" : undefined} className={`rounded-full py-2 transition-colors ${x.on ? "bg-white text-[#8B1E0F] shadow-sm" : "text-white/80"}`}>
-              {x.label}
-            </Link>
-          ))}
-        </nav>
+          ]}
+        />
       </Band>
       <div className="mx-auto max-w-lg space-y-5 px-4 pt-4">
         {!history && (<>
