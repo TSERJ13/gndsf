@@ -195,9 +195,11 @@ export default async function AdminSeminar({
       {/* Hero */}
       <div className="space-y-4">
         {canManage && <Link href="/portal/seminars" className="inline-block text-sm text-neutral-500 hover:text-neutral-900">← სემინარები</Link>}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#8a1a26] via-[#5e0f18] to-[#2a0709] p-5 text-white shadow-lg md:p-8">
-          <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/[0.06]" />
-          <div className="pointer-events-none absolute -bottom-24 right-24 h-48 w-48 rounded-full bg-white/[0.04]" />
+        <div className="relative rounded-2xl bg-gradient-to-br from-[#8a1a26] via-[#5e0f18] to-[#2a0709] p-5 text-white shadow-lg md:p-8">
+          <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
+            <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/[0.06]" />
+            <div className="absolute -bottom-24 right-24 h-48 w-48 rounded-full bg-white/[0.04]" />
+          </div>
           <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap gap-2 text-[11px] font-semibold uppercase tracking-wider">
