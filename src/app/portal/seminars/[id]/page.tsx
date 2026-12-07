@@ -258,8 +258,9 @@ export default async function AdminSeminar({
         {ok && <p className="rounded-lg border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">შენახულია.</p>}
         {error && <p className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">გადაამოწმეთ შევსებული ველები (დრო/დასრულება დაწყების შემდეგ უნდა იყოს).</p>}
 
-        <nav className="-mx-1 flex gap-1 overflow-x-auto rounded-xl bg-neutral-100 p-1">
-          {visibleTabs.map(([k, l]) => {
+        <div className="flex items-center gap-2">
+        <nav className="flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-xl bg-neutral-100 p-1">
+          {visibleTabs.filter(([k]) => k !== "prices").map(([k, l]) => {
             const n = k === "people" ? t.byRole.ATHLETE + t.byRole.COACH : k === "judges" ? t.byRole.JUDGE  : k === "requests" ? t.requests : null;
             return (
               <Link
@@ -273,6 +274,14 @@ export default async function AdminSeminar({
             );
           })}
         </nav>
+        <Link
+          href={tabHref("prices")}
+          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm transition ${tab === "prices" ? "bg-[#7a1620] text-white ring-2 ring-[#7a1620]/25" : "border border-[#7a1620]/25 bg-white text-[#7a1620] hover:bg-[#7a1620] hover:text-white"}`}
+        >
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="12" r="9" /><path d="M14.8 9.2a3 3 0 0 0-2.8-1.7c-1.7 0-3 1-3 2.3 0 3 6 1.6 6 4.6 0 1.3-1.3 2.3-3 2.3a3.1 3.1 0 0 1-2.9-1.8M12 6v1.5M12 16.5V18" /></svg>
+          ფასები
+        </Link>
+        </div>
       </div>
 
       {tab === "overview" && (
