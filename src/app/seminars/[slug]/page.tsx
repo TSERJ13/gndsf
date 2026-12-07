@@ -48,7 +48,7 @@ const field =
   "mt-1 w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2.5 text-sm text-white placeholder-white/30 outline-none focus:border-[#c49a5b]";
 const lab = "block text-[11px] font-semibold uppercase tracking-wider text-white/60";
 const submit =
-  "w-full sm:w-auto rounded-lg bg-[#c49a5b] px-7 py-3 text-sm font-bold uppercase tracking-wider text-black hover:bg-[#d8b274] transition-colors";
+  "block w-full sm:w-auto rounded-lg bg-[#c49a5b] px-7 text-center py-3 text-sm font-bold uppercase tracking-wider text-black hover:bg-[#d8b274] transition-colors";
 
 function kindStyle(s: Sess) {
   if (s.kind === "JUDGES_SEMINAR") return { bar: "border-l-sky-400", chip: "bg-sky-400/15 text-sky-200" };
@@ -196,13 +196,13 @@ export default async function SeminarPage({
               <h1 className="mt-2 text-2xl font-light tracking-wide md:text-4xl">{seminar.title}</h1>
               <div className="mt-2 text-white/60">{seminar.city}{seminar.venue ? ` · ${seminar.venue}` : ""}</div>
             </div>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
               {regOpen ? (
                 <a href="#register" className={submit}>{t("რეგისტრაცია")}</a>
               ) : (
-                <span className="rounded-lg border border-white/20 px-6 py-3 text-sm text-white/60">{t("რეგისტრაცია დახურულია")}</span>
+                <span className="rounded-lg border border-white/20 px-6 py-3 text-center text-sm text-white/60">{t("რეგისტრაცია დახურულია")}</span>
               )}
-              {dayList.length > 0 && <a href="#calendar" className="rounded-lg border border-[#c49a5b] px-7 py-3 text-sm font-bold uppercase tracking-wider text-[#c49a5b] hover:bg-[#c49a5b]/10">{t("კალენდარი")}</a>}
+              {dayList.length > 0 && <a href="#calendar" className="block w-full rounded-lg border border-[#c49a5b] px-7 py-3 text-center sm:w-auto text-sm font-bold uppercase tracking-wider text-[#c49a5b] hover:bg-[#c49a5b]/10">{t("კალენდარი")}</a>}
             </div>
           </div>
           {seminar.description && <p className="mt-6 max-w-3xl whitespace-pre-line text-white/70">{seminar.description}</p>}
