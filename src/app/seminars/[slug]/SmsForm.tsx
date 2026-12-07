@@ -34,6 +34,7 @@ export default function SmsForm({
   const [error, setError] = useState("");
   const [left, setLeft] = useState(0);
   const [pending, start] = useTransition();
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (left <= 0) return;
@@ -70,6 +71,8 @@ export default function SmsForm({
     if (!/^[0-9]{4,8}$/.test(code) || !hash) return;
     confirmed.current = true;
     setOpen(false);
+    setSubmitting(true);
+    setTimeout(() => setSubmitting(false), 30_000); // safety: never leave the overlay stuck
     formRef.current?.requestSubmit();
   }
 
@@ -81,6 +84,15 @@ export default function SmsForm({
       <button type="submit" disabled={pending} className={buttonClass}>
         {pending && !open ? t("იგზავნება SMS…") : buttonLabel}
       </button>
+
+      {submitting && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4" role="status" aria-live="polite">
+          <div className="flex items-center gap-4 rounded-2xl border border-white/15 bg-[#14110d] px-6 py-5 text-white shadow-2xl">
+            <span className="h-6 w-6 animate-spin rounded-full border-2 border-white/25 border-t-[#c49a5b]" />
+            <span className="text-sm font-medium">{t("რეგისტრაცია მიმდინარეობს…")}</span>
+          </div>
+        </div>
+      )}
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">

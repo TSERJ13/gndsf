@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import type { SeminarParticipantRole } from "@prisma/client";
 import { db } from "@/lib/db";
 import { currentUser, isStaff } from "@/lib/seminars";
@@ -47,7 +48,7 @@ export async function registerParticipant(formData: FormData) {
   const slug = str(formData, "slug");
   const role = str(formData, "role") as SeminarParticipantRole;
   const tab = role === "COACH" ? "coach" : role === "JUDGE" ? "judge" : "athlete";
-  const back = (q: string) => `/seminars/${slug}?${q}&tab=${tab}#register`;
+  const back = (q: string) => `/seminars/${slug}?${q}&tab=${tab}${q.startsWith("ok=") ? "#done" : "#register"}`;
 
   const { seminar, staff, user } = await loadSeminar(slug);
   if (!ROLES.includes(role)) redirect(`/seminars/${slug}#register`);
@@ -78,7 +79,7 @@ export async function registerParticipant(formData: FormData) {
       await db.seminarRegistration.update({ where: { id: dup.id }, data: { email: dup.email ?? email, ...(examCategory ? { examCategory } : {}) } });
     }
     const again = await db.seminar.findUnique(withSessions(seminar.id));
-    if (again) await seminarRegistered(email, again, { fullName, role, clubName: dup.clubName });
+    if (again) after(() => seminarRegistered(email, again, { fullName, role, clubName: dup.clubName }).catch((e) => console.error("mail", e)));
     redirect(back("ok=dup"));
   }
 
@@ -86,7 +87,7 @@ export async function registerParticipant(formData: FormData) {
     data: { seminarId: seminar.id, sessionId: null, role, fullName, clubName: clubName || null, phone, email, examCategory, status: "CONFIRMED", registeredById: user?.id ?? null },
   });
   const full = await db.seminar.findUnique(withSessions(seminar.id));
-  if (full) await seminarRegistered(email, full, { fullName, role, clubName: clubName || null });
+  if (full) after(() => seminarRegistered(email, full, { fullName, role, clubName: clubName || null }).catch((e) => console.error("mail", e)));
   revalidatePath(`/portal/seminars/${seminar.id}`);
   revalidatePath(`/seminars/${slug}`);
   redirect(back("ok=1"));
@@ -96,7 +97,7 @@ export async function registerParticipant(formData: FormData) {
 // The organizer agrees the coach and time afterwards. Needs an SMS-verified phone. ──
 export async function requestIndividual(formData: FormData) {
   const slug = str(formData, "slug");
-  const back = (q: string) => `/seminars/${slug}?${q}&tab=individual#register`;
+  const back = (q: string) => `/seminars/${slug}?${q}&tab=individual${q.startsWith("ok=") ? "#done" : "#register"}`;
   const { seminar, staff } = await loadSeminar(slug);
   if (str(formData, "website")) redirect(back("ok=ind"));
   if ((!seminar.individualOpen && !staff) || isClosed(seminar, staff)) redirect(back("error=closed"));
@@ -120,7 +121,7 @@ export async function requestIndividual(formData: FormData) {
       data: { seminarId: seminar.id, fullName, clubName, partnerName, contactPhone: phone, email, status: "PENDING" },
     });
     const full = await db.seminar.findUnique(withSessions(seminar.id));
-    if (full) await seminarIndividualRequested(email, full, { fullName, clubName });
+    if (full) after(() => seminarIndividualRequested(email, full, { fullName, clubName }).catch((e) => console.error("mail", e)));
   }
 
   revalidatePath(`/portal/seminars/${seminar.id}`);
