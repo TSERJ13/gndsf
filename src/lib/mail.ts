@@ -14,6 +14,7 @@ type Mail = {
   html?: string;
   replyTo?: string;
   fromName?: string;
+  attachments?: { filename: string; content: Buffer }[];
 };
 
 function resendConfigured() {
@@ -51,6 +52,7 @@ async function sendViaResend(mail: Mail) {
       text: mail.text,
       ...(mail.html ? { html: mail.html } : {}),
       ...(mail.replyTo ? { reply_to: mail.replyTo } : {}),
+      ...(mail.attachments?.length ? { attachments: mail.attachments.map((a) => ({ filename: a.filename, content: a.content.toString("base64") })) } : {}),
     }),
   });
   if (!res.ok) {
@@ -72,6 +74,7 @@ async function sendViaSmtp(mail: Mail) {
     subject: mail.subject,
     text: mail.text,
     html: mail.html,
+    attachments: mail.attachments,
   });
 }
 

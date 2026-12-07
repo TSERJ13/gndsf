@@ -2,10 +2,10 @@ import { currencyWord } from "@/lib/currency";
 import PDFDocument from "pdfkit";
 import type { SeminarParticipantRole } from "@prisma/client";
 import { PDF_FONT_BOLD_B64, PDF_FONT_REGULAR_B64 } from "./fonts";
-import { REG_STATUS_LABELS, REQUEST_STATUS_LABELS, ROLE_LABELS, examLabel, fmtDay, fmtDateTime } from "@/lib/seminars";
+import { REG_STATUS_LABELS, REQUEST_STATUS_LABELS, ROLE_LABELS, examLabel, fmtDay, fmtDateTime, fmtTime } from "@/lib/seminars";
 import type { Report } from "@/lib/seminar-report";
 
-export type PdfKind = "summary" | "participants" | "studios" | "sheet" | "slots" | "judges" | "full";
+export type PdfKind = "summary" | "participants" | "studios" | "sheet" | "slots" | "judges" | "request" | "full";
 export const PDF_TITLES: Record<PdfKind, string> = {
   summary: "ანალიტიკური ანგარიში",
   participants: "მონაწილეთა სია",
@@ -13,6 +13,7 @@ export const PDF_TITLES: Record<PdfKind, string> = {
   sheet: "რეგისტრაციის უწყისი (ხელმოწერებით)",
   slots: "ინდივიდუალური გაკვეთილის მოთხოვნები",
   judges: "სამსაჯო გამოცდა — მონაწილეები კატეგორიების მიხედვით",
+  request: "ინდივიდუალური გაკვეთილების განრიგი",
   full: "სრული ანგარიში",
 };
 
@@ -32,7 +33,7 @@ const dash = (v: string | null | undefined) => (v && v.trim() ? v : "—");
 export async function buildSeminarPdf(
   r: Report,
   kind: PdfKind,
-  opts: { role?: SeminarParticipantRole | null } = {},
+  opts: { role?: SeminarParticipantRole | null; requestId?: string | null } = {},
 ): Promise<Buffer> {
   const regular = Buffer.from(PDF_FONT_REGULAR_B64, "base64");
   // Pass the embedded font as the default so pdfkit never tries to load its bundled Helvetica
@@ -289,20 +290,73 @@ export async function buildSeminarPdf(
     if (!any) doc.text("ჯერ არავინ დარეგისტრირებულა სამსაჯო გამოცდაზე.", 40);
   }
 
+  // Timetable of every scheduled lesson (sorted by time) + requests still waiting for a time.
   function slots() {
     banner(`${s.title}`, `${PDF_TITLES.slots} · ${sub}`);
+    const lessons = s.requests
+      .filter((q) => q.status === "SCHEDULED")
+      .flatMap((q) => {
+        const list = q.lessonSlots.length ? q.lessonSlots : q.scheduledStart && q.scheduledEnd ? [{ startsAt: q.scheduledStart, endsAt: q.scheduledEnd }] : [];
+        return list.map((l, i) => ({ q, l, n: i + 1, of: list.length }));
+      })
+      .sort((a, b) => a.l.startsAt.getTime() - b.l.startsAt.getTime());
+    h2("განრიგი", `${lessons.length} გაკვეთილი`);
     table(
-      [{ h: "№", w: 26, align: "center" }, { h: "სახელი გვარი", w: 112 }, { h: "სტუდია", w: 80 }, { h: "ტელეფონი", w: 90 }, { h: "ლექტორი", w: 78 }, { h: "დრო / სტატუსი", w: 129 }],
-      s.requests.map((q, i) => [
+      [{ h: "№", w: 24, align: "center" }, { h: "თარიღი", w: 78 }, { h: "დრო", w: 66 }, { h: "ლექტორი", w: 100 }, { h: "მონაწილე", w: 150 }, { h: "სტუდია / ტელეფონი", w: 97 }],
+      lessons.map(({ q, l, n, of }, i) => [
         String(i + 1),
-        { text: `${q.fullName ?? "—"}${q.partnerName ? ` + ${q.partnerName}` : ""}`, bold: true },
-        dash(q.clubName),
-        dash(q.contactPhone),
+        fmtDay(l.startsAt),
+        `${fmtTime(l.startsAt)}–${fmtTime(l.endsAt)}`,
         dash(q.coach?.name),
-        q.status === "SCHEDULED" && q.scheduledStart ? `${fmtDateTime(q.scheduledStart)}` : REQUEST_STATUS_LABELS[q.status],
+        { text: `${q.fullName ?? "—"}${q.partnerName ? ` + ${q.partnerName}` : ""}${of > 1 ? ` (${n}/${of})` : ""}`, bold: true },
+        [q.clubName, q.contactPhone].filter(Boolean).join(" · ") || "—",
       ]),
-      { empty: "მოთხოვნები ჯერ არ არის" },
+      { empty: "დაგეგმილი გაკვეთილები ჯერ არ არის" },
     );
+    const waiting = s.requests.filter((q) => q.status !== "SCHEDULED");
+    if (waiting.length) {
+      h2("დაუგეგმავი მოთხოვნები", `${waiting.length}`);
+      table(
+        [{ h: "№", w: 26, align: "center" }, { h: "სახელი გვარი", w: 150 }, { h: "სტუდია", w: 100 }, { h: "ტელეფონი", w: 100 }, { h: "გაკვეთილი", w: 60, align: "center" }, { h: "სტატუსი", w: 79 }],
+        waiting.map((q, i) => [
+          String(i + 1),
+          { text: `${q.fullName ?? "—"}${q.partnerName ? ` + ${q.partnerName}` : ""}`, bold: true },
+          dash(q.clubName),
+          dash(q.contactPhone),
+          String(q.lessons),
+          REQUEST_STATUS_LABELS[q.status],
+        ]),
+      );
+    }
+  }
+
+  // One person's lesson table (also attached to the schedule e-mail).
+  function request() {
+    const q = s.requests.find((x) => x.id === opts.requestId);
+    banner(`${s.title}`, `${PDF_TITLES.request} · ${sub}`);
+    if (!q) { doc.text("მოთხოვნა ვერ მოიძებნა.", 40); return; }
+    h2(`${q.fullName ?? "—"}${q.partnerName ? ` + ${q.partnerName}` : ""}`);
+    const facts: [string, string][] = [
+      ["სტუდია", dash(q.clubName)],
+      ["ტელეფონი", dash(q.contactPhone)],
+      ["ელფოსტა", dash(q.email)],
+      ["ლექტორი", dash(q.coach?.name)],
+      ["გაკვეთილების რაოდენობა", String(q.lessons)],
+      ["სტატუსი", REQUEST_STATUS_LABELS[q.status]],
+    ];
+    for (const [k, v] of facts) {
+      doc.font("R").fontSize(9).fillColor(MUTED).text(`${k}: `, 40, doc.y, { continued: true });
+      doc.fillColor(INK).font("B").text(v);
+    }
+    doc.moveDown(0.8);
+    doc.font("R").fillColor(INK);
+    const list = q.lessonSlots.length ? q.lessonSlots : q.scheduledStart && q.scheduledEnd ? [{ startsAt: q.scheduledStart, endsAt: q.scheduledEnd }] : [];
+    table(
+      [{ h: "№", w: 30, align: "center" }, { h: "თარიღი", w: 150 }, { h: "დრო", w: 110 }, { h: "ლექტორი", w: 225 }],
+      list.map((l, i) => [String(i + 1), fmtDay(l.startsAt), `${fmtTime(l.startsAt)}–${fmtTime(l.endsAt)}`, dash(q.coach?.name)]),
+      { empty: "დრო ჯერ არ არის დადგენილი" },
+    );
+    if (q.adminNote) { h2("შენიშვნა"); doc.font("R").fontSize(9).text(q.adminNote, 40, doc.y, { width: W }); }
   }
 
   switch (kind) {
@@ -311,6 +365,7 @@ export async function buildSeminarPdf(
     case "studios": studios(); break;
     case "sheet": sheet(); break;
     case "slots": slots(); break;
+    case "request": request(); break;
     case "judges": judges(); break;
     case "full":
       summary(); doc.addPage();

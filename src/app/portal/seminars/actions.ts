@@ -1,10 +1,15 @@
 "use server";
 
+import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import type { Discipline, SeminarRegStatus, SeminarRequestStatus, SeminarSessionKind } from "@prisma/client";
 import { db } from "@/lib/db";
-import { asCurrency } from "@/lib/currency";
+import { asCurrency, fmtMoney } from "@/lib/currency";
+import { seminarRequestScheduled, seminarScheduleToStaff } from "@/lib/notify";
+import { buildSeminarPdf } from "@/lib/pdf/seminar-pdf";
+import { loadReport } from "@/lib/seminar-report";
 import { requireCapability } from "@/lib/rbac";
 import { parseTbilisi, requireSeminarAccess } from "@/lib/seminars";
 import { slugify } from "@/lib/slug";
@@ -273,28 +278,99 @@ export async function freeSlot(formData: FormData) {
   redirect(`/portal/seminars/${x.seminarId}?tab=slots&ok=saved#slots`);
 }
 
-// Organizer / staff processes a private-lesson request: pick coach + time (optional), set status, add a note.
+// Organizer / staff processes a private-lesson request: lecturer, number of lessons,
+// a time for each lesson, status and a note. Scheduling e-mails the participant their table.
 export async function scheduleRequest(formData: FormData) {
   const id = str(formData, "id");
   const status = str(formData, "status") as SeminarRequestStatus;
   const r0 = await db.seminarIndividualRequest.findUniqueOrThrow({ where: { id } });
   const { user } = await requireSeminarAccess(r0.seminarId);
-  const start = parseTbilisi(str(formData, "scheduledStart"));
-  const end = parseTbilisi(str(formData, "scheduledEnd"));
-  if (status === "SCHEDULED" && (!start || !end || end <= start)) redirect(`/portal/seminars/${r0.seminarId}?tab=requests&error=slot`);
+  const n = Math.min(20, Math.max(1, parseInt(str(formData, "lessons"), 10) || 1));
+  const times: { startsAt: Date; endsAt: Date }[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = parseTbilisi(str(formData, `ls_${i}`));
+    const b = parseTbilisi(str(formData, `le_${i}`));
+    if (a && b && b > a) times.push({ startsAt: a, endsAt: b });
+  }
+  times.sort((x, y) => x.startsAt.getTime() - y.startsAt.getTime());
+  if (status === "SCHEDULED" && times.length !== n) redirect(`/portal/seminars/${r0.seminarId}?tab=requests&error=slot`);
   const coachId = opt(formData, "coachId");
   const coach = coachId ? await db.seminarCoach.findFirst({ where: { id: coachId, seminarId: r0.seminarId }, select: { id: true } }) : null;
-  const r = await db.seminarIndividualRequest.update({
-    where: { id },
-    data: {
-      status,
-      coachId: coach?.id ?? null,
-      scheduledStart: status === "SCHEDULED" ? start : null,
-      scheduledEnd: status === "SCHEDULED" ? end : null,
-      adminNote: opt(formData, "adminNote"),
-    },
-  });
+  const scheduled = status === "SCHEDULED";
+  const [r] = await db.$transaction([
+    db.seminarIndividualRequest.update({
+      where: { id },
+      data: {
+        status,
+        lessons: n,
+        coachId: coach?.id ?? null,
+        scheduledStart: scheduled ? times[0].startsAt : null,
+        scheduledEnd: scheduled ? times[0].endsAt : null,
+        adminNote: opt(formData, "adminNote"),
+      },
+    }),
+    db.seminarRequestLesson.deleteMany({ where: { requestId: id } }),
+    db.seminarRequestLesson.createMany({ data: times.map((t, i) => ({ requestId: id, ...t, sortOrder: i })) }),
+  ]);
   await audit(user.id, "SEMINAR_REQUEST_UPDATE", r.seminarId, `${id}: ${status}`);
+
+  // e-mail the participant when the schedule is new or changed
+  const sig = scheduleSig(coach?.id ?? null, times);
+  const mail = scheduled && !!r.email && sig !== r0.scheduleSig;
+  if (mail) after(() => sendScheduleMail(id).catch((e) => console.error("schedule mail", e)));
   refresh(r.seminarId);
-  redirect(`/portal/seminars/${r.seminarId}?tab=requests&ok=saved`);
+  redirect(`/portal/seminars/${r.seminarId}?tab=requests&ok=${mail ? "mail" : "saved"}`);
+}
+
+const scheduleSig = (coachId: string | null, times: { startsAt: Date; endsAt: Date }[]) =>
+  createHash("sha1").update([coachId ?? "", ...times.map((t) => `${t.startsAt.getTime()}-${t.endsAt.getTime()}`)].join("|")).digest("hex").slice(0, 20);
+
+// Builds the participant's table (HTML + PDF attachment) and sends it; records what was sent.
+async function sendScheduleMail(requestId: string) {
+  const q = await db.seminarIndividualRequest.findUnique({
+    where: { id: requestId },
+    include: { coach: true, lessonSlots: { orderBy: { startsAt: "asc" } }, seminar: { include: { sessions: { orderBy: { startsAt: "asc" } } } } },
+  });
+  if (!q || !q.email || q.status !== "SCHEDULED" || q.lessonSlots.length === 0) return false;
+  const unit = q.coach?.priceIndividual ?? q.seminar.priceIndividual;
+  const amount = unit != null ? fmtMoney(unit * q.lessonSlots.length, q.seminar.currency) : null;
+  let attachments: { filename: string; content: Buffer }[] | undefined;
+  try {
+    const report = await loadReport(q.seminarId);
+    if (report) attachments = [{ filename: "individual-lessons.pdf", content: await buildSeminarPdf(report, "request", { requestId }) }];
+  } catch (e) {
+    console.error("schedule pdf", e);
+  }
+  const ok = await seminarRequestScheduled(
+    q.email,
+    q.seminar,
+    { fullName: q.fullName ?? "", clubName: q.clubName, partnerName: q.partnerName, coach: q.coach?.name ?? null, lessons: q.lessonSlots, amount, note: q.adminNote },
+    attachments,
+  );
+  if (ok) await db.seminarIndividualRequest.update({ where: { id: requestId }, data: { scheduleSentAt: new Date(), scheduleSig: scheduleSig(q.coachId, q.lessonSlots) } });
+  return ok;
+}
+
+// "Send again" button on a scheduled request.
+export async function resendRequestMail(formData: FormData) {
+  const id = str(formData, "id");
+  const r0 = await db.seminarIndividualRequest.findUniqueOrThrow({ where: { id }, select: { seminarId: true, email: true, status: true } });
+  const { user } = await requireSeminarAccess(r0.seminarId);
+  const ok = r0.status === "SCHEDULED" && !!r0.email && (await sendScheduleMail(id));
+  await audit(user.id, "SEMINAR_REQUEST_MAIL", r0.seminarId, `${id}: ${ok ? "sent" : "failed"}`);
+  refresh(r0.seminarId);
+  redirect(`/portal/seminars/${r0.seminarId}?tab=requests&${ok ? "ok=mail" : "error=mail"}`);
+}
+
+// E-mails the full individual-lessons table (all participants) to the signed-in staff member.
+export async function emailFullSchedule(formData: FormData) {
+  const seminarId = str(formData, "seminarId");
+  const { user } = await requireSeminarAccess(seminarId);
+  const report = await loadReport(seminarId);
+  let ok = false;
+  if (report && user.email) {
+    const pdf = await buildSeminarPdf(report, "slots");
+    ok = await seminarScheduleToStaff(user.email, report.seminar.title, [{ filename: "individual-schedule.pdf", content: pdf }]);
+  }
+  redirect(`/portal/seminars/${seminarId}?tab=requests&${ok ? "ok=mailed" : "error=mail"}`);
 }
