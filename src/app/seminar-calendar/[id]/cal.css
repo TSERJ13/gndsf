@@ -204,3 +204,11 @@
 .cal-chip .cc-dur input{width:38px;border:0;background:transparent;text-align:center;font-weight:700;font-size:13px;-moz-appearance:textfield}
 .cal-chip .cc-dur input::-webkit-inner-spin-button{display:none}
 .cal-chip .cc-dur span{font-size:11px;color:var(--mut);margin-right:3px}
+
+.rail-add{padding:10px 12px 0}
+.rail-addbtn{width:100%;border:1.5px dashed #cfc6bf;background:transparent;border-radius:12px;padding:10px;font-weight:700;color:var(--red);cursor:pointer}
+.rail-addbtn:hover{border-color:var(--red);background:var(--tint)}
+.rail-add form{display:flex;flex-direction:column;gap:7px;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+.rail-add input,.rail-add select{border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:13px;min-width:0;width:100%;background:#fff}
+.rail-add .ra-row{display:flex;gap:6px}.rail-add label{display:flex;flex-direction:column;font-size:10px;color:var(--mut);gap:2px;width:78px;flex:none}
+.rail-add .ra-act{display:flex;justify-content:flex-end;gap:8px}.rail-add .ra-act button:not(.cal-save){border:0;background:none;color:var(--mut);font-weight:600;cursor:pointer}

@@ -23,6 +23,7 @@ export type Props = {
   place: (i: { requestId: string; lessonId: string | null; day: string; start: number; dur: number; coachId: string | null; hallId: string | null }) => Promise<R>;
   unplace: (id: string) => Promise<R>;
   setLessonsCount: (id: string, n: number) => Promise<R>;
+  addRequest: (i: { seminarId: string; fullName: string; partnerName?: string; clubName?: string; coachId?: string | null; lessons?: number; phone?: string; email?: string }) => Promise<R>;
   sendMails: (seminarId: string) => Promise<{ ok: boolean; count: number }>;
   sessSave: (i: { id: string | null; seminarId: string; kind: string; title: string; coachId: string | null; coach2Id: string | null; room: string; day: string; start: number; dur: number }) => Promise<R>;
   sessRemove: (id: string) => Promise<R>;
@@ -58,6 +59,15 @@ export default function CalendarApp(p: Props) {
   const [pop, setPop] = useState<{ kind: "lesson" | "sess"; id: string; x: number; y: number } | null>(null);
   const [dirty, setDirty] = useState<Set<string>>(() => new Set(p.requests.filter((r) => r.dirty).map((r) => r.id)));
   const [modal, setModal] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [nf, setNf] = useState({ fullName: "", partnerName: "", clubName: "", coachId: "", lessons: 1, phone: "", email: "" });
+  const submitNew = async () => {
+    if (!nf.fullName.trim()) { note("მიუთითეთ სახელი და გვარი"); return; }
+    const r = await track(p.addRequest({ seminarId: p.seminarId, ...nf, coachId: nf.coachId || null }));
+    if (!r.ok || !r.id) { note(r.error === "email" ? "ელფოსტა არასწორია" : "ვერ დაემატა"); return; }
+    setReqs((a) => [...a, { id: r.id!, name: nf.fullName.trim(), partner: nf.partnerName.trim(), club: nf.clubName.trim(), lessons: nf.lessons, email: !!nf.email.trim(), dirty: false, pdf: `/portal/seminars/${p.seminarId}/pdf?type=request&rid=${r.id}&inline=1` }]);
+    setNf({ fullName: "", partnerName: "", clubName: "", coachId: "", lessons: 1, phone: "", email: "" }); setAdding(false); note("მონაწილე დაემატა");
+  };
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState("");
   const [pending, setPending] = useState(0);
@@ -347,6 +357,21 @@ export default function CalendarApp(p: Props) {
           <aside className="cal-rail">
             {view === "ind" && (<>
               <p className="rail-help">1. აირჩიეთ გაკვეთილი ქვემოდან და გადაათრიეთ კალენდარზე.<br />2. წერილს შემდეგ ერთი ღილაკით გააგზავნით.</p>
+              <div className="rail-add">
+                {!adding ? <button type="button" className="rail-addbtn" onClick={() => setAdding(true)}>＋ მონაწილის დამატება</button> : (
+                  <form onSubmit={(e) => { e.preventDefault(); submitNew(); }}>
+                    <b>ახალი მონაწილე</b>
+                    <input autoFocus placeholder="სახელი გვარი *" value={nf.fullName} onChange={(e) => setNf({ ...nf, fullName: e.target.value })} />
+                    <input placeholder="მეწყვილე (არასავალდებულო)" value={nf.partnerName} onChange={(e) => setNf({ ...nf, partnerName: e.target.value })} />
+                    <input placeholder="სტუდია" value={nf.clubName} onChange={(e) => setNf({ ...nf, clubName: e.target.value })} />
+                    <div className="ra-row">
+                      <select value={nf.coachId} onChange={(e) => setNf({ ...nf, coachId: e.target.value })}><option value="">მწვრთნელი — მოგვიანებით</option>{p.coaches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+                      <label>გაკვეთილი<input type="number" min={1} max={20} value={nf.lessons} onChange={(e) => setNf({ ...nf, lessons: Math.max(1, Number(e.target.value) || 1) })} /></label>
+                    </div>
+                    <div className="ra-row"><input placeholder="ტელეფონი" value={nf.phone} onChange={(e) => setNf({ ...nf, phone: e.target.value })} /><input placeholder="ელფოსტა" value={nf.email} onChange={(e) => setNf({ ...nf, email: e.target.value })} /></div>
+                    <div className="ra-act"><button type="button" onClick={() => setAdding(false)}>გაუქმება</button><button type="submit" className="cal-save">დამატება</button></div>
+                  </form>)}
+              </div>
               <div className="rail-h"><input placeholder="ძებნა: სახელი, სტუდია…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
               <div className="rail-list">
                 {reqs.length === 0 && <p className="rail-empty">მოთხოვნები არ არის</p>}

@@ -4,7 +4,7 @@ import { loadReport } from "@/lib/seminar-report";
 import { scheduleUrl } from "@/lib/seminar-share";
 import { scheduleSig } from "@/lib/schedule-sig";
 import { dayKey, fmtDay, fmtDayShort, requireSeminarAccess, toTbilisiInput } from "@/lib/seminars";
-import { calPlace, calSendMails, calSetLessons, calUnplace, hallAddJson, hallRemoveJson, sessRemove, sessSave } from "@/app/portal/seminars/actions";
+import { calAddRequest, calPlace, calSendMails, calSetLessons, calUnplace, hallAddJson, hallRemoveJson, sessRemove, sessSave } from "@/app/portal/seminars/actions";
 import CalendarApp from "./CalendarApp";
 
 export const dynamic = "force-dynamic";
@@ -56,6 +56,7 @@ export default async function SeminarCalendarPage({ params, searchParams }: { pa
       place={calPlace}
       unplace={calUnplace}
       setLessonsCount={calSetLessons}
+      addRequest={calAddRequest}
       sendMails={calSendMails}
       sessSave={sessSave}
       sessRemove={sessRemove}
