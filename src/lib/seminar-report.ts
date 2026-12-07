@@ -39,7 +39,7 @@ export async function loadReport(id: string) {
     include: {
       coaches: { orderBy: { sortOrder: "asc" } },
       registrations: { orderBy: [{ createdAt: "asc" }] },
-      requests: { include: { coach: true }, orderBy: [{ createdAt: "asc" }] },
+      requests: { include: { coach: true, lessonSlots: { orderBy: { startsAt: "asc" } } }, orderBy: [{ createdAt: "asc" }] },
       slots: { include: { coach: true }, orderBy: [{ startsAt: "asc" }] },
     },
   });

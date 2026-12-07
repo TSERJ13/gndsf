@@ -701,14 +701,30 @@ model SeminarIndividualRequest {
   scheduledEnd   DateTime?
   adminNote      String?
   requestedById  String?
+  scheduleSentAt DateTime?            // when the schedule e-mail last went out
+  scheduleSig    String?              // fingerprint of what that e-mail contained
   createdAt      DateTime             @default(now())
 
-  seminar Seminar      @relation(fields: [seminarId], references: [id], onDelete: Cascade)
-  coach   SeminarCoach? @relation(fields: [coachId], references: [id], onDelete: SetNull)
-  athlete Athlete?     @relation(fields: [athleteId], references: [id], onDelete: SetNull)
+  seminar     Seminar               @relation(fields: [seminarId], references: [id], onDelete: Cascade)
+  coach       SeminarCoach?         @relation(fields: [coachId], references: [id], onDelete: SetNull)
+  athlete     Athlete?              @relation(fields: [athleteId], references: [id], onDelete: SetNull)
+  lessonSlots SeminarRequestLesson[]
 
   @@index([seminarId, status])
   @@index([athleteId])
+}
+
+// One scheduled lesson of an individual request (a request may have several lessons).
+model SeminarRequestLesson {
+  id        String   @id @default(uuid())
+  requestId String
+  startsAt  DateTime
+  endsAt    DateTime
+  sortOrder Int      @default(0)
+
+  request SeminarIndividualRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId])
 }
 
 // Bookable private-lesson slot with a coach. bookedAt = null → free.

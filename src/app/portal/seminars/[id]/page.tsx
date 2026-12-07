@@ -4,6 +4,7 @@ import ReportsMenu from "./ReportsMenu";
 import CopyLink from "./CopyLink";
 import StatusSelect from "./StatusSelect";
 import DeleteButton from "./DeleteButton";
+import LessonFields from "./LessonFields";
 import FormSelect from "./FormSelect";
 import { CURRENCIES, CURRENCY_LABEL, currencySymbol, fmtMoney } from "@/lib/currency";
 import { shareUrl } from "@/lib/seminar-share";
@@ -29,6 +30,8 @@ import {
   deleteRegistration,
   deleteRequest,
   scheduleRequest,
+  resendRequestMail,
+  emailFullSchedule,
   setRegistrationStatus,
   updateSeminar,
   updatePrices,
@@ -266,8 +269,8 @@ export default async function AdminSeminar({
           </div>
         </div>
 
-        {ok && <p className="rounded-lg border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">შენახულია.</p>}
-        {error && <p className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">გადაამოწმეთ შევსებული ველები (დრო/დასრულება დაწყების შემდეგ უნდა იყოს).</p>}
+        {ok && <p className="rounded-lg border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">{ok === "mail" ? "შენახულია. განრიგი ელფოსტით გაეგზავნა მონაწილეს." : ok === "mailed" ? "ცხრილი თქვენს ელფოსტაზე გაიგზავნა." : "შენახულია."}</p>}
+        {error && <p className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">{error === "mail" ? "წერილი ვერ გაიგზავნა (გადაამოწმეთ ელფოსტა და გაკვეთილების დრო)." : error === "slot" ? "დაგეგმილად რომ მონიშნოთ, ყველა გაკვეთილს დრო უნდა ჰქონდეს (დასრულება დაწყების შემდეგ)." : "გადაამოწმეთ შევსებული ველები (დრო/დასრულება დაწყების შემდეგ უნდა იყოს)."}</p>}
 
         <div className="flex items-center gap-2">
         <nav className="flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-xl bg-neutral-100 p-1">
@@ -510,33 +513,54 @@ export default async function AdminSeminar({
               ინდივიდუალური გაკვეთილის მოთხოვნები ({s.requests.length})
               <span className="ml-2 rounded bg-green-100 px-2 py-0.5 text-xs text-green-800">{t.requestsByStatus.SCHEDULED} დაგეგმილი</span>
             </h2>
-            <a target="_blank" rel="noopener" href={pdf("slots")} className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 shadow-sm transition hover:border-[#7a1620] hover:text-[#7a1620]"><svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" /></svg>PDF · მოთხოვნები</a>
-          </div>
-          <p className="text-sm text-neutral-500">რეგისტრანტი მხოლოდ სახელს, სტუდიას, ტელეფონს (SMS-ით დადასტურებულს) და ელფოსტას მიუთითებს. ლექტორსა და დროს თქვენ ადგენთ აქ.</p>
-          {s.requests.length === 0 && <p className={`${card} text-sm text-neutral-500`}>მოთხოვნები ჯერ არ არის.</p>}
-          <div className="space-y-3">
-            {s.requests.map((q) => (
-              <form key={q.id} action={scheduleRequest} className={`${card} grid gap-3 md:grid-cols-[1.3fr_1fr_1fr_auto] md:items-end`}>
-                <input type="hidden" name="id" value={q.id} />
-                <div className="md:row-span-2">
-                  <div className="font-medium">{q.fullName}</div>
-                  {q.partnerName && <div className="text-xs text-neutral-600">მეწყვილე: <b>{q.partnerName}</b></div>}
-                  <div className="text-xs text-neutral-500">{q.clubName ?? "—"}</div>
-                  <div className="mt-1 text-xs tabular-nums">{q.contactPhone ?? "—"}{q.email ? ` · ${q.email}` : ""}</div>
-                  <div className="mt-1 text-[11px] text-neutral-400">{fmtDateTime(q.createdAt)}</div>
-                </div>
-                <label className={label}>სტატუსი
-                  <FormSelect name="status" defaultValue={q.status} options={Object.entries(REQUEST_STATUS_LABELS).map(([k, v]) => ({ value: k, label: v }))} />
-                </label>
-                <label className={label}>ლექტორი
-                  <FormSelect name="coachId" defaultValue={q.coachId ?? ""} options={[{ value: "", label: "—" }, ...s.coaches.map((c) => ({ value: c.id, label: c.name }))]} />
-                </label>
-                <div className="flex gap-2"><button className={btn}>შენახვა</button><DeleteButton action={deleteRequest} message={`წაიშალოს მოთხოვნა: ${q.fullName ?? ""}? ეს მოქმედება ვერ გაუქმდება.`} className="py-2 text-sm" /></div>
-                <label className={label}>დაწყება<input name="scheduledStart" type="datetime-local" defaultValue={toTbilisiInput(q.scheduledStart)} className={input} /></label>
-                <label className={label}>დასრულება<input name="scheduledEnd" type="datetime-local" defaultValue={toTbilisiInput(q.scheduledEnd)} className={input} /></label>
-                <label className={label}>შენიშვნა<input name="adminNote" defaultValue={q.adminNote ?? ""} className={input} /></label>
+            <div className="flex flex-wrap items-center gap-2">
+              <a target="_blank" rel="noopener" href={pdf("slots")} className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 shadow-sm transition hover:border-[#7a1620] hover:text-[#7a1620]"><svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" /></svg>PDF · ყველა ინდივიდუალური</a>
+              <form action={emailFullSchedule}>
+                <input type="hidden" name="seminarId" value={s.id} />
+                <button className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 shadow-sm transition hover:border-[#7a1620] hover:text-[#7a1620]"><svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg>ცხრილი მეილზე</button>
               </form>
-            ))}
+            </div>
+          </div>
+          <p className="text-sm text-neutral-500">რეგისტრანტი მხოლოდ სახელს, სტუდიას, ტელეფონს (SMS-ით დადასტურებულს) და ელფოსტას მიუთითებს. ლექტორს, გაკვეთილების რაოდენობას და დროებს თქვენ ადგენთ აქ. „დაგეგმილი“ სტატუსით შენახვისას მონაწილეს ავტომატურად გაუგზავნება წერილი თავისი ცხრილით (PDF-ითაც).</p>
+          {s.requests.length === 0 && <p className={`${card} text-sm text-neutral-500`}>მოთხოვნები ჯერ არ არის.</p>}
+          <div className="space-y-4">
+            {s.requests.map((q) => {
+              const initial = (q.lessonSlots.length ? q.lessonSlots : q.scheduledStart && q.scheduledEnd ? [{ startsAt: q.scheduledStart, endsAt: q.scheduledEnd }] : []).map((l) => ({ s: toTbilisiInput(l.startsAt), e: toTbilisiInput(l.endsAt) }));
+              return (
+                <div key={q.id} className={`${card} space-y-4`}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="font-medium">{q.fullName}</div>
+                      {q.partnerName && <div className="text-xs text-neutral-600">მეწყვილე: <b>{q.partnerName}</b></div>}
+                      <div className="text-xs text-neutral-500">{q.clubName ?? "—"}</div>
+                      <div className="mt-1 text-xs tabular-nums">{q.contactPhone ?? "—"}{q.email ? ` · ${q.email}` : ""}</div>
+                      <div className="mt-1 text-[11px] text-neutral-400">{fmtDateTime(q.createdAt)}</div>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      {q.scheduleSentAt && <span className="rounded-full bg-green-50 px-2.5 py-1 text-[11px] font-medium text-green-800">წერილი გაიგზავნა · {fmtDateTime(q.scheduleSentAt)}</span>}
+                      <a target="_blank" rel="noopener" href={pdf("request", `&rid=${q.id}`)} className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 shadow-sm transition hover:border-[#7a1620] hover:text-[#7a1620]"><svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" /></svg>PDF · ცხრილი</a>
+                      {q.status === "SCHEDULED" && q.email && (
+                        <form action={resendRequestMail}><input type="hidden" name="id" value={q.id} /><button className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 shadow-sm transition hover:border-[#7a1620] hover:text-[#7a1620]">{q.scheduleSentAt ? "ხელახლა გაგზავნა" : "გაგზავნა მეილზე"}</button></form>
+                      )}
+                    </div>
+                  </div>
+                  <form action={scheduleRequest} className="space-y-4">
+                  <input type="hidden" name="id" value={q.id} />
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className={label}>სტატუსი
+                      <FormSelect name="status" defaultValue={q.status} options={Object.entries(REQUEST_STATUS_LABELS).map(([k, v]) => ({ value: k, label: v }))} />
+                    </label>
+                    <label className={label}>ლექტორი
+                      <FormSelect name="coachId" defaultValue={q.coachId ?? ""} options={[{ value: "", label: "—" }, ...s.coaches.map((c) => ({ value: c.id, label: c.name }))]} />
+                    </label>
+                  </div>
+                  <LessonFields initial={initial} lessons={q.lessons} />
+                  <label className={`${label} block`}>შენიშვნა (წერილშიც ჩანს)<input name="adminNote" defaultValue={q.adminNote ?? ""} className={input} /></label>
+                  <div className="flex gap-2"><button className={btn}>შენახვა</button><DeleteButton action={deleteRequest} message={`წაიშალოს მოთხოვნა: ${q.fullName ?? ""}? ეს მოქმედება ვერ გაუქმდება.`} className="py-2 text-sm" /></div>
+                  </form>
+                </div>
+              );
+            })}
           </div>
         </section>
       )}

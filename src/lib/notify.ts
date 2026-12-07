@@ -7,13 +7,21 @@ import { siteUrl } from "./tokens";
 import { renderEmailHtml, renderEmailText, type EmailContent } from "./emailTemplate";
 import { KIND_LABELS, ROLE_LABELS, dayKey, fmtDay, fmtRange, fmtTime } from "./seminars";
 
-async function send(to: string | string[] | null | undefined, subject: string, content: EmailContent) {
+// Resolves true when the mail was handed to the provider.
+async function send(
+  to: string | string[] | null | undefined,
+  subject: string,
+  content: EmailContent,
+  attachments?: { filename: string; content: Buffer }[],
+): Promise<boolean> {
   const list = (Array.isArray(to) ? to : [to]).filter((x): x is string => !!x && x.includes("@"));
-  if (!list.length || !mailConfigured()) return;
+  if (!list.length || !mailConfigured()) return false;
   try {
-    await sendMail({ to: list, subject, text: renderEmailText(content), html: renderEmailHtml(content) });
+    await sendMail({ to: list, subject, text: renderEmailText(content), html: renderEmailHtml(content), attachments });
+    return true;
   } catch (e) {
     console.error(`notify failed (${subject}):`, e);
+    return false;
   }
 }
 
@@ -251,6 +259,78 @@ export function seminarIndividualRequested(
     facts: seminarFacts(s, [["მონაწილე", p.fullName], ["სტუდია", p.clubName]]),
     cta: seminarCta(s),
   });
+}
+
+// Sent when the organizer schedules an individual request: the participant's own lesson table
+// (the matching PDF is attached by the caller).
+export function seminarRequestScheduled(
+  to: string | null | undefined,
+  s: SeminarForMail,
+  p: {
+    fullName: string;
+    clubName: string | null;
+    partnerName: string | null;
+    coach: string | null;
+    lessons: { startsAt: Date; endsAt: Date }[];
+    amount: string | null;
+    note: string | null;
+  },
+  attachments?: { filename: string; content: Buffer }[],
+) {
+  const lessons = [...p.lessons].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+  const days = new Map<string, { startsAt: Date; endsAt: Date; n: number }[]>();
+  lessons.forEach((x, i) => days.set(dayKey(x.startsAt), [...(days.get(dayKey(x.startsAt)) ?? []), { ...x, n: i + 1 }]));
+  return send(
+    to,
+    `GNDSF — თქვენი ინდივიდუალური გაკვეთილების განრიგი: ${s.title}`,
+    {
+      heading: "ინდივიდუალური გაკვეთილები დაგეგმილია",
+      paragraphs: [
+        `გამარჯობა, ${p.fullName}!`,
+        `თქვენი მოთხოვნა ღონისძიებაზე „${s.title}“ დამტკიცდა. გაკვეთილების განრიგი ქვემოთაა${attachments?.length ? " და PDF ცხრილი თან გიერთვით" : ""}.`,
+        p.note ? `შენიშვნა: ${p.note}` : "",
+        s.contactPhone ? `კითხვებისთვის: ${s.contactPhone}` : "",
+      ].filter(Boolean),
+      schedule: {
+        title: `გაკვეთილები (${lessons.length})`,
+        days: [...days.values()].map((d) => ({
+          label: fmtDay(d[0].startsAt),
+          rows: d.map((x) => ({
+            time: `${fmtTime(x.startsAt)}–${fmtTime(x.endsAt)}`,
+            title: `გაკვეთილი ${x.n}`,
+            detail: p.coach ?? undefined,
+          })),
+        })),
+      },
+      facts: seminarFacts(s, [
+        ["მონაწილე", p.fullName],
+        ...(p.partnerName ? [["მეწყვილე", p.partnerName] as [string, string]] : []),
+        ...(p.clubName ? [["სტუდია", p.clubName] as [string, string]] : []),
+        ...(p.coach ? [["ლექტორი", p.coach] as [string, string]] : []),
+        ["გაკვეთილების რაოდენობა", String(lessons.length)],
+        ...(p.amount ? [["გადასახდელი", p.amount] as [string, string]] : []),
+      ]),
+      cta: seminarCta(s),
+    },
+    attachments,
+  );
+}
+
+// The full individual-lessons table, e-mailed to the organizer / admin who asked for it.
+export function seminarScheduleToStaff(
+  to: string | null | undefined,
+  title: string,
+  attachments: { filename: string; content: Buffer }[],
+) {
+  return send(
+    to,
+    `GNDSF — ინდივიდუალური გაკვეთილების ცხრილი: ${title}`,
+    {
+      heading: "ინდივიდუალური გაკვეთილების ცხრილი",
+      paragraphs: [`თან გიერთვით ღონისძიების „${title}“ ყველა ინდივიდუალური გაკვეთილის სრული ცხრილი (PDF).`],
+    },
+    attachments,
+  );
 }
 
 export function seminarSlotsBooked(
