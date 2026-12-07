@@ -115,7 +115,7 @@ async function xlsx(id: string) {
 
   sheet(
     "ფინანსები",
-    [{ header: "მიმართულება", width: 32 }, { header: "რაოდენობა", width: 12 }, { header: `ფასი ${currencySymbol(report.seminar.currency)}`, width: 12 }, { header: `ჯამი ${currencySymbol(report.seminar.currency)}`, width: 14 }, { header: "დადასტურებული ₾", width: 18 }],
+    [{ header: "მიმართულება", width: 32 }, { header: "რაოდენობა", width: 12 }, { header: `ფასი ${currencySymbol(report.seminar.currency)}`, width: 12 }, { header: `ჯამი ${currencySymbol(report.seminar.currency)}`, width: 14 }, { header: `დადასტურებული ${currencySymbol(report.seminar.currency)}`, width: 18 }],
     [
       ...report.finance.items.map((x) => [x.label, x.count, x.unit, x.amount, x.paid]),
       ["სულ", "", "", report.finance.total, report.finance.paid],

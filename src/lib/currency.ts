@@ -10,7 +10,7 @@ export const CURRENCY_LABEL: Record<Currency, string> = {
 const SYMBOL: Record<Currency, string> = { GEL: "₾", EUR: "€", USD: "$" };
 const WORD: Record<Currency, string> = { GEL: "ლარი", EUR: "ევრო", USD: "დოლარი" };
 
-export const asCurrency = (v: string | null | undefined): Currency => ((CURRENCIES as readonly string[]).includes(v ?? "") ? (v as Currency) : "GEL");
+export const asCurrency = (v: string | null | undefined): Currency => ((CURRENCIES as readonly string[]).includes(v ?? "") ? (v as Currency) : "EUR");
 export const currencySymbol = (c: string | null | undefined) => SYMBOL[asCurrency(c)];
 // the embedded PDF font lacks ₾ → words are used in PDFs
 export const currencyWord = (c: string | null | undefined) => WORD[asCurrency(c)];
