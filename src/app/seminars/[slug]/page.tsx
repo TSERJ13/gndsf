@@ -165,25 +165,22 @@ export default async function SeminarPage({
       ? [{
           id: "individual", label: t("ინდივიდუალური"),
           node: (
-            <div className="space-y-5">
-              <p className="text-sm text-white/70">{t("ინდივიდუალური გაკვეთილისთვის მოგვწერეთ WhatsApp-ზე — მიუთითეთ სახელი, გვარი, მეწყვილე და სასურველი ლექტორი. დროს და ლექტორს ჩვენ დაგიდასტურებთ.")}</p>
-              <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-4">
+              <div>
+                <h3 className="text-base font-semibold text-white">{t("ინდივიდუალურის დასაჯავშნად მოგვწერეთ WhatsApp-ზე")}</h3>
+                <p className="mt-1 text-sm text-white/55">{t("მიუთითეთ სახელი, გვარი, მეწყვილე და სასურველი ლექტორი — დროს ჩვენ დაგიდასტურებთ.")}</p>
+              </div>
+              <div className="flex flex-wrap gap-2.5">
                 {WHATSAPP.map((n) => (
                   <a
                     key={n.wa}
                     href={`https://wa.me/${n.wa}?text=${encodeURIComponent(`გამარჯობა! მინდა ინდივიდუალური გაკვეთილი — ${seminar.title}`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group flex items-center gap-4 rounded-2xl border border-emerald-400/40 bg-emerald-400/10 px-5 py-4 transition hover:bg-emerald-400/20"
+                    className="inline-flex items-center gap-2.5 rounded-full bg-[#25D366] py-2 pl-2.5 pr-4 text-sm font-semibold tabular-nums text-white shadow transition hover:bg-[#1ebe5a]"
                   >
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white">
-                      <svg viewBox="0 0 24 24" className="h-7 w-7" fill="currentColor" aria-hidden><path d="M12.04 2a9.9 9.9 0 0 0-8.5 14.9L2 22l5.25-1.5A9.9 9.9 0 1 0 12.04 2Zm5.8 14.1c-.25.7-1.45 1.35-2 1.4-.5.05-1.15.07-1.85-.12a16.7 16.7 0 0 1-1.7-.63c-3-1.3-4.95-4.3-5.1-4.5-.15-.2-1.2-1.6-1.2-3s.75-2.1 1-2.4c.25-.3.55-.35.75-.35h.55c.18 0 .42-.07.65.5.25.6.85 2.1.92 2.25.08.15.12.33.02.52-.1.2-.15.32-.3.5-.15.17-.32.38-.45.5-.15.15-.3.3-.13.6.17.3.77 1.27 1.65 2.05 1.13 1 2.1 1.32 2.4 1.47.3.15.47.12.65-.07.17-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.7.8 2 .95.3.15.5.22.57.35.07.12.07.72-.18 1.42Z" /></svg>
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-xs font-bold uppercase tracking-widest text-emerald-200/80">WhatsApp</span>
-                      <span className="block text-lg font-semibold tabular-nums text-white">{n.label}</span>
-                    </span>
-                    <span aria-hidden className="ml-auto text-emerald-200/70 transition group-hover:translate-x-0.5">→</span>
+                    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden><path d="M12.04 2a9.9 9.9 0 0 0-8.5 14.9L2 22l5.25-1.5A9.9 9.9 0 1 0 12.04 2Zm5.8 14.1c-.25.7-1.45 1.35-2 1.4-.5.05-1.15.07-1.85-.12a16.7 16.7 0 0 1-1.7-.63c-3-1.3-4.95-4.3-5.1-4.5-.15-.2-1.2-1.6-1.2-3s.75-2.1 1-2.4c.25-.3.55-.35.75-.35h.55c.18 0 .42-.07.65.5.25.6.85 2.1.92 2.25.08.15.12.33.02.52-.1.2-.15.32-.3.5-.15.17-.32.38-.45.5-.15.15-.3.3-.13.6.17.3.77 1.27 1.65 2.05 1.13 1 2.1 1.32 2.4 1.47.3.15.47.12.65-.07.17-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.7.8 2 .95.3.15.5.22.57.35.07.12.07.72-.18 1.42Z" /></svg>
+                    {n.label}
                   </a>
                 ))}
               </div>
