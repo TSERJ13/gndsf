@@ -53,8 +53,11 @@ export default async function SchedulePage({
   const everything = [...program, ...individual, ...exams].sort((a, b) => a.start.getTime() - b.start.getTime());
   const all = { program, individual, exams }[tab as "program" | "individual" | "exams"];
   const items = all;
-  const allDays = [...new Set(all.map((x) => dayKey(x.start)))].sort();
-  const day = allDays.includes(sp.day ?? "") ? sp.day! : view === "cal" ? (allDays[0] ?? "") : "";
+  const rangeDays: string[] = [];
+  for (let d = new Date(`${dayKey(s.startDate)}T12:00:00+04:00`); dayKey(d) <= dayKey(s.endDate) && rangeDays.length < 14; d = new Date(d.getTime() + 86400000)) rangeDays.push(dayKey(d));
+  const allDays = [...new Set([...rangeDays, ...everything.map((x) => dayKey(x.start))])].sort();
+  const dayDate = (k: string) => new Date(`${k}T12:00:00+04:00`);
+  const day = allDays.includes(sp.day ?? "") ? sp.day! : view === "cal" ? (allDays.find((k) => all.some((x) => dayKey(x.start) === k)) ?? allDays[0] ?? "") : "";
   const shown = day ? items.filter((x) => dayKey(x.start) === day) : items;
   const days = [...new Set(shown.map((x) => dayKey(x.start)))];
   const href = (o: { tab?: string; day?: string; view?: string }) => {
@@ -85,8 +88,7 @@ export default async function SchedulePage({
         <div className="flex gap-2 overflow-x-auto">
           {view !== "cal" && <a href={href({ day: "" })} className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium ${!day ? "border-[#7a1620] bg-[#7a1620] text-white" : "border-neutral-300 bg-white text-neutral-700"}`}>ყველა დღე</a>}
           {allDays.map((d) => {
-            const first = all.find((x) => dayKey(x.start) === d)!;
-            return <a key={d} href={href({ day: d })} className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-medium ${day === d ? "border-[#7a1620] bg-[#7a1620] text-white" : "border-neutral-300 bg-white text-neutral-700"}`}>{fmtDay(first.start)}</a>;
+            return <a key={d} href={href({ day: d })} className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-medium ${day === d ? "border-[#7a1620] bg-[#7a1620] text-white" : "border-neutral-300 bg-white text-neutral-700"}`}>{fmtDay(dayDate(d))}</a>;
           })}
         </div>
       )}
@@ -99,7 +101,7 @@ export default async function SchedulePage({
 
             {view === "cal" && (() => {
         const list = shown;
-        if (!list.length) return <p className="rounded-xl border border-neutral-200 bg-white p-6 text-center text-sm text-neutral-500">განრიგი ჯერ არ არის გამოქვეყნებული.</p>;
+        if (!list.length) return <p className="rounded-xl border border-neutral-200 bg-white p-6 text-center text-sm text-neutral-500">ამ დღეს განრიგი ჯერ არ არის გამოქვეყნებული.</p>;
         const cols = [...new Set(list.flatMap((x) => (x.lects.length ? x.lects : ["საერთო"])))];
         const lo = Math.min(9 * 60, Math.floor(Math.min(...list.map((x) => mins(x.start))) / 60) * 60);
         const hi = Math.max(24 * 60, Math.ceil(Math.max(...list.map((x) => mins(x.end))) / 60) * 60);
