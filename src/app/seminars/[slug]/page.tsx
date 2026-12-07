@@ -216,14 +216,22 @@ export default async function SeminarPage({
         <div id="register" className="scroll-mt-24 border-t border-white/10 px-5 py-10 md:px-10">
           <h2 className="text-xs font-bold uppercase tracking-[0.25em] text-[#c49a5b]">{t("რეგისტრაცია")}</h2>
           <p className="mt-2 text-sm text-white/60">{t("ანგარიშის გარეშე — აირჩიე, როგორ რეგისტრირდები.")}</p>
-          {ok && (
-            <p className="mt-4 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200">
-              {ok === "dup" ? t("თქვენ უკვე რეგისტრირებული ხართ. დადასტურება და გრაფიკი ხელახლა გამოგიგზავნეთ ელფოსტაზე.") : ok === "inddup" ? t("თქვენი მოთხოვნა უკვე გვაქვს — ორგანიზატორი დაგიკავშირდებათ.") : ok === "ind" ? t("მოთხოვნა მიღებულია! ორგანიზატორი დაგიკავშირდებათ.") : t("რეგისტრაცია მიღებულია. გმადლობთ!")}
-            </p>
-          )}
           {error && MSG[error] && <p className="mt-4 rounded-lg border border-rose-400/40 bg-rose-400/10 px-4 py-3 text-sm text-rose-200">{t(MSG[error])}</p>}
           <div className="mt-6">
-            {regOpen ? (
+            {ok && !error ? (
+              <div role="status" className="rounded-2xl border border-emerald-400/40 bg-emerald-400/10 px-6 py-10 text-center">
+                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-400/20 text-emerald-300">
+                  <svg viewBox="0 0 24 24" className="h-9 w-9" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
+                </div>
+                <h3 className="mt-5 text-xl font-bold text-emerald-100 md:text-2xl">
+                  {ok === "dup" ? t("თქვენ უკვე რეგისტრირებული ხართ") : ok === "inddup" ? t("თქვენი მოთხოვნა უკვე გვაქვს") : ok === "ind" ? t("მოთხოვნა მიღებულია!") : t("რეგისტრაცია წარმატებით დასრულდა!")}
+                </h3>
+                <p className="mx-auto mt-3 max-w-md text-sm text-emerald-100/80">
+                  {ok === "dup" ? t("დადასტურება და გრაფიკი ხელახლა გამოგიგზავნეთ ელფოსტაზე.") : ok === "inddup" || ok === "ind" ? t("ორგანიზატორი დაგიკავშირდებათ მითითებულ ტელეფონზე.") : t("დადასტურება გამოგეგზავნებათ მითითებულ ელფოსტაზე. გმადლობთ!")}
+                </p>
+                <a href={`/seminars/${slug}#register`} className="mt-6 inline-block rounded-lg border border-emerald-300/50 px-5 py-2.5 text-sm font-medium text-emerald-100 hover:bg-emerald-400/10">{t("კიდევ ერთი რეგისტრაცია")}</a>
+              </div>
+            ) : regOpen ? (
               <RegistrationTabs tabs={tabs} initial={tab} />
             ) : (
               <p className="text-white/60">{t("რეგისტრაცია დახურულია.")}</p>
