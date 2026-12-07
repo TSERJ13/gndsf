@@ -1,6 +1,6 @@
 "use server";
 
-import { createHash } from "node:crypto";
+import { scheduleSig, type SigLesson } from "@/lib/schedule-sig";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
@@ -278,24 +278,30 @@ export async function freeSlot(formData: FormData) {
   redirect(`/portal/seminars/${x.seminarId}?tab=slots&ok=saved#slots`);
 }
 
-// Organizer / staff processes a private-lesson request: lecturer, number of lessons,
-// a time for each lesson, status and a note. Scheduling e-mails the participant their table.
+// Organizer / staff processes a private-lesson request: number of lessons, and for every lesson a
+// time, a lecturer and a hall; plus status and a note. Scheduling e-mails the participant their table.
 export async function scheduleRequest(formData: FormData) {
   const id = str(formData, "id");
   const status = str(formData, "status") as SeminarRequestStatus;
   const r0 = await db.seminarIndividualRequest.findUniqueOrThrow({ where: { id } });
   const { user } = await requireSeminarAccess(r0.seminarId);
   const n = Math.min(20, Math.max(1, parseInt(str(formData, "lessons"), 10) || 1));
-  const times: { startsAt: Date; endsAt: Date }[] = [];
+  const [coaches, halls] = await Promise.all([
+    db.seminarCoach.findMany({ where: { seminarId: r0.seminarId }, select: { id: true } }),
+    db.seminarHall.findMany({ where: { seminarId: r0.seminarId }, select: { id: true } }),
+  ]);
+  const coachIds = new Set(coaches.map((c) => c.id));
+  const hallIds = new Set(halls.map((h) => h.id));
+  const times: LessonTime[] = [];
   for (let i = 0; i < n; i++) {
     const a = parseTbilisi(str(formData, `ls_${i}`));
     const b = parseTbilisi(str(formData, `le_${i}`));
-    if (a && b && b > a) times.push({ startsAt: a, endsAt: b });
+    const c = str(formData, `lc_${i}`);
+    const h = str(formData, `lh_${i}`);
+    if (a && b && b > a) times.push({ startsAt: a, endsAt: b, coachId: coachIds.has(c) ? c : null, hallId: hallIds.has(h) ? h : null });
   }
   times.sort((x, y) => x.startsAt.getTime() - y.startsAt.getTime());
   if (status === "SCHEDULED" && times.length !== n) redirect(`/portal/seminars/${r0.seminarId}?tab=requests&error=slot`);
-  const coachId = opt(formData, "coachId");
-  const coach = coachId ? await db.seminarCoach.findFirst({ where: { id: coachId, seminarId: r0.seminarId }, select: { id: true } }) : null;
   const scheduled = status === "SCHEDULED";
   const [r] = await db.$transaction([
     db.seminarIndividualRequest.update({
@@ -303,7 +309,7 @@ export async function scheduleRequest(formData: FormData) {
       data: {
         status,
         lessons: n,
-        coachId: coach?.id ?? null,
+        coachId: times[0]?.coachId ?? null,
         scheduledStart: scheduled ? times[0].startsAt : null,
         scheduledEnd: scheduled ? times[0].endsAt : null,
         adminNote: opt(formData, "adminNote"),
@@ -315,25 +321,24 @@ export async function scheduleRequest(formData: FormData) {
   await audit(user.id, "SEMINAR_REQUEST_UPDATE", r.seminarId, `${id}: ${status}`);
 
   // e-mail the participant when the schedule is new or changed
-  const sig = scheduleSig(coach?.id ?? null, times);
-  const mail = scheduled && !!r.email && sig !== r0.scheduleSig;
+  const mail = scheduled && !!r.email && scheduleSig(times) !== r0.scheduleSig;
   if (mail) after(() => sendScheduleMail(id).catch((e) => console.error("schedule mail", e)));
   refresh(r.seminarId);
   redirect(`/portal/seminars/${r.seminarId}?tab=requests&ok=${mail ? "mail" : "saved"}`);
 }
 
-const scheduleSig = (coachId: string | null, times: { startsAt: Date; endsAt: Date }[]) =>
-  createHash("sha1").update([coachId ?? "", ...times.map((t) => `${t.startsAt.getTime()}-${t.endsAt.getTime()}`)].join("|")).digest("hex").slice(0, 20);
+type LessonTime = SigLesson;
 
 // Builds the participant's table (HTML + PDF attachment) and sends it; records what was sent.
 async function sendScheduleMail(requestId: string) {
   const q = await db.seminarIndividualRequest.findUnique({
     where: { id: requestId },
-    include: { coach: true, lessonSlots: { orderBy: { startsAt: "asc" } }, seminar: { include: { sessions: { orderBy: { startsAt: "asc" } } } } },
+    include: { coach: true, lessonSlots: { include: { coach: true, hall: true }, orderBy: { startsAt: "asc" } }, seminar: { include: { sessions: { orderBy: { startsAt: "asc" } } } } },
   });
   if (!q || !q.email || q.status !== "SCHEDULED" || q.lessonSlots.length === 0) return false;
-  const unit = q.coach?.priceIndividual ?? q.seminar.priceIndividual;
-  const amount = unit != null ? fmtMoney(unit * q.lessonSlots.length, q.seminar.currency) : null;
+  const price = (l: (typeof q.lessonSlots)[number]) => (l.coach ?? q.coach)?.priceIndividual ?? q.seminar.priceIndividual;
+  const total = q.lessonSlots.reduce((n, l) => n + (price(l) ?? 0), 0);
+  const amount = q.lessonSlots.some((l) => price(l) != null) ? fmtMoney(total, q.seminar.currency) : null;
   let attachments: { filename: string; content: Buffer }[] | undefined;
   try {
     const report = await loadReport(q.seminarId);
@@ -344,10 +349,17 @@ async function sendScheduleMail(requestId: string) {
   const ok = await seminarRequestScheduled(
     q.email,
     q.seminar,
-    { fullName: q.fullName ?? "", clubName: q.clubName, partnerName: q.partnerName, coach: q.coach?.name ?? null, lessons: q.lessonSlots, amount, note: q.adminNote },
+    {
+      fullName: q.fullName ?? "",
+      clubName: q.clubName,
+      partnerName: q.partnerName,
+      lessons: q.lessonSlots.map((l) => ({ startsAt: l.startsAt, endsAt: l.endsAt, coach: (l.coach ?? q.coach)?.name ?? null, hall: l.hall?.name ?? null })),
+      amount,
+      note: q.adminNote,
+    },
     attachments,
   );
-  if (ok) await db.seminarIndividualRequest.update({ where: { id: requestId }, data: { scheduleSentAt: new Date(), scheduleSig: scheduleSig(q.coachId, q.lessonSlots) } });
+  if (ok) await db.seminarIndividualRequest.update({ where: { id: requestId }, data: { scheduleSentAt: new Date(), scheduleSig: scheduleSig(q.lessonSlots) } });
   return ok;
 }
 
@@ -373,4 +385,113 @@ export async function emailFullSchedule(formData: FormData) {
     ok = await seminarScheduleToStaff(user.email, report.seminar.title, [{ filename: "individual-schedule.pdf", content: pdf }]);
   }
   redirect(`/portal/seminars/${seminarId}?tab=requests&${ok ? "ok=mailed" : "error=mail"}`);
+}
+
+// ── Calendar (drag & drop) ─────────────────────────────────────
+
+// Keeps a request consistent with its placed lessons: all placed → scheduled, otherwise waiting.
+async function syncRequest(requestId: string) {
+  const q = await db.seminarIndividualRequest.findUniqueOrThrow({ where: { id: requestId }, include: { lessonSlots: { orderBy: { startsAt: "asc" } } } });
+  const placed = q.lessonSlots.length;
+  const lessons = Math.max(q.lessons, placed, 1);
+  let status = q.status;
+  if (status === "PENDING" && placed > 0 && placed >= lessons) status = "SCHEDULED";
+  else if (status === "SCHEDULED" && placed < lessons) status = "PENDING";
+  const first = q.lessonSlots[0];
+  await db.$transaction([
+    ...q.lessonSlots.map((l, i) => db.seminarRequestLesson.update({ where: { id: l.id }, data: { sortOrder: i } })),
+    db.seminarIndividualRequest.update({
+      where: { id: requestId },
+      data: {
+        lessons,
+        status,
+        coachId: first?.coachId ?? null,
+        scheduledStart: status === "SCHEDULED" && first ? first.startsAt : null,
+        scheduledEnd: status === "SCHEDULED" && first ? first.endsAt : null,
+      },
+    }),
+  ]);
+  return q.seminarId;
+}
+
+export type CalResult = { ok: boolean; id?: string; error?: string };
+
+// Place a lesson on the calendar (new or moved): day "YYYY-MM-DD", start = minutes after midnight (Tbilisi).
+export async function calPlace(input: { requestId: string; lessonId: string | null; day: string; start: number; dur: number; coachId: string | null; hallId: string | null }): Promise<CalResult> {
+  const q = await db.seminarIndividualRequest.findUnique({ where: { id: input.requestId }, include: { _count: { select: { lessonSlots: true } } } });
+  if (!q) return { ok: false, error: "not_found" };
+  const { user } = await requireSeminarAccess(q.seminarId);
+  const start = Math.round(input.start), dur = Math.round(input.dur);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.day) || !(start >= 0 && start < 1440) || !(dur >= 15 && dur <= 240)) return { ok: false, error: "bad_input" };
+  const startsAt = parseTbilisi(`${input.day}T${String(Math.floor(start / 60)).padStart(2, "0")}:${String(start % 60).padStart(2, "0")}`);
+  if (!startsAt) return { ok: false, error: "bad_input" };
+  const endsAt = new Date(startsAt.getTime() + dur * 60_000);
+  const [coach, hall] = await Promise.all([
+    input.coachId ? db.seminarCoach.findFirst({ where: { id: input.coachId, seminarId: q.seminarId }, select: { id: true } }) : null,
+    input.hallId ? db.seminarHall.findFirst({ where: { id: input.hallId, seminarId: q.seminarId }, select: { id: true } }) : null,
+  ]);
+  let id = input.lessonId;
+  if (id) {
+    const own = await db.seminarRequestLesson.findFirst({ where: { id, requestId: q.id }, select: { id: true } });
+    if (!own) return { ok: false, error: "not_found" };
+    await db.seminarRequestLesson.update({ where: { id }, data: { startsAt, endsAt, coachId: coach?.id ?? null, hallId: hall?.id ?? null } });
+  } else {
+    const row = await db.seminarRequestLesson.create({ data: { requestId: q.id, startsAt, endsAt, coachId: coach?.id ?? null, hallId: hall?.id ?? null, sortOrder: q._count.lessonSlots } });
+    id = row.id;
+  }
+  const seminarId = await syncRequest(q.id);
+  await audit(user.id, "SEMINAR_CALENDAR_PLACE", seminarId, `${q.id}: ${input.day} ${start}`);
+  refresh(seminarId);
+  return { ok: true, id };
+}
+
+// Take a lesson off the calendar (it goes back to the unscheduled list).
+export async function calUnplace(lessonId: string): Promise<CalResult> {
+  const l = await db.seminarRequestLesson.findUnique({ where: { id: lessonId }, include: { request: { select: { id: true, seminarId: true } } } });
+  if (!l) return { ok: false, error: "not_found" };
+  const { user } = await requireSeminarAccess(l.request.seminarId);
+  await db.seminarRequestLesson.delete({ where: { id: lessonId } });
+  const seminarId = await syncRequest(l.request.id);
+  await audit(user.id, "SEMINAR_CALENDAR_UNPLACE", seminarId, l.request.id);
+  refresh(seminarId);
+  return { ok: true };
+}
+
+// "Send e-mails": everyone whose lessons are all placed and whose schedule changed since the last e-mail.
+export async function calSendMails(seminarId: string): Promise<{ ok: boolean; count: number }> {
+  const { user } = await requireSeminarAccess(seminarId);
+  const list = await db.seminarIndividualRequest.findMany({
+    where: { seminarId, status: "SCHEDULED", email: { not: null } },
+    include: { lessonSlots: true },
+  });
+  const ids = list.filter((q) => q.lessonSlots.length > 0 && scheduleSig(q.lessonSlots) !== q.scheduleSig).map((q) => q.id);
+  after(async () => {
+    for (const id of ids) await sendScheduleMail(id).catch((e) => console.error("schedule mail", e));
+  });
+  await audit(user.id, "SEMINAR_CALENDAR_MAILS", seminarId, `${ids.length}`);
+  refresh(seminarId);
+  return { ok: true, count: ids.length };
+}
+
+// ── Halls ──
+export async function addHall(formData: FormData) {
+  const seminarId = str(formData, "seminarId");
+  const { user } = await requireSeminarAccess(seminarId);
+  const name = str(formData, "name").slice(0, 60);
+  if (!name) redirect(`/portal/seminars/${seminarId}?tab=calendar&error=fields#halls`);
+  const count = await db.seminarHall.count({ where: { seminarId } });
+  await db.seminarHall.create({ data: { seminarId, name, note: opt(formData, "note")?.slice(0, 80) ?? null, sortOrder: count } });
+  await audit(user.id, "SEMINAR_HALL_ADD", seminarId, name);
+  refresh(seminarId);
+  redirect(`/portal/seminars/${seminarId}?tab=calendar&ok=saved#halls`);
+}
+
+export async function deleteHall(formData: FormData) {
+  const id = str(formData, "id");
+  const h = await db.seminarHall.findUniqueOrThrow({ where: { id } });
+  const { user } = await requireSeminarAccess(h.seminarId);
+  await db.seminarHall.delete({ where: { id } });
+  await audit(user.id, "SEMINAR_HALL_DELETE", h.seminarId, h.name);
+  refresh(h.seminarId);
+  redirect(`/portal/seminars/${h.seminarId}?tab=calendar&ok=deleted#halls`);
 }
