@@ -16,6 +16,15 @@ export default auth((req) => {
     headers.set("x-bare-shell", "1");
     return NextResponse.next({ request: { headers } });
   }
+  // Secret read-only seminar link: bare shell, never indexed
+  if (path.startsWith("/share/")) {
+    const headers = new Headers(req.headers);
+    headers.set("x-bare-shell", "1");
+    const res = NextResponse.next({ request: { headers } });
+    res.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+    res.headers.set("Referrer-Policy", "no-referrer");
+    return res;
+  }
   if (!path.startsWith("/athlete")) return;
   const open = path === "/athlete/login";
   if (!req.auth?.user && !open) {
@@ -27,5 +36,5 @@ export default auth((req) => {
 });
 
 export const config = {
-  matcher: ["/portal/:path*", "/cabinet/:path*", "/athlete/:path*"],
+  matcher: ["/portal/:path*", "/cabinet/:path*", "/athlete/:path*", "/share/:path*"],
 };

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ReportsMenu from "./ReportsMenu";
+import CopyLink from "./CopyLink";
+import { shareUrl } from "@/lib/seminar-share";
 import { loadReport, personKey, ROLES } from "@/lib/seminar-report";
 import {
   DISCIPLINE_GE,
@@ -229,6 +231,11 @@ export default async function AdminSeminar({
                   <div className="space-y-1 p-3">
                     <a href={xlsx} className="flex items-center justify-between rounded-lg bg-green-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-green-800">ჩამოტვირთვა (.xlsx)<span className="text-xs text-white/70">ყველა ფურცელი</span></a>
                     <a href={`/portal/seminars/${s.id}/export`} className="block px-1 pt-1 text-xs text-neutral-500 underline">მხოლოდ CSV</a>
+                  </div>
+                  <div className="border-y border-neutral-100 bg-neutral-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">საიდუმლო ბმული (კოდით)</div>
+                  <div className="space-y-2 p-3">
+                    <CopyLink url={shareUrl(s.id)} />
+                    <p className="text-[11px] leading-snug text-neutral-500">მხოლოდ ნახვა: მონაწილეები, სამსაჯო გამოცდა, ინდივიდუალური. ბმული არსად ქვეყნდება, მხოლოდ თქვენ აგზავნით. კოდს ითხოვს.</p>
                   </div>
                 </div>
               </ReportsMenu>
