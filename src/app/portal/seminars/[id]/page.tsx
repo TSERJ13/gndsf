@@ -155,47 +155,68 @@ export default async function AdminSeminar({
         {canManage && <Link href="/portal/seminars" className="text-sm text-neutral-500 hover:text-neutral-900">← სემინარები</Link>}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold">{s.title}</h1>
+            <h1 className="text-2xl font-bold tracking-tight">{s.title}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-neutral-600">
               <span>{s.city}</span><span>·</span><span>{fmtDay(s.startDate)} – {fmtDay(s.endDate)}</span>
               <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.isPublished ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>{s.isPublished ? "გამოქვეყნებული" : "დრაფტი"}</span>
               <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.registrationOpen ? "bg-green-100 text-green-800" : "bg-neutral-200 text-neutral-700"}`}>რეგისტრაცია {s.registrationOpen ? "ღიაა" : "დახურულია"}</span>
             </div>
           </div>
-          <Link href={`/seminars/${s.slug}`} className={btn} target="_blank">საჯარო გვერდი{s.isPublished ? "" : " (preview)"} ↗</Link>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm">
-          <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-neutral-500">PDF</span>
-          <a className="rounded border border-neutral-300 px-3 py-1.5 hover:bg-neutral-50" target="_blank" rel="noopener" href={pdf("summary")}>ანალიტიკური ანგარიში</a>
-          <a className="rounded border border-neutral-300 px-3 py-1.5 hover:bg-neutral-50" target="_blank" rel="noopener" href={pdf("participants")}>მონაწილეები</a>
-          <a className="rounded border border-neutral-300 px-3 py-1.5 hover:bg-neutral-50" target="_blank" rel="noopener" href={pdf("judges")}>სამსაჯო გამოცდა</a>
-          <a className="rounded border border-neutral-300 px-3 py-1.5 hover:bg-neutral-50" target="_blank" rel="noopener" href={pdf("studios")}>სტუდიები</a>
-          <a className="rounded border border-neutral-300 px-3 py-1.5 hover:bg-neutral-50" target="_blank" rel="noopener" href={pdf("sheet")}>ხელმოწერის უწყისი</a>
-          <a className="rounded border border-neutral-300 px-3 py-1.5 hover:bg-neutral-50" target="_blank" rel="noopener" href={pdf("slots")}>ინდივიდუალური მოთხოვნები</a>
-          <a className="rounded bg-neutral-900 px-3 py-1.5 font-medium text-white hover:bg-neutral-700" target="_blank" rel="noopener" href={pdf("full")}>სრული ანგარიში</a>
-          <span className="mx-1 h-5 w-px bg-neutral-200" />
-          <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-neutral-500">Excel</span>
-          <a className="rounded bg-green-700 px-3 py-1.5 font-medium text-white hover:bg-green-800" href={xlsx}>ჩამოტვირთვა (.xlsx)</a>
-          <a className="text-neutral-500 underline" href={`/portal/seminars/${s.id}/export`}>CSV</a>
+          <div className="flex items-center gap-2">
+            <details className="group relative">
+              <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg bg-[#7a1620] px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-[#641019]">
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" /></svg>
+                ანგარიშები
+                <svg viewBox="0 0 24 24" className="h-4 w-4 transition group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 9l6 6 6-6" /></svg>
+              </summary>
+              <div className="absolute right-0 z-20 mt-2 w-[320px] overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
+                <div className="border-b border-neutral-100 bg-neutral-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">PDF · გახსნა პრევიუში</div>
+                <ul className="py-1 text-sm">
+                  {([
+                    ["summary", "ანალიტიკური ანგარიში", "ფინანსები, სტატუსები"],
+                    ["participants", "მონაწილეები", "ათლეტები და ტრენერები"],
+                    ["judges", "სამსაჯო გამოცდა", "კატეგორიების მიხედვით"],
+                    ["studios", "სტუდიები", "ადამიანები და თანხები"],
+                    ["sheet", "ხელმოწერის უწყისი", "დასაბეჭდად"],
+                    ["slots", "ინდივიდუალური მოთხოვნები", "ლექტორი და დრო"],
+                    ["full", "სრული ანგარიში", "ყველაფერი ერთად"],
+                  ] as const).map(([k, title, sub]) => (
+                    <li key={k}>
+                      <a href={pdf(k)} target="_blank" rel="noopener" className="flex items-center justify-between gap-3 px-4 py-2 hover:bg-neutral-50">
+                        <span><span className={`block ${k === "full" ? "font-semibold" : "font-medium"}`}>{title}</span><span className="block text-xs text-neutral-400">{sub}</span></span>
+                        <span className="text-xs text-neutral-400">PDF ↗</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                <div className="border-y border-neutral-100 bg-neutral-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">Excel</div>
+                <div className="space-y-1 p-3">
+                  <a href={xlsx} className="flex items-center justify-between rounded-lg bg-green-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-green-800">ჩამოტვირთვა (.xlsx)<span className="text-xs text-white/70">6 ფურცელი</span></a>
+                  <a href={`/portal/seminars/${s.id}/export`} className="block px-1 pt-1 text-xs text-neutral-500 underline">მხოლოდ CSV</a>
+                </div>
+              </div>
+            </details>
+            <Link href={`/seminars/${s.slug}`} className="rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-medium hover:bg-neutral-50" target="_blank">საჯარო გვერდი{s.isPublished ? "" : " (preview)"} ↗</Link>
+          </div>
         </div>
 
         {ok && <p className="rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">შენახულია.</p>}
         {error && <p className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">გადაამოწმეთ შევსებული ველები (დრო/დასრულება დაწყების შემდეგ უნდა იყოს).</p>}
 
-        <nav className="flex gap-1 overflow-x-auto border-b border-neutral-200">
-          {visibleTabs.map(([k, l]) => (
-            <Link
-              key={k}
-              href={tabHref(k)}
-              className={`whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium ${tab === k ? "border-[#7a1620] text-[#7a1620]" : "border-transparent text-neutral-500 hover:text-neutral-900"}`}
-            >
-              {l}
-              {k === "people" && <span className="ml-1.5 rounded-full bg-neutral-100 px-1.5 text-[11px] text-neutral-600">{t.regs}</span>}
-              {k === "studios" && <span className="ml-1.5 rounded-full bg-neutral-100 px-1.5 text-[11px] text-neutral-600">{t.studios}</span>}
-              {k === "requests" && <span className="ml-1.5 rounded-full bg-neutral-100 px-1.5 text-[11px] text-neutral-600">{t.requests}</span>}
-            </Link>
-          ))}
+        <nav className="flex gap-1 overflow-x-auto rounded-xl bg-neutral-100 p-1">
+          {visibleTabs.map(([k, l]) => {
+            const n = k === "people" ? t.byRole.ATHLETE + t.byRole.COACH : k === "judges" ? t.byRole.JUDGE : k === "studios" ? t.studios : k === "requests" ? t.requests : null;
+            return (
+              <Link
+                key={k}
+                href={tabHref(k)}
+                className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition ${tab === k ? "bg-white text-[#7a1620] shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`}
+              >
+                {l}
+                {n !== null && <span className={`rounded-full px-1.5 text-[11px] ${tab === k ? "bg-[#7a1620]/10 text-[#7a1620]" : "bg-white text-neutral-600"}`}>{n}</span>}
+              </Link>
+            );
+          })}
         </nav>
       </div>
 
@@ -367,40 +388,50 @@ export default async function AdminSeminar({
 
       {tab === "studios" && (
         <section className="space-y-4">
-          <div className="flex items-center justify-between text-sm text-neutral-600">
-            <span><b>{r.studios.length}</b> სტუდია / კლუბი · <b>{t.people}</b> ადამიანი</span>
-            <a className="underline" target="_blank" rel="noopener" href={pdf("studios")}>PDF ჩამოტვირთვა</a>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-neutral-600">
+            <span><b>{r.studios.length}</b> სტუდია / კლუბი · <b>{t.people}</b> ადამიანი{fin.priced && <> · <b>{GEL(fin.total)}</b></>}</span>
+            <a className="underline" target="_blank" rel="noopener" href={pdf("studios")}>PDF · სტუდიები</a>
           </div>
           {r.studios.length === 0 && <p className={`${card} text-sm text-neutral-500`}>ჯერ არავინ დარეგისტრირებულა.</p>}
-          {r.studios.map((st) => (
-            <details key={st.key} className="group rounded-lg border border-neutral-200 bg-white" open={r.studios.length <= 4}>
-              <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-4 py-3">
-                <div className="font-semibold">{st.name}</div>
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="rounded-full bg-neutral-900 px-2.5 py-0.5 font-medium text-white">{st.people.length} ადამიანი</span>
-                  {fin.priced && <span className="rounded-full border border-green-300 bg-green-50 px-2.5 py-0.5 font-semibold text-green-800">{GEL(st.amount)}</span>}
-                  {ROLES.map((x) => st.byRole[x] > 0 && <span key={x} className={`rounded-full border px-2 py-0.5 ${ROLE_BADGE[x]}`}>{ROLE_LABELS[x]} {st.byRole[x]}</span>)}
-                  {st.people.some((p) => p.requests > 0) && <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-sky-800">ინდივ. {st.people.reduce((n, p) => n + p.requests, 0)}</span>}
-                </div>
-              </summary>
-              <div className="border-t border-neutral-100 px-4 py-2">
-                <table className="w-full text-sm">
-                  <tbody className="divide-y divide-neutral-50">
-                    {st.people.map((p) => (
-                      <tr key={p.key}>
-                        <td className="py-1.5 pr-3 font-medium">{p.name}</td>
-                        <td className="py-1.5 pr-3">{[...p.roles].map((x) => <span key={x} className={`mr-1 rounded-full border px-2 py-0.5 text-xs ${ROLE_BADGE[x]}`}>{ROLE_LABELS[x]}</span>)}</td>
-                        <td className="py-1.5 pr-3 text-xs tabular-nums text-neutral-500">{p.phone || "—"}</td>
-                        <td className="py-1.5 pr-3 text-xs text-neutral-500">{p.exam ? examLabel(p.exam) : ""}</td>
-                        <td className="py-1.5 pr-3 text-xs text-neutral-500">{p.requests ? "ინდივიდუალური მოთხოვნა" : ""}</td>
-                        <td className="py-1.5 text-right text-xs font-medium tabular-nums">{fin.priced && p.amount > 0 ? GEL(p.amount) : ""}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </details>
-          ))}
+          <div className="grid gap-4 lg:grid-cols-2">
+            {r.studios.map((st, i) => (
+              <article key={st.key} className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+                <header className="flex items-start gap-3 border-b border-neutral-100 bg-neutral-50/60 px-4 py-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white" style={{ background: STUDIO_HEX[i % STUDIO_HEX.length] }}>
+                    {(st.name.trim()[0] ?? "?").toUpperCase()}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="truncate font-semibold">{st.name}</h3>
+                    <div className="mt-1 flex flex-wrap gap-1.5 text-[11px]">
+                      <span className="rounded-full bg-neutral-900 px-2 py-0.5 font-medium text-white">{st.people.length} ადამიანი</span>
+                      {ROLES.map((x) => st.byRole[x] > 0 && <span key={x} className={`rounded-full border px-2 py-0.5 ${ROLE_BADGE[x]}`}>{ROLE_LABELS[x]} {st.byRole[x]}</span>)}
+                      {st.people.some((p) => p.requests > 0) && <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-sky-800">ინდივ. {st.people.reduce((n, p) => n + p.requests, 0)}</span>}
+                    </div>
+                  </div>
+                  {fin.priced && (
+                    <div className="shrink-0 text-right">
+                      <div className="text-lg font-bold tabular-nums text-green-800">{GEL(st.amount)}</div>
+                      <div className="text-[10px] uppercase tracking-wider text-neutral-400">თანხა</div>
+                    </div>
+                  )}
+                </header>
+                <ul className="divide-y divide-neutral-100">
+                  {st.people.map((p) => (
+                    <li key={p.key} className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
+                      <div className="min-w-0">
+                        <div className="truncate font-medium">{p.name}</div>
+                        <div className="text-xs tabular-nums text-neutral-400">{p.phone || "—"}{p.exam ? ` · გამოცდა: ${examLabel(p.exam)}` : ""}{p.requests ? " · ინდივიდუალური" : ""}</div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        {[...p.roles].map((x) => <span key={x} className={`rounded-full border px-2 py-0.5 text-[11px] ${ROLE_BADGE[x]}`}>{ROLE_LABELS[x]}</span>)}
+                        {fin.priced && p.amount > 0 && <span className="w-16 text-right text-xs font-medium tabular-nums text-neutral-600">{GEL(p.amount)}</span>}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
         </section>
       )}
 
