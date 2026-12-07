@@ -585,6 +585,7 @@ model Seminar {
   // SEMINAR_ORGANIZER account that runs this seminar and sees all its data.
   organizerId          String?
   // prices in GEL (null = free); used for the finance overview
+  currency             String   @default("GEL") // GEL | EUR | USD
   priceAthlete         Int?
   priceCoach           Int?
   priceExam3           Int?
