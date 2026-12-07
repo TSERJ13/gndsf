@@ -86,302 +86,250 @@ export default async function CabinetPage({
     null,
   );
 
+  const R = "#8B1E0F";
+  const box = "rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5";
+  const h2 = "mb-3 px-1 text-[12px] font-bold uppercase tracking-[0.12em] text-neutral-500";
+  const input =
+    "mt-1 w-full rounded-xl border border-black/15 bg-white px-4 py-3 text-[16px] outline-none focus:border-[#8B1E0F]";
+  const btn =
+    "w-full rounded-full bg-gradient-to-b from-[#8B1E0F] to-[#4A0E05] px-6 py-3 text-[15px] font-bold text-white sm:w-auto";
+  const nextCat = (() => {
+    const y = new Date().getFullYear();
+    const now = categoryForYear(athlete.birthDate, y);
+    const next = categoryForYear(athlete.birthDate, y + 1);
+    return now !== next ? { y: y + 1, next } : null;
+  })();
+
   return (
-    <div className="mx-auto max-w-[1400px] px-4 pb-10 pt-5 md:px-6 md:pt-16">
-      {/* ── identity card ── */}
-      <section className="relative overflow-hidden rounded-2xl border border-line bg-coal p-5 md:rounded-xl md:p-12">
-        <div className="flex flex-col items-center gap-5 text-center md:flex-row md:items-start md:gap-8 md:text-left">
-          <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-2xl md:h-32 md:w-32 md:rounded-lg border border-line bg-ink">
-            {athlete.photoUrl ? (
-              <Image src={athlete.photoUrl} alt="" fill className="object-cover" unoptimized />
-            ) : (
-              <div className="flex h-full items-center justify-center text-4xl font-bold text-line">
-                {athlete.firstName[0]}
-              </div>
-            )}
-          </div>
-          <div className="w-full min-w-0 flex-1">
-            <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-[#f0f0f0] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#555] dark:bg-[#222] dark:text-[#aaa]">
-              <span>GID {athlete.gid}</span>
-              <span className="h-1 w-1 rounded-full bg-[#aaa]"></span>
-              <span>{t("სპორტსმენის კაბინეტი")}</span>
-            </div>
-            <h1 className="heading-display mt-2 break-words text-[28px] leading-tight md:text-5xl">
-              {athlete.firstName} {athlete.lastName}
-            </h1>
-            <div className="mt-2 text-sm text-smoke">
-              {CATEGORY_LABELS[categoryFor(athlete.birthDate)]}
-              {currentClub && <> · {currentClub.name}</>}
-              {activePartner && (
-                <>{" "}{t("· პარტნიორი:")}{activePartner.firstName} {activePartner.lastName}</>
+    <div className="-mt-px bg-[#f6f3f1] pb-12">
+      {/* ── hero ── */}
+      <section className="bg-[radial-gradient(120%_90%_at_50%_0%,#8B1E0F_0%,#3d0d06_60%,#170605_100%)] px-4 pb-16 pt-8 text-white">
+        <div className="mx-auto max-w-2xl">
+          <div className="flex items-center gap-4">
+            <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full border-2 border-white/70 bg-white/15 sm:h-24 sm:w-24">
+              {athlete.photoUrl ? (
+                <Image src={athlete.photoUrl} alt="" fill className="object-cover" unoptimized />
+              ) : (
+                <div className="flex h-full items-center justify-center text-3xl font-bold text-white/80">
+                  {athlete.firstName[0]}
+                </div>
               )}
             </div>
-            {(() => {
-              const y = new Date().getFullYear();
-              const now = categoryForYear(athlete.birthDate, y);
-              const next = categoryForYear(athlete.birthDate, y + 1);
-              return now !== next ? (
-                <p className="mt-2 rounded border border-wine/40 bg-wine/5 px-3 py-1.5 text-xs text-wine">
-                  {y + 1}{" "}{t("წლის 1 იანვრიდან გადადიხართ კატეგორიაში:")}<b>{CATEGORY_LABELS[next]}</b>
-                </p>
-              ) : null;
-            })()}
-            <div className="mt-5 md:mt-6">
-              <Link
-                href="/cabinet/card"
-                className="block w-full rounded-full text-center md:inline-block md:w-auto bg-[#005eb8] px-6 py-3 text-[15px] font-bold text-white transition-opacity hover:opacity-90"
-              >
-                {t("ჩემი ციფრული ბარათი →")}
-              </Link>
-            </div>
-            <form action={uploadPhoto} className="mt-4 flex flex-col items-stretch gap-3 md:flex-row md:flex-wrap md:items-center">
-              <PhotoInput className="w-full text-sm text-smoke md:w-auto file:mr-3 file:cursor-pointer file:rounded-full file:border file:border-line file:bg-transparent file:px-4 file:py-2 file:text-sm file:font-semibold file:text-silver hover:file:border-[#005eb8]" />
-              <button className="rounded-full bg-coal border border-line px-5 py-3 text-[14px] md:py-2 font-bold text-silver transition-colors hover:border-[#005eb8] hover:text-[#005eb8]">
-                {t("ფოტოს ატვირთვა")}
-              </button>
-            </form>
-            {ok === "photo" && (
-              <p className="mt-2 text-sm text-green-400">{t("ფოტო განახლდა.")}</p>
-            )}
-            {error && (
-              <p className="mt-2 text-sm text-flame">
-                {error === "type"
-                  ? t("დაშვებულია მხოლოდ JPG, PNG ან WebP.")
-                  : error === "size"
-                    ? t("ფაილი 4 MB-ზე დიდია.")
-                    : error === "storage"
-                      ? t("ფოტოს ატვირთვა დროებით მიუწვდომელია — მიმართეთ ფედერაციას.")
-                      : t("აირჩიეთ ფაილი.")}
-              </p>
-            )}
-          </div>
-          <div className="grid w-full shrink-0 grid-cols-3 gap-2 border-t border-line pt-4 text-center md:w-auto md:gap-6 md:border-0 md:pt-0 md:text-right">
-            <div>
-              <div className="tnum text-2xl font-bold text-wine md:text-3xl">{activePoints}</div>
-              <div className="text-[11px] uppercase tracking-wider text-smoke md:text-xs">{t("მოქმედი ქულა")}</div>
-            </div>
-            <div>
-              <div className="tnum text-2xl font-bold md:text-3xl">{entries.length}</div>
-              <div className="text-xs uppercase tracking-wider text-smoke">{t("სტარტი")}</div>
-            </div>
-            <div>
-              <div className="tnum text-2xl font-bold md:text-3xl">
-                {bestPlacement ? `#${bestPlacement}` : "—"}
+            <div className="min-w-0">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/60">
+                {t("სპორტსმენის კაბინეტი")}
               </div>
-              <div className="text-xs uppercase tracking-wider text-smoke">{t("საუკეთესო")}</div>
+              <h1 className="mt-0.5 break-words text-[24px] font-bold leading-tight sm:text-[30px]">
+                {athlete.firstName} {athlete.lastName}
+              </h1>
+              <div className="mt-1 text-[13px] text-white/75">GID {athlete.gid}</div>
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* ── current rankings ── */}
-      <section className="mt-9 md:mt-14">
-        <h2 className="heading-display text-xl md:text-2xl">{t("ჩემი რეიტინგი")}</h2>
-        <div className="mt-3 grid gap-3 md:mt-4 md:grid-cols-2 md:gap-4 lg:grid-cols-3">
-          {rankings.map((r) => (
-            <div key={r.id} className="rounded-lg border border-line bg-coal p-5">
-              <div className="flex items-baseline gap-2">
-                <span className="tnum text-3xl font-bold text-wine">#{r.position}</span>
-                {r.prevPosition && r.prevPosition !== r.position && (
-                  <span className={`tnum text-sm ${r.position < r.prevPosition ? "text-green-400" : "text-flame"}`}>
-                    {r.position < r.prevPosition ? "▲" : "▼"}
-                    {Math.abs(r.prevPosition - r.position)}
-                  </span>
-                )}
-              </div>
-              <div className="mt-2 text-sm">
-                {CATEGORY_LABELS[r.ageCategory]} · {DISCIPLINE_LABELS[r.discipline]} ·{" "}
-                {t(FORMAT_LABELS[r.format])}
-              </div>
-              <div className="tnum mt-1 text-sm text-smoke">{r.totalPoints}{" "}{t("ქულა")}</div>
-            </div>
-          ))}
-          {rankings.length === 0 && (
-            <p className="text-sm text-smoke">
-              {t("რეიტინგში ჯერ არ ხართ — პირველი შეჯიბრების შემდეგ აქ გამოჩნდება.")}
+          <div className="mt-3 space-y-0.5 text-[13.5px] text-white/80">
+            <div>{CATEGORY_LABELS[categoryFor(athlete.birthDate)]}{currentClub && <> · {currentClub.name}</>}</div>
+            {activePartner && (
+              <div className="text-white/65">{t("· პარტნიორი:")}{activePartner.firstName} {activePartner.lastName}</div>
+            )}
+          </div>
+
+          {nextCat && (
+            <p className="mt-3 rounded-xl bg-white/10 px-3 py-2 text-[12.5px] text-white/85 ring-1 ring-white/10">
+              {nextCat.y}{" "}{t("წლის 1 იანვრიდან გადადიხართ კატეგორიაში:")}<b>{CATEGORY_LABELS[nextCat.next]}</b>
             </p>
           )}
-        </div>
-      </section>
 
-      {/* ── points breakdown ── */}
-      <section className="mt-9 md:mt-14">
-        <h2 className="heading-display text-xl md:text-2xl">{t("ქულების დეტალიზაცია")}</h2>
-        <p className="mt-1 text-sm text-smoke">{t("მხოლოდ მოქმედი (12 თვის) ქულები.")}</p>
-        <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-coal">
-          {athlete.rankingPoints.map((p) => (
-            <li key={p.id} className="flex items-center justify-between gap-3 p-3.5 text-sm md:gap-4 md:p-4">
-              <div>
-                <div className="font-medium">
-                  {p.result.entry.event.competition.name}
-                </div>
-                <div className="tnum mt-0.5 text-xs text-smoke">
-                  {fmtDate(p.earnedAt)}{" "}{t("· მოქმედებს")}{fmtDate(p.validUntil)}{t("-მდე")}
-                </div>
+          <div className="mt-5 grid grid-cols-3 gap-2.5">
+            {[
+              [String(activePoints), t("მოქმედი ქულა")],
+              [String(entries.length), t("სტარტი")],
+              [bestPlacement ? `#${bestPlacement}` : "—", t("საუკეთესო")],
+            ].map(([v, l]) => (
+              <div key={l} className="rounded-2xl bg-white/10 px-2 py-3 text-center ring-1 ring-white/10">
+                <div className="tnum text-[22px] font-bold leading-none">{v}</div>
+                <div className="mt-1.5 text-[10px] font-medium uppercase tracking-wider text-white/60">{l}</div>
               </div>
-              <div className="tnum text-lg font-bold text-wine">+{p.points}</div>
-            </li>
-          ))}
-          {athlete.rankingPoints.length === 0 && (
-            <li className="p-4 text-sm text-smoke">{t("მოქმედი ქულები არ არის.")}</li>
-          )}
-        </ul>
-      </section>
+            ))}
+          </div>
 
-      {/* ── competition history ── */}
-      <section className="mt-9 md:mt-14">
-        <h2 className="heading-display text-xl md:text-2xl">{t("ტურნირების ისტორია")}</h2>
-        <ul className="mt-3 space-y-3 md:hidden">
-          {entries.map((e) => {
-            const partner = e.partnership
-              ? e.partnership.leaderId === athlete.id
-                ? e.partnership.follower
-                : e.partnership.leader
-              : null;
-            return (
-              <li key={e.id} className="flex items-start gap-3 rounded-xl border border-line bg-coal p-3.5">
-                <div className="min-w-0 flex-1">
-                  <Link href={`/competitions/${e.event.competitionId}`} className="block text-[15px] font-bold leading-snug text-silver">
-                    {e.event.competition.name}
-                  </Link>
-                  <div className="tnum mt-0.5 text-xs text-smoke">
-                    {fmtDate(e.event.competition.startDate)} · {e.event.competition.city}
-                  </div>
-                  <div className="mt-1.5 text-xs text-smoke">
-                    {CATEGORY_LABELS[e.ageCategorySnapshot]} · {DISCIPLINE_LABELS[e.event.discipline]}
-                  </div>
-                  <div className="mt-0.5 text-xs text-smoke">
-                    {partner ? `${partner.firstName} ${partner.lastName}` : t("სოლო")}
-                    {e.club?.name ? ` · ${e.club.name}` : ""}
-                  </div>
-                </div>
-                <div className="tnum shrink-0 rounded-xl bg-wine/10 px-3 py-1.5 text-lg font-bold text-wine">
-                  {e.result ? `#${e.result.placement}` : "—"}
-                </div>
-              </li>
-            );
-          })}
-          {entries.length === 0 && (
-            <li className="rounded-xl border border-line bg-coal p-4 text-center text-sm text-smoke">
-              {t("შეჯიბრებებში ჯერ არ მიგიღიათ მონაწილეობა.")}
-            </li>
-          )}
-        </ul>
-        <div className="mt-6 hidden overflow-x-auto border-t border-line md:block">
-          <table className="w-full text-sm">
-            <thead className="bg-[#f8f8f8] text-left text-xs uppercase tracking-wider text-[#555] dark:bg-[#1a1a1a] dark:text-[#aaa]">
-              <tr>
-                <th className="px-6 py-4 font-bold">{t("შეჯიბრება")}</th>
-                <th className="px-6 py-4 font-bold">{t("კატეგორია")}</th>
-                <th className="px-6 py-4 font-bold">{t("პარტნიორი")}</th>
-                <th className="px-6 py-4 font-bold">{t("კლუბი")}</th>
-                <th className="px-6 py-4 text-right font-bold">{t("ადგილი")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {entries.map((e) => {
-                const partner = e.partnership
-                  ? e.partnership.leaderId === athlete.id
-                    ? e.partnership.follower
-                    : e.partnership.leader
-                  : null;
-                return (
-                  <tr key={e.id} className="transition-colors hover:bg-coal">
-                    <td className="px-6 py-4">
-                      <Link
-                        href={`/competitions/${e.event.competitionId}`}
-                        className="font-bold text-silver hover:text-[#005eb8]"
-                      >
-                        {e.event.competition.name}
-                      </Link>
-                      <div className="tnum mt-1 text-xs text-smoke">
-                        {fmtDate(e.event.competition.startDate)} · {e.event.competition.city}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-smoke">
-                      {CATEGORY_LABELS[e.ageCategorySnapshot]} ·{" "}
-                      {DISCIPLINE_LABELS[e.event.discipline]}
-                    </td>
-                    <td className="px-6 py-4 text-smoke">
-                      {partner ? `${partner.firstName} ${partner.lastName}` : t("სოლო")}
-                    </td>
-                    <td className="px-6 py-4 text-smoke">{e.club?.name ?? "—"}</td>
-                    <td className="tnum px-6 py-4 text-right text-lg font-bold">
-                      {e.result ? `#${e.result.placement}` : "—"}
-                    </td>
-                  </tr>
-                );
-              })}
-              {entries.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-smoke">
-                    {t("შეჯიბრებებში ჯერ არ მიგიღიათ მონაწილეობა.")}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <div className="mt-5 md:mt-6">
-          <Link href={`/athletes/${athlete.id}`} className="text-sm text-smoke hover:text-silver">
-            {t("ჩემი საჯარო პროფილი →")}
+          <Link
+            href="/cabinet/card"
+            className="mt-4 block rounded-full bg-white py-3 text-center text-[15px] font-bold text-[#8B1E0F] shadow-lg"
+          >
+            {t("ჩემი ციფრული ბარათი →")}
           </Link>
         </div>
       </section>
 
-      {/* ── athlete documents ── */}
-      {athlete.documents.length > 0 && (
-        <section className="mt-9 max-w-xl md:mt-14">
-          <h2 className="heading-display text-xl md:text-2xl">{t("ჩემი დოკუმენტები")}</h2>
-          <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-coal">
-            {athlete.documents.map((d) => (
-              <li key={d.id} className="flex items-center justify-between gap-4 p-4 text-sm">
-                <a href={d.url} target="_blank" className="font-medium hover:text-wine">{d.name}</a>
-                <span className="tnum shrink-0 text-xs text-smoke">{fmtDate(d.createdAt)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <div className="relative -mt-8 rounded-t-[28px] bg-[#f6f3f1] px-4 pt-6">
+        <div className="mx-auto max-w-2xl space-y-7">
+          {/* ── rankings ── */}
+          <section>
+            <h2 className={h2}>{t("ჩემი რეიტინგი")}</h2>
+            <div className="space-y-2.5">
+              {rankings.map((r) => (
+                <div key={r.id} className={`${box} flex items-center gap-4`}>
+                  <div className="flex w-16 shrink-0 flex-col items-center">
+                    <span className="tnum text-[28px] font-bold leading-none" style={{ color: R }}>#{r.position}</span>
+                    {r.prevPosition && r.prevPosition !== r.position && (
+                      <span className={`tnum mt-1 text-xs font-semibold ${r.position < r.prevPosition ? "text-green-600" : "text-red-600"}`}>
+                        {r.position < r.prevPosition ? "▲" : "▼"}{Math.abs(r.prevPosition - r.position)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[14.5px] font-semibold leading-snug">
+                      {CATEGORY_LABELS[r.ageCategory]} · {DISCIPLINE_LABELS[r.discipline]}
+                    </div>
+                    <div className="mt-0.5 text-[12.5px] text-neutral-500">{t(FORMAT_LABELS[r.format])}</div>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <div className="tnum text-[18px] font-bold">{r.totalPoints}</div>
+                    <div className="text-[10px] uppercase tracking-wider text-neutral-400">{t("ქულა")}</div>
+                  </div>
+                </div>
+              ))}
+              {rankings.length === 0 && (
+                <div className={`${box} text-sm text-neutral-500`}>
+                  {t("რეიტინგში ჯერ არ ხართ — პირველი შეჯიბრების შემდეგ აქ გამოჩნდება.")}
+                </div>
+              )}
+            </div>
+          </section>
 
-      {/* ── account settings ── */}
-      <section className="mt-9 max-w-md md:mt-14">
-        <h2 className="heading-display text-xl md:text-2xl">{t("ანგარიშის პარამეტრები")}</h2>
-        {pok && <p className="mt-3 text-sm text-green-400">{t("პაროლი შეიცვალა.")}</p>}
-        {perror && (
-          <p className="mt-3 text-sm text-flame">
-            {perror === "wrong" ? t("მიმდინარე პაროლი არასწორია.") : t("ახალი პაროლი მინიმუმ 8 სიმბოლო.")}
-          </p>
-        )}
-        <form action={changeOwnPassword} className="mt-4 space-y-4 rounded-lg border border-line bg-coal p-5">
-          <div>
-            <label className="text-xs uppercase tracking-wider text-smoke" htmlFor="current">
-              {t("მიმდინარე პაროლი")}
-            </label>
-            <input
-              id="current" name="current" type="password" required autoComplete="current-password"
-              className="mt-1 w-full rounded-lg border border-line bg-transparent px-4 py-3 text-base outline-none transition-colors focus:border-[#005eb8]"
-            />
-          </div>
-          <div>
-            <label className="text-xs font-bold uppercase tracking-wider text-smoke" htmlFor="next">
-              {t("ახალი პაროლი")}
-            </label>
-            <input
-              id="next" name="next" type="password" minLength={8} required autoComplete="new-password"
-              className="mt-1 w-full rounded-lg border border-line bg-transparent px-4 py-2.5 text-sm outline-none transition-colors focus:border-[#005eb8]"
-            />
-          </div>
-          <button className="w-full rounded-full bg-[#005eb8] px-6 py-3 text-[15px] md:w-auto font-bold text-white transition-opacity hover:opacity-90">
-            {t("შეცვლა")}
-          </button>
-        </form>
-        <p className="mt-4 text-sm text-smoke">
-          <Link className="underline" href="/privacy">{t("კონფიდენციალურობის პოლიტიკა")}</Link>
-        </p>
-      </section>
+          {/* ── points ── */}
+          <section>
+            <h2 className={h2}>{t("ქულების დეტალიზაცია")}</h2>
+            <div className={`${box} !p-0`}>
+              <p className="px-4 pt-3 text-[12.5px] text-neutral-500">{t("მხოლოდ მოქმედი (12 თვის) ქულები.")}</p>
+              <ul className="mt-1">
+                {athlete.rankingPoints.map((p) => (
+                  <li key={p.id} className="flex items-center gap-3 border-t border-black/5 px-4 py-3 first:border-0">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[14.5px] font-semibold leading-snug">{p.result.entry.event.competition.name}</div>
+                      <div className="tnum mt-0.5 text-[12px] text-neutral-500">
+                        {fmtDate(p.earnedAt)} → {fmtDate(p.validUntil)}
+                      </div>
+                    </div>
+                    <div className="tnum shrink-0 text-[19px] font-bold" style={{ color: R }}>+{p.points}</div>
+                  </li>
+                ))}
+                {athlete.rankingPoints.length === 0 && (
+                  <li className="px-4 py-3 text-sm text-neutral-500">{t("მოქმედი ქულები არ არის.")}</li>
+                )}
+              </ul>
+            </div>
+          </section>
 
-      <DeleteAccountSection tone="dark" isAthlete error={derror} />
+          {/* ── history ── */}
+          <section>
+            <h2 className={h2}>{t("ტურნირების ისტორია")}</h2>
+            <ul className="space-y-2.5">
+              {entries.map((e) => {
+                const partner = e.partnership
+                  ? e.partnership.leaderId === athlete.id ? e.partnership.follower : e.partnership.leader
+                  : null;
+                return (
+                  <li key={e.id} className={`${box} flex items-start gap-3`}>
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/competitions/${e.event.competitionId}`} className="block text-[15px] font-bold leading-snug">
+                        {e.event.competition.name}
+                      </Link>
+                      <div className="tnum mt-0.5 text-[12.5px] text-neutral-500">
+                        {fmtDate(e.event.competition.startDate)} · {e.event.competition.city}
+                      </div>
+                      <div className="mt-1.5 text-[12.5px] text-neutral-600">
+                        {CATEGORY_LABELS[e.ageCategorySnapshot]} · {DISCIPLINE_LABELS[e.event.discipline]}
+                      </div>
+                      <div className="text-[12.5px] text-neutral-500">
+                        {partner ? `${partner.firstName} ${partner.lastName}` : t("სოლო")}
+                        {e.club?.name ? ` · ${e.club.name}` : ""}
+                      </div>
+                    </div>
+                    <div className="tnum shrink-0 rounded-xl px-3 py-1.5 text-[18px] font-bold text-white" style={{ background: R }}>
+                      {e.result ? `#${e.result.placement}` : "—"}
+                    </div>
+                  </li>
+                );
+              })}
+              {entries.length === 0 && (
+                <li className={`${box} text-sm text-neutral-500`}>{t("შეჯიბრებებში ჯერ არ მიგიღიათ მონაწილეობა.")}</li>
+              )}
+            </ul>
+            <Link href={`/athletes/${athlete.id}`} className="mt-3 block px-1 text-[13px] font-semibold" style={{ color: R }}>
+              {t("ჩემი საჯარო პროფილი →")}
+            </Link>
+          </section>
+
+          {/* ── documents ── */}
+          {athlete.documents.length > 0 && (
+            <section>
+              <h2 className={h2}>{t("ჩემი დოკუმენტები")}</h2>
+              <ul className={`${box} !p-0`}>
+                {athlete.documents.map((d) => (
+                  <li key={d.id} className="flex items-center justify-between gap-3 border-t border-black/5 px-4 py-3 text-sm first:border-0">
+                    <a href={d.url} target="_blank" className="min-w-0 truncate font-medium">{d.name}</a>
+                    <span className="tnum shrink-0 text-xs text-neutral-400">{fmtDate(d.createdAt)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {/* ── account settings ── */}
+          <section>
+            <h2 className={h2}>{t("ანგარიშის პარამეტრები")}</h2>
+            <div className="space-y-3">
+              {/* photo */}
+              <div className={box}>
+                <div className="font-bold">{t("ფოტოს ატვირთვა")}</div>
+                {ok === "photo" && <p className="mt-2 text-sm text-green-700">{t("ფოტო განახლდა.")}</p>}
+                {error && (
+                  <p className="mt-2 text-sm text-red-700">
+                    {error === "type"
+                      ? t("დაშვებულია მხოლოდ JPG, PNG ან WebP.")
+                      : error === "size"
+                        ? t("ფაილი 4 MB-ზე დიდია.")
+                        : error === "storage"
+                          ? t("ფოტოს ატვირთვა დროებით მიუწვდომელია — მიმართეთ ფედერაციას.")
+                          : t("აირჩიეთ ფაილი.")}
+                  </p>
+                )}
+                <form action={uploadPhoto} className="mt-3 space-y-3">
+                  <PhotoInput className="w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-[#f6f3f1] file:px-4 file:py-2 file:font-semibold" />
+                  <button className={btn}>{t("ფოტოს ატვირთვა")}</button>
+                </form>
+              </div>
+
+              {/* password */}
+              <details open={!!(pok || perror)} className={`${box} group`}>
+                <summary className="flex cursor-pointer list-none items-center justify-between font-bold">
+                  {t("პაროლის შეცვლა")}
+                  <span className="text-neutral-400 transition-transform group-open:rotate-90">›</span>
+                </summary>
+                {pok && <p className="mt-3 text-sm text-green-700">{t("პაროლი შეიცვალა.")}</p>}
+                {perror && (
+                  <p className="mt-3 text-sm text-red-700">
+                    {perror === "wrong" ? t("მიმდინარე პაროლი არასწორია.") : t("ახალი პაროლი მინიმუმ 8 სიმბოლო.")}
+                  </p>
+                )}
+                <form action={changeOwnPassword} className="mt-3 space-y-3">
+                  <input name="current" type="password" required autoComplete="current-password" placeholder={t("მიმდინარე პაროლი")} className={input} />
+                  <input name="next" type="password" minLength={8} required autoComplete="new-password" placeholder={t("ახალი პაროლი")} className={input} />
+                  <button className={btn}>{t("შეცვლა")}</button>
+                </form>
+              </details>
+
+              <Link href="/privacy" className={`${box} flex items-center justify-between font-bold`}>
+                {t("კონფიდენციალურობის პოლიტიკა")}
+                <span className="text-neutral-400">›</span>
+              </Link>
+            </div>
+          </section>
+
+          <DeleteAccountSection isAthlete error={derror} />
+        </div>
+      </div>
     </div>
   );
 }
