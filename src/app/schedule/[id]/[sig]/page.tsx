@@ -15,7 +15,7 @@ export default async function SchedulePage({
   params, searchParams,
 }: {
   params: Promise<{ id: string; sig: string }>;
-  searchParams: Promise<{ tab?: string; q?: string; day?: string; view?: string }>;
+  searchParams: Promise<{ tab?: string; day?: string; view?: string }>;
 }) {
   const { id, sig } = await params;
   const sp = await searchParams;
@@ -30,8 +30,7 @@ export default async function SchedulePage({
   if (!s) notFound();
   const tab = TABS.some(([k]) => k === sp.tab) ? sp.tab! : "all";
   const view = sp.view === "cal" ? "cal" : "list";
-  const q = (sp.q ?? "").trim().toLowerCase();
-
+  
   const program: Item[] = s.sessions.filter((x) => x.kind !== "QUALIFICATION_EXAM").map((x) => ({ id: x.id, start: x.startsAt, end: x.endsAt, title: x.title, sub: KIND_LABELS[x.kind], lecturer: [x.coach?.name, x.coach2?.name].filter(Boolean).join(" · "), place: x.room ?? "", lects: [x.coach?.name, x.coach2?.name].filter(Boolean) as string[], type: "sem" as const }));
   const exams: Item[] = s.sessions.filter((x) => x.kind === "QUALIFICATION_EXAM").map((x) => ({ id: x.id, start: x.startsAt, end: x.endsAt, title: x.title, sub: KIND_LABELS[x.kind], lecturer: [x.coach?.name, x.coach2?.name].filter(Boolean).join(" · "), place: x.room ?? "", lects: [x.room || "გამოცდა"], type: "exam" as const }));
   const individual: Item[] = s.requests.flatMap((r) =>
@@ -40,7 +39,7 @@ export default async function SchedulePage({
 
   const everything = [...program, ...individual, ...exams].sort((a, b) => a.start.getTime() - b.start.getTime());
   const all = { all: everything, program, individual, exams }[tab as "all" | "program" | "individual" | "exams"];
-  const items = all.filter((x) => !q || `${x.title} ${x.sub} ${x.lecturer} ${x.place}`.toLowerCase().includes(q));
+  const items = all;
   const allDays = [...new Set(all.map((x) => dayKey(x.start)))].sort();
   const day = allDays.includes(sp.day ?? "") ? sp.day! : view === "cal" ? (allDays[0] ?? "") : "";
   const shown = day ? items.filter((x) => dayKey(x.start) === day) : items;
@@ -50,7 +49,6 @@ export default async function SchedulePage({
     u.set("tab", o.tab ?? tab);
     u.set("view", o.view ?? view);
     const d = o.day ?? (o.view ? "" : day); if (d) u.set("day", d);
-    if (sp.q) u.set("q", sp.q);
     return `?${u.toString()}`;
   };
 
@@ -80,18 +78,11 @@ export default async function SchedulePage({
         </div>
       )}
 
-      <div className="inline-flex rounded-lg border border-neutral-300 bg-white p-0.5 text-sm font-medium">
+      <div className="flex justify-end"><div className="inline-flex rounded-xl border border-neutral-200 bg-white p-1 text-sm font-semibold shadow-sm">
         <a href={href({ view: "list" })} className={`rounded-md px-4 py-1.5 ${view === "list" ? "bg-[#7a1620] text-white" : "text-neutral-600"}`}>☰ სია</a>
         <a href={href({ view: "cal" })} className={`rounded-md px-4 py-1.5 ${view === "cal" ? "bg-[#7a1620] text-white" : "text-neutral-600"}`}>▦ კალენდარი</a>
-      </div>
+      </div></div>
 
-      <form className="flex gap-2">
-        <input type="hidden" name="tab" value={tab} />
-        <input type="hidden" name="view" value={view} />
-        {day && <input type="hidden" name="day" value={day} />}
-        <input name="q" defaultValue={sp.q ?? ""} placeholder={tab === "individual" ? "მოძებნეთ თქვენი სახელი ან სტუდია" : "ძებნა"} className="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm" />
-        <button className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white">ძებნა</button>
-      </form>
 
             {view === "cal" && (() => {
         const list = shown;
