@@ -28,14 +28,11 @@ export default async function AthleteHome() {
     }),
     db.entry.findMany({
       where: { OR: [{ athleteId: athlete.id }, { partnership: { OR: [{ leaderId: athlete.id }, { followerId: athlete.id }] } }] },
-      include: { result: true },
     }),
     loadUpcoming(),
     QRCode.toDataURL(`https://gndsf.ge/verify/${athlete.gid}`, { margin: 1, width: 220, errorCorrectionLevel: "M" }),
   ]);
   const best = ranks[0];
-  const placements = entries.filter((e) => e.result).map((e) => e.result!.placement);
-  const bestPlace = placements.length ? Math.min(...placements) : null;
   const [next, ...later] = upcoming.competitions;
   const congress = upcoming.federation[0];
   const nameEn = athlete.firstNameEn && athlete.lastNameEn ? `${athlete.firstNameEn} ${athlete.lastNameEn}` : null;
@@ -110,7 +107,6 @@ export default async function AthleteHome() {
             {chip(fmtPoints(points._sum.points ?? 0), t("ქულა"))}
             {chip(best ? `#${best.position}` : "—", t("რეიტინგი"))}
             {chip(String(entries.length), t("შეჯიბრება"))}
-            {chip(bestPlace ? String(bestPlace) : "—", t("ადგილი"))}
           </div>
         </div>
       </section>
