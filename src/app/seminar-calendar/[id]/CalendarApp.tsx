@@ -241,6 +241,7 @@ export default function CalendarApp(p: Props) {
     return out;
   };
   const viewName = VIEWS.find(([k]) => k === view)![1];
+  const viewTitle = view === "ind" ? "ინდივიდუალურების გრაფიკი" : view === "exam" ? "სამსაჯო გამოცდის გრაფიკი" : "სემინარების გრაფიკი";
   const printDays = printScope === null ? [] : (printScope === "all" ? p.days : p.days.filter((d) => d.key === printScope)).filter((d) => itemsFor(d.key).length > 0);
   const listRows = (dk: string) => {
     const rows: { id: string; start: number; dur: number; title: string; sub: string; who: string; room: string; color: string }[] = [];
@@ -254,7 +255,7 @@ export default function CalendarApp(p: Props) {
         const rows = listRows(d.key);
         return (
           <section key={d.key} className="cal-pp cal-pl">
-            <header><div><h1>{p.title}</h1><p>{viewName} · {d.label}</p></div><span>GNDSF</span></header>
+            <header><div><h1>{viewTitle}</h1><p><b>{d.label}</b> · {p.title}</p></div><span>GNDSF</span></header>
             <table>
               <thead><tr><th>დრო</th><th>{view === "ind" ? "წყვილი / მოცეკვავე" : "დასახელება"}</th><th>{view === "ind" ? "კლუბი" : "ტიპი"}</th><th>{view === "exam" ? "მსაჯი" : "ლექტორი"}</th><th>დარბაზი</th></tr></thead>
               <tbody>{rows.map((r) => (
@@ -267,6 +268,19 @@ export default function CalendarApp(p: Props) {
       })}
     </div>
   );
+  const ppLanes = (xs: GItem[]) => {
+    const sorted = [...xs].sort((a, b) => a.start - b.start || b.dur - a.dur);
+    const out: { i: GItem; lane: number; n: number }[] = [];
+    let cl: { i: GItem; lane: number; n: number }[] = [], ends: number[] = [], cEnd = -1;
+    const flush = () => { cl.forEach((c) => (c.n = ends.length)); out.push(...cl); cl = []; ends = []; };
+    for (const i of sorted) {
+      if (i.start >= cEnd && cl.length) flush();
+      let l = ends.findIndex((e) => e <= i.start); if (l < 0) { l = ends.length; ends.push(0); }
+      ends[l] = i.start + i.dur; cEnd = Math.max(cEnd, i.start + i.dur); cl.push({ i, lane: l, n: 1 });
+    }
+    flush();
+    return out;
+  };
   const PrintPages = () => {
     if (printMode === "list") return <PrintList />;
     const mm = (m: number, a: number, b: number) => ((m - a) * 150) / Math.max(60, b - a);
@@ -274,20 +288,20 @@ export default function CalendarApp(p: Props) {
       <div className="cal-print-root">
         {printDays.map((d) => {
           const its = itemsFor(d.key), cs = withMissing(colsFor(d.key), its).filter((c) => its.some((i) => i.colKey === c.key) || c.key !== "");
-          const a = Math.floor(Math.min(...its.map((i) => i.start)) / 60) * 60, b = Math.ceil(Math.max(...its.map((i) => i.start + i.dur)) / 60) * 60;
+          const a = Math.min(9 * 60, Math.floor(Math.min(...its.map((i) => i.start)) / 60) * 60), b = Math.max(24 * 60, Math.ceil(Math.max(...its.map((i) => i.start + i.dur)) / 60) * 60);
           const hrs: number[] = []; for (let m = a; m <= b; m += 60) hrs.push(m);
           return (
             <section key={d.key} className="cal-pp">
-              <header><div><h1>{p.title}</h1><p>{viewName} · {d.label}</p></div><span>GNDSF</span></header>
+              <header><div><h1>{viewTitle}</h1><p><b>{d.label}</b> · {p.title}</p></div><span>GNDSF</span></header>
               <div className="pp-head" style={{ gridTemplateColumns: `34px repeat(${cs.length}, 1fr)` }}><div />{cs.map((c) => <div key={c.key}><i style={{ background: c.color }} />{c.name}</div>)}</div>
               <div className="pp-body" style={{ gridTemplateColumns: `34px repeat(${cs.length}, 1fr)`, height: `${mm(b, a, b)}mm` }}>
                 <div className="pp-gut">{hrs.map((m) => <span key={m} style={{ top: `${mm(m, a, b)}mm` }}>{hhmm(m)}</span>)}</div>
                 {cs.map((c) => (
                   <div key={c.key} className="pp-col">
                     {hrs.map((m) => <div key={m} className="pp-hl" style={{ top: `${mm(m, a, b)}mm` }} />)}
-                    {its.filter((i) => i.colKey === c.key).map((i) => (
-                      <div key={i.id} className="pp-blk" style={{ top: `${mm(i.start, a, b)}mm`, height: `${(i.dur * 150) / Math.max(60, b - a) - 0.4}mm`, ["--c" as string]: i.color }}>
-                        <b>{hhmm(i.start)}–{hhmm(i.start + i.dur)}</b>{i.lines.map((l, k) => <div key={k}>{l}</div>)}{i.sub && <small>{i.sub}</small>}{i.meta && <small>{i.meta}</small>}
+                    {ppLanes(its.filter((i) => i.colKey === c.key)).map(({ i, lane, n }) => (
+                      <div key={i.id} className="pp-blk" style={{ top: `${mm(i.start, a, b)}mm`, height: `${(i.dur * 150) / Math.max(60, b - a) - 0.4}mm`, left: `calc(${(lane / n) * 100}% + .6mm)`, width: `calc(${100 / n}% - 1.2mm)`, ["--c" as string]: i.color }}>
+                        <b>{hhmm(i.start)}–{hhmm(i.start + i.dur)}</b> {i.lines.join(" / ")}{i.sub && <small> · {i.sub}</small>}{i.meta && <small> · {i.meta}</small>}
                       </div>
                     ))}
                   </div>
