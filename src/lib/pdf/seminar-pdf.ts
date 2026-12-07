@@ -32,13 +32,17 @@ export async function buildSeminarPdf(
   kind: PdfKind,
   opts: { role?: SeminarParticipantRole | null } = {},
 ): Promise<Buffer> {
+  const regular = Buffer.from(PDF_FONT_REGULAR_B64, "base64");
+  // Pass the embedded font as the default so pdfkit never tries to load its bundled Helvetica
+  // (those files are not available once the route is bundled on Vercel).
   const doc = new PDFDocument({
+    font: regular as unknown as string,
     size: "A4",
     margin: 40,
     bufferPages: true,
     info: { Title: `${r.seminar.title} — ${PDF_TITLES[kind]}`, Author: "GNDSF" },
   });
-  doc.registerFont("R", Buffer.from(PDF_FONT_REGULAR_B64, "base64"));
+  doc.registerFont("R", regular);
   doc.registerFont("B", Buffer.from(PDF_FONT_BOLD_B64, "base64"));
   const chunks: Buffer[] = [];
   doc.on("data", (c: Buffer) => chunks.push(c));
