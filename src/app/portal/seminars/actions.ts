@@ -87,13 +87,6 @@ export async function updateSeminar(formData: FormData) {
       registrationOpen: formData.get("registrationOpen") === "on",
       individualOpen: formData.get("individualOpen") === "on",
       organizerId: await organizerOrNull(opt(formData, "organizerId")),
-      currency: asCurrency(str(formData, "currency")),
-      priceAthlete: price(formData, "priceAthlete"),
-      priceCoach: price(formData, "priceCoach"),
-      priceExam3: price(formData, "priceExam3"),
-      priceExam2: price(formData, "priceExam2"),
-      priceExam1: price(formData, "priceExam1"),
-      priceIndividual: price(formData, "priceIndividual"),
     },
   });
   await audit(user.id, "SEMINAR_UPDATE", id);
@@ -133,13 +126,29 @@ export async function addCoach(formData: FormData) {
   redirect(`/portal/seminars/${seminarId}?tab=manage&ok=coach#coaches`);
 }
 
-export async function setCoachPrice(formData: FormData) {
-  const user = await requireCapability("SEMINAR_MANAGE");
+// Prices, currency and per-lecturer individual prices — the organizer may set them too.
+export async function updatePrices(formData: FormData) {
   const id = str(formData, "id");
-  const c = await db.seminarCoach.update({ where: { id }, data: { priceIndividual: price(formData, "priceIndividual") } });
-  await audit(user.id, "SEMINAR_COACH_PRICE", c.seminarId, c.name);
-  refresh(c.seminarId);
-  redirect(`/portal/seminars/${c.seminarId}?tab=manage&ok=saved#coaches`);
+  const { user } = await requireSeminarAccess(id);
+  const coaches = await db.seminarCoach.findMany({ where: { seminarId: id }, select: { id: true } });
+  await db.$transaction([
+    db.seminar.update({
+      where: { id },
+      data: {
+        currency: asCurrency(str(formData, "currency")),
+        priceAthlete: price(formData, "priceAthlete"),
+        priceCoach: price(formData, "priceCoach"),
+        priceExam3: price(formData, "priceExam3"),
+        priceExam2: price(formData, "priceExam2"),
+        priceExam1: price(formData, "priceExam1"),
+        priceIndividual: price(formData, "priceIndividual"),
+      },
+    }),
+    ...coaches.map((c) => db.seminarCoach.update({ where: { id: c.id }, data: { priceIndividual: price(formData, `coach_${c.id}`) } })),
+  ]);
+  await audit(user.id, "SEMINAR_PRICES", id);
+  refresh(id);
+  redirect(`/portal/seminars/${id}?tab=prices&ok=saved`);
 }
 
 export async function deleteCoach(formData: FormData) {

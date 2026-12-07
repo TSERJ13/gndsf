@@ -25,13 +25,13 @@ import {
 import {
   addCoach,
   deleteCoach,
-  setCoachPrice,
   deleteSeminar,
   deleteRegistration,
   deleteRequest,
   scheduleRequest,
   setRegistrationStatus,
   updateSeminar,
+  updatePrices,
 } from "../actions";
 import { db } from "@/lib/db";
 
@@ -48,6 +48,7 @@ const TABS = [
   ["people", "მონაწილეები"],
   ["judges", "სამსაჯო გამოცდა"],
   ["requests", "ინდივიდუალური მოთხოვნები"],
+  ["prices", "ფასები"],
   ["manage", "მართვა"],
 ] as const;
 
@@ -352,7 +353,7 @@ export default async function AdminSeminar({
                 </div>
               </div>
             ) : (
-              <p className={`${card} text-sm text-neutral-500`}>{canManage ? <>მიუთითეთ ფასები „<Link href={tabHref("manage")} className="underline">მართვა</Link>“ ტაბში — აქ გამოჩნდება შემოსავალი მიმართულებებისა და ლექტორების მიხედვით.</> : "ფასები ჯერ არ არის მითითებული."}</p>
+              <p className={`${card} text-sm text-neutral-500`}><>მიუთითეთ ფასები „<Link href={tabHref("prices")} className="underline">ფასები</Link>“ ტაბში — აქ გამოჩნდება შემოსავალი მიმართულებებისა და ლექტორების მიხედვით.</></p>
             )}
           </section>
 
@@ -506,6 +507,45 @@ export default async function AdminSeminar({
         </section>
       )}
 
+      {tab === "prices" && (
+        <form action={updatePrices} className={`${card} space-y-5`}>
+          <input type="hidden" name="id" value={s.id} />
+          <div>
+            <h2 className="font-semibold">ფასები და ვალუტა</h2>
+            <p className="mt-1 text-xs text-neutral-500">ცარიელი = უფასო. ამის მიხედვით ანალიტიკაში ითვლება შემოსავალი და თითო ადამიანის გადასახდელი. გაუქმებული რეგისტრაციები არ ითვლება.</p>
+          </div>
+          <label className={`${label} block max-w-xs`}>გადახდის ვალუტა
+            <FormSelect name="currency" defaultValue={s.currency} options={CURRENCIES.map((c) => ({ value: c, label: CURRENCY_LABEL[c] }))} />
+          </label>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <label className={label}>ათლეტი ({cur})<input name="priceAthlete" type="number" min={0} step={1} defaultValue={s.priceAthlete ?? ""} className={input} /></label>
+            <label className={label}>ტრენერი ({cur})<input name="priceCoach" type="number" min={0} step={1} defaultValue={s.priceCoach ?? ""} className={input} /></label>
+            <label className={label}>ინდივიდუალური, ნაგულისხმევი ({cur} / გაკვეთილი)<input name="priceIndividual" type="number" min={0} step={1} defaultValue={s.priceIndividual ?? ""} className={input} /></label>
+            <label className={label}>გამოცდა — 3 კატეგორია ({cur})<input name="priceExam3" type="number" min={0} step={1} defaultValue={s.priceExam3 ?? ""} className={input} /></label>
+            <label className={label}>გამოცდა — 2 კატეგორია ({cur})<input name="priceExam2" type="number" min={0} step={1} defaultValue={s.priceExam2 ?? ""} className={input} /></label>
+            <label className={label}>გამოცდა — 1 კატეგორია ({cur})<input name="priceExam1" type="number" min={0} step={1} defaultValue={s.priceExam1 ?? ""} className={input} /></label>
+          </div>
+          {s.coaches.length > 0 && (
+            <div>
+              <h3 className="mb-1 text-sm font-semibold">ინდივიდუალური — ლექტორების ფასი</h3>
+              <p className="mb-3 text-xs text-neutral-500">ცარიელი ველის შემთხვევაში ნაგულისხმევი ფასი ითვლება.</p>
+              <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200">
+                {s.coaches.map((c) => (
+                  <li key={c.id} className="flex items-center justify-between gap-3 px-3 py-2">
+                    <span className="text-sm font-medium">{c.name}</span>
+                    <span className="flex items-center gap-1.5">
+                      <input name={`coach_${c.id}`} type="number" min={0} step={1} defaultValue={c.priceIndividual ?? ""} placeholder={s.priceIndividual != null ? `${s.priceIndividual}` : "ფასი"} aria-label={`${c.name} — ფასი`} className="w-24 rounded border border-neutral-300 px-2 py-1.5 text-sm" />
+                      <span className="text-xs text-neutral-400">{cur}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <button className={btn}>შენახვა</button>
+        </form>
+      )}
+
       {tab === "manage" && (
         <div className="space-y-10">
       {/* Settings */}
@@ -525,21 +565,6 @@ export default async function AdminSeminar({
           <FormSelect name="organizerId" defaultValue={s.organizerId ?? ""} options={[{ value: "", label: "— არ არის მიბმული —" }, ...organizers.map((o) => ({ value: o.id, label: `${o.name} · ${o.email}` }))]} />
           <span className="mt-1 block normal-case tracking-normal text-neutral-400">ანგარიში ჯერ შექმენით: მომხმარებლები → ახალი თანამშრომელი → როლი „სემინარის ორგანიზატორი“.</span>
         </label>
-        <div className="md:col-span-2">
-          <h3 className="mb-1 text-sm font-semibold">ფასები ({cur})</h3>
-          <p className="mb-3 text-xs text-neutral-500">ცარიელი = უფასო. ამის მიხედვით ანალიტიკაში ითვლება შემოსავალი და თითო ადამიანის გადასახდელი. გაუქმებული რეგისტრაციები არ ითვლება. ინდივიდუალურს თითოეულ ლექტორს ქვემოთ „ლექტორები“ სიაში შეიძლება ცალკე ფასი მიეთითოს; ცარიელი ფასის შემთხვევაში ნაგულისხმევი ფასი ითვლება.</p>
-          <label className={`${label} mb-3 block max-w-xs`}>გადახდის ვალუტა
-            <FormSelect name="currency" defaultValue={s.currency} options={CURRENCIES.map((c) => ({ value: c, label: CURRENCY_LABEL[c] }))} />
-          </label>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <label className={label}>ათლეტი<input name="priceAthlete" type="number" min={0} step={1} defaultValue={s.priceAthlete ?? ""} className={input} /></label>
-            <label className={label}>ტრენერი<input name="priceCoach" type="number" min={0} step={1} defaultValue={s.priceCoach ?? ""} className={input} /></label>
-            <label className={label}>ინდივიდუალური (ნაგულისხმევი, 1 გაკვეთილი)<input name="priceIndividual" type="number" min={0} step={1} defaultValue={s.priceIndividual ?? ""} className={input} /></label>
-            <label className={label}>გამოცდა — 3 კატეგორია<input name="priceExam3" type="number" min={0} step={1} defaultValue={s.priceExam3 ?? ""} className={input} /></label>
-            <label className={label}>გამოცდა — 2 კატეგორია<input name="priceExam2" type="number" min={0} step={1} defaultValue={s.priceExam2 ?? ""} className={input} /></label>
-            <label className={label}>გამოცდა — 1 კატეგორია<input name="priceExam1" type="number" min={0} step={1} defaultValue={s.priceExam1 ?? ""} className={input} /></label>
-          </div>
-        </div>
         <div className="flex flex-wrap gap-6 text-sm md:col-span-2">
           <label className="flex items-center gap-2"><input type="checkbox" name="isPublished" defaultChecked={s.isPublished} /> გამოქვეყნებული (საჯაროდ ჩანს)</label>
           <label className="flex items-center gap-2"><input type="checkbox" name="registrationOpen" defaultChecked={s.registrationOpen} /> რეგისტრაცია ღიაა</label>
@@ -561,12 +586,6 @@ export default async function AdminSeminar({
                   <div className="text-xs text-neutral-500">{[c.nameEn, c.country, c.discipline ? DISCIPLINE_GE[c.discipline] : null].filter(Boolean).join(" · ")}</div>
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-3">
-                  <form action={setCoachPrice} className="flex items-center gap-1.5">
-                    <input type="hidden" name="id" value={c.id} />
-                    <input name="priceIndividual" type="number" min={0} step={1} defaultValue={c.priceIndividual ?? ""} placeholder={s.priceIndividual != null ? `${s.priceIndividual}` : "ფასი"} aria-label="ინდივიდუალურის ფასი" className="w-20 rounded border border-neutral-300 px-2 py-1 text-sm" />
-                    <span className="text-xs text-neutral-400">{cur}</span>
-                    <button className="text-xs underline">OK</button>
-                  </form>
                   <form action={deleteCoach}><input type="hidden" name="id" value={c.id} /><button className="text-xs text-red-700 underline">წაშლა</button></form>
                 </div>
               </li>
