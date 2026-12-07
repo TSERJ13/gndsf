@@ -19,6 +19,7 @@ export type Person = {
   regs: { id: string; status: SeminarRegStatus; role: SeminarParticipantRole; createdAt: Date }[];
   slots: { id: string; startsAt: Date; endsAt: Date; coach: string }[];
   requests: number;
+  amount: number; // GEL owed by this person (registrations + individual requests)
   firstSeen: Date;
 };
 
@@ -29,6 +30,7 @@ export type Studio = {
   byRole: Record<SeminarParticipantRole, number>;
   regs: number;
   slots: number;
+  amount: number;
 };
 
 export async function loadReport(id: string) {
@@ -49,7 +51,7 @@ export async function loadReport(id: string) {
     const key = personKey(name, club);
     let p = people.get(key);
     if (!p) {
-      p = { key, name: name.trim(), club: (club ?? "").trim(), phone: phone ?? "", email: email ?? "", exam: null, roles: new Set(), regs: [], slots: [], requests: 0, firstSeen: at };
+      p = { key, name: name.trim(), club: (club ?? "").trim(), phone: phone ?? "", email: email ?? "", exam: null, roles: new Set(), regs: [], slots: [], requests: 0, amount: 0, firstSeen: at };
       people.set(key, p);
     }
     if (!p.phone && phone) p.phone = phone;
@@ -57,9 +59,35 @@ export async function loadReport(id: string) {
     if (at < p.firstSeen) p.firstSeen = at;
     return p;
   };
+  // ── prices ───────────────────────────────────────────────────
+  type ItemKey = "ATHLETE" | "COACH" | "EXAM3" | "EXAM2" | "EXAM1" | "INDIVIDUAL";
+  const unit: Record<ItemKey, number> = {
+    ATHLETE: s.priceAthlete ?? 0, COACH: s.priceCoach ?? 0,
+    EXAM3: s.priceExam3 ?? 0, EXAM2: s.priceExam2 ?? 0, EXAM1: s.priceExam1 ?? 0,
+    INDIVIDUAL: s.priceIndividual ?? 0,
+  };
+  const itemOf = (role: SeminarParticipantRole, exam: number | null): ItemKey =>
+    role === "ATHLETE" ? "ATHLETE" : role === "COACH" ? "COACH" : exam === 3 ? "EXAM3" : exam === 2 ? "EXAM2" : "EXAM1";
+  const items: Record<ItemKey, { count: number; amount: number; paid: number }> = {
+    ATHLETE: { count: 0, amount: 0, paid: 0 }, COACH: { count: 0, amount: 0, paid: 0 },
+    EXAM3: { count: 0, amount: 0, paid: 0 }, EXAM2: { count: 0, amount: 0, paid: 0 }, EXAM1: { count: 0, amount: 0, paid: 0 },
+    INDIVIDUAL: { count: 0, amount: 0, paid: 0 },
+  };
+  const studioAmount = new Map<string, number>();
+  const addMoney = (key: ItemKey, n: number, club: string | null, confirmed: boolean, person: Person) => {
+    const amt = unit[key] * n;
+    items[key].count += n;
+    items[key].amount += amt;
+    if (confirmed) items[key].paid += amt;
+    person.amount += amt;
+    const sk = norm(club) || "—";
+    studioAmount.set(sk, (studioAmount.get(sk) ?? 0) + amt);
+  };
+
   for (const r of s.registrations) {
     const p = ensure(r.fullName, r.clubName, r.phone, r.createdAt, r.email);
     if (r.role === "JUDGE" && r.examCategory) p.exam = r.examCategory;
+    if (r.status !== "CANCELLED") addMoney(itemOf(r.role, r.examCategory), 1, r.clubName, r.status === "CONFIRMED", p);
     p.roles.add(r.role);
     p.regs.push({ id: r.id, status: r.status, role: r.role, createdAt: r.createdAt });
   }
@@ -72,6 +100,7 @@ export async function loadReport(id: string) {
     if (!q.fullName) continue;
     const p = ensure(q.fullName, q.clubName, q.contactPhone, q.createdAt, q.email);
     p.requests++;
+    if (q.status !== "DECLINED" && q.status !== "CANCELLED") addMoney("INDIVIDUAL", Math.max(1, q.lessons ?? 1), q.clubName, q.status === "SCHEDULED", p);
   }
   const peopleList = [...people.values()].sort((a, b) => a.name.localeCompare(b.name, "ka"));
 
@@ -93,9 +122,23 @@ export async function loadReport(id: string) {
         key, name, people: e.people, byRole,
         regs: e.people.reduce((n, p) => n + p.regs.length, 0),
         slots: e.people.reduce((n, p) => n + p.slots.length, 0),
+        amount: studioAmount.get(key) ?? 0,
       };
     })
     .sort((a, b) => b.people.length - a.people.length || a.name.localeCompare(b.name, "ka"));
+
+  const ITEM_LABELS: Record<ItemKey, string> = {
+    ATHLETE: "ათლეტის რეგისტრაცია", COACH: "ტრენერის რეგისტრაცია",
+    EXAM3: "გამოცდა — 3 კატეგორია", EXAM2: "გამოცდა — 2 კატეგორია", EXAM1: "გამოცდა — 1 კატეგორია",
+    INDIVIDUAL: "ინდივიდუალური გაკვეთილი",
+  };
+  const financeItems = (Object.keys(items) as ItemKey[]).map((k) => ({ key: k, label: ITEM_LABELS[k], unit: unit[k], ...items[k] }));
+  const finance = {
+    items: financeItems,
+    total: financeItems.reduce((n, x) => n + x.amount, 0),
+    paid: financeItems.reduce((n, x) => n + x.paid, 0),
+    priced: Object.values(unit).some((v) => v > 0),
+  };
 
   // ── counters ────────────────────────────────────────────────
   const byRole = { ATHLETE: 0, COACH: 0, JUDGE: 0 } as Record<SeminarParticipantRole, number>;
@@ -145,6 +188,7 @@ export async function loadReport(id: string) {
     studios,
     coachSlots,
     timeline,
+    finance,
     totals: {
       people: peopleList.length,
       byRole,
