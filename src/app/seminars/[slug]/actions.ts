@@ -111,7 +111,7 @@ export async function requestIndividual(formData: FormData) {
   if (!phone) redirect(back("error=sms"));
 
   const fullName = `${firstName} ${lastName}`;
-  const partnerName = str(formData, "partnerName").slice(0, 120) || null;
+  const partnerName = `${str(formData, "partnerFirstName")} ${str(formData, "partnerLastName")}`.trim().slice(0, 120) || null;
   const dup = await db.seminarIndividualRequest.findFirst({
     where: { seminarId: seminar.id, contactPhone: phone, fullName: { equals: fullName, mode: "insensitive" }, status: { not: "CANCELLED" } },
   });
