@@ -4,6 +4,7 @@ import ReportsMenu from "./ReportsMenu";
 import CopyLink from "./CopyLink";
 import StatusSelect from "./StatusSelect";
 import DeleteButton from "./DeleteButton";
+import SmsButton from "./SmsButton";
 import LessonFields from "./LessonFields";
 import FormSelect from "./FormSelect";
 import { scheduleSig } from "@/lib/schedule-sig";
@@ -497,7 +498,7 @@ export default async function AdminSeminar({
                       </td>
                       <td className="break-words px-3 py-2.5 text-sm leading-snug">{x.clubName ?? "—"}</td>
                       <td className="px-3 py-2.5 text-xs">
-                        <div className="tabular-nums">{x.phone ?? "—"}</div>
+                        <div className="flex items-center gap-1.5 tabular-nums">{x.phone ?? "—"}{x.phone && <SmsButton id={x.id} name={x.fullName} phone={x.phone} />}</div>
                         <div className="break-all text-neutral-500">{x.email ?? "—"}</div>
                       </td>
                       <td className="px-3 py-2.5 text-xs leading-snug text-neutral-500">{shortDate(x.createdAt)}</td>

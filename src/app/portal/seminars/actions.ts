@@ -13,6 +13,7 @@ import { loadReport } from "@/lib/seminar-report";
 import { requireCapability } from "@/lib/rbac";
 import { parseTbilisi, requireSeminarAccess } from "@/lib/seminars";
 import { slugify } from "@/lib/slug";
+import { normalizeGePhone, sendSms, smsConfigured } from "@/lib/gosms";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const opt = (f: FormData, k: string) => str(f, k) || null;
@@ -600,5 +601,27 @@ export async function hallRemoveJson(id: string): Promise<CalResult> {
   await db.seminarHall.delete({ where: { id } });
   await audit(user.id, "SEMINAR_HALL_DELETE", h.seminarId, h.name);
   refresh(h.seminarId);
+  return { ok: true };
+}
+
+// Staff → participant SMS from the participants list (returns a result, no redirect).
+export async function sendParticipantSms(id: string, text: string): Promise<{ ok: boolean; error?: string }> {
+  const body = text.trim();
+  if (!body) return { ok: false, error: "ჩაწერე ტექსტი." };
+  if (body.length > 500) return { ok: false, error: "ტექსტი ძალიან გრძელია (მაქს. 500 სიმბოლო)." };
+  const r = await db.seminarRegistration.findUnique({ where: { id }, select: { seminarId: true, fullName: true, phone: true } });
+  if (!r) return { ok: false, error: "რეგისტრაცია ვერ მოიძებნა." };
+  const { user } = await requireSeminarAccess(r.seminarId);
+  if (!smsConfigured()) return { ok: false, error: "SMS სერვისი არ არის ჩართული." };
+  const to = r.phone ? normalizeGePhone(r.phone) : null;
+  if (!to) return { ok: false, error: "ნომერი არ არის ქართული მობილური (5XX XXX XXX)." };
+  // Guard against runaway sending: max 60 SMS per user per hour.
+  const recent = await db.auditLog.count({
+    where: { userId: user.id, action: "SEMINAR_SMS", createdAt: { gte: new Date(Date.now() - 3600_000) } },
+  });
+  if (recent >= 60) return { ok: false, error: "ძალიან ბევრი SMS ერთ საათში. სცადე მოგვიანებით." };
+  const res = await sendSms(to, body);
+  if (!res.ok) return { ok: false, error: res.error };
+  await audit(user.id, "SEMINAR_SMS", r.seminarId, `${r.fullName} · ${to}`);
   return { ok: true };
 }
