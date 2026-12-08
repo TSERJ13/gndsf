@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { KIND_LABELS, dayKey, fmtDay, fmtTime } from "@/lib/seminars";
 import { verifyScheduleSig } from "@/lib/seminar-share";
+import Toolbar from "./Toolbar";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "სემინარის განრიგი", robots: { index: false, follow: false, nocache: true } };
@@ -63,45 +64,15 @@ export default async function SchedulePage({
   const day = allDays.includes(sp.day ?? "") ? sp.day! : view === "cal" ? (allDays.find((k) => all.some((x) => dayKey(x.start) === k)) ?? allDays[0] ?? "") : "";
   const shown = day ? items.filter((x) => dayKey(x.start) === day) : items;
   const days = [...new Set(shown.map((x) => dayKey(x.start)))];
-  const href = (o: { tab?: string; day?: string; view?: string }) => {
-    const u = new URLSearchParams();
-    u.set("tab", o.tab ?? tab);
-    u.set("view", o.view ?? view);
-    const d = o.day ?? (o.view ? "" : day); if (d) u.set("day", d);
-    return `?${u.toString()}`;
-  };
-
   return (
-    <main className={`mx-auto ${view === "cal" ? "max-w-6xl" : "max-w-4xl"} space-y-5 px-4 py-6 md:py-10`}>
+    <main className="mx-auto max-w-5xl space-y-4 px-4 py-5 md:space-y-5 md:py-10">
       <div className="rounded-2xl bg-gradient-to-br from-[#8a1a26] via-[#5e0f18] to-[#2a0709] p-5 text-white shadow-lg md:p-7">
         <p className="text-xs uppercase tracking-widest text-white/60">GNDSF · განრიგი</p>
         <h1 className="mt-1 text-xl font-bold leading-tight md:text-2xl">{s.title}</h1>
         <p className="mt-1 text-sm text-white/75">{s.city} · {fmtDay(s.startDate)} – {fmtDay(s.endDate)}</p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
-        <nav className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-neutral-100 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {TABS.map(([k, l]) => (
-            <a key={k} href={href({ tab: k })} className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium md:px-4 ${tab === k ? "bg-white text-[#7a1620] shadow-sm" : "text-neutral-500"}`}>
-              {l}<span className="rounded-full bg-neutral-200/70 px-1.5 text-[11px]">{{ program, individual, exams }[k].length}</span>
-            </a>
-          ))}
-        </nav>
-
-        {allDays.length > 1 && (
-          <div className="flex min-w-0 max-w-full gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {view !== "cal" && <a href={href({ day: "" })} className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium ${!day ? "border-[#7a1620] bg-[#7a1620] text-white" : "border-neutral-300 bg-white text-neutral-700"}`}>ყველა</a>}
-            {allDays.map((d) => (
-              <a key={d} href={href({ day: d })} className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium ${day === d ? "border-[#7a1620] bg-[#7a1620] text-white" : "border-neutral-300 bg-white text-neutral-700"}`}>{shortDay(d)}</a>
-            ))}
-          </div>
-        )}
-
-        <div className="grid w-full grid-cols-2 rounded-xl border border-neutral-200 bg-white p-1 text-center text-sm font-semibold shadow-sm md:ml-auto md:inline-flex md:w-auto">
-          <a href={href({ view: "list" })} className={`rounded-md px-4 py-1.5 ${view === "list" ? "bg-[#7a1620] text-white" : "text-neutral-600"}`}>☰ სია</a>
-          <a href={href({ view: "cal" })} className={`rounded-md px-4 py-1.5 ${view === "cal" ? "bg-[#7a1620] text-white" : "text-neutral-600"}`}>▦ კალენდარი</a>
-        </div>
-      </div>
+      <Toolbar tab={tab} view={view} day={day} tabs={TABS.map(([k, l]) => ({ k, l, n: { program, individual, exams }[k].length }))} days={allDays.map((k) => ({ k, label: shortDay(k) }))} />
 
             {view === "cal" && (() => {
         const list = shown;
@@ -115,11 +86,11 @@ export default async function SchedulePage({
           <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
             <div style={{ minWidth: 56 + cols.length * W }}>
               <div className="flex border-b border-neutral-200 bg-neutral-50 text-xs font-semibold">
-                <div style={{ width: 56 }} className="shrink-0" />
+                <div style={{ width: 56 }} className="sticky left-0 z-20 shrink-0 bg-neutral-50" />
                 {cols.map((c, i) => <div key={c} style={{ minWidth: W, borderTop: `3px solid ${COLORS[i % COLORS.length]}` }} className="flex-1 border-l border-neutral-200 px-3 py-3 text-sm font-bold text-neutral-800">{c}</div>)}
               </div>
               <div className="relative flex" style={{ height: (hi - lo) * ppm }}>
-                <div style={{ width: 56 }} className="relative shrink-0">
+                <div style={{ width: 56 }} className="sticky left-0 z-20 shrink-0 bg-white">
                   {hours.map((h) => <div key={h} className="absolute right-2 -translate-y-1.5 bg-white px-0.5 text-[11px] text-neutral-400" style={{ top: (h - lo) * ppm }}>{String((h / 60) % 24).padStart(2, "0")}:00</div>)}
                 </div>
                 {cols.map((c, ci) => (
@@ -153,8 +124,8 @@ export default async function SchedulePage({
             <h2 className="text-sm font-semibold uppercase tracking-wider text-[#7a1620]">{fmtDay(list[0].start)}</h2>
             <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
               {list.map((x) => (
-                <div key={x.id} className="flex gap-4 border-b border-neutral-100 px-4 py-3 last:border-0">
-                  <div className="w-24 shrink-0 text-sm font-semibold tabular-nums text-[#7a1620]">{fmtTime(x.start)}–{fmtTime(x.end)}</div>
+                <div key={x.id} className="flex gap-3 border-b border-neutral-100 px-3 py-3 last:border-0 sm:gap-4 sm:px-4">
+                  <div className="w-[5.6rem] shrink-0 text-[13px] font-semibold tabular-nums text-[#7a1620] sm:w-24 sm:text-sm">{fmtTime(x.start)}–{fmtTime(x.end)}</div>
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold leading-snug">{x.title}</div>
                     {x.sub && <div className="text-xs text-neutral-500">{x.sub}</div>}
