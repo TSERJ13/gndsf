@@ -86,7 +86,8 @@ export default function MobileNav({
   const isActive = (href: string) => pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
   const main = items.filter((n) => !SECONDARY.includes(n.href));
   const secondary = items.filter((n) => SECONDARY.includes(n.href));
-  const dim = (href: string) => (pending && pending !== href ? "opacity-40" : "");
+  // While a page loads only the tapped item is highlighted; nothing else fades.
+  const selected = (href: string) => (pending ? pending === href : isActive(href));
   const dash = dashboardHref || "/athlete";
 
   return (
@@ -119,7 +120,7 @@ export default function MobileNav({
           <nav className="flex-1 overflow-y-auto px-4 pt-4 pb-4">
             <ul className="grid grid-cols-2 gap-2.5">
               {main.map((n) => {
-                const on = isActive(n.href) || pending === n.href;
+                const on = selected(n.href);
                 return (
                   <li key={n.href}>
                     <Link
@@ -128,7 +129,7 @@ export default function MobileNav({
                       aria-current={isActive(n.href) ? "page" : undefined}
                       className={`flex h-[84px] flex-col items-center justify-center gap-2 rounded-2xl border px-2 text-center transition active:scale-[0.97] ${
                         on ? "border-transparent bg-[#8B1520] text-white shadow-md" : "border-neutral-200 bg-white text-[#8B1520] shadow-sm"
-                      } ${dim(n.href)}`}
+                      }`}
                     >
                       {pending === n.href ? spinner : <Icon d={ICONS[n.href] ?? ICONS["/"]} />}
                       <span className={`text-[12px] font-bold uppercase leading-tight tracking-wide ${on ? "text-white" : "text-neutral-900"}`}>{n.label}</span>
@@ -145,10 +146,10 @@ export default function MobileNav({
                     href={n.href}
                     onClick={(e) => go(e, n.href)}
                     aria-current={isActive(n.href) ? "page" : undefined}
-                    className={`flex h-[52px] items-center gap-3 px-4 transition-colors active:bg-neutral-100 ${isActive(n.href) ? "bg-[#8B1520]/5" : ""} ${dim(n.href)}`}
+                    className={`flex h-[52px] items-center gap-3 px-4 transition-colors active:bg-neutral-100 ${selected(n.href) ? "bg-[#8B1520]/5" : ""}`}
                   >
                     <span className="text-[#8B1520]">{pending === n.href ? spinner : <Icon d={ICONS[n.href]} size={20} />}</span>
-                    <span className={`flex-1 text-[13px] font-bold uppercase tracking-wide ${isActive(n.href) ? "text-[#8B1520]" : "text-neutral-900"}`}>{n.label}</span>
+                    <span className={`flex-1 text-[13px] font-bold uppercase tracking-wide ${selected(n.href) ? "text-[#8B1520]" : "text-neutral-900"}`}>{n.label}</span>
                     <span className="text-neutral-300"><Icon d="M9 18l6-6-6-6" size={18} /></span>
                   </Link>
                 </li>
