@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
+import { eventKind } from "@/lib/eventColors";
+import { getEventColors } from "@/lib/eventColorsDb";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -32,6 +34,9 @@ export default async function CalendarPage({
   const weekdays = en ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['ორშ', 'სამ', 'ოთხ', 'ხუთ', 'პარ', 'შაბ', 'კვი'];
   const { f, view = "list" } = await searchParams;
   const filter = f === "intl" ? { isIntl: true } : f === "geo" ? { isIntl: false } : {};
+
+  const colors = await getEventColors();
+  const colorOf = (e: { title: string; isIntl: boolean }) => colors[eventKind(e)];
 
   // Fetch manual calendar events and competitions
   let manualEvents: any[] = [];
@@ -140,7 +145,7 @@ export default async function CalendarPage({
               <ul className="space-y-2.5">
                 {monthEvents.map((e) => {
                   const actualLink = e.link || `/competitions?q=${encodeURIComponent(e.title)}`;
-                  const color = e.isIntl ? "#00529b" : "#e56a39";
+                  const color = colorOf(e);
                   return (
                     <li key={e.id}>
                       <Link
@@ -178,12 +183,16 @@ export default async function CalendarPage({
           {/* Legend */}
           <div className="flex flex-wrap gap-4 text-[13px] font-bold">
             <div className="flex items-center gap-2">
-              <div className="w-4 h-4 bg-[#00529b] rounded-sm"></div>
+              <div className="w-4 h-4 rounded-sm" style={{ backgroundColor: colors.intl }}></div>
               {t("საერთაშორისო")}
             </div>
             <div className="flex items-center gap-2">
-              <div className="w-4 h-4 bg-[#e56a39] rounded-sm"></div>
+              <div className="w-4 h-4 rounded-sm" style={{ backgroundColor: colors.geo }}></div>
               {t("საქართველო")}
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-4 h-4 rounded-sm" style={{ backgroundColor: colors.congress }}></div>
+              {t("კონგრესი")}
             </div>
           </div>
 
@@ -234,7 +243,7 @@ export default async function CalendarPage({
                         {dayNum && (
                           <>
                             {/* Phones: the cell is too narrow for a name, so the day itself is coloured */}
-                            <div className={`mx-auto flex h-8 w-8 items-center justify-center rounded-full text-[14px] font-bold md:hidden ${cellEvents.length === 0 ? 'text-gray-700' : cellEvents.some(e => e.isIntl) ? 'bg-[#00529b] text-white' : 'bg-[#e56a39] text-white'}`}>{dayNum}</div>
+                            <div className={`mx-auto flex h-8 w-8 items-center justify-center rounded-full text-[14px] font-bold md:hidden ${cellEvents.length === 0 ? 'text-gray-700' : 'text-white'}`} style={cellEvents.length ? { backgroundColor: colorOf(cellEvents.find(e => e.isIntl) ?? cellEvents[0]) } : undefined}>{dayNum}</div>
                             <div className="mb-2 hidden text-[14px] font-bold text-gray-700 md:block">{dayNum}</div>
                           </>
                         )}
@@ -246,7 +255,8 @@ export default async function CalendarPage({
                                 key={e.id}
                                 href={actualLink}
                                 target={actualLink.startsWith('http') ? "_blank" : undefined}
-                                className={`block break-words p-1.5 text-[11px] leading-tight font-bold text-white rounded-sm transition-opacity hover:opacity-80 ${e.isIntl ? 'bg-[#00529b]' : 'bg-[#e56a39]'}`}
+                                className={`block break-words p-1.5 text-[11px] leading-tight font-bold text-white rounded-sm transition-opacity hover:opacity-80`}
+                                style={{ backgroundColor: colorOf(e) }}
                               >
                                 {e.title}
                               </Link>
@@ -265,7 +275,7 @@ export default async function CalendarPage({
                     return (
                       <li key={e.id}>
                         <Link href={actualLink} target={actualLink.startsWith('http') ? "_blank" : undefined} className="flex items-start gap-3 p-3 active:bg-gray-50">
-                          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[14px] font-bold text-white ${e.isIntl ? 'bg-[#00529b]' : 'bg-[#e56a39]'}`}>{e.date.getDate()}</span>
+                          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[14px] font-bold text-white`} style={{ backgroundColor: colorOf(e) }}>{e.date.getDate()}</span>
                           <span className="min-w-0">
                             <span className="block break-words text-[14px] font-bold leading-snug text-black">{t.lang === "en" && e.titleEn ? e.titleEn : e.title}</span>
                             {e.city && <span className="block text-[12px] text-gray-500">{e.city}</span>}

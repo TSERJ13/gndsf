@@ -1,10 +1,29 @@
 import { db } from "@/lib/db";
 import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
 import { fmtDate } from "@/lib/labels";
-import { createEvent, deleteEvent, updateEvent } from "./actions";
+import { createEvent, deleteEvent, saveEventColors, updateEvent } from "./actions";
+import { EVENT_KINDS, eventKind, type EventColors, type EventKind } from "@/lib/eventColors";
+import { getEventColors } from "@/lib/eventColorsDb";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "კალენდარი · ადმინი" };
+
+const KIND_LABELS: Record<EventKind, string> = { geo: "საქართველო", intl: "საერთაშორისო", congress: "კონგრესი" };
+
+function TypeChoice({ intl, colors }: { intl: boolean; colors: EventColors }) {
+  return (
+    <fieldset className="flex flex-wrap items-center gap-4 text-sm">
+      <legend className="mb-1 text-xs uppercase tracking-wider text-neutral-500">ტურნირის ტიპი</legend>
+      {(["geo", "intl"] as const).map((kind) => (
+        <label key={kind} className="flex items-center gap-2">
+          <input type="radio" name="isIntl" value={kind === "intl" ? "on" : "off"} defaultChecked={intl === (kind === "intl")} />
+          <span className="h-3 w-3 rounded-full" style={{ backgroundColor: colors[kind] }} />
+          {KIND_LABELS[kind]}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
 
 export default async function AdminCalendar({
   searchParams,
@@ -14,6 +33,7 @@ export default async function AdminCalendar({
   await requireRole(REGISTRY_ADMINS);
   const { ok, error, edit } = await searchParams;
   const events = await db.calendarEvent.findMany({ orderBy: { date: "asc" } });
+  const colors = await getEventColors();
 
   const input =
     "mt-1 w-full rounded border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-900";
@@ -24,14 +44,27 @@ export default async function AdminCalendar({
       <h1 className="text-2xl font-semibold">კალენდარი</h1>
       {ok && (
         <p className="mt-4 rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">
-          {ok === "created" ? "ივენთი დაემატა — უკვე ჩანს კალენდარში." : ok === "updated" ? "ცვლილებები შენახულია." : "ივენთი წაიშალა."}
+          {ok === "created" ? "ივენთი დაემატა — უკვე ჩანს კალენდარში." : ok === "updated" ? "ცვლილებები შენახულია." : ok === "colors" ? "ფერები შენახულია." : "ივენთი წაიშალა."}
         </p>
       )}
       {error && (
         <p className="mt-4 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
-          სახელი, ქალაქი და თარიღი სავალდებულოა.
+          {error === "colors" ? "ფერები ვერ შეინახა." : "სახელი, ქალაქი და თარიღი სავალდებულოა."}
         </p>
       )}
+
+      <form action={saveEventColors} className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border border-neutral-200 bg-white p-4 text-sm">
+        <span className="font-semibold">ფერები საიტზე</span>
+        {EVENT_KINDS.map((kind) => (
+          <label key={`${kind}-${colors[kind]}`} className="flex items-center gap-2">
+            <input type="color" name={kind} defaultValue={colors[kind]} className="h-8 w-10 cursor-pointer rounded border border-neutral-300 bg-white" />
+            {KIND_LABELS[kind]}
+          </label>
+        ))}
+        <button className="rounded bg-neutral-900 px-4 py-2 font-medium text-white hover:bg-neutral-700">შენახვა</button>
+        <button name="reset" value="1" className="text-neutral-500 underline">საწყისი ფერები</button>
+        <span className="w-full text-xs text-neutral-500">კონგრესის ფერი ეძლევა ივენთს, რომლის დასახელებაშიც წერია „კონგრესი“.</span>
+      </form>
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_320px]">
         <ul className="h-fit divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
@@ -41,9 +74,9 @@ export default async function AdminCalendar({
                 <div>
                   <div className="text-sm font-medium">
                     {e.title}
-                    {e.isIntl && (
-                      <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 text-xs text-red-700">საერთ.</span>
-                    )}
+                    <span className="ml-2 rounded px-1.5 py-0.5 text-xs text-white" style={{ backgroundColor: colors[eventKind(e)] }}>
+                      {KIND_LABELS[eventKind(e)]}
+                    </span>
                     {+e.date < Date.now() && (
                       <span className="ml-2 rounded bg-neutral-100 px-1.5 py-0.5 text-xs text-neutral-500">გასული</span>
                     )}
@@ -83,10 +116,7 @@ export default async function AdminCalendar({
                     <label className={label}>ბმული</label>
                     <input name="link" defaultValue={e.link ?? ""} className={input} />
                   </div>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" name="isIntl" defaultChecked={e.isIntl} className="h-4 w-4" />
-                    საერთაშორისო
-                  </label>
+                  <TypeChoice intl={e.isIntl} colors={colors} />
                   <div className="flex justify-end gap-2 sm:col-span-2">
                     <a href="/portal/calendar" className="rounded border border-neutral-300 px-4 py-2 text-sm">გაუქმება</a>
                     <button className="rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700">შენახვა</button>
@@ -117,10 +147,7 @@ export default async function AdminCalendar({
               <label className={label} htmlFor="link">ბმული (არასავალდებულო)</label>
               <input id="link" name="link" type="url" placeholder="https://" className={input} />
             </div>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="isIntl" className="h-4 w-4" />
-              საერთაშორისო
-            </label>
+            <TypeChoice intl={false} colors={colors} />
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" name="notifyPush" className="h-4 w-4" />
               აპის შეტყობინება (push) ყველას
