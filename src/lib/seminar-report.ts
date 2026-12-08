@@ -142,7 +142,7 @@ export async function loadReport(id: string) {
     .sort((a, b) => b.people.length - a.people.length || a.name.localeCompare(b.name, "ka"));
 
   const ITEM_LABELS: Record<ItemKey, string> = {
-    ATHLETE: "ათლეტის რეგისტრაცია", COACH: "ტრენერის რეგისტრაცია",
+    ATHLETE: "ათლეტის რეგისტრაცია", COACH: "მწვრთნელის რეგისტრაცია",
     EXAM3: "გამოცდა — 3 კატეგორია", EXAM2: "გამოცდა — 2 კატეგორია", EXAM1: "გამოცდა — 1 კატეგორია",
     INDIVIDUAL: "ინდივიდუალური გაკვეთილი",
   };

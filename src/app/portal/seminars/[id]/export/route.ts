@@ -76,7 +76,7 @@ async function xlsx(id: string) {
     ["სემინარი", s.title],
     ["უნიკალური მონაწილე", t.people],
     ["ათლეტი", t.byRole.ATHLETE],
-    ["ტრენერი", t.byRole.COACH],
+    ["მწვრთნელი", t.byRole.COACH],
     ["მსაჯი", t.byRole.JUDGE],
     ["სტუდია / კლუბი", t.studios],
     ["რეგისტრაცია სულ", t.regs],

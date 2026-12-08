@@ -165,7 +165,7 @@ export async function buildSeminarPdf(
     kpis([
       ["უნიკალური მონაწილე", String(t.people)],
       ["ათლეტი", String(t.byRole.ATHLETE)],
-      ["ტრენერი", String(t.byRole.COACH)],
+      ["მწვრთნელი", String(t.byRole.COACH)],
       ["მსაჯი", String(t.byRole.JUDGE)],
       ["სტუდია / კლუბი", String(t.studios)],
       ["რეგისტრაცია სულ", String(t.regs)],
@@ -183,7 +183,7 @@ export async function buildSeminarPdf(
     );
     h2("სტუდიები / კლუბები", "ტოპ 15 მონაწილეთა რაოდენობით");
     table(
-      [{ h: "სტუდია", w: 235 }, { h: "ადამიანი", w: 70, align: "center" }, { h: "ათლეტი", w: 70, align: "center" }, { h: "ტრენერი", w: 70, align: "center" }, { h: "მსაჯი", w: 70, align: "center" }],
+      [{ h: "სტუდია", w: 235 }, { h: "ადამიანი", w: 70, align: "center" }, { h: "ათლეტი", w: 70, align: "center" }, { h: "მწვრთნელი", w: 70, align: "center" }, { h: "მსაჯი", w: 70, align: "center" }],
       r.studios.slice(0, 15).map((x) => [x.name, { text: String(x.people.length), bold: true }, String(x.byRole.ATHLETE), String(x.byRole.COACH), String(x.byRole.JUDGE)]),
     );
     h2("ინდივიდუალური მოთხოვნები სტატუსით");
@@ -233,7 +233,7 @@ export async function buildSeminarPdf(
     banner(`${s.title}`, `${PDF_TITLES.studios} · ${sub}`);
     for (const st of r.studios) {
       ensure(70);
-      h2(st.name, `${st.people.length} ადამიანი · ათლეტი ${st.byRole.ATHLETE} · ტრენერი ${st.byRole.COACH} · მსაჯი ${st.byRole.JUDGE}${r.finance.priced ? ` · ${st.amount} ${currencyWord(r.seminar.currency)}` : ""}`);
+      h2(st.name, `${st.people.length} ადამიანი · ათლეტი ${st.byRole.ATHLETE} · მწვრთნელი ${st.byRole.COACH} · მსაჯი ${st.byRole.JUDGE}${r.finance.priced ? ` · ${st.amount} ${currencyWord(r.seminar.currency)}` : ""}`);
       table(
         [{ h: "№", w: 28, align: "center" }, { h: "სახელი გვარი", w: 170 }, { h: "როლი", w: 105 }, { h: "ტელეფონი", w: 85 }, { h: "გამოცდა / ინდივიდ.", w: 127, align: "center" }],
         st.people.map((p, i) => [
