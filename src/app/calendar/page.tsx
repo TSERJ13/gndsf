@@ -13,13 +13,11 @@ const MONTHS = [
   "July", "August", "September", "October", "November", "December"
 ];
 
-function fmtMonth(d: Date) {
-  return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-}
-
-function fmtDateRange(d: Date) {
-  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-}
+const MONTHS_KA = [
+  "იანვარი", "თებერვალი", "მარტი", "აპრილი", "მაისი", "ივნისი",
+  "ივლისი", "აგვისტო", "სექტემბერი", "ოქტომბერი", "ნოემბერი", "დეკემბერი"
+];
+const MONTHS_SHORT_KA = ["იან", "თებ", "მარ", "აპრ", "მაი", "ივნ", "ივლ", "აგვ", "სექ", "ოქტ", "ნოე", "დეკ"];
 
 export default async function CalendarPage({
   searchParams,
@@ -27,6 +25,11 @@ export default async function CalendarPage({
   searchParams: Promise<{ f?: string; view?: string }>;
 }) {
   const t = await getT();
+  const en = t.lang === "en";
+  const months = en ? MONTHS : MONTHS_KA;
+  const shortMonth = (d: Date) => (en ? MONTHS[d.getMonth()].slice(0, 3) : MONTHS_SHORT_KA[d.getMonth()]);
+  const fmtMonth = (d: Date) => `${months[d.getMonth()]} ${d.getFullYear()}`;
+  const weekdays = en ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['ორშ', 'სამ', 'ოთხ', 'ხუთ', 'პარ', 'შაბ', 'კვი'];
   const { f, view = "list" } = await searchParams;
   const filter = f === "intl" ? { isIntl: true } : f === "geo" ? { isIntl: false } : {};
 
@@ -130,52 +133,41 @@ export default async function CalendarPage({
 
       {/* LIST VIEW */}
       {view === "list" && (
-        <div className="flex flex-col gap-12">
+        <div className="flex flex-col gap-8">
           {Object.entries(grouped).map(([month, monthEvents]) => (
-            <div key={month}>
-              <div className="flex items-center gap-3 mb-6">
-                <h2 className="text-[22px] font-bold text-black">{month}</h2>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c49a5b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-              </div>
-              <div className="flex flex-col border border-gray-200 bg-white">
-                {monthEvents.map((e, idx) => {
+            <section key={month}>
+              <h2 className="mb-3 text-[15px] font-bold uppercase tracking-wider text-gray-500">{month}</h2>
+              <ul className="space-y-2.5">
+                {monthEvents.map((e) => {
                   const actualLink = e.link || `/competitions?q=${encodeURIComponent(e.title)}`;
-                  const isExternal = actualLink.startsWith('http');
-                  
-                  const Content = (
-                    <div className={`flex flex-col md:flex-row p-6 items-start md:items-center gap-6 relative ${idx !== monthEvents.length - 1 ? 'border-b border-gray-200' : ''} hover:bg-gray-50 transition-colors cursor-pointer`}>
-                      {/* Left Colored Border */}
-                      <div className={`absolute left-0 top-0 bottom-0 w-[5px] ${e.isIntl ? 'bg-[#00529b]' : 'bg-[#e56a39]'}`} />
-                      
-                      {/* Date */}
-                      <div className="md:w-[220px] shrink-0 font-bold text-[#00529b] pl-2">
-                        {fmtDateRange(e.date)}
-                      </div>
-                      
-                      {/* Location */}
-                      <div className="md:w-[250px] shrink-0 font-bold text-black flex items-center gap-2">
-                        {e.city || "—"}
-                      </div>
-                      
-                      {/* Details / Categories */}
-                      <div className="flex-1 text-[14px] text-gray-800">
-                        <span className="font-bold">{e.title}</span>
-                        <div className="text-gray-500 mt-1">
-                          {e.titleEn && <span className="mr-2">{e.titleEn}</span>}
-                          {e.isIntl ? <span className="inline-block px-2 py-0.5 bg-[#00529b]/10 text-[#00529b] rounded text-[11px] font-bold uppercase tracking-wider">International</span> : <span className="inline-block px-2 py-0.5 bg-[#e56a39]/10 text-[#e56a39] rounded text-[11px] font-bold uppercase tracking-wider">National</span>}
-                        </div>
-                      </div>
-                    </div>
-                  );
-
+                  const color = e.isIntl ? "#00529b" : "#e56a39";
                   return (
-                    <Link key={e.id} href={actualLink} target={isExternal ? "_blank" : undefined} className="block group">
-                      {Content}
-                    </Link>
+                    <li key={e.id}>
+                      <Link
+                        href={actualLink}
+                        target={actualLink.startsWith('http') ? "_blank" : undefined}
+                        className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm transition hover:border-gray-300 active:scale-[0.99] md:gap-5"
+                      >
+                        <span className="flex h-16 w-14 shrink-0 flex-col items-center justify-center rounded-xl text-white" style={{ backgroundColor: color }}>
+                          <span className="text-[22px] font-black leading-none tabular-nums">{e.date.getDate()}</span>
+                          <span className="mt-1 text-[11px] font-bold uppercase">{shortMonth(e.date)}</span>
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block break-words text-[14px] font-bold leading-snug text-black md:text-[16px]">
+                            {en && e.titleEn ? e.titleEn : e.title}
+                          </span>
+                          <span className="mt-1 flex flex-wrap items-center gap-x-2 text-[12px] text-gray-500">
+                            {e.city && <span>{e.city}</span>}
+                            <span className="font-bold" style={{ color }}>{e.isIntl ? t("საერთაშორისო") : t("საქართველო")}</span>
+                          </span>
+                        </span>
+                        <span aria-hidden className="shrink-0 text-[20px] text-gray-300">›</span>
+                      </Link>
+                    </li>
                   );
                 })}
-              </div>
-            </div>
+              </ul>
+            </section>
           ))}
         </div>
       )}
@@ -187,11 +179,11 @@ export default async function CalendarPage({
           <div className="flex flex-wrap gap-4 text-[13px] font-bold">
             <div className="flex items-center gap-2">
               <div className="w-4 h-4 bg-[#00529b] rounded-sm"></div>
-              International
+              {t("საერთაშორისო")}
             </div>
             <div className="flex items-center gap-2">
               <div className="w-4 h-4 bg-[#e56a39] rounded-sm"></div>
-              National
+              {t("საქართველო")}
             </div>
           </div>
 
@@ -223,7 +215,7 @@ export default async function CalendarPage({
                 
                 {/* Weekday Headers */}
                 <div className="grid grid-cols-7 border-b border-gray-200 bg-white">
-                  {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => (
+                  {weekdays.map(d => (
                     <div key={d} className="p-2 text-center text-[12px] font-bold text-gray-500 border-r border-gray-200 last:border-r-0">
                       {d}
                     </div>
