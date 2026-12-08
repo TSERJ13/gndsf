@@ -440,4 +440,7 @@ export const EN: Record<string, string> = {
   "პაროლის ჩვენება": "Show password",
   "პაროლის დამალვა": "Hide password",
   "დახურვა": "Close",
+  "ფორმატი": "Format",
+  "დისციპლინა": "Discipline",
+  "ასაკი": "Age",
 };

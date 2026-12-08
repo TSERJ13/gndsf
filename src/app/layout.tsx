@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import MobileNav from "@/components/MobileNav";
 import NativePush from "@/components/NativePush";
+import NavProgress from "@/components/NavProgress";
 import AppIntro, { INTRO_BOOT_SCRIPT, INTRO_READY_SCRIPT } from "@/components/AppIntro";
 import LangSwitch from "@/components/LangSwitch";
 import { LangProvider } from "@/lib/i18n/client";
@@ -117,6 +118,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <AppIntro />
             <script dangerouslySetInnerHTML={{ __html: INTRO_READY_SCRIPT }} />
             <NativePush />
+            <NavProgress />
             {children}
           </LangProvider>
         </body>
@@ -134,6 +136,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <AppIntro />
         <script dangerouslySetInnerHTML={{ __html: INTRO_READY_SCRIPT }} />
         <NativePush />
+        <NavProgress />
         <header className="fixed left-0 right-0 top-0 z-50 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-2xl transition-all duration-500" translate="no">
           <div className="mx-auto max-w-[1400px]">
             {/* ── row 1: Logo & Federation Name ── */}
