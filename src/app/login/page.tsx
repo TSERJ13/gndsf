@@ -96,7 +96,7 @@ export default async function LoginPage({
                 hideLabel={t("პაროლის დამალვა")}
               />
             </div>
-            <button className="!mt-6 w-full rounded-xl bg-gradient-to-b from-[#8B1E0F] to-[#4A0E05] px-6 py-3.5 text-[15px] font-bold text-white shadow-sm transition hover:from-[#B83A14] hover:to-[#8B1E0F]">
+            <button className="btn-red !mt-6 w-full rounded-xl px-6 py-3.5 text-[15px] font-bold text-white shadow-sm transition">
               {t("შესვლა")}
             </button>
           </form>

@@ -180,3 +180,8 @@ html.native-app [data-auth-page] {
   padding-top: 0;
   padding-bottom: env(safe-area-inset-bottom);
 }
+
+/* The site's red button: the footer's colours without its bright middle band.
+   The top is the theme colour (site.webmanifest) so the mobile menu header joins the status bar. */
+.btn-red { background-image: linear-gradient(to bottom, #8b1520 0%, #962618 50%, #6c160b 100%); }
+a.btn-red:hover, button.btn-red:hover { filter: brightness(1.1); }

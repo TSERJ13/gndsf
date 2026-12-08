@@ -53,7 +53,7 @@ export default async function AthleteLogin({ searchParams }: { searchParams: Pro
           <label className="text-xs font-bold uppercase tracking-wider text-neutral-500" htmlFor="password">{t("პაროლი")}</label>
           <input id="password" name="password" type="password" required autoComplete="current-password" className={input} />
         </div>
-        <button className="w-full rounded-full bg-gradient-to-b from-[#8B1E0F] to-[#4A0E05] py-3.5 text-[16px] font-bold text-white">{t("შესვლა")}</button>
+        <button className="btn-red w-full rounded-full py-3.5 text-[16px] font-bold text-white">{t("შესვლა")}</button>
       </form>
       <p className="mt-5 text-center text-sm">
         <Link href="/forgot-password" className="text-neutral-600 underline">{t("დაგავიწყდათ პაროლი?")}</Link>

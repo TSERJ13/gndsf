@@ -29,9 +29,8 @@ function Icon({ d, size = 22 }: { d: string; size?: number }) {
   );
 }
 
-// The footer's gradient. It starts at the site's theme colour (site.webmanifest), so the header
-// joins the phone's status bar without a seam.
-const RED = "bg-gradient-to-b from-[#8B1520] via-[#B83A14] to-[#4A0E05]";
+// Same soft red as the site buttons (globals.css).
+const RED = "btn-red";
 
 const spinner = <span className="h-[22px] w-[22px] animate-spin rounded-full border-2 border-current border-r-transparent" />;
 

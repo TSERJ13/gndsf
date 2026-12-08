@@ -29,7 +29,7 @@ export default async function ClubsPage() {
         </h1>
         <Link
           href="/studio/apply"
-          className="self-start rounded-full bg-[#B83A14] px-6 py-2.5 text-[14px] font-bold text-white shadow-sm transition-colors hover:bg-[#8B1E0F]"
+          className="btn-red self-start rounded-full px-6 py-2.5 text-[14px] font-bold text-white shadow-sm transition-colors"
         >
           {t("+ სტუდიის რეგისტრაცია")}
         </Link>
@@ -45,10 +45,10 @@ export default async function ClubsPage() {
             className="w-full sm:w-[320px] rounded-full border border-gray-300 bg-white px-5 py-2.5 text-[14px] outline-none transition-all placeholder:text-gray-400 focus:border-[#B83A14]"
           />
           <div className="flex items-center gap-2">
-            <button type="button" className="rounded-full bg-[#B83A14] hover:bg-[#8B1E0F] transition-colors px-6 py-2.5 text-[14px] font-bold text-white shadow-sm">
+            <button type="button" className="btn-red rounded-full transition-colors px-6 py-2.5 text-[14px] font-bold text-white shadow-sm">
               Go
             </button>
-            <Link href="/clubs" className="rounded-full bg-[#B83A14] hover:bg-[#8B1E0F] transition-colors px-6 py-2.5 text-[14px] font-bold text-white shadow-sm inline-block">
+            <Link href="/clubs" className="btn-red rounded-full transition-colors px-6 py-2.5 text-[14px] font-bold text-white shadow-sm inline-block">
               Clear
             </Link>
           </div>

@@ -54,7 +54,7 @@ export default async function SetPasswordPage({
                 <label htmlFor="confirm" className="text-xs font-bold uppercase tracking-wider text-smoke">{t("გაიმეორეთ პაროლი")}</label>
                 <input id="confirm" name="confirm" type="password" minLength={8} required autoComplete="new-password" className={field} />
               </div>
-              <button className="w-full rounded-full bg-[#005eb8] px-6 py-3.5 text-[15px] font-bold text-white transition-opacity hover:opacity-90">
+              <button className="btn-red w-full rounded-full px-6 py-3.5 text-[15px] font-bold text-white transition-opacity">
                 {t("შენახვა")}
               </button>
             </form>
