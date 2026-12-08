@@ -2,7 +2,6 @@ import { requireBackoffice, REGISTRY_ADMINS, can } from "@/lib/rbac";
 import { db } from "@/lib/db";
 import AdminSidebar from "@/components/portal/AdminSidebar";
 import PortalMobileNav from "@/components/portal/PortalMobileNav";
-import { doLogout } from "@/app/auth-actions";
 
 const ROLE_LABELS: Record<string, string> = {
   ATHLETE: "ათლეტი",
@@ -91,7 +90,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </div>
             <div className="flex items-center gap-3">
               <span className="hidden max-w-[220px] truncate text-xs text-neutral-500 sm:block">{user.email}</span>
-              <form action={doLogout}>
+              <form action="/api/logout" method="post">
                 <button className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-medium hover:bg-neutral-50">გასვლა</button>
               </form>
             </div>

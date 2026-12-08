@@ -77,7 +77,6 @@ const MAIN_NAV = [
 const NAV_FLAT = [...TOP_NAV, ...MAIN_NAV];
 
 import { auth } from "@/auth";
-import { doLogout } from "@/app/auth-actions";
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const lang = await getLang();
@@ -185,7 +184,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                           </Link>
                         </li>
                         <li>
-                          <form action={doLogout}>
+                          <form action="/api/logout" method="post">
                             <button type="submit" className="text-[13px] font-medium tracking-wider text-gray-500 hover:text-black transition-colors">
                               {t("ᲒᲐᲡᲕᲚᲐ")}
                             </button>
