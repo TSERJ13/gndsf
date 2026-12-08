@@ -20,7 +20,7 @@ export default async function ECardInfoPage() {
         <p>{t("თუ თქვენი სტუდია ჯერ არ არის ფედერაციის წევრი, ჯერ დაარეგისტრირეთ სტუდია.")}</p>
       </div>
       <div className="mt-10 flex flex-wrap gap-3">
-        <Link href="/studio/apply" className="rounded-full bg-[#B83A14] px-6 py-3 text-sm font-bold text-white hover:bg-[#8B1E0F]">
+        <Link href="/studio/apply" className="btn-red rounded-full px-6 py-3 text-sm font-bold text-white">
           {t("სტუდიის რეგისტრაცია")}
         </Link>
         <Link href="/login" className="rounded-full border border-gray-300 px-6 py-3 text-sm font-bold text-black hover:border-black">

@@ -29,7 +29,7 @@ export default async function AthleteProfile({
   const documents = await db.athleteDocument.findMany({ where: { athleteId: athlete.id }, orderBy: { createdAt: "desc" } });
   const row = "flex justify-between gap-4 border-b border-black/5 py-2.5 text-[14px] last:border-0";
   const input = "mt-1 w-full rounded-xl border border-black/15 bg-white px-4 py-3 text-[16px] outline-none focus:border-[#8B1E0F]";
-  const btn = "rounded-full bg-gradient-to-b from-[#8B1E0F] to-[#4A0E05] px-6 py-3 text-[15px] font-bold text-white";
+  const btn = "btn-red rounded-full px-6 py-3 text-[15px] font-bold text-white";
 
   return (
     <div>

@@ -99,7 +99,7 @@ export default async function CompetitionsPage(props: {
             className="w-full sm:w-[320px] rounded-none border border-gray-300 bg-white px-5 py-2.5 text-[14px] outline-none transition-all placeholder:text-gray-400 focus:border-black"
           />
           <div className="flex items-center gap-2">
-            <button type="submit" className="bg-black hover:bg-gray-800 transition-colors px-6 py-2.5 text-[14px] font-bold text-white rounded-none">
+            <button type="submit" className="btn-red px-6 py-2.5 text-[14px] font-bold text-white rounded-none">
               Go
             </button>
             <Link href="/competitions" className="bg-gray-100 hover:bg-gray-200 text-gray-700 transition-colors px-6 py-2.5 text-[14px] font-bold inline-block border border-gray-200 rounded-none">

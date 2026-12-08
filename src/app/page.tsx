@@ -134,7 +134,7 @@ export default async function Home() {
           </p>
           <Link
             href="/studio/apply"
-            className="inline-block rounded-full bg-gradient-to-r from-[#8B1E0F] via-[#B83A14] to-[#4A0E05] px-10 py-4 text-[14px] font-bold uppercase tracking-widest text-white shadow-lg transition-transform hover:-translate-y-1 hover:shadow-xl"
+            className="btn-red inline-block rounded-full px-10 py-4 text-[14px] font-bold uppercase tracking-widest text-white shadow-lg transition-transform hover:-translate-y-1 hover:shadow-xl"
           >
             {t("სტუდიის რეგისტრაცია")}
           </Link>

@@ -209,7 +209,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     placeholder={t("ძებნა საიტზე...")} 
                     className="w-full px-3 text-[12px] outline-none text-black placeholder:text-gray-400" 
                   />
-                  <button className="h-full px-4 text-[12px] font-bold text-white bg-gradient-to-b from-[#8B1E0F] to-[#4A0E05] hover:from-[#B83A14] hover:to-[#8B1E0F] transition-colors">
+                  <button className="btn-red h-full px-4 text-[12px] font-bold text-white transition-colors">
                     go
                   </button>
                 </div>

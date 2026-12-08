@@ -103,7 +103,7 @@ export default async function StudioApplyPage({
           </div>
         </div>
 
-        <button className="w-full rounded-lg bg-[#8B1E0F] px-4 py-3.5 text-[15px] font-bold text-white transition-colors hover:bg-[#B83A14]">
+        <button className="btn-red w-full rounded-lg px-4 py-3.5 text-[15px] font-bold text-white transition-colors">
           {t("გაგზავნა")}
         </button>
       </form>

@@ -54,7 +54,7 @@ export default function NewsCarousel({ items }: { items: CarouselNews[] }) {
   const cur = Math.min(idx, maxIdx);
   const go = (d: number) => setIdx(Math.max(0, Math.min(maxIdx, cur + d)));
   const arrow =
-    "flex h-10 w-10 items-center justify-center rounded-full bg-[#B83A14] text-white transition-opacity hover:opacity-80 disabled:cursor-default disabled:opacity-30 disabled:hover:opacity-30";
+    "flex h-10 w-10 items-center justify-center btn-red rounded-full text-white transition-opacity hover:opacity-80 disabled:cursor-default disabled:opacity-30 disabled:hover:opacity-30";
 
   return (
     <>
