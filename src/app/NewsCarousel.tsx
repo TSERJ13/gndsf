@@ -31,7 +31,7 @@ function FadeImg({ src, alt, eager }: { src: string; alt: string; eager: boolean
       {...(eager ? { fetchPriority: "high" as const } : {})}
       onLoad={() => setReady(true)}
       onError={() => setReady(true)}
-      className={`h-full w-full object-cover object-[50%_62%] transition-[opacity,transform] duration-700 group-hover:scale-105 ${ready ? "opacity-100" : "opacity-0"}`}
+      className={`h-full w-full object-cover object-[50%_62%] transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`}
     />
   );
 }
