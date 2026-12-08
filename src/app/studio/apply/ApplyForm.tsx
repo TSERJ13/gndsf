@@ -12,8 +12,20 @@ import type { ApplyError } from "./validate";
 
 // 16px on phones keeps iPhone from zooming into the field.
 const input =
-  "mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-[16px] text-gray-900 outline-none transition-colors focus:border-[#8B1E0F] focus:ring-2 focus:ring-[#8B1E0F]/15 md:text-[14px]";
-const label = "text-[12px] font-medium text-gray-600";
+  "mt-1 w-full rounded-md border border-gray-300 bg-white px-3.5 py-2.5 text-[16px] text-gray-900 outline-none transition-colors focus:border-[#8B1E0F] focus:ring-2 focus:ring-[#8B1E0F]/15 md:text-[15px]";
+const label = "text-[13px] font-medium text-gray-600";
+
+function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm md:p-6">
+      <h2 className="mb-4 flex items-center gap-2.5 text-[16px] font-bold text-gray-900">
+        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#8B1520] text-[13px] text-white">{n}</span>
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
 export default function ApplyForm() {
   const t = useT();
   const [error, setError] = useState<ApplyError | null>(null);
@@ -49,7 +61,7 @@ export default function ApplyForm() {
   return (
     <form
       method="post"
-      className="mt-5 grid grid-cols-2 gap-x-3 gap-y-3"
+      className="mt-6 space-y-4 md:space-y-5"
       onSubmit={(e) => {
         e.preventDefault();
         if (pending) return;
@@ -70,37 +82,52 @@ export default function ApplyForm() {
         });
       }}
     >
-      <div className="col-span-2">
-        <LogoField />
-      </div>
-      <div className="col-span-2">
-        <label className={label} htmlFor="name">{t("სტუდიის სახელი")}</label>
-        <input id="name" name="name" required maxLength={120} autoComplete="organization" className={input} />
-      </div>
-      <div>
-        <label className={label} htmlFor="city">{t("ქალაქი")}</label>
-        <input id="city" name="city" required maxLength={80} autoComplete="address-level2" className={input} />
-      </div>
-      <div>
-        <label className={label} htmlFor="contactName">{t("ხელმძღვანელი")}</label>
-        <input id="contactName" name="contactName" required maxLength={120} autoComplete="name" placeholder={t("სახელი, გვარი")} className={input} />
-      </div>
-      <VerifiedField channel="phone" label={t("ტელეფონი")} inputClass={input} onVerified={setPhoneId} type="tel" inputMode="tel" autoComplete="tel" maxLength={40} placeholder="5XX XX XX XX" />
-      <VerifiedField channel="email" label={t("ელფოსტა")} inputClass={input} onVerified={setEmailId} type="email" autoComplete="email" autoCapitalize="none" maxLength={160} />
-      <div>
-        <label className={label} htmlFor="password">{t("პაროლი")}</label>
-        <PasswordInput {...eye} id="password" name="password" minLength={8} required autoComplete="new-password" placeholder={t("მინ. 8 სიმბოლო")} className={input} />
-      </div>
-      <div>
-        <label className={label} htmlFor="passwordConfirm">{t("გაიმეორეთ")}</label>
-        <PasswordInput {...eye} id="passwordConfirm" name="passwordConfirm" minLength={8} required autoComplete="new-password" className={input} />
-      </div>
+      <Section n={1} title={t("სტუდია")}>
+        {/* logo beside the studio's name; above it on phones */}
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+          <LogoField />
+          <div className="min-w-0 flex-1 space-y-4">
+            <div>
+              <label className={label} htmlFor="name">{t("სტუდიის სახელი")}</label>
+              <input id="name" name="name" required maxLength={120} autoComplete="organization" className={input} />
+            </div>
+            <div>
+              <label className={label} htmlFor="city">{t("ქალაქი")}</label>
+              <input id="city" name="city" required maxLength={80} autoComplete="address-level2" className={input} />
+            </div>
+          </div>
+        </div>
+      </Section>
+
+      <Section n={2} title={t("საკონტაქტო")}>
+        <div className="grid grid-cols-2 gap-4">
+          <div className="col-span-2">
+            <label className={label} htmlFor="contactName">{t("ხელმძღვანელი")}</label>
+            <input id="contactName" name="contactName" required maxLength={120} autoComplete="name" placeholder={t("სახელი, გვარი")} className={input} />
+          </div>
+          <VerifiedField channel="phone" label={t("ტელეფონი")} inputClass={input} onVerified={setPhoneId} type="tel" inputMode="tel" autoComplete="tel" maxLength={40} placeholder="5XX XX XX XX" />
+          <VerifiedField channel="email" label={t("ელფოსტა")} inputClass={input} onVerified={setEmailId} type="email" autoComplete="email" autoCapitalize="none" maxLength={160} />
+        </div>
+      </Section>
+
+      <Section n={3} title={t("პაროლი")}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className={label} htmlFor="password">{t("პაროლი")}</label>
+            <PasswordInput {...eye} id="password" name="password" minLength={8} required autoComplete="new-password" placeholder={t("მინ. 8 სიმბოლო")} className={input} />
+          </div>
+          <div>
+            <label className={label} htmlFor="passwordConfirm">{t("გაიმეორეთ")}</label>
+            <PasswordInput {...eye} id="passwordConfirm" name="passwordConfirm" minLength={8} required autoComplete="new-password" className={input} />
+          </div>
+        </div>
+      </Section>
 
       {/* bots only */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
 
       {error && (
-        <div ref={alert} role="alert" className="col-span-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-800">
+        <div ref={alert} role="alert" className="rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-[14px] text-red-800">
           {messages[error]}
           {error === "exists" && (
             <span className="mt-1 flex gap-4 font-bold">
@@ -111,10 +138,10 @@ export default function ApplyForm() {
         </div>
       )}
 
-      <button disabled={!ready || pending} className="btn-red col-span-2 rounded-md py-2.5 text-[14px] font-bold text-white transition-opacity disabled:opacity-60">
+      <button disabled={!ready || pending} className="btn-red w-full rounded-lg py-3.5 text-[16px] font-bold text-white transition-opacity disabled:opacity-60">
         {pending ? t("იგზავნება…") : t("რეგისტრაცია")}
       </button>
-      <p className="col-span-2 text-center text-[11px] text-gray-400">
+      <p className="text-center text-[12px] text-gray-400">
         <Link href="/privacy" className="underline">{t("კონფიდენციალურობის პოლიტიკა")}</Link>
       </p>
     </form>

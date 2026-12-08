@@ -12,17 +12,17 @@ export default function LogoField() {
   const input = useRef<HTMLInputElement>(null);
 
   return (
-    <div className="flex flex-col items-center">
+    <div className="flex shrink-0 flex-col items-center sm:w-36">
     <label className="group flex cursor-pointer flex-col items-center gap-1.5 text-center">
       <span className="relative">
-        <span className={`flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-2 bg-white text-[26px] text-gray-400 group-focus-within:ring-2 group-focus-within:ring-[#8B1E0F]/30 ${url ? "border-green-500" : problem ? "border-red-400" : "border-dashed border-gray-300"}`}>
+        <span className={`flex h-32 w-32 items-center justify-center overflow-hidden rounded-2xl border-2 bg-gray-50 text-[30px] text-gray-400 group-focus-within:ring-2 group-focus-within:ring-[#8B1E0F]/30 ${url ? "border-green-500" : problem ? "border-red-400" : "border-dashed border-gray-300"}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {url ? <img src={url} alt="" className="h-full w-full object-contain" /> : "+"}
         </span>
-        {url && <span className="absolute bottom-0 right-0 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-green-600 text-[12px] font-bold text-white">✓</span>}
+        {url && <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-green-600 text-[12px] font-bold text-white">✓</span>}
       </span>
       <span className={`text-[12px] font-medium ${url ? "text-green-700" : "text-gray-700"}`}>{url ? t("ლოგო არჩეულია") : t("ლოგოს ატვირთვა")}</span>
-      <span className={`text-[11px] ${problem ? "font-bold text-red-700" : "text-gray-400"}`}>{problem || t("არასავალდებულო · მაქს. 1 მბ")}</span>
+      {!url && <span className={`text-[11px] ${problem ? "font-bold text-red-700" : "text-gray-400"}`}>{problem || t("არასავალდებულო · მაქს. 1 მბ")}</span>}
       <input
         ref={input}
         type="file"

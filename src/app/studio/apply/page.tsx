@@ -11,8 +11,8 @@ export async function generateMetadata() {
 export default async function StudioApplyPage() {
   const t = await getT();
   return (
-    <div className="mx-auto max-w-md px-4 py-8 md:py-12">
-      <h1 className="text-center text-[20px] font-bold text-gray-900">{t("სტუდიის რეგისტრაცია")}</h1>
+    <div className="mx-auto max-w-2xl px-4 py-8 md:py-12">
+      <h1 className="text-center text-[24px] font-bold text-gray-900 md:text-[28px]">{t("სტუდიის რეგისტრაცია")}</h1>
       <ApplyForm />
     </div>
   );
