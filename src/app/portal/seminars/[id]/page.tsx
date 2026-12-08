@@ -525,6 +525,73 @@ export default async function AdminSeminar({
         );
       })()}
 
+      {tab === "judges" && (() => {
+        const cat = sp.cat === "1" || sp.cat === "2" || sp.cat === "3" ? Number(sp.cat) : null;
+        const all = s.registrations.filter((x) => x.role === "JUDGE");
+        const list = all
+          .filter((x) => !cat || x.examCategory === cat)
+          .sort((a, b) => (b.examCategory ?? 0) - (a.examCategory ?? 0) || a.fullName.localeCompare(b.fullName, "ka"));
+        const count = (c: number) => all.filter((x) => x.examCategory === c).length;
+        const chip = (on: boolean) => `rounded-full border px-3 py-1 text-sm transition ${on ? "border-[#7a1620] bg-[#7a1620] text-white" : "border-neutral-300 bg-white hover:bg-neutral-50"}`;
+        return (
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-2">
+                <Link href={tabHref("judges")} className={chip(!cat)}>ყველა · {all.length}</Link>
+                {[3, 2, 1].map((c) => (
+                  <Link key={c} href={`${tabHref("judges")}&cat=${c}`} className={chip(cat === c)}>{c} კატეგორია · {count(c)}</Link>
+                ))}
+              </div>
+              <a target="_blank" rel="noopener" href={pdf("judges")} className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 shadow-sm transition hover:border-[#7a1620] hover:text-[#7a1620]">
+                <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" /></svg>
+                PDF · სამსაჯო გამოცდა
+              </a>
+            </div>
+            <div className="hidden overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm lg:block">
+              <table className="w-full table-fixed text-sm">
+                <colgroup>
+                  <col className="w-[28%]" />
+                  <col className="w-[14%]" />
+                  <col className="w-[28%]" />
+                  <col className="w-[13%]" />
+                  <col className="w-[92px]" />
+                </colgroup>
+                <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wider text-neutral-500">
+                  <tr><th className="px-3 py-2.5">მსაჯი</th><th className="px-3 py-2.5">გამოცდა</th><th className="px-3 py-2.5">კონტაქტი</th><th className="px-3 py-2.5">რეგისტრაცია</th><th className="px-3 py-2.5">სტატუსი</th></tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-100">
+                  {list.length === 0 && <tr><td colSpan={5} className="px-3 py-6 text-center text-neutral-500">ჩანაწერები ვერ მოიძებნა.</td></tr>}
+                  {list.map((x) => (
+                    <tr key={x.id} className="align-middle">
+                      <td className="break-words px-3 py-2.5 font-medium leading-snug">{x.fullName}</td>
+                      <td className="px-3 py-2.5"><span className="rounded-full border border-neutral-300 px-2 py-0.5 text-xs">{x.examCategory ? examLabel(x.examCategory) : "—"}</span></td>
+                      <td className="px-3 py-2.5 text-xs">
+                        <div className="flex items-center gap-1.5 tabular-nums">{x.phone ?? "—"}{x.phone && <SmsButton id={x.id} name={x.fullName} phone={x.phone} />}</div>
+                        <div className="break-all text-neutral-500">{x.email ?? "—"}</div>
+                      </td>
+                      <td className="px-3 py-2.5 text-xs leading-snug text-neutral-500">{shortDate(x.createdAt)}</td>
+                      <td className="px-3 py-2.5">
+                        <div className="flex items-center gap-1.5">
+                          <StatusChips id={x.id} status={x.status} compact />
+                          <form action={deleteRegistration}>
+                            <input type="hidden" name="id" value={x.id} />
+                            <DeleteButton icon message={`წაიშალოს ${x.fullName}? ეს მოქმედება ვერ გაუქმდება.`} />
+                          </form>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="space-y-3 lg:hidden">
+              {list.length === 0 && <p className={`${card} text-center text-sm text-neutral-500`}>ჩანაწერები ვერ მოიძებნა.</p>}
+              {list.map((x) => <RegCard key={x.id} x={x} />)}
+            </div>
+          </section>
+        );
+      })()}
+
       {tab === "requests" && (
         <section id="requests" className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-neutral-600">
