@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useTransition } from "react";
 import { createPortal } from "react-dom";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/client";
@@ -104,15 +103,9 @@ export default function MobileNav({
 
       {mounted && open && createPortal(
         <div role="dialog" aria-modal="true" aria-label={t("მენიუ")} className="fixed inset-0 z-[100] flex flex-col bg-[#faf8f7]">
-          {/* header: runs under the status bar */}
-          <div className="bg-gradient-to-br from-[#4A0E05] via-[#8B1E0F] to-[#6d1509] text-white" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-            <div className="flex h-[68px] items-center justify-between px-5">
-              <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white">
-                  <Image src="/brand/logo.png" alt="" width={32} height={32} />
-                </span>
-                <span className="text-lg font-bold tracking-[0.18em]">GNDSF</span>
-              </div>
+          {/* header: runs under the status bar, same red as the site's theme colour (site.webmanifest) */}
+          <div className="bg-[#8B1520] text-white" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+            <div className="flex h-[60px] items-center justify-end px-4">
               <button
                 onClick={() => setOpen(false)}
                 aria-label={t("დახურვა")}
@@ -134,7 +127,7 @@ export default function MobileNav({
                       onClick={(e) => go(e, n.href)}
                       aria-current={isActive(n.href) ? "page" : undefined}
                       className={`flex h-[84px] flex-col items-center justify-center gap-2 rounded-2xl border px-2 text-center transition active:scale-[0.97] ${
-                        on ? "border-transparent bg-gradient-to-b from-[#8B1E0F] to-[#4A0E05] text-white shadow-md" : "border-neutral-200 bg-white text-[#8B1E0F] shadow-sm"
+                        on ? "border-transparent bg-[#8B1520] text-white shadow-md" : "border-neutral-200 bg-white text-[#8B1520] shadow-sm"
                       } ${dim(n.href)}`}
                     >
                       {pending === n.href ? spinner : <Icon d={ICONS[n.href] ?? ICONS["/"]} />}
@@ -152,44 +145,45 @@ export default function MobileNav({
                     href={n.href}
                     onClick={(e) => go(e, n.href)}
                     aria-current={isActive(n.href) ? "page" : undefined}
-                    className={`flex h-[52px] items-center gap-3 px-4 transition-colors active:bg-neutral-100 ${isActive(n.href) ? "bg-[#8B1E0F]/5" : ""} ${dim(n.href)}`}
+                    className={`flex h-[52px] items-center gap-3 px-4 transition-colors active:bg-neutral-100 ${isActive(n.href) ? "bg-[#8B1520]/5" : ""} ${dim(n.href)}`}
                   >
-                    <span className="text-[#8B1E0F]">{pending === n.href ? spinner : <Icon d={ICONS[n.href]} size={20} />}</span>
-                    <span className={`flex-1 text-[13px] font-bold uppercase tracking-wide ${isActive(n.href) ? "text-[#8B1E0F]" : "text-neutral-900"}`}>{n.label}</span>
+                    <span className="text-[#8B1520]">{pending === n.href ? spinner : <Icon d={ICONS[n.href]} size={20} />}</span>
+                    <span className={`flex-1 text-[13px] font-bold uppercase tracking-wide ${isActive(n.href) ? "text-[#8B1520]" : "text-neutral-900"}`}>{n.label}</span>
                     <span className="text-neutral-300"><Icon d="M9 18l6-6-6-6" size={18} /></span>
                   </Link>
                 </li>
               ))}
             </ul>
+
+            {/* account actions: right under the list, not at the very edge of the screen */}
+            <div className="mt-4" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+              {isLoggedIn ? (
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Link
+                    href={dash}
+                    onClick={(e) => go(e, dash)}
+                    className="flex h-12 items-center justify-center rounded-xl bg-[#8B1520] text-[13px] font-bold uppercase tracking-wide text-white"
+                  >
+                    {t("კაბინეტი")}
+                  </Link>
+                  <form action="/api/logout" method="post">
+                    <button type="submit" className="h-12 w-full rounded-xl border border-neutral-300 text-[13px] font-bold uppercase tracking-wide text-neutral-600">
+                      {t("გასვლა")}
+                    </button>
+                  </form>
+                </div>
+              ) : (
+                <Link
+                  href="/login"
+                  onClick={(e) => go(e, "/login")}
+                  className="flex h-12 items-center justify-center rounded-xl bg-[#8B1520] text-[14px] font-bold uppercase tracking-wide text-white shadow-sm"
+                >
+                  {t("შესვლა")}
+                </Link>
+              )}
+            </div>
           </nav>
 
-          {/* account actions stay at the bottom, within thumb reach */}
-          <div className="border-t border-neutral-200 bg-white px-4 pt-3" style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom))" }}>
-            {isLoggedIn ? (
-              <div className="grid grid-cols-2 gap-2.5">
-                <Link
-                  href={dash}
-                  onClick={(e) => go(e, dash)}
-                  className="flex h-12 items-center justify-center rounded-xl bg-gradient-to-b from-[#8B1E0F] to-[#4A0E05] text-[13px] font-bold uppercase tracking-wide text-white"
-                >
-                  {t("კაბინეტი")}
-                </Link>
-                <form action="/api/logout" method="post">
-                  <button type="submit" className="h-12 w-full rounded-xl border border-neutral-300 text-[13px] font-bold uppercase tracking-wide text-neutral-600">
-                    {t("გასვლა")}
-                  </button>
-                </form>
-              </div>
-            ) : (
-              <Link
-                href="/login"
-                onClick={(e) => go(e, "/login")}
-                className="flex h-12 items-center justify-center rounded-xl bg-gradient-to-b from-[#8B1E0F] to-[#4A0E05] text-[14px] font-bold uppercase tracking-wide text-white shadow-sm"
-              >
-                {t("შესვლა")}
-              </Link>
-            )}
-          </div>
         </div>,
         document.body
       )}
