@@ -10,6 +10,7 @@ import { normalizeGePhone, verifyOtp } from "@/lib/gosms";
 import { seminarRegistered, seminarIndividualRequested } from "@/lib/notify";
 
 const ROLES: SeminarParticipantRole[] = ["ATHLETE", "COACH", "JUDGE"];
+const MAX_REPEATS = 5; // same name, same role, same seminar
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
@@ -74,6 +75,9 @@ export async function registerParticipant(formData: FormData) {
     where: { seminarId: seminar.id, role, fullName: { equals: fullName, mode: "insensitive" }, status: { not: "CANCELLED" } },
   });
   if (dup) {
+    // The same name signing up again and again is not normal: after MAX_REPEATS repeats we stop.
+    if (dup.repeatCount >= MAX_REPEATS) redirect(back("error=repeat"));
+    await db.seminarRegistration.update({ where: { id: dup.id }, data: { repeatCount: { increment: 1 } } });
     // Already registered: keep the record, but (phone is verified) mail the confirmation again to the address entered.
     if (!dup.email || (examCategory && dup.examCategory !== examCategory)) {
       await db.seminarRegistration.update({ where: { id: dup.id }, data: { email: dup.email ?? email, ...(examCategory ? { examCategory } : {}) } });

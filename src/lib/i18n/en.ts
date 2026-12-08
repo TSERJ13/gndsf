@@ -277,6 +277,7 @@ export const EN: Record<string, string> = {
   "სემინარი": "Seminar",
   "რეგისტრაცია დახურულია.": "Registration is closed.",
   "შეავსეთ სახელი, გვარი და (მსაჯის გარდა) სტუდია.": "Fill in your first name, last name and (except for judges) your studio.",
+  "ამ სახელით რეგისტრაცია უკვე რამდენჯერმე განხორციელდა. თუ ცვლილება გჭირდებათ, დაგვიკავშირდით ტელეფონით.": "This name has already been registered several times. If you need a change, please call us.",
   "SMS კოდი არასწორია ან ვადა გაუვიდა. დააჭირეთ რეგისტრაციას და სცადეთ თავიდან.": "The SMS code is incorrect or has expired. Press Register and try again.",
   "აირჩიეთ სულ მცირე ერთი დრო.": "Choose at least one time.",
   "ერთდროულად მაქსიმუმ 4 დროის არჩევა შეიძლება.": "You can select a maximum of 4 times at once.",
