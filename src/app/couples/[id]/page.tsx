@@ -1,3 +1,4 @@
+import { TEN_DANCE_LABEL, tenDance } from "@/lib/tenDance";
 import { seasonStart } from "@/lib/season";
 import { getT } from "@/lib/i18n/server";
 import { CouplePhoto } from "@/components/Photo";
@@ -35,6 +36,11 @@ export default async function CouplePage({
     },
   });
   if (!p) notFound();
+  const ten = p.rankingEntries.length
+    ? tenDance(await db.rankingEntry.findMany({ where: { computedAt: { gte: seasonStart() }, format: "COUPLE" } })).filter(
+        (r) => r.entry.partnershipId === p.id,
+      )
+    : [];
 
   return (
     <div className="mx-auto max-w-[1100px] px-4 md:px-6 pt-10 pb-20">
@@ -105,6 +111,11 @@ export default async function CouplePage({
                     {p.rankingEntries.map((r) => (
                       <div key={r.id} className="text-black">
                         #{r.position} · <span className="font-medium">{r.totalPoints} pts</span> · {CATEGORY_LABELS[r.ageCategory]} · {DISCIPLINE_LABELS[r.discipline]}
+                      </div>
+                    ))}
+                    {ten.map((r) => (
+                      <div key={r.entry.id} className="text-black">
+                        #{r.position} · <span className="font-medium">{r.total} pts</span> · {CATEGORY_LABELS[r.entry.ageCategory]} · {TEN_DANCE_LABEL}
                       </div>
                     ))}
                   </div>

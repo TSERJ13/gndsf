@@ -3,6 +3,7 @@ import { CATEGORIES, CATEGORY_LABELS, DISCIPLINE_LABELS } from "@/lib/labels";
 import type { Discipline } from "@prisma/client";
 import { getT } from "@/lib/i18n/server";
 import { seasonStart, seasonYear } from "@/lib/season";
+import { TEN_DANCE, TEN_DANCE_LABEL, tenDance } from "@/lib/tenDance";
 import RankingBoard, { type RankRow } from "./RankingBoard";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +36,7 @@ async function load(): Promise<RankRow[]> {
       },
     },
   });
-  return entries.map((r) => {
+  const rows: RankRow[] = entries.map((r) => {
     const base = { id: r.id, cat: r.ageCategory, disc: r.discipline, fmt: r.format, position: r.position, prev: r.prevPosition, points: r.totalPoints };
     const p = r.partnership;
     if (p) {
@@ -54,6 +55,17 @@ async function load(): Promise<RankRow[]> {
       athlete: a ? { firstName: a.firstName, lastName: a.lastName, photoUrl: a.photoUrl, gender: a.gender } : undefined,
     };
   });
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  // no movement arrow: the sum has no stored previous place
+  const ten = tenDance(entries).map(({ entry, total, position }) => ({
+    ...byId.get(entry.id)!,
+    id: `ten-${entry.id}`,
+    disc: TEN_DANCE,
+    position,
+    points: total,
+    prev: undefined,
+  }));
+  return [...rows, ...ten];
 }
 
 export default async function RankingsPage({ searchParams }: { searchParams: Promise<Search> }) {
@@ -68,7 +80,7 @@ export default async function RankingsPage({ searchParams }: { searchParams: Pro
   }
 
   const fmt = sp.fmt === "SOLO" ? "SOLO" : "COUPLE";
-  const disc = sp.disc === "STANDARD" ? "STANDARD" : "LATIN";
+  const disc = sp.disc === TEN_DANCE && fmt === "COUPLE" ? TEN_DANCE : sp.disc === "STANDARD" ? "STANDARD" : "LATIN";
   // No "all ages": open on the oldest category that has a board.
   const withData = [...CATEGORIES].reverse().find((c) => rows.some((r) => r.cat === c && r.fmt === fmt && r.disc === disc));
   const cat = CATEGORIES.find((c) => c === sp.cat) ?? withData ?? "ADULT";
@@ -83,7 +95,7 @@ export default async function RankingsPage({ searchParams }: { searchParams: Pro
         rows={rows}
         initial={{ fmt, disc, cat }}
         formats={[{ key: "COUPLE", label: t("წყვილები") }, { key: "SOLO", label: t("სოლო") }]}
-        disciplines={DISCIPLINES.map((d) => ({ key: d, label: DISCIPLINE_LABELS[d] }))}
+        disciplines={[...DISCIPLINES.map((d) => ({ key: d as string, label: DISCIPLINE_LABELS[d] })), { key: TEN_DANCE, label: TEN_DANCE_LABEL }]}
         categories={CATEGORIES.map((c) => ({ key: c, label: CATEGORY_LABELS[c] }))}
       />
     </div>

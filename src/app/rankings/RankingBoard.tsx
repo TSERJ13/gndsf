@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { AthletePhoto, CouplePhoto } from "@/components/Photo";
 import { useT } from "@/lib/i18n/client";
+import { TEN_DANCE } from "@/lib/tenDance";
 
 export type Person = { firstName: string; lastName: string; photoUrl: string | null; gender: string | null };
 export type RankRow = {
@@ -12,7 +13,7 @@ export type RankRow = {
   disc: string;
   fmt: string;
   position: number;
-  prev: number | null;
+  prev?: number | null; // undefined: no movement to show
   points: number;
   club: string;
   href: string;
@@ -65,6 +66,7 @@ export default function RankingBoard({
   const [filter, setFilter] = useState(initial);
   const set = (patch: Partial<Filter>) => {
     const next = { ...filter, ...patch };
+    if (next.fmt === "SOLO" && next.disc === TEN_DANCE) next.disc = "LATIN"; // couples only
     setFilter(next);
     // keep the address shareable without reloading
     window.history.replaceState(null, "", `/rankings?${new URLSearchParams(next)}`);
@@ -75,7 +77,7 @@ export default function RankingBoard({
     <div className="mt-6">
       <div className="grid gap-2.5 md:grid-cols-2">
         <Segmented label={t("ფორმატი")} options={formats} value={filter.fmt} onChange={(fmt) => set({ fmt })} />
-        <Segmented label={t("დისციპლინა")} options={disciplines} value={filter.disc} onChange={(disc) => set({ disc })} />
+        <Segmented label={t("დისციპლინა")} options={disciplines.filter((d) => filter.fmt === "COUPLE" || d.key !== TEN_DANCE)} value={filter.disc} onChange={(disc) => set({ disc })} />
       </div>
       <div role="group" aria-label={t("ასაკი")} className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
         {categories.map((c) => (
@@ -100,7 +102,7 @@ export default function RankingBoard({
       ) : (
         <ol className="mt-6 space-y-2.5">
           {list.map((r) => {
-            const diff = r.prev === null ? null : r.prev - r.position;
+            const diff = r.prev == null ? null : r.prev - r.position;
             return (
               <li key={r.id}>
                 <Link
@@ -124,9 +126,11 @@ export default function RankingBoard({
                   <span className="shrink-0 text-right">
                     <span className="block text-[18px] font-black leading-none tabular-nums text-[#8B1520]">{fmtPoints(r.points)}</span>
                     <span className="mt-0.5 block text-[10px] uppercase text-neutral-400">{t("ქულა")}</span>
-                    <span className={`block text-[11px] font-bold ${diff === null ? "text-[#b38234]" : diff > 0 ? "text-green-600" : diff < 0 ? "text-red-600" : "text-neutral-400"}`}>
+                    {r.prev !== undefined && (
+                      <span className={`block text-[11px] font-bold ${diff === null ? "text-[#b38234]" : diff > 0 ? "text-green-600" : diff < 0 ? "text-red-600" : "text-neutral-400"}`}>
                       {diff === null ? t("ახალი") : diff > 0 ? `▲ ${diff}` : diff < 0 ? `▼ ${-diff}` : "—"}
                     </span>
+                    )}
                   </span>
                 </Link>
               </li>
