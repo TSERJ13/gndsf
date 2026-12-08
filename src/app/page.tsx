@@ -1,3 +1,5 @@
+import { eventKind } from "@/lib/eventColors";
+import { getEventColors } from "@/lib/eventColorsDb";
 import Link from "next/link";
 import Image from "next/image";
 import { db } from "@/lib/db";
@@ -14,6 +16,7 @@ export default async function Home() {
   const t = await getT();
   let news: any[] = [];
   let events: any[] = [];
+  const colors = await getEventColors();
 
   try {
     [news, events] = await Promise.all([
@@ -82,16 +85,14 @@ export default async function Home() {
                 {/* Event Pill */}
                 <a
                   href={e.link ?? "/calendar"}
-                  className={`group relative flex min-h-[56px] flex-1 items-center justify-between gap-3 overflow-hidden rounded-full py-2 pl-6 pr-12 text-white shadow-sm transition-all hover:scale-[1.01] hover:shadow-md ${
-                    // same colours as /calendar: Georgia orange, international blue
-                    e.title.includes("კონგრესი") ? "bg-[#8b1520]" : e.isIntl ? "bg-[#00529b]" : "bg-[#e56a39]"
-                  }`}
+                  className="group relative flex min-h-[56px] flex-1 items-center justify-between gap-3 overflow-hidden rounded-full py-2 pl-6 pr-12 text-white shadow-sm transition-all hover:scale-[1.01] hover:shadow-md"
+                  style={{ backgroundColor: colors[eventKind(e)] }}
                 >
                   <span className="text-[12.5px] font-semibold leading-snug tracking-wide md:text-[14px]">
                     {e.title} {e.city && `- ${e.city}`}
                   </span>
 
-                  {!e.title.includes("კონგრესი") && (
+                  {eventKind(e) !== "congress" && (
                     <span className="hidden h-8 shrink-0 items-center justify-center rounded-full bg-white px-5 shadow-sm md:flex">
                       <span className="text-[10px] font-black uppercase tracking-wider text-black">
                         STANDARD, LATIN

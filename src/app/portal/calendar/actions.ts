@@ -5,9 +5,30 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
 import { pushToAudience } from "@/lib/push";
+import { DEFAULT_COLORS, EVENT_KINDS, isHexColor, settingKey } from "@/lib/eventColors";
 
 function refresh() {
   for (const p of ["/portal/calendar", "/calendar", "/"]) revalidatePath(p);
+}
+
+export async function saveEventColors(formData: FormData) {
+  const user = await requireRole(REGISTRY_ADMINS);
+  const reset = formData.get("reset") === "1";
+  try {
+    for (const kind of EVENT_KINDS) {
+      const sent = String(formData.get(kind) ?? "");
+      const value = !reset && isHexColor(sent) ? sent : DEFAULT_COLORS[kind];
+      const key = settingKey(kind);
+      await db.siteSetting.upsert({ where: { key }, create: { key, value }, update: { value } });
+    }
+  } catch (e) {
+    console.error("event colours not saved:", e);
+    redirect("/portal/calendar?error=colors");
+  }
+  await db.auditLog.create({ data: { userId: user.id, action: "CALENDAR_COLORS", entity: "SiteSetting", entityId: "color" } });
+  refresh();
+  revalidatePath("/competitions");
+  redirect("/portal/calendar?ok=colors");
 }
 
 export async function createEvent(formData: FormData) {

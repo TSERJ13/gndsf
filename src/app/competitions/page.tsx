@@ -1,3 +1,4 @@
+import { getEventColors } from "@/lib/eventColorsDb";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
@@ -74,6 +75,9 @@ export default async function CompetitionsPage(props: {
   // Filter comps for display if there's a search, but don't require published if searching
   const displayComps = q ? matchedComps : comps.filter(c => c.isPublished);
 
+  const colors = await getEventColors();
+  const colorOf = (type: string) => (type === 'INTERNATIONAL' ? colors.intl : colors.geo);
+
   // Group by month
   const grouped: Record<string, typeof displayComps> = {};
   for (const c of displayComps) {
@@ -132,7 +136,7 @@ export default async function CompetitionsPage(props: {
                 <Link key={c.id} href={`/competitions/${c.id}`} className="block group">
                   <div className={`flex flex-col md:flex-row p-6 items-start md:items-center gap-6 relative ${idx !== monthComps.length - 1 ? 'border-b border-gray-200' : ''} hover:bg-gray-50 transition-colors cursor-pointer`}>
                     {/* Left Colored Border */}
-                    <div className={`absolute left-0 top-0 bottom-0 w-[5px] ${c.type === 'INTERNATIONAL' ? 'bg-[#00529b]' : 'bg-[#e56a39]'}`} />
+                    <div className="absolute left-0 top-0 bottom-0 w-[5px]" style={{ backgroundColor: colorOf(c.type) }} />
                     
                     {/* Date */}
                     <div className="md:w-[220px] shrink-0 font-bold text-[#00529b] pl-2">
@@ -149,7 +153,7 @@ export default async function CompetitionsPage(props: {
                       <span className="font-bold">{c.name}</span>
                       <div className="text-gray-500 mt-1">
                         {c.nameEn && <span className="mr-2">{c.nameEn}</span>}
-                        {c.type === 'INTERNATIONAL' ? <span className="inline-block px-2 py-0.5 bg-[#00529b]/10 text-[#00529b] rounded text-[11px] font-bold uppercase tracking-wider">International</span> : <span className="inline-block px-2 py-0.5 bg-[#e56a39]/10 text-[#e56a39] rounded text-[11px] font-bold uppercase tracking-wider">{t(TYPE_LABELS[c.type])}</span>}
+                        <span className="inline-block px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider" style={{ color: colorOf(c.type), backgroundColor: `${colorOf(c.type)}1a` }}>{c.type === 'INTERNATIONAL' ? "International" : t(TYPE_LABELS[c.type])}</span>
                         <span className="inline-block ml-3 px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-[11px] font-bold uppercase tracking-wider">{c._count.events} Events</span>
                       </div>
                     </div>

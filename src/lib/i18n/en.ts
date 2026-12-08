@@ -1,5 +1,6 @@
 // English dictionary. Key = Georgian source text. Missing key → Georgian is shown.
 export const EN: Record<string, string> = {
+  "კონგრესი": "Congress",
   "GNDSF Congress 2027 — რეგისტრაცია": "GNDSF Congress 2027 — Registration",
   "იანვარი": "January",
   "რეგისტრაცია →": "Register →",
