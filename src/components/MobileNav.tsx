@@ -4,7 +4,6 @@ import { useState, useEffect, useTransition } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { doLogout } from "@/app/auth-actions";
 import { useT } from "@/lib/i18n/client";
 
 export default function MobileNav({
@@ -129,10 +128,9 @@ export default function MobileNav({
                   >
                     {t("კაბინეტი")}
                   </Link>
-                  <form action={doLogout}>
+                  <form action="/api/logout" method="post">
                     <button
                       type="submit"
-                      onClick={() => setOpen(false)}
                       className="block w-full px-6 py-4 border-2 border-gray-300 text-center text-[15px] font-bold uppercase tracking-wider text-gray-500 transition-colors hover:border-black hover:text-black"
                     >
                       {t("გასვლა")}
