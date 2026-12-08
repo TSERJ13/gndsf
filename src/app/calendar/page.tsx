@@ -238,11 +238,15 @@ export default async function CalendarPage({
                       : [];
 
                     return (
-                      <div key={i} className={`min-h-[120px] p-2 border-r border-b border-gray-100 last:border-r-0 ${!dayNum ? 'bg-gray-50' : ''}`}>
+                      <div key={i} className={`min-w-0 min-h-[52px] p-1 md:min-h-[120px] md:p-2 border-r border-b border-gray-100 last:border-r-0 ${!dayNum ? 'bg-gray-50' : ''}`}>
                         {dayNum && (
-                          <div className="font-bold text-[14px] text-gray-700 mb-2">{dayNum}</div>
+                          <>
+                            {/* Phones: the cell is too narrow for a name, so the day itself is coloured */}
+                            <div className={`mx-auto flex h-8 w-8 items-center justify-center rounded-full text-[14px] font-bold md:hidden ${cellEvents.length === 0 ? 'text-gray-700' : cellEvents.some(e => e.isIntl) ? 'bg-[#00529b] text-white' : 'bg-[#e56a39] text-white'}`}>{dayNum}</div>
+                            <div className="mb-2 hidden text-[14px] font-bold text-gray-700 md:block">{dayNum}</div>
+                          </>
                         )}
-                        <div className="flex flex-col gap-1.5">
+                        <div className="hidden flex-col gap-1.5 md:flex">
                           {cellEvents.map(e => {
                             const actualLink = e.link || `/competitions?q=${encodeURIComponent(e.title)}`;
                             return (
@@ -250,7 +254,7 @@ export default async function CalendarPage({
                                 key={e.id}
                                 href={actualLink}
                                 target={actualLink.startsWith('http') ? "_blank" : undefined}
-                                className={`block p-1.5 text-[11px] leading-tight font-bold text-white rounded-sm transition-opacity hover:opacity-80 ${e.isIntl ? 'bg-[#00529b]' : 'bg-[#e56a39]'}`}
+                                className={`block break-words p-1.5 text-[11px] leading-tight font-bold text-white rounded-sm transition-opacity hover:opacity-80 ${e.isIntl ? 'bg-[#00529b]' : 'bg-[#e56a39]'}`}
                               >
                                 {e.title}
                               </Link>
@@ -261,6 +265,24 @@ export default async function CalendarPage({
                     );
                   })}
                 </div>
+
+                {/* Phones: full names under the month grid */}
+                <ul className="divide-y divide-gray-100 md:hidden">
+                  {monthEvents.map(e => {
+                    const actualLink = e.link || `/competitions?q=${encodeURIComponent(e.title)}`;
+                    return (
+                      <li key={e.id}>
+                        <Link href={actualLink} target={actualLink.startsWith('http') ? "_blank" : undefined} className="flex items-start gap-3 p-3 active:bg-gray-50">
+                          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[14px] font-bold text-white ${e.isIntl ? 'bg-[#00529b]' : 'bg-[#e56a39]'}`}>{e.date.getDate()}</span>
+                          <span className="min-w-0">
+                            <span className="block break-words text-[14px] font-bold leading-snug text-black">{t.lang === "en" && e.titleEn ? e.titleEn : e.title}</span>
+                            {e.city && <span className="block text-[12px] text-gray-500">{e.city}</span>}
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
             );
           })}
