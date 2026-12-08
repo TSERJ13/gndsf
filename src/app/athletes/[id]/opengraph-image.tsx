@@ -1,3 +1,4 @@
+import { currentSeason } from "@/lib/season";
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -18,7 +19,7 @@ export default async function OgImage({ params }: { params: Promise<{ id: string
       where: { id, status: "APPROVED" },
       include: {
         clubMemberships: { where: { endDate: null }, include: { club: true } },
-        rankingPoints: { where: { validUntil: { gte: new Date() } } },
+        rankingPoints: { where: { earnedAt: currentSeason() } },
       },
     }),
   ]);

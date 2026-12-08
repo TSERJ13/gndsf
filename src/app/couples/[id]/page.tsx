@@ -1,3 +1,4 @@
+import { seasonStart } from "@/lib/season";
 import { getT } from "@/lib/i18n/server";
 import { CouplePhoto } from "@/components/Photo";
 import { notFound } from "next/navigation";
@@ -30,7 +31,7 @@ export default async function CouplePage({
         },
         orderBy: { event: { competition: { startDate: "desc" } } },
       },
-      rankingEntries: true,
+      rankingEntries: { where: { computedAt: { gte: seasonStart() } } },
     },
   });
   if (!p) notFound();

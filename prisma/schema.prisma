@@ -271,7 +271,7 @@ model Result {
 
 // Points always belong to an individual athlete (WDSF model) —
 // couples produce TWO rows, so points travel through partner changes.
-// validUntil implements the rolling 12-month window.
+// Points count for the calendar year of earnedAt (src/lib/season.ts); validUntil is its 31 December.
 model RankingPoint {
   id         String   @id @default(uuid())
   resultId   String

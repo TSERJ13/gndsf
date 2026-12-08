@@ -7,9 +7,10 @@
 // - Couple board: only points the CURRENT partnership earned together in
 //   that discipline. A new couple starts from zero; partners' earlier
 //   points stay in their personal history but do not carry over.
-// - Only points still inside their 12-month validity window count.
+// - Only points earned in the current calendar year count (see ./season).
 import type { AgeCategory, Discipline, PrismaClient } from "@prisma/client";
 import { categoryFor } from "./labels";
+import { currentSeason, seasonStart } from "./season";
 
 type Tx = Omit<PrismaClient, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">;
 type Row = { partnershipId?: string; athleteId?: string; total: number };
@@ -17,9 +18,11 @@ type Row = { partnershipId?: string; athleteId?: string; total: number };
 const DISCIPLINES: Discipline[] = ["STANDARD", "LATIN"];
 
 export async function recomputeRankings(db: Tx) {
-  const now = new Date();
+  const earnedAt = currentSeason();
 
+  // Last year's boards don't count as "previous position".
   const previous = await db.rankingEntry.findMany({
+    where: { computedAt: { gte: seasonStart() } },
     select: { athleteId: true, partnershipId: true, ageCategory: true, discipline: true, format: true, position: true },
   });
   const prevPos = new Map(
@@ -48,7 +51,7 @@ export async function recomputeRankings(db: Tx) {
       const agg = await db.rankingPoint.aggregate({
         where: {
           athleteId: p.leaderId,
-          validUntil: { gte: now },
+          earnedAt,
           result: { entry: { partnershipId: p.id, event: { discipline: disc } } },
         },
         _sum: { points: true },
@@ -69,7 +72,7 @@ export async function recomputeRankings(db: Tx) {
       const agg = await db.rankingPoint.aggregate({
         where: {
           athleteId: a.id,
-          validUntil: { gte: now },
+          earnedAt,
           result: { entry: { athleteId: a.id, event: { discipline: disc } } },
         },
         _sum: { points: true },

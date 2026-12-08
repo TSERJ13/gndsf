@@ -1,3 +1,4 @@
+import { seasonEnd } from "./season";
 // ── Federation points regulation ──
 // Source: "axali soloebi.pdf" (page 1 — confirmed authoritative table;
 // page 3 had a conflicting value for 13-24/Youth-Adult/place 1 — 70
@@ -21,13 +22,8 @@
 //    rather than silently returning 0 — so a bad or unanticipated result
 //    can't quietly disappear into the rankings as "0 points".
 export function validUntilFrom(earnedAt: Date): Date {
-  const d = new Date(earnedAt);
-  d.setMonth(d.getMonth() + VALIDITY_MONTHS);
-  return d;
+  return seasonEnd(earnedAt);
 }
-
-// Points validity window in months (rolling)
-export const VALIDITY_MONTHS = 12;
 
 // Default `pointsCoefficient` suggested when creating a competition, by
 // tier. Kept for the competition-creation form (see
