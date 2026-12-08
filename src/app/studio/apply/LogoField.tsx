@@ -12,22 +12,21 @@ export default function LogoField() {
 
   return (
     <div>
-      <span className="text-[14px] font-medium text-gray-700">{t("ლოგო")}</span>
-      <label className={`mt-1.5 flex cursor-pointer items-center gap-4 rounded-xl border border-dashed p-3 focus-within:ring-2 focus-within:ring-[#8B1E0F]/30 ${file ? "border-green-500 bg-green-50" : problem ? "border-red-400 bg-red-50" : "border-gray-300 hover:bg-gray-50"}`}>
-        <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-white text-[24px] text-gray-300">
+      <label className="flex cursor-pointer items-center gap-2.5 text-[13px] focus-within:underline">
+        <span className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md border text-[18px] text-gray-400 ${file ? "border-green-500" : "border-dashed border-gray-300"}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {file ? <img src={file.url} alt="" className="h-full w-full object-contain" /> : "+"}
         </span>
         <span className="min-w-0 flex-1">
           {file ? (
             <>
-              <span className="block text-[14px] font-bold text-green-700">✓ {t("ლოგო არჩეულია")}</span>
-              <span className="block truncate text-[12px] text-gray-500">{file.name} · {file.kb} KB</span>
+              <span className="block font-bold text-green-700">✓ {t("ლოგო არჩეულია")}</span>
+              <span className="block truncate text-[11px] text-gray-500">{file.name} · {file.kb} KB</span>
             </>
           ) : (
             <>
-              <span className="block text-[14px] font-bold text-gray-700">{t("სურათის არჩევა")}</span>
-              <span className={`block text-[12px] ${problem ? "font-bold text-red-700" : "text-gray-500"}`}>{problem || t("არასავალდებულო · მაქს. 1 მბ")}</span>
+              <span className="block font-medium text-gray-700">{t("ლოგოს ატვირთვა")}</span>
+              <span className={`block text-[11px] ${problem ? "font-bold text-red-700" : "text-gray-400"}`}>{problem || t("არასავალდებულო · მაქს. 1 მბ")}</span>
             </>
           )}
         </span>
