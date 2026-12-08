@@ -41,6 +41,14 @@ export function clubApplicationReceived(to: string, clubName: string) {
   });
 }
 
+export function studioEmailCode(to: string, code: string) {
+  return send(to, `GNDSF — დადასტურების კოდი: ${code}`, {
+    heading: "ელფოსტის დადასტურება",
+    paragraphs: ["სტუდიის რეგისტრაციის გასაგრძელებლად შეიყვანეთ ეს კოდი საიტზე. კოდი მოქმედებს 1 საათი.", "თუ რეგისტრაცია თქვენ არ დაგიწყიათ, ეს წერილი უგულებელყავით."],
+    facts: [["კოდი", code]],
+  });
+}
+
 export function clubApproved(to: string, clubName: string) {
   return send(to, "GNDSF — სტუდია დამტკიცდა", {
     heading: "სტუდია დამტკიცდა",

@@ -9,12 +9,12 @@ export const metadata = { title: "სტუდიის მოთხოვნე
 export default async function ClubRegistrationsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string }>;
 }) {
   await requireCapability("CLUB_SIGNUP_REVIEW");
-  const { ok } = await searchParams;
+  const { ok, error } = await searchParams;
 
-  const [pending, reviewed] = await Promise.all([
+  const [pending, reviewed, clubs] = await Promise.all([
     db.clubRegistration.findMany({
       where: { status: "PENDING" },
       orderBy: { createdAt: "asc" },
@@ -25,7 +25,9 @@ export default async function ClubRegistrationsPage({
       take: 15,
       include: { reviewedBy: true },
     }),
+    db.club.findMany({ select: { name: true } }),
   ]);
+  const taken = new Set(clubs.map((c) => c.name.trim().toLowerCase()));
 
   return (
     <div>
@@ -41,13 +43,28 @@ export default async function ClubRegistrationsPage({
         </p>
       )}
 
+      {error === "email" && (
+        <p className="mt-4 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+          ვერ დამტკიცდა: ამ ელფოსტით ანგარიში უკვე არსებობს.
+        </p>
+      )}
+
       <h2 className="mt-6 text-sm font-semibold uppercase tracking-wider text-neutral-500">
         განსახილველი ({pending.length})
       </h2>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
         {pending.map((r) => (
           <div key={r.id} className="rounded-lg border border-neutral-200 bg-white p-5">
-            <div className="font-semibold">{r.name}</div>
+            <div className="flex items-center gap-3">
+              {r.logoUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={r.logoUrl} alt="" className="h-12 w-12 rounded border border-neutral-200 object-contain" />
+              )}
+              <div className="font-semibold">{r.name}</div>
+            </div>
+            {taken.has(r.name.trim().toLowerCase()) && (
+              <div className="mt-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">ამ სახელის კლუბი უკვე არსებობს.</div>
+            )}
             <div className="mt-1 text-sm text-neutral-500">{r.city}{r.address ? ` · ${r.address}` : ""}</div>
             <div className="mt-3 space-y-1 text-sm">
               <div><span className="text-neutral-400">საკონტაქტო პირი:</span> {r.contactName}</div>
