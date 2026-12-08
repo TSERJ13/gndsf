@@ -473,4 +473,5 @@ export const EN: Record<string, string> = {
   "კოდი გაიგზავნა SMS-ით.": "Code sent by SMS.",
   "სახელი, გვარი": "First and last name",
   "ლოგოს მოხსნა": "Remove logo",
+  "საკონტაქტო": "Contact",
 };

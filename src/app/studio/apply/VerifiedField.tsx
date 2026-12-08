@@ -69,7 +69,7 @@ export default function VerifiedField({
 
   return (
     <div className="col-span-2">
-      <label className="text-[12px] font-medium text-gray-600" htmlFor={channel}>{label}</label>
+      <label className="text-[13px] font-medium text-gray-600" htmlFor={channel}>{label}</label>
       <div className="flex items-stretch gap-2">
         <div className="relative min-w-0 flex-1">
           <input
@@ -98,7 +98,7 @@ export default function VerifiedField({
           <button type="button" onClick={reset} className="mt-1 shrink-0 text-[12px] text-gray-500 underline">{t("შეცვლა")}</button>
         ) : (
           !id && (
-            <button type="button" disabled={!valid || busy} onClick={send} className="mt-1 shrink-0 rounded-md border border-[#8B1E0F] px-3 text-[12px] font-bold text-[#8B1E0F] disabled:border-gray-200 disabled:text-gray-400">
+            <button type="button" disabled={!valid || busy} onClick={send} className="mt-1 shrink-0 rounded-md border border-[#8B1E0F] px-4 text-[13px] font-bold text-[#8B1E0F] disabled:border-gray-200 disabled:text-gray-400">
               {busy ? "…" : t("დამოწმება")}
             </button>
           )
