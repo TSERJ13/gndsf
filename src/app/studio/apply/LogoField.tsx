@@ -1,53 +1,59 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useT } from "@/lib/i18n/client";
 import { LOGO_MAX_BYTES } from "./validate";
 
-// Logo picker with an immediate preview and the 1 MB limit.
+// Logo picker at the top of the form: round preview, 1 MB limit.
 export default function LogoField() {
   const t = useT();
-  const [file, setFile] = useState<{ name: string; kb: number; url: string } | null>(null);
+  const [url, setUrl] = useState("");
   const [problem, setProblem] = useState("");
+  const input = useRef<HTMLInputElement>(null);
 
   return (
-    <div>
-      <label className="flex cursor-pointer items-center gap-2.5 text-[13px] focus-within:underline">
-        <span className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md border text-[18px] text-gray-400 ${file ? "border-green-500" : "border-dashed border-gray-300"}`}>
+    <div className="flex flex-col items-center">
+    <label className="group flex cursor-pointer flex-col items-center gap-1.5 text-center">
+      <span className="relative">
+        <span className={`flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-2 bg-white text-[26px] text-gray-400 group-focus-within:ring-2 group-focus-within:ring-[#8B1E0F]/30 ${url ? "border-green-500" : problem ? "border-red-400" : "border-dashed border-gray-300"}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {file ? <img src={file.url} alt="" className="h-full w-full object-contain" /> : "+"}
+          {url ? <img src={url} alt="" className="h-full w-full object-contain" /> : "+"}
         </span>
-        <span className="min-w-0 flex-1">
-          {file ? (
-            <>
-              <span className="block font-bold text-green-700">✓ {t("ლოგო არჩეულია")}</span>
-              <span className="block truncate text-[11px] text-gray-500">{file.name} · {file.kb} KB</span>
-            </>
-          ) : (
-            <>
-              <span className="block font-medium text-gray-700">{t("ლოგოს ატვირთვა")}</span>
-              <span className={`block text-[11px] ${problem ? "font-bold text-red-700" : "text-gray-400"}`}>{problem || t("არასავალდებულო · მაქს. 1 მბ")}</span>
-            </>
-          )}
-        </span>
-        <input
-          type="file"
-          name="logo"
-          accept="image/png,image/jpeg,image/webp,image/heic,image/heif"
-          className="sr-only"
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            setProblem("");
-            if (!f) return setFile(null);
-            if (!f.type.startsWith("image/") || f.size > LOGO_MAX_BYTES) {
-              e.target.value = "";
-              setFile(null);
-              return setProblem(f.size > LOGO_MAX_BYTES ? t("ფაილი 1 მბ-ზე დიდია. აირჩიეთ უფრო პატარა.") : t("ეს ფაილი სურათი არ არის."));
-            }
-            setFile({ name: f.name, kb: Math.max(1, Math.round(f.size / 1024)), url: URL.createObjectURL(f) });
-          }}
-        />
-      </label>
+        {url && <span className="absolute bottom-0 right-0 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-green-600 text-[12px] font-bold text-white">✓</span>}
+      </span>
+      <span className={`text-[12px] font-medium ${url ? "text-green-700" : "text-gray-700"}`}>{url ? t("ლოგო არჩეულია") : t("ლოგოს ატვირთვა")}</span>
+      <span className={`text-[11px] ${problem ? "font-bold text-red-700" : "text-gray-400"}`}>{problem || t("არასავალდებულო · მაქს. 1 მბ")}</span>
+      <input
+        ref={input}
+        type="file"
+        name="logo"
+        accept="image/png,image/jpeg,image/webp,image/heic,image/heif"
+        className="sr-only"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          setProblem("");
+          setUrl("");
+          if (!f) return;
+          if (!f.type.startsWith("image/") || f.size > LOGO_MAX_BYTES) {
+            e.target.value = "";
+            return setProblem(f.size > LOGO_MAX_BYTES ? t("ფაილი 1 მბ-ზე დიდია. აირჩიეთ უფრო პატარა.") : t("ეს ფაილი სურათი არ არის."));
+          }
+          setUrl(URL.createObjectURL(f));
+        }}
+      />
+    </label>
+    {url && (
+      <button
+        type="button"
+        className="mt-1 text-[11px] text-gray-500 underline"
+        onClick={() => {
+          if (input.current) input.current.value = "";
+          setUrl("");
+        }}
+      >
+        {t("ლოგოს მოხსნა")}
+      </button>
+    )}
     </div>
   );
 }

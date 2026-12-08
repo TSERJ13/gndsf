@@ -3,73 +3,36 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import LogoField from "./LogoField";
-import VerifyStep, { type Pending } from "./VerifyStep";
+import VerifiedField from "./VerifiedField";
 import PasswordInput from "@/components/PasswordInput";
 import { useT } from "@/lib/i18n/client";
-import { signupStatus, startSignup, type Step } from "./actions";
+import { submitApplication } from "./actions";
+import { errorMessages } from "./messages";
 import type { ApplyError } from "./validate";
 
 // 16px on phones keeps iPhone from zooming into the field.
 const input =
   "mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-[16px] text-gray-900 outline-none transition-colors focus:border-[#8B1E0F] focus:ring-2 focus:ring-[#8B1E0F]/15 md:text-[14px]";
 const label = "text-[12px] font-medium text-gray-600";
-const KEY = "studio-signup"; // lets the codes screen survive a reload (e.g. after opening the mail app)
-
-const store = {
-  get: () => { try { return sessionStorage.getItem(KEY); } catch { return null; } },
-  set: (id: string | null) => { try { if (id) sessionStorage.setItem(KEY, id); else sessionStorage.removeItem(KEY); } catch {} },
-};
-
 export default function ApplyForm() {
   const t = useT();
   const [error, setError] = useState<ApplyError | null>(null);
-  const [signup, setSignup] = useState<Pending | null>(null);
-  const [verifying, setVerifying] = useState(false);
+  const [emailId, setEmailId] = useState("");
+  const [phoneId, setPhoneId] = useState("");
   const [done, setDone] = useState(false);
   const [pending, start] = useTransition();
   const [ready, setReady] = useState(false);
   const alert = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    setReady(true);
-    const id = store.get();
-    if (id) signupStatus(id).then((s) => ("id" in s ? (setSignup(s), setVerifying(true)) : store.set(null))).catch(() => {});
-  }, []);
-
-  const onStep = (s: Step) => {
-    if (!("id" in s)) {
-      // expired: back to the form
-      store.set(null);
-      setVerifying(false);
-      return setError(s.error);
-    }
-    setSignup(s);
-    if (s.done) {
-      store.set(null);
-      setDone(true);
-      window.scrollTo({ top: 0 });
-    }
-  };
+  useEffect(() => setReady(true), []);
   useEffect(() => {
     alert.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [error]);
 
-  const messages: Record<ApplyError, string> = {
-    fields: t("შეავსეთ სავალდებულო ველები."),
-    email: t("ელფოსტა არასწორია."),
-    phone: t("ტელეფონის ნომერი არასწორია."),
-    shortpass: t("პაროლი მინიმუმ 8 სიმბოლო უნდა იყოს."),
-    mismatch: t("პაროლები არ ემთხვევა."),
-    logo: t("ლოგო ვერ აიტვირთა. აირჩიეთ სხვა სურათი (მაქს. 1 მბ) ან გააგრძელეთ ლოგოს გარეშე."),
-    limit: t("ძალიან ბევრი მცდელობა. სცადეთ ერთ საათში."),
-    send: t("კოდი ვერ გაიგზავნა. სცადეთ ხელახლა."),
-    code: t("კოდი არასწორია."),
-    tries: t("ძალიან ბევრი მცდელობა. გამოითხოვეთ ახალი კოდი."),
-    wait: t("ცოტა ხანში სცადეთ."),
-    expired: t("კოდის ვადა გავიდა. შეავსეთ ფორმა თავიდან."),
-    exists: t("ამ ელფოსტით ანგარიში უკვე არსებობს."),
-    pending: t("ამ ელფოსტით განაცხადი უკვე განხილვაშია."),
-    failed: t("ვერ გაიგზავნა. სცადეთ თავიდან."),
-  };
+  useEffect(() => {
+    if (emailId && phoneId) setError((e) => (e === "verify" ? null : e));
+  }, [emailId, phoneId]);
+
+  const messages = errorMessages(t);
   const eye = { showLabel: t("პაროლის ჩვენება"), hideLabel: t("პაროლის დამალვა") };
 
   if (done) {
@@ -84,27 +47,22 @@ export default function ApplyForm() {
   }
 
   return (
-    <>
-    {verifying && signup && (
-      <VerifyStep signup={signup} onStep={onStep} onBack={() => { store.set(null); setVerifying(false); }} />
-    )}
-    {/* stays mounted while confirming, so nothing typed is lost on "change" */}
     <form
-      hidden={verifying}
       method="post"
       className="mt-5 grid grid-cols-2 gap-x-3 gap-y-3"
       onSubmit={(e) => {
         e.preventDefault();
         if (pending) return;
         const data = new FormData(e.currentTarget);
+        data.set("emailId", emailId);
+        data.set("phoneId", phoneId);
         setError(null);
+        if (!emailId || !phoneId) return setError("verify");
         start(async () => {
           try {
-            const result = await startSignup(data);
-            if (!("id" in result)) return setError(result.error);
-            store.set(result.id);
-            setSignup(result);
-            setVerifying(true);
+            const result = await submitApplication(data);
+            if ("error" in result) return setError(result.error);
+            setDone(true);
             window.scrollTo({ top: 0 });
           } catch {
             setError("failed");
@@ -112,20 +70,23 @@ export default function ApplyForm() {
         });
       }}
     >
-      {(
-        [
-          ["name", t("სტუდიის სახელი"), { autoComplete: "organization", maxLength: 120 }, "col-span-2"],
-          ["city", t("ქალაქი"), { autoComplete: "address-level2", maxLength: 80 }, ""],
-          ["phone", t("ტელეფონი"), { type: "tel", inputMode: "tel", autoComplete: "tel", maxLength: 40, placeholder: "5XX XX XX XX" }, ""],
-          ["contactName", t("ხელმძღვანელი (სახელი, გვარი)"), { autoComplete: "name", maxLength: 120 }, "col-span-2"],
-          ["email", t("ელფოსტა"), { type: "email", autoComplete: "email", autoCapitalize: "none", maxLength: 160 }, "col-span-2"],
-        ] as const
-      ).map(([id, text, props, span]) => (
-        <div key={id} className={span}>
-          <label className={label} htmlFor={id}>{text}</label>
-          <input id={id} name={id} required {...props} className={input} />
-        </div>
-      ))}
+      <div className="col-span-2">
+        <LogoField />
+      </div>
+      <div className="col-span-2">
+        <label className={label} htmlFor="name">{t("სტუდიის სახელი")}</label>
+        <input id="name" name="name" required maxLength={120} autoComplete="organization" className={input} />
+      </div>
+      <div>
+        <label className={label} htmlFor="city">{t("ქალაქი")}</label>
+        <input id="city" name="city" required maxLength={80} autoComplete="address-level2" className={input} />
+      </div>
+      <div>
+        <label className={label} htmlFor="contactName">{t("ხელმძღვანელი")}</label>
+        <input id="contactName" name="contactName" required maxLength={120} autoComplete="name" placeholder={t("სახელი, გვარი")} className={input} />
+      </div>
+      <VerifiedField channel="phone" label={t("ტელეფონი")} inputClass={input} onVerified={setPhoneId} type="tel" inputMode="tel" autoComplete="tel" maxLength={40} placeholder="5XX XX XX XX" />
+      <VerifiedField channel="email" label={t("ელფოსტა")} inputClass={input} onVerified={setEmailId} type="email" autoComplete="email" autoCapitalize="none" maxLength={160} />
       <div>
         <label className={label} htmlFor="password">{t("პაროლი")}</label>
         <PasswordInput {...eye} id="password" name="password" minLength={8} required autoComplete="new-password" placeholder={t("მინ. 8 სიმბოლო")} className={input} />
@@ -133,9 +94,6 @@ export default function ApplyForm() {
       <div>
         <label className={label} htmlFor="passwordConfirm">{t("გაიმეორეთ")}</label>
         <PasswordInput {...eye} id="passwordConfirm" name="passwordConfirm" minLength={8} required autoComplete="new-password" className={input} />
-      </div>
-      <div className="col-span-2">
-        <LogoField />
       </div>
 
       {/* bots only */}
@@ -154,12 +112,11 @@ export default function ApplyForm() {
       )}
 
       <button disabled={!ready || pending} className="btn-red col-span-2 rounded-md py-2.5 text-[14px] font-bold text-white transition-opacity disabled:opacity-60">
-        {pending ? t("იგზავნება…") : t("გაგრძელება")}
+        {pending ? t("იგზავნება…") : t("რეგისტრაცია")}
       </button>
       <p className="col-span-2 text-center text-[11px] text-gray-400">
         <Link href="/privacy" className="underline">{t("კონფიდენციალურობის პოლიტიკა")}</Link>
       </p>
     </form>
-    </>
   );
 }
