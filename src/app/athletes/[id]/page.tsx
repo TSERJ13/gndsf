@@ -1,3 +1,4 @@
+import { currentSeason } from "@/lib/season";
 import { getT } from "@/lib/i18n/server";
 import { AthletePhoto } from "@/components/Photo";
 import { notFound } from "next/navigation";
@@ -62,7 +63,7 @@ export default async function AthletePage({
           orderBy: { startDate: "desc" },
         },
         rankingPoints: { 
-          where: { validUntil: { gte: new Date() } },
+          where: { earnedAt: currentSeason() },
           include: { result: { include: { entry: { include: { event: true } } } } }
         },
       },

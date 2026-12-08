@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { CATEGORIES, CATEGORY_LABELS, DISCIPLINE_LABELS } from "@/lib/labels";
 import type { Discipline } from "@prisma/client";
 import { getT } from "@/lib/i18n/server";
+import { seasonStart, seasonYear } from "@/lib/season";
 import RankingBoard, { type RankRow } from "./RankingBoard";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,7 @@ const person = { firstName: true, lastName: true, photoUrl: true, gender: true }
 
 async function load(): Promise<RankRow[]> {
   const entries = await db.rankingEntry.findMany({
+    where: { computedAt: { gte: seasonStart() } },
     orderBy: [{ position: "asc" }],
     include: {
       athlete: { select: { ...person, clubMemberships: { where: { endDate: null }, select: { club: { select: { name: true } } } } } },
@@ -75,7 +77,7 @@ export default async function RankingsPage({ searchParams }: { searchParams: Pro
     <div className="mx-auto max-w-3xl px-4 pb-24 pt-6 lg:pt-14">
       <h1 className="text-2xl font-bold text-neutral-900 lg:text-[34px]">{t("GNDSF ეროვნული რეიტინგი")}</h1>
       <p className="mt-2 text-[13px] leading-relaxed text-neutral-500">
-        {t("ითვლება ბოლო 12 თვის ქულები. წყვილის რეიტინგში მხოლოდ ამ წყვილის ერთად მოპოვებული ქულებია.")}
+        {t("სეზონი")} {seasonYear()} · {t("1 იანვარი – 31 დეკემბერი")}
       </p>
       <RankingBoard
         rows={rows}

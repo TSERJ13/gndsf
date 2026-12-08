@@ -1,3 +1,4 @@
+import { currentSeason, seasonEnd, seasonStart } from "@/lib/season";
 import { db } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
 import { CATEGORY_LABELS, DISCIPLINE_LABELS, fmtDate as fmtDateBase } from "@/lib/labels";
@@ -15,16 +16,15 @@ export default async function AthleteRating({ searchParams }: { searchParams: Pr
   const t = await getT();
   const fmtDate = (d: Date) => fmtDateBase(d, t.lang);
   const { athlete } = await loadMe();
-  const now = new Date();
 
   const [ranks, points] = await Promise.all([
     db.rankingEntry.findMany({
-      where: { OR: [{ athleteId: athlete.id }, { partnership: { endDate: null, OR: [{ leaderId: athlete.id }, { followerId: athlete.id }] } }] },
+      where: { computedAt: { gte: seasonStart() }, OR: [{ athleteId: athlete.id }, { partnership: { endDate: null, OR: [{ leaderId: athlete.id }, { followerId: athlete.id }] } }] },
       include: { partnership: { include: { leader: true, follower: true } } },
       orderBy: { position: "asc" },
     }),
     db.rankingPoint.findMany({
-      where: { athleteId: athlete.id, validUntil: { gte: now } },
+      where: { athleteId: athlete.id, earnedAt: currentSeason() },
       include: { result: { include: { entry: { include: { event: { include: { competition: true } } } } } } },
       orderBy: { earnedAt: "desc" },
     }),
@@ -83,7 +83,7 @@ export default async function AthleteRating({ searchParams }: { searchParams: Pr
         {pointsTab && (
         <section>
           <h2 className="mb-1 px-1 text-[13px] font-bold uppercase tracking-wider text-neutral-500">{t("ქულების ისტორია")}</h2>
-          <p className="mb-2 px-1 text-[12px] text-neutral-500">{t("ქულა მოქმედებს მიღებიდან 12 თვის განმავლობაში.")}</p>
+          <p className="mb-2 px-1 text-[12px] text-neutral-500">{t("ქულა ითვლება იმ წლის 31 დეკემბრამდე.")}</p>
           {points.length === 0 ? (
             <div className={`${card} text-sm text-neutral-500`}>{t("აქტიური ქულები არ არის.")}</div>
           ) : (
@@ -98,7 +98,7 @@ export default async function AthleteRating({ searchParams }: { searchParams: Pr
                       <div className="text-[12px] text-neutral-500">
                         {CATEGORY_LABELS[ev.ageCategory]} · {DISCIPLINE_LABELS[ev.discipline]} · {t("ადგილი")} {p.result.placement}
                       </div>
-                      <div className="text-[11px] text-neutral-400">{fmtDate(p.earnedAt)} → {fmtDate(p.validUntil)}</div>
+                      <div className="text-[11px] text-neutral-400">{fmtDate(p.earnedAt)} → {fmtDate(seasonEnd(p.earnedAt))}</div>
                     </div>
                     <div className="text-[18px] font-bold text-[#8B1E0F] tabular-nums">+{fmtPoints(p.points)}</div>
                   </li>

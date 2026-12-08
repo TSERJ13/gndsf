@@ -1,3 +1,4 @@
+import { currentSeason, seasonStart } from "@/lib/season";
 import Image from "next/image";
 import Link from "next/link";
 import QRCode from "qrcode";
@@ -20,9 +21,9 @@ export default async function AthleteHome() {
   const now = new Date();
 
   const [points, ranks, entries, upcoming, qr] = await Promise.all([
-    db.rankingPoint.aggregate({ where: { athleteId: athlete.id, validUntil: { gte: now } }, _sum: { points: true } }),
+    db.rankingPoint.aggregate({ where: { athleteId: athlete.id, earnedAt: currentSeason() }, _sum: { points: true } }),
     db.rankingEntry.findMany({
-      where: { OR: [{ athleteId: athlete.id }, { partnership: { endDate: null, OR: [{ leaderId: athlete.id }, { followerId: athlete.id }] } }] },
+      where: { computedAt: { gte: seasonStart() }, OR: [{ athleteId: athlete.id }, { partnership: { endDate: null, OR: [{ leaderId: athlete.id }, { followerId: athlete.id }] } }] },
       orderBy: { position: "asc" },
       take: 1,
     }),
