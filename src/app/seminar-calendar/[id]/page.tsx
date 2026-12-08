@@ -52,7 +52,7 @@ export default async function SeminarCalendarPage({ params, searchParams }: { pa
       backUrl={`/portal/seminars/${id}`}
       reqBase={`/portal/seminars/${id}?tab=requests`}
       pdfAll={pdf("slots")}
-      publicUrl={scheduleUrl(id)}
+      publicUrl={s.isPublished && s.slug ? `https://www.gndsf.ge/seminars/${s.slug}/calendar` : scheduleUrl(id)}
       place={calPlace}
       unplace={calUnplace}
       setLessonsCount={calSetLessons}

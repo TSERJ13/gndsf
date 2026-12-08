@@ -25,6 +25,12 @@ export default auth((req) => {
     res.headers.set("Referrer-Policy", "no-referrer");
     return res;
   }
+  // Public readable calendar link /seminars/<slug>/calendar: bare shell, indexable
+  if (/^\/seminars\/[^/]+\/calendar\/?$/.test(path)) {
+    const headers = new Headers(req.headers);
+    headers.set("x-bare-shell", "1");
+    return NextResponse.next({ request: { headers } });
+  }
   if (!path.startsWith("/athlete")) return;
   const open = path === "/athlete/login";
   if (!req.auth?.user && !open) {
@@ -36,5 +42,5 @@ export default auth((req) => {
 });
 
 export const config = {
-  matcher: ["/portal/:path*", "/cabinet/:path*", "/athlete/:path*", "/share/:path*", "/schedule/:path*", "/seminar-calendar/:path*"],
+  matcher: ["/portal/:path*", "/cabinet/:path*", "/athlete/:path*", "/share/:path*", "/schedule/:path*", "/seminar-calendar/:path*", "/seminars/:slug/calendar"],
 };
