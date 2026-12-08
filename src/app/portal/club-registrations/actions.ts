@@ -17,6 +17,8 @@ export async function approveClubRegistration(formData: FormData) {
 
   const reg = await db.clubRegistration.findUniqueOrThrow({ where: { id } });
   if (reg.status !== "PENDING") redirect("/portal/club-registrations");
+  // The address may have got an account after the application was sent.
+  if (await db.user.findUnique({ where: { email: reg.email } })) redirect("/portal/club-registrations?error=email");
 
   await db.$transaction(async (tx) => {
     const club = await tx.club.create({

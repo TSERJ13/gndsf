@@ -442,4 +442,13 @@ export const EN: Record<string, string> = {
   "ასაკი": "Age",
   "1 იანვარი – 31 დეკემბერი": "1 January – 31 December",
   "ქულა ითვლება იმ წლის 31 დეკემბრამდე.": "Points count until 31 December of the year they are earned.",
+  "ელფოსტა არასწორია.": "The email address is not valid.",
+  "ტელეფონის ნომერი არასწორია.": "The phone number is not valid.",
+  "ამ ელფოსტით განაცხადი უკვე განხილვაშია.": "An application with this email is already under review.",
+  "ვერ გაიგზავნა. სცადეთ თავიდან.": "Could not send. Please try again.",
+  "სტუდია": "Studio",
+  "ხელმძღვანელი (სახელი, გვარი)": "Head of studio (full name)",
+  "სურათის არჩევა": "Choose image",
+  "არასავალდებულო": "Optional",
+  "შესვლის მონაცემები": "Login details",
 };
