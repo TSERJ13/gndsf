@@ -83,18 +83,21 @@ export default async function Home() {
                 <a
                   href={e.link ?? "/calendar"}
                   className={`group relative flex min-h-[56px] flex-1 items-center justify-between gap-3 overflow-hidden rounded-full py-2 pl-6 pr-12 text-white shadow-sm transition-all hover:scale-[1.01] hover:shadow-md ${
-                    e.title.includes("კონგრესი") ? "bg-[#8b1520]" : e.isIntl ? "bg-[#f06424]" : "bg-[#005eb8]"
+                    // same colours as /calendar: Georgia orange, international blue
+                    e.title.includes("კონგრესი") ? "bg-[#8b1520]" : e.isIntl ? "bg-[#00529b]" : "bg-[#e56a39]"
                   }`}
                 >
                   <span className="text-[12.5px] font-semibold leading-snug tracking-wide md:text-[14px]">
                     {e.title} {e.city && `- ${e.city}`}
                   </span>
 
-                  <span className="hidden h-8 shrink-0 items-center justify-center rounded-full bg-white px-5 shadow-sm md:flex">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-black">
-                      STANDARD, LATIN
+                  {!e.title.includes("კონგრესი") && (
+                    <span className="hidden h-8 shrink-0 items-center justify-center rounded-full bg-white px-5 shadow-sm md:flex">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-black">
+                        STANDARD, LATIN
+                      </span>
                     </span>
-                  </span>
+                  )}
 
                   <span className="absolute right-4 top-1/2 -translate-y-1/2 opacity-70 transition-transform group-hover:translate-x-1 group-hover:opacity-100">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
