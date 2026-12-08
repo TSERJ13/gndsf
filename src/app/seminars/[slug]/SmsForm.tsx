@@ -4,8 +4,7 @@ import { useEffect, useRef, useState, useTransition, type ReactNode } from "reac
 import { sendSmsCode } from "./sms-actions";
 import { useT } from "@/lib/i18n/client";
 
-const field =
-  "w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2.5 text-center text-xl tracking-[0.5em] text-white placeholder-white/30 outline-none focus:border-[#c49a5b]";
+const OTP_LEN = 4; // must match the OTP length configured for the GoSMS API key
 
 // Wraps a registration form. Pressing the submit button first sends an SMS
 // code to the entered phone; once the person types the code the form is
@@ -35,6 +34,29 @@ export default function SmsForm({
   const [left, setLeft] = useState(0);
   const [pending, start] = useTransition();
   const [submitting, setSubmitting] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const confirmRef = useRef<() => void>(() => {});
+
+  // Freeze the page behind the dialog (no jumping when the mobile keyboard opens).
+  useEffect(() => {
+    if (!open && !submitting) return;
+    const el = document.documentElement, prev = el.style.overflow;
+    el.style.overflow = "hidden";
+    return () => { el.style.overflow = prev; };
+  }, [open, submitting]);
+
+  // Focus the code field without scrolling the page.
+  useEffect(() => {
+    if (open && hash) inputRef.current?.focus({ preventScroll: true });
+  }, [open, hash]);
+
+  // Submit automatically once the last digit is in.
+  useEffect(() => {
+    if (!open || !hash || code.length !== OTP_LEN) return;
+    const id = setTimeout(() => confirmRef.current(), 250);
+    return () => clearTimeout(id);
+  }, [code, open, hash]);
 
   useEffect(() => {
     if (left <= 0) return;
@@ -44,6 +66,7 @@ export default function SmsForm({
 
   function send(p: string) {
     setError("");
+    setCode("");
     start(async () => {
       const r = await sendSmsCode(p);
       if (r.ok) {
@@ -68,13 +91,15 @@ export default function SmsForm({
   }
 
   function confirm() {
-    if (!/^[0-9]{4,8}$/.test(code) || !hash) return;
+    if (code.length !== OTP_LEN || !hash || confirmed.current) return;
     confirmed.current = true;
     setOpen(false);
     setSubmitting(true);
     setTimeout(() => setSubmitting(false), 30_000); // safety: never leave the overlay stuck
     formRef.current?.requestSubmit();
   }
+
+  confirmRef.current = confirm;
 
   return (
     <form ref={formRef} action={action} onSubmit={onSubmit} className={className}>
@@ -95,56 +120,75 @@ export default function SmsForm({
       )}
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-sm space-y-4 rounded-2xl border border-white/15 bg-[#14110d] p-6 text-white shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 px-4 pb-4 pt-[max(4rem,env(safe-area-inset-top))] sm:items-center sm:pt-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-sm space-y-5 rounded-2xl border border-white/15 bg-[#14110d] p-5 text-white shadow-2xl sm:p-6">
             <h3 className="text-lg font-bold">{t("დაადასტურეთ ნომერი")}</h3>
             {hash ? (
               <>
-                <p className="text-sm text-white/70">
-                  {t("SMS კოდი გაიგზავნა ნომერზე")}{" "}<span className="font-semibold text-white">{phone}</span>{t(". შეიყვანეთ კოდი რეგისტრაციის დასასრულებლად.")}
+                <p className="text-sm leading-relaxed text-white/70">
+                  {t("SMS კოდი გაიგზავნა ნომერზე")}{" "}<span className="whitespace-nowrap font-semibold text-white">{phone}</span>{t(". შეიყვანეთ კოდი რეგისტრაციის დასასრულებლად.")}
                 </p>
-                <input
-                  autoFocus
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      confirm();
-                    }
-                  }}
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  placeholder="••••"
-                  className={field}
-                />
+                <div className="relative mx-auto w-fit">
+                  <div className="flex justify-center gap-2.5 sm:gap-3" aria-hidden>
+                    {Array.from({ length: OTP_LEN }, (_, i) => {
+                      const active = focused && i === Math.min(code.length, OTP_LEN - 1);
+                      return (
+                        <div key={i} className={`flex h-14 w-12 items-center justify-center rounded-xl border text-2xl font-semibold tabular-nums transition sm:h-16 sm:w-14 ${active ? "border-[#c49a5b] bg-white/10 ring-2 ring-[#c49a5b]/40" : code[i] ? "border-white/30 bg-white/10" : "border-white/15 bg-black/40"}`}>
+                          {code[i] ?? (active && code.length < OTP_LEN ? <span className="h-6 w-px animate-pulse bg-[#c49a5b]" /> : "")}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {/* One real input over the boxes: keeps paste, SMS autofill suggestion and backspace native */}
+                  <input
+                    ref={inputRef}
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, OTP_LEN))}
+                    onFocus={() => setFocused(true)}
+                    onBlur={() => setFocused(false)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        confirm();
+                      }
+                    }}
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    autoComplete="one-time-code"
+                    maxLength={OTP_LEN}
+                    aria-label="SMS code"
+                    className="absolute inset-0 h-full w-full cursor-text bg-transparent text-[16px] opacity-0"
+                  />
+                </div>
               </>
             ) : (
               <p className="text-sm text-rose-300">{error}</p>
             )}
-            {hash && error && <p className="text-sm text-rose-300">{error}</p>}
-            <div className="flex flex-wrap items-center gap-3">
+            {hash && error && <p className="text-center text-sm text-rose-300">{error}</p>}
+            <div className="space-y-3">
               {hash && (
                 <button
                   type="button"
                   onClick={confirm}
-                  disabled={code.length < 4}
-                  className="flex-1 rounded-lg bg-[#c49a5b] px-4 py-2.5 text-sm font-bold text-black disabled:cursor-not-allowed disabled:opacity-40"
+                  disabled={code.length !== OTP_LEN}
+                  className="h-12 w-full rounded-xl bg-[#c49a5b] px-4 text-sm font-bold text-black disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {t("დადასტურება")}
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => send(phone)}
-                disabled={pending || left > 0}
-                className="rounded-lg border border-white/20 px-3 py-2.5 text-xs text-white/80 hover:bg-white/5 disabled:opacity-40"
-              >
-                {pending ? t("იგზავნება…") : left > 0 ? `${t("ხელახლა")} (${left} ${t("წმ")})` : t("კოდის ხელახლა გაგზავნა")}
-              </button>
-              <button type="button" onClick={() => setOpen(false)} className="text-xs text-white/50 underline">
-                {t("გაუქმება")}
-              </button>
+              <div className="flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => send(phone)}
+                  disabled={pending || left > 0}
+                  className="h-10 rounded-lg border border-white/20 px-3 text-xs text-white/80 hover:bg-white/5 disabled:opacity-40"
+                >
+                  {pending ? t("იგზავნება…") : left > 0 ? `${t("ხელახლა")} (${left} ${t("წმ")})` : t("კოდის ხელახლა გაგზავნა")}
+                </button>
+                <button type="button" onClick={() => setOpen(false)} className="h-10 px-2 text-xs text-white/50 underline">
+                  {t("გაუქმება")}
+                </button>
+              </div>
             </div>
           </div>
         </div>
