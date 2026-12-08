@@ -17,7 +17,7 @@ export const examLabel = (c: number | null | undefined) => (c ? `${c} კატ�
 
 export const ROLE_LABELS = {
   ATHLETE: "ათლეტი",
-  COACH: "ტრენერი",
+  COACH: "მწვრთნელი",
   JUDGE: "მსაჯი",
 } as const;
 

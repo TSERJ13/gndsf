@@ -245,7 +245,7 @@ export default async function AdminSeminar({
                   <ul className="py-1 text-sm">
                     {([
                       ["summary", "ანალიტიკური ანგარიში", "ფინანსები, სტატუსები"],
-                      ["participants", "მონაწილეები", "ათლეტები და ტრენერები"],
+                      ["participants", "მონაწილეები", "ათლეტები და მწვრთნელები"],
                       ["judges", "სამსაჯო გამოცდა", "კატეგორიების მიხედვით"],
                       ["slots", "ინდივიდუალური მოთხოვნები", "ლექტორი და დრო"],
                       ["full", "სრული ანგარიში", "ყველაფერი ერთად"],
@@ -322,7 +322,7 @@ export default async function AdminSeminar({
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
             <Kpi accent label="უნიკალური მონაწილე" value={t.people} />
             <Kpi label="ათლეტი" value={t.byRole.ATHLETE} />
-            <Kpi label="ტრენერი" value={t.byRole.COACH} />
+            <Kpi label="მწვრთნელი" value={t.byRole.COACH} />
             <Kpi label="მსაჯი (გამოცდა)" value={t.byRole.JUDGE} sub={`3 კატ.: ${t.examByCategory[3]} · 2 კატ.: ${t.examByCategory[2]} · 1 კატ.: ${t.examByCategory[1]}`} />
             <Kpi label="ინდივიდუალური მოთხოვნა" value={t.requests} sub={`დაგეგმილი: ${t.requestsByStatus.SCHEDULED} · განხილვაში: ${t.requestsByStatus.PENDING}`} />
           </div>
@@ -469,7 +469,7 @@ export default async function AdminSeminar({
                 {ROLES.filter((x) => x !== "JUDGE").map((x) => (
                   <a key={x} target="_blank" rel="noopener" href={pdf("participants", `&role=${x}`)} className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 shadow-sm transition hover:border-[#7a1620] hover:text-[#7a1620]">
                     <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" /></svg>
-                    PDF · {x === "ATHLETE" ? "ათლეტები" : "ტრენერები"}
+                    PDF · {x === "ATHLETE" ? "ათლეტები" : "მწვრთნელები"}
                   </a>
                 ))}
               </span>
@@ -641,7 +641,7 @@ export default async function AdminSeminar({
 
             <Group title="მონაწილეობა" sub="ერთჯერადი საფასური თითო ადამიანზე">
               <Row title="ათლეტი"><Money name="priceAthlete" defaultValue={s.priceAthlete} aria="ათლეტის ფასი" /></Row>
-              <Row title="ტრენერი"><Money name="priceCoach" defaultValue={s.priceCoach} aria="ტრენერის ფასი" /></Row>
+              <Row title="მწვრთნელი"><Money name="priceCoach" defaultValue={s.priceCoach} aria="მწვრთნელის ფასი" /></Row>
             </Group>
 
             <Group title="სამსაჯო გამოცდა" sub="ფასი კატეგორიების რაოდენობის მიხედვით">

@@ -155,8 +155,8 @@ export default async function SeminarPage({
       node: <ParticipantForm slug={slug} role="ATHLETE" button={t("ათლეტის რეგისტრაცია")} />,
     },
     {
-      id: "coach", label: t("ტრენერი"),
-      node: <ParticipantForm slug={slug} role="COACH" button={t("ტრენერის რეგისტრაცია")} />,
+      id: "coach", label: t("მწვრთნელი"),
+      node: <ParticipantForm slug={slug} role="COACH" button={t("მწვრთნელის რეგისტრაცია")} />,
     },
     {
       id: "judge", label: t("სამსაჯო გამოცდა"),
