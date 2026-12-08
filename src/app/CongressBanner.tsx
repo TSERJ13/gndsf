@@ -46,7 +46,7 @@ export default async function CongressBanner() {
       <div className="cb-scene cb-c">
         <div className="flex flex-col items-center gap-[2cqw] text-center md:flex-row md:gap-[2.5cqw]">
           <div className="cb-win text-[7.2cqw] font-black leading-none md:text-[3cqw]" style={delay(9)}>
-            <span className="text-[#8b1520]">23–24</span> <span className="cb-gold">{t("იანვარი")} 2027</span>
+            <span className="text-white">23–24</span> <span className="cb-gold">{t("იანვარი")} 2027</span>
           </div>
           <div className="cb-win" style={delay(9.25)}>
             <div className="cb-pill cb-pulse px-[4.5cqw] py-[1.4cqw] text-[3cqw] transition-transform group-hover:scale-105 md:px-[1.8cqw] md:py-[.5cqw] md:text-[1.1cqw]">
