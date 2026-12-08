@@ -683,6 +683,8 @@ model SeminarRegistration {
   note         String?
   // Judges' qualification exam: which category they sit (1, 2 or 3)
   examCategory Int?
+  // How many times the same name signed up again after the first registration (capped, see registerParticipant)
+  repeatCount  Int              @default(0)
   registeredById String?
   createdAt    DateTime         @default(now())
 

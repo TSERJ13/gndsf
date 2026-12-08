@@ -7,9 +7,10 @@ import { normalizeGePhone, sendOtp, smsConfigured } from "@/lib/gosms";
 
 export type SendCodeResult = { ok: true; hash: string } | { ok: false; error: string };
 
-// Rate limits protect the SMS balance from abuse:
-//  • 3 codes per phone per 10 minutes
-//  • 10 codes per IP per hour
+// Only a generous safety net against bots draining the SMS balance: one phone may legitimately
+// register many people (a coach signing up his dancers), so there is no per-phone limit.
+// Repeated sign-ups under the same name are limited in registerParticipant instead.
+const IP_PER_HOUR = 60;
 export async function sendSmsCode(rawPhone: string): Promise<SendCodeResult> {
   const phone = normalizeGePhone(String(rawPhone ?? ""));
   if (!phone) return { ok: false, error: "შეიყვანეთ სწორი ქართული მობილურის ნომერი (მაგ. 5XX XXX XXX)." };
@@ -20,11 +21,8 @@ export async function sendSmsCode(rawPhone: string): Promise<SendCodeResult> {
   const ipHash = createHash("sha256").update(`seminar:${ip}`).digest("hex").slice(0, 32);
 
   const now = Date.now();
-  const [byPhone, byIp] = await Promise.all([
-    db.seminarSmsSend.count({ where: { phone, createdAt: { gt: new Date(now - 10 * 60_000) } } }),
-    db.seminarSmsSend.count({ where: { ipHash, createdAt: { gt: new Date(now - 60 * 60_000) } } }),
-  ]);
-  if (byPhone >= 3 || byIp >= 10) return { ok: false, error: "ძალიან ბევრი მცდელობა. სცადეთ რამდენიმე წუთში." };
+  const byIp = await db.seminarSmsSend.count({ where: { ipHash, createdAt: { gt: new Date(now - 60 * 60_000) } } });
+  if (byIp >= IP_PER_HOUR) return { ok: false, error: "ძალიან ბევრი მცდელობა. სცადეთ რამდენიმე წუთში." };
 
   await db.seminarSmsSend.create({ data: { phone, ipHash } });
   const r = await sendOtp(phone);
