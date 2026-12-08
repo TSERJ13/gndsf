@@ -29,6 +29,10 @@ function Icon({ d, size = 22 }: { d: string; size?: number }) {
   );
 }
 
+// The footer's gradient. It starts at the site's theme colour (site.webmanifest), so the header
+// joins the phone's status bar without a seam.
+const RED = "bg-gradient-to-b from-[#8B1520] via-[#B83A14] to-[#4A0E05]";
+
 const spinner = <span className="h-[22px] w-[22px] animate-spin rounded-full border-2 border-current border-r-transparent" />;
 
 export default function MobileNav({
@@ -105,7 +109,7 @@ export default function MobileNav({
       {mounted && open && createPortal(
         <div role="dialog" aria-modal="true" aria-label={t("მენიუ")} className="fixed inset-0 z-[100] flex flex-col bg-[#faf8f7]">
           {/* header: runs under the status bar, same red as the site's theme colour (site.webmanifest) */}
-          <div className="bg-[#8B1520] text-white" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+          <div className={`${RED} text-white`} style={{ paddingTop: "env(safe-area-inset-top)" }}>
             <div className="flex h-[60px] items-center justify-end px-4">
               <button
                 onClick={() => setOpen(false)}
@@ -128,7 +132,7 @@ export default function MobileNav({
                       onClick={(e) => go(e, n.href)}
                       aria-current={isActive(n.href) ? "page" : undefined}
                       className={`flex h-[84px] flex-col items-center justify-center gap-2 rounded-2xl border px-2 text-center transition active:scale-[0.97] ${
-                        on ? "border-transparent bg-[#8B1520] text-white shadow-md" : "border-neutral-200 bg-white text-[#8B1520] shadow-sm"
+                        on ? `border-transparent ${RED} text-white shadow-md` : "border-neutral-200 bg-white text-[#8B1520] shadow-sm"
                       }`}
                     >
                       {pending === n.href ? spinner : <Icon d={ICONS[n.href] ?? ICONS["/"]} />}
@@ -163,7 +167,7 @@ export default function MobileNav({
                   <Link
                     href={dash}
                     onClick={(e) => go(e, dash)}
-                    className="flex h-12 items-center justify-center rounded-xl bg-[#8B1520] text-[13px] font-bold uppercase tracking-wide text-white"
+                    className={`flex h-12 items-center justify-center rounded-xl ${RED} text-[13px] font-bold uppercase tracking-wide text-white`}
                   >
                     {t("კაბინეტი")}
                   </Link>
@@ -177,7 +181,7 @@ export default function MobileNav({
                 <Link
                   href="/login"
                   onClick={(e) => go(e, "/login")}
-                  className="flex h-12 items-center justify-center rounded-xl bg-[#8B1520] text-[14px] font-bold uppercase tracking-wide text-white shadow-sm"
+                  className={`flex h-12 items-center justify-center rounded-xl ${RED} text-[14px] font-bold uppercase tracking-wide text-white shadow-sm`}
                 >
                   {t("შესვლა")}
                 </Link>
