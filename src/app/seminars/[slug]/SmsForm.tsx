@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { sendSmsCode } from "./sms-actions";
 import { useT } from "@/lib/i18n/client";
 
@@ -26,6 +27,8 @@ export default function SmsForm({
   const t = useT();
   const formRef = useRef<HTMLFormElement>(null);
   const confirmed = useRef(false);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const [open, setOpen] = useState(false);
   const [phone, setPhone] = useState("");
   const [hash, setHash] = useState("");
@@ -110,17 +113,18 @@ export default function SmsForm({
         {pending && !open ? t("იგზავნება SMS…") : buttonLabel}
       </button>
 
-      {submitting && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4" role="status" aria-live="polite">
+      {mounted && submitting && createPortal(
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 p-4" role="status" aria-live="polite">
           <div className="flex items-center gap-4 rounded-2xl border border-white/15 bg-[#14110d] px-6 py-5 text-white shadow-2xl">
             <span className="h-6 w-6 animate-spin rounded-full border-2 border-white/25 border-t-[#c49a5b]" />
             <span className="text-sm font-medium">{t("რეგისტრაცია მიმდინარეობს…")}</span>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 px-4 pb-4 pt-[max(4rem,env(safe-area-inset-top))] sm:items-center sm:pt-4" role="dialog" aria-modal="true">
+      {mounted && open && createPortal(
+        <div className="fixed inset-0 z-[210] flex items-start justify-center overflow-y-auto bg-black/70 px-4 pb-4 pt-[max(4rem,env(safe-area-inset-top))] sm:items-center sm:pt-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm space-y-5 rounded-2xl border border-white/15 bg-[#14110d] p-5 text-white shadow-2xl sm:p-6">
             <h3 className="text-lg font-bold">{t("დაადასტურეთ ნომერი")}</h3>
             {hash ? (
@@ -191,7 +195,8 @@ export default function SmsForm({
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </form>
   );
