@@ -58,3 +58,18 @@ export async function verifyOtp(phone: string, hash: string, code: string): Prom
     return false;
   }
 }
+
+// Plain (non-OTP) SMS. POST {api_key, to, from, text}; "from" must be a brand
+// approved on the GoSMS account (default GNDSF, override with GOSMS_SENDER).
+export async function sendSms(to: string, text: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    const { ok, data } = await post("sendsms", { to, from: process.env.GOSMS_SENDER || "GNDSF", text });
+    if (ok && data.success !== false && !data.errorCode) return { ok: true };
+    console.error("GoSMS sendsms failed:", JSON.stringify(data).slice(0, 300));
+    const msg = typeof data.message === "string" ? data.message : typeof data.error === "string" ? data.error : "";
+    return { ok: false, error: msg || "SMS ვერ გაიგზავნა." };
+  } catch (e) {
+    console.error("GoSMS sendsms error:", e);
+    return { ok: false, error: "SMS სერვისთან კავშირი ვერ დამყარდა." };
+  }
+}
