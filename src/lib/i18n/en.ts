@@ -436,4 +436,7 @@ export const EN: Record<string, string> = {
   "(დასტურისა და გრაფიკის მისაღებად)": "(to receive the confirmation and schedule)",
   "მიუთითეთ სწორი ელფოსტა — მასზე გამოგიგზავნით დადასტურებას და გრაფიკს.": "Enter a valid email — we will send the confirmation and the schedule there.",
   "თქვენ უკვე რეგისტრირებული ხართ. დადასტურება და გრაფიკი ხელახლა გამოგიგზავნეთ ელფოსტაზე.": "You are already registered. We have sent the confirmation and schedule to your email again.",
+  "ავტორიზაცია": "Sign in",
+  "პაროლის ჩვენება": "Show password",
+  "პაროლის დამალვა": "Hide password",
 };
