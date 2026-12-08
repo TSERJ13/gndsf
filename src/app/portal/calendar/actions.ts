@@ -42,3 +42,21 @@ export async function deleteEvent(formData: FormData) {
   refresh();
   redirect("/portal/calendar?ok=deleted");
 }
+
+export async function updateEvent(formData: FormData) {
+  const user = await requireRole(REGISTRY_ADMINS);
+  const id = String(formData.get("id"));
+  const title = String(formData.get("title") ?? "").trim();
+  const city = String(formData.get("city") ?? "").trim();
+  const date = String(formData.get("date") ?? "");
+  const link = String(formData.get("link") ?? "").trim() || null;
+  const isIntl = formData.get("isIntl") === "on";
+  if (!id || !title || !city || !date) redirect("/portal/calendar?error=fields");
+
+  await db.calendarEvent.update({ where: { id }, data: { title, city, date: new Date(date), isIntl, link } });
+  await db.auditLog.create({
+    data: { userId: user.id, action: "CALENDAR_UPDATE", entity: "CalendarEvent", entityId: id, detail: title },
+  });
+  refresh();
+  redirect("/portal/calendar?ok=updated");
+}
