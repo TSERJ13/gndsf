@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import PhotoInput from "@/components/PhotoInput";
+import LogoField from "./LogoField";
+import VerifyStep, { type Pending } from "./VerifyStep";
 import PasswordInput from "@/components/PasswordInput";
 import { useT } from "@/lib/i18n/client";
-import { submitClubRegistration } from "./actions";
+import { signupStatus, startSignup, type Step } from "./actions";
 import type { ApplyError } from "./validate";
 
 // 16px text keeps iPhone from zooming into the field.
@@ -13,15 +14,55 @@ const input =
   "mt-1.5 w-full rounded-lg border border-gray-300 bg-white px-3.5 py-3 text-[16px] text-gray-900 outline-none transition-colors focus:border-[#8B1E0F] focus:ring-2 focus:ring-[#8B1E0F]/15";
 const label = "text-[14px] font-medium text-gray-700";
 const section = "text-[12px] font-bold uppercase tracking-wider text-gray-400";
+const KEY = "studio-signup"; // lets the codes screen survive a reload (e.g. after opening the mail app)
+
+const store = {
+  get: () => { try { return sessionStorage.getItem(KEY); } catch { return null; } },
+  set: (id: string | null) => { try { if (id) sessionStorage.setItem(KEY, id); else sessionStorage.removeItem(KEY); } catch {} },
+};
+
+function Steps({ at }: { at: number }) {
+  const t = useT();
+  return (
+    <ol className="mt-6 flex items-center gap-2 text-[12px] font-bold">
+      {[t("მონაცემები"), t("დადასტურება"), t("განხილვა")].map((name, i) => (
+        <li key={name} className={`flex-1 border-t-4 pt-2 ${i <= at ? "border-[#8B1520] text-gray-900" : "border-gray-200 text-gray-400"}`}>
+          {i + 1}. {name}
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 export default function ApplyForm() {
   const t = useT();
   const [error, setError] = useState<ApplyError | null>(null);
-  const [fileName, setFileName] = useState("");
+  const [signup, setSignup] = useState<Pending | null>(null);
+  const [verifying, setVerifying] = useState(false);
+  const [done, setDone] = useState(false);
   const [pending, start] = useTransition();
   const [ready, setReady] = useState(false);
   const alert = useRef<HTMLDivElement>(null);
-  useEffect(() => setReady(true), []);
+  useEffect(() => {
+    setReady(true);
+    const id = store.get();
+    if (id) signupStatus(id).then((s) => ("id" in s ? (setSignup(s), setVerifying(true)) : store.set(null))).catch(() => {});
+  }, []);
+
+  const onStep = (s: Step) => {
+    if (!("id" in s)) {
+      // expired: back to the form
+      store.set(null);
+      setVerifying(false);
+      return setError(s.error);
+    }
+    setSignup(s);
+    if (s.done) {
+      store.set(null);
+      setDone(true);
+      window.scrollTo({ top: 0 });
+    }
+  };
   useEffect(() => {
     alert.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [error]);
@@ -32,6 +73,13 @@ export default function ApplyForm() {
     phone: t("ტელეფონის ნომერი არასწორია."),
     shortpass: t("პაროლი მინიმუმ 8 სიმბოლო უნდა იყოს."),
     mismatch: t("პაროლები არ ემთხვევა."),
+    logo: t("ლოგო ვერ აიტვირთა. აირჩიეთ სხვა სურათი (მაქს. 1 მბ) ან გააგრძელეთ ლოგოს გარეშე."),
+    limit: t("ძალიან ბევრი მცდელობა. სცადეთ ერთ საათში."),
+    send: t("კოდი ვერ გაიგზავნა. სცადეთ ხელახლა."),
+    code: t("კოდი არასწორია."),
+    tries: t("ძალიან ბევრი მცდელობა. გამოითხოვეთ ახალი კოდი."),
+    wait: t("ცოტა ხანში სცადეთ."),
+    expired: t("კოდის ვადა გავიდა. შეავსეთ ფორმა თავიდან."),
     exists: t("ამ ელფოსტით ანგარიში უკვე არსებობს."),
     pending: t("ამ ელფოსტით განაცხადი უკვე განხილვაშია."),
     failed: t("ვერ გაიგზავნა. სცადეთ თავიდან."),
@@ -39,8 +87,31 @@ export default function ApplyForm() {
   const req = <span className="text-[#B83A14]"> *</span>;
   const eye = { showLabel: t("პაროლის ჩვენება"), hideLabel: t("პაროლის დამალვა") };
 
+  if (done) {
+    return (
+      <>
+        <Steps at={2} />
+        <div className="mt-6 rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-sm">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-green-600 text-[26px] font-bold text-white">✓</div>
+          <h2 className="mt-5 text-[22px] font-bold text-gray-900">{t("განაცხადი მიღებულია")}</h2>
+          <p className="mt-3 text-[15px] leading-relaxed text-gray-600">{t("დამტკიცებისას ელფოსტაზე მოგივათ შეტყობინება.")}</p>
+          <Link href="/" className="mt-6 inline-block text-[14px] font-medium text-[#8B1E0F] hover:underline">{t("მთავარ გვერდზე")}</Link>
+        </div>
+      </>
+    );
+  }
+
   return (
+    <>
+    <Steps at={verifying ? 1 : 0} />
+    {verifying && signup && (
+      <div className="mt-6">
+        <VerifyStep signup={signup} onStep={onStep} onBack={() => { store.set(null); setVerifying(false); }} />
+      </div>
+    )}
+    {/* stays mounted while confirming, so nothing typed is lost on "change" */}
     <form
+      hidden={verifying}
       method="post"
       className="mt-6 space-y-5 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm md:p-8"
       onSubmit={(e) => {
@@ -49,8 +120,16 @@ export default function ApplyForm() {
         const data = new FormData(e.currentTarget);
         setError(null);
         start(async () => {
-          const result = await submitClubRegistration(data);
-          if (result?.error) setError(result.error);
+          try {
+            const result = await startSignup(data);
+            if (!("id" in result)) return setError(result.error);
+            store.set(result.id);
+            setSignup(result);
+            setVerifying(true);
+            window.scrollTo({ top: 0 });
+          } catch {
+            setError("failed");
+          }
         });
       }}
     >
@@ -73,16 +152,7 @@ export default function ApplyForm() {
         <label className={label} htmlFor="contactName">{t("ხელმძღვანელი (სახელი, გვარი)")}{req}</label>
         <input id="contactName" name="contactName" required maxLength={120} autoComplete="name" className={input} />
       </div>
-      <div>
-        <span className={label}>{t("ლოგო")}</span>
-        <div className="mt-1.5 flex flex-wrap items-center gap-3" onChange={(e) => setFileName((e.target as HTMLInputElement).files?.[0]?.name ?? "")}>
-          <label htmlFor="logo" className="cursor-pointer rounded-lg border border-gray-300 px-4 py-2.5 text-[14px] font-bold text-gray-700 hover:bg-gray-50 focus-within:ring-2">
-            {t("სურათის არჩევა")}
-          </label>
-          <span className="max-w-[180px] truncate text-[13px] text-gray-500">{fileName || t("არასავალდებულო")}</span>
-          <PhotoInput id="logo" name="logo" logo className="sr-only" />
-        </div>
-      </div>
+      <LogoField />
 
       <div className="space-y-5 border-t border-gray-100 pt-5">
         <p className={section}>{t("შესვლის მონაცემები")}</p>
@@ -118,11 +188,12 @@ export default function ApplyForm() {
       )}
 
       <button disabled={!ready || pending} className="btn-red w-full rounded-lg px-4 py-3.5 text-[15px] font-bold text-white transition-opacity disabled:opacity-60">
-        {pending ? t("იგზავნება…") : t("გაგზავნა")}
+        {pending ? t("იგზავნება…") : t("გაგრძელება")}
       </button>
       <p className="text-center text-[12px] text-gray-500">
         <Link href="/privacy" className="underline">{t("კონფიდენციალურობის პოლიტიკა")}</Link>
       </p>
     </form>
+    </>
   );
 }

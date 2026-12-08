@@ -819,3 +819,28 @@ model PushMessage {
   createdAt DateTime @default(now())
   createdBy String?
 }
+
+// A studio application waiting for its e-mail and SMS codes (src/app/studio/apply).
+model StudioSignup {
+  id            String    @id @default(uuid())
+  email         String
+  phone         String
+  name          String
+  city          String
+  contactName   String
+  passwordHash  String
+  logoUrl       String?
+  emailCodeHash String?
+  smsHash       String?
+  emailOk       Boolean   @default(false)
+  phoneOk       Boolean   @default(false)
+  emailTries    Int       @default(0)
+  smsTries      Int       @default(0)
+  emailSends    Int       @default(0)
+  smsSends      Int       @default(0)
+  emailSentAt   DateTime?
+  smsSentAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([createdAt])
+}

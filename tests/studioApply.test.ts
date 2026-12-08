@@ -9,6 +9,7 @@ test("studio application checks", () => {
   assert.equal(checkApplication({ ...ok, phone: "" }), "fields");
   assert.equal(checkApplication({ ...ok, email: "a@b" }), "email");
   assert.equal(checkApplication({ ...ok, phone: "12345" }), "phone");
+  assert.equal(checkApplication({ ...ok, phone: "+44 7911 123456" }), "phone");
   assert.equal(checkApplication({ ...ok, password: "123", passwordConfirm: "123" }), "shortpass");
   assert.equal(checkApplication({ ...ok, passwordConfirm: "87654321" }), "mismatch");
 });
