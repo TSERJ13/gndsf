@@ -439,4 +439,5 @@ export const EN: Record<string, string> = {
   "ავტორიზაცია": "Sign in",
   "პაროლის ჩვენება": "Show password",
   "პაროლის დამალვა": "Hide password",
+  "დახურვა": "Close",
 };
