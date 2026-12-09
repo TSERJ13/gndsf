@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Building2, ChevronRight, HeartHandshake, Trophy, Users, Newspaper, Check } from "lucide-react";
+import { Building2, ChevronRight, HeartHandshake, Trophy, Users, Newspaper, Check, User } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireUser, clubScope, can } from "@/lib/rbac";
 import { auditLabel, timeAgo } from "@/lib/auditLabels";
@@ -84,9 +84,9 @@ export default async function Dashboard() {
   return (
     <div className="space-y-6 md:space-y-8">
       {scope ? (
-        <header className="overflow-hidden rounded-3xl bg-gradient-to-br from-[#8B1E0F] to-[#5c1209] p-5 text-white shadow-sm md:p-7">
-          <div className="flex items-center gap-4">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white text-[24px] font-black text-[#8B1E0F] ring-2 ring-white/70 md:h-20 md:w-20">
+        <header className="overflow-hidden rounded-3xl bg-gradient-to-br from-[#8B1E0F] to-[#5c1209] p-5 text-white shadow-sm md:px-8 md:py-6">
+          <div className="flex items-center gap-4 md:gap-5">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white text-[24px] font-black text-[#8B1E0F] ring-2 ring-white/70 md:h-[72px] md:w-[72px]">
               {club?.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={club.logoUrl} alt="" className="h-full w-full object-cover" />
@@ -94,23 +94,17 @@ export default async function Dashboard() {
                 (club?.name ?? "").trim().charAt(0)
               )}
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="truncate text-[13px] font-medium text-white/70">{club?.name}</div>
-              <h1 className="text-[22px] font-bold leading-tight md:text-[30px]">გამარჯობა{firstName ? `, ${firstName}` : ""}</h1>
+              <h1 className="text-[22px] font-bold leading-tight md:text-[28px]">გამარჯობა{firstName ? `, ${firstName}` : ""}</h1>
             </div>
+            <Link
+              href="/portal/athletes#add"
+              className="hidden h-11 shrink-0 items-center justify-center rounded-xl bg-white px-5 text-[15px] font-bold text-[#8B1E0F] transition-transform hover:scale-[1.02] md:inline-flex"
+            >
+              + ათლეტის დამატება
+            </Link>
           </div>
-
-          <Link
-            href="/portal/athletes#add"
-            className="mt-4 hidden h-11 items-center justify-center rounded-xl bg-white px-5 text-[15px] font-bold text-[#8B1E0F] md:inline-flex"
-          >
-            + ათლეტის დამატება
-          </Link>
-          <p className="mt-4 text-[14px] text-white/85">
-            {todo.length ? `გელოდებათ ${todo.reduce((n, t) => n + t.n, 0)} საქმე` : (
-              <span className="inline-flex items-center gap-2"><Check size={16} /> ყველაფერი რიგზეა</span>
-            )}
-          </p>
         </header>
       ) : (
         <header>
@@ -141,15 +135,24 @@ export default async function Dashboard() {
       )}
 
       {scope && (
-        <section className={`${card} grid grid-cols-3 divide-x divide-neutral-100`}>
+        <section className="grid grid-cols-3 gap-2.5 md:gap-4">
           {[
-            { v: athletes, l: "ათლეტი", href: "/portal/athletes" },
-            { v: couples, l: "წყვილი", href: "/portal/partnerships" },
-            { v: soloCount, l: "სოლო", href: "/portal/solo" },
+            { v: athletes, l: "ათლეტი", href: "/portal/athletes", Icon: Users },
+            { v: couples, l: "წყვილი", href: "/portal/partnerships", Icon: HeartHandshake },
+            { v: soloCount, l: "სოლო", href: "/portal/solo", Icon: User },
           ].map((x) => (
-            <Link key={x.l} href={x.href} className="py-4 text-center transition-colors hover:bg-neutral-50 active:bg-neutral-100">
-              <div className="text-[28px] font-black leading-none tabular-nums text-[#8B1E0F] md:text-[32px]">{x.v}</div>
-              <div className="mt-1.5 text-[13px] font-medium text-neutral-600">{x.l}</div>
+            <Link
+              key={x.l}
+              href={x.href}
+              className={`${card} flex flex-col items-center px-2 py-4 text-center transition-all hover:border-[#8B1E0F]/40 hover:shadow-md active:scale-[0.98] md:flex-row md:gap-4 md:px-6 md:py-5 md:text-left`}
+            >
+              <span className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#8B1E0F]/10 text-[#8B1E0F] md:flex">
+                <x.Icon size={24} />
+              </span>
+              <div>
+                <div className="text-[28px] font-black leading-none tabular-nums text-neutral-900 md:text-[34px]">{x.v}</div>
+                <div className="mt-1.5 text-[13px] font-medium text-neutral-500 md:text-[14px]">{x.l}</div>
+              </div>
             </Link>
           ))}
         </section>
