@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import Link from "next/link";
 import { getLang, getT } from "@/lib/i18n/server";
+import { cityEn } from "@/lib/translit";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -78,7 +79,7 @@ export default async function ClubsPage() {
               </div>
               <div className="mt-4 text-[16px] font-bold leading-snug text-black">{en && c.nameEn ? c.nameEn : c.name}</div>
               {c.nameEn && <div className="mt-0.5 text-[13px] leading-snug text-gray-500">{en ? c.name : c.nameEn}</div>}
-              <div className="mb-5 mt-2 text-[13px] text-gray-500">{t("ქალაქი")}: {c.city}</div>
+              <div className="mb-5 mt-2 text-[13px] text-gray-500">{t("ქალაქი")}: {en ? cityEn(c.city) : c.city}</div>
             </div>
             <div className="mt-auto flex items-center justify-between border-t border-gray-100 px-5 py-3.5 text-[14px] font-bold text-black">
               <span>{t("საქართველო")} (GEO)</span>
