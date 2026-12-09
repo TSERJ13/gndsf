@@ -41,7 +41,7 @@ export default function DeleteAthleteCardButton({ athleteId }: { athleteId: stri
     <>
       <button
         onClick={handleOpen}
-        className="absolute top-3 left-3 bg-red-100/90 hover:bg-red-200 backdrop-blur rounded p-1.5 text-red-600 transition-colors z-10 shadow-sm"
+        className="rounded-md p-2 text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-600"
         title="სპორტსმენის წაშლა"
       >
         <Trash2 className="w-4 h-4" />
