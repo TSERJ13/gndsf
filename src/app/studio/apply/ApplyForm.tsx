@@ -8,7 +8,7 @@ import PasswordInput from "@/components/PasswordInput";
 import { useT } from "@/lib/i18n/client";
 import { submitApplication } from "./actions";
 import { errorMessages } from "./messages";
-import type { ApplyError } from "./validate";
+import { toLatin, type ApplyError } from "./validate";
 
 // 16px on phones keeps iPhone from zooming into the field.
 const input =
@@ -125,7 +125,8 @@ export default function ApplyForm() {
           </div>
           <div>
             <label className={label} htmlFor="nameEn">{t("სახელი ინგლისურად")} <span className="text-gray-400">({t("არასავალდებულო")})</span></label>
-            <input id="nameEn" name="nameEn" maxLength={120} className={input} />
+            <input id="nameEn" name="nameEn" maxLength={120} lang="en" autoCapitalize="words" placeholder="Studio name in English" onChange={(e) => { e.target.value = toLatin(e.target.value); }} className={input} />
+            <p className="mt-1 text-[12px] text-gray-400">{t("ლათინური ასოებით")}</p>
           </div>
           <div>
             <label className={label} htmlFor="city">{t("ქალაქი")}</label>
