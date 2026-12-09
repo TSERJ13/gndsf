@@ -106,6 +106,7 @@ export async function submitApplication(formData: FormData): Promise<{ ok: true 
   const text = (key: string, max = 120) => String(formData.get(key) ?? "").trim().slice(0, max);
   const fields = {
     name: text("name"),
+    nameEn: text("nameEn"),
     city: text("city", 80),
     phone: text("phone", 40),
     contactName: text("contactName"),
@@ -141,6 +142,7 @@ export async function submitApplication(formData: FormData): Promise<{ ok: true 
 
     const data = {
       name: fields.name,
+      nameEn: fields.nameEn || null,
       city: fields.city,
       phone: `+${phone}`,
       contactName: fields.contactName,

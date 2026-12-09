@@ -474,4 +474,9 @@ export const EN: Record<string, string> = {
   "სახელი, გვარი": "First and last name",
   "ლოგოს მოხსნა": "Remove logo",
   "საკონტაქტო": "Contact",
+  "ლოგო არასავალდებულოა": "The logo is optional",
+  "სახელი ინგლისურად": "Name in English",
+  "ტელეფონსა და ელფოსტას კოდით დავამოწმებთ": "We will verify your phone and email with a code",
+  "ამით შეხვალთ სტუდიის გვერდზე": "You will use this to sign in to your studio page",
+  "უკან": "Back",
 };
