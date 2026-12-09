@@ -57,7 +57,7 @@ export default function RegistrationPanel({
   const iso = athlete.birthDate.toISOString().slice(0, 10);
 
   return (
-    <div className="mt-6 space-y-4">
+    <div className="mt-4 space-y-3">
       {msg && (
         <p className={`rounded border px-3 py-2 text-sm ${msg.ok ? "border-green-300 bg-green-50 text-green-800" : "border-red-300 bg-red-50 text-red-800"}`}>
           {msg.text}
@@ -73,7 +73,7 @@ export default function RegistrationPanel({
             <p className="mt-1 text-sm">კომენტარი: {athlete.reviewNote}</p>
           )}
           {athlete.status === "PENDING" && (
-            <ol className="mt-3 space-y-1.5 text-[14px] text-neutral-700">
+            <ol className="mt-3 flex flex-col gap-1.5 text-[14px] text-neutral-700 sm:flex-row sm:flex-wrap sm:gap-x-6">
               <li className="flex items-center gap-2"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-green-600 text-[11px] font-bold text-white">✓</span>განაცხადი გაიგზავნა</li>
               <li className="flex items-center gap-2"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-[11px] font-bold text-white">2</span>ატვირთეთ დაბადების მოწმობა ან პირადობა</li>
               <li className="flex items-center gap-2"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-neutral-300 text-[11px] font-bold text-white">3</span>ფედერაცია განიხილავს</li>
@@ -81,7 +81,7 @@ export default function RegistrationPanel({
           )}
           <Link
             href={`/portal/athletes/${athlete.id}/documents`}
-            className="mt-4 inline-flex items-center rounded-lg bg-[#8B1E0F] px-5 py-2.5 text-[14px] font-bold text-white hover:bg-[#741909]"
+            className="mt-3 inline-flex items-center rounded-lg bg-[#8B1E0F] px-5 py-2 text-[14px] font-bold text-white hover:bg-[#741909]"
           >
             დოკუმენტების ატვირთვა
           </Link>
