@@ -55,6 +55,8 @@ export async function createAthlete(formData: FormData): Promise<{ error: Create
   if (Number.isNaN(+birthDate) || birthDate > new Date()) return { error: "fields" };
   const citizenship = text(formData, "citizenship").toUpperCase();
   if (!/^[A-Z]{2}$/.test(citizenship)) return { error: "fields" };
+  // Georgians: 11-digit personal ID. Foreigners: ID or passport number.
+  if (citizenship === "GE" && !/^\d{11}$/.test(personalNumber)) return { error: "fields" };
 
   const minor = isMinor(birthDate);
   // The contact person: the parent for minors, else the athlete.

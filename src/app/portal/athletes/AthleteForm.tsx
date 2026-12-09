@@ -136,6 +136,7 @@ export default function AthleteForm({
   const next = () => {
     if (step === 0) {
       if (!first || !last || age === null || !gender || !field("personalNumber")) return setError({ code: "fields" });
+      if (citizenship === "GE" && !/^\d{11}$/.test(field("personalNumber"))) return setError({ code: "fields" });
     }
     if (step === 1) {
       if (minor && !field("parentName")) return setError({ code: "fields" });
@@ -261,8 +262,8 @@ export default function AthleteForm({
                 )}
               </div>
               <div>
-                <label className={label} htmlFor="personalNumber">{citizenship === "GE" ? "პირადი ნომერი" : "პასპორტის ნომერი"}</label>
-                <input id="personalNumber" name="personalNumber" required inputMode={citizenship === "GE" ? "numeric" : "text"} maxLength={20} autoComplete="off" className={`${input} ${citizenship === "GE" ? "" : "uppercase"}`} />
+                <label className={label} htmlFor="personalNumber">{citizenship === "GE" ? "პირადი ნომერი" : "პირადობის ან პასპორტის ნომერი"}</label>
+                <input id="personalNumber" name="personalNumber" required inputMode={citizenship === "GE" ? "numeric" : "text"} maxLength={citizenship === "GE" ? 11 : 20} pattern={citizenship === "GE" ? "[0-9]{11}" : undefined} title={citizenship === "GE" ? "პირადი ნომერი: 11 ციფრი" : undefined} autoComplete="off" className={`${input} ${citizenship === "GE" ? "" : "uppercase"}`} />
               </div>
             </div>
             </div>
