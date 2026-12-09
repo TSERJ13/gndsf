@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { upload } from "@vercel/blob/client";
+import { UploadCloud } from "lucide-react";
 import { registerAthleteDoc } from "./actions";
 
 const MAX = 10 * 1024 * 1024;
@@ -15,6 +16,7 @@ const OK_TYPES = new Set([
 
 export default function DocUploader({ athleteId }: { athleteId: string }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [picked, setPicked] = useState<string | null>(null);
   const [status, setStatus] = useState<
     { kind: "idle" } | { kind: "busy"; pct: number } | { kind: "error"; msg: string }
   >({ kind: "idle" });
@@ -49,26 +51,37 @@ export default function DocUploader({ athleteId }: { athleteId: string }) {
   }
 
   return (
-    <div className="rounded-lg border border-neutral-200 bg-white p-5">
-      <h2 className="font-semibold">დოკუმენტის ატვირთვა</h2>
-      <p className="mt-1 text-xs text-neutral-500">
-        სამედიცინო ცნობა, დაბადების მოწმობა, მშობლის თანხმობა… · PDF, JPG, PNG, Word · მაქს. 10 MB
+    <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+      <h2 className="text-[16px] font-bold text-neutral-900">დოკუმენტის ატვირთვა</h2>
+      <p className="mt-1 text-[13px] text-neutral-500">
+        სამედიცინო ცნობა, დაბადების მოწმობა, მშობლის თანხმობა…
       </p>
-      <input
-        ref={inputRef}
-        type="file"
-        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-        className="mt-4 w-full text-sm file:mr-3 file:rounded file:border-0 file:bg-neutral-100 file:px-3 file:py-1.5"
-      />
+      <label className={`mt-4 flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors hover:border-[#8B1E0F] hover:bg-[#8B1E0F]/5 ${picked ? "border-green-500 bg-green-50" : "border-neutral-300"}`}>
+        <UploadCloud size={28} className={picked ? "text-green-600" : "text-neutral-400"} />
+        <span className="max-w-full truncate text-[14px] font-semibold text-neutral-800">{picked ?? "აირჩიეთ ფაილი"}</span>
+        <span className="text-[12px] text-neutral-500">PDF, JPG, PNG, Word · მაქს. 10 MB</span>
+        <input
+          ref={inputRef}
+          type="file"
+          accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+          className="sr-only"
+          onChange={(e) => { setPicked(e.target.files?.[0]?.name ?? null); setStatus({ kind: "idle" }); }}
+        />
+      </label>
       <button
         onClick={onUpload}
-        disabled={status.kind === "busy"}
-        className="mt-3 w-full rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+        disabled={status.kind === "busy" || !picked}
+        className="mt-3 w-full rounded-lg bg-[#8B1E0F] px-4 py-2.5 text-[14px] font-bold text-white transition-opacity hover:bg-[#741909] disabled:opacity-40"
       >
         {status.kind === "busy" ? `იტვირთება… ${status.pct}%` : "ატვირთვა"}
       </button>
+      {status.kind === "busy" && (
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-100">
+          <div className="h-full bg-[#8B1E0F] transition-all" style={{ width: `${status.pct}%` }} />
+        </div>
+      )}
       {status.kind === "error" && (
-        <p className="mt-2 rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800">{status.msg}</p>
+        <p className="mt-2 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-[13px] text-red-800">{status.msg}</p>
       )}
     </div>
   );
