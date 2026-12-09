@@ -51,7 +51,7 @@ export default async function AthleteProfile({
   const canDelete = ["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"].includes(user.role);
 
   return (
-    <div>
+    <div className="max-w-3xl">
       <div className="flex flex-wrap items-center gap-3">
         <Link
           href="/portal/athletes"
@@ -79,73 +79,60 @@ export default async function AthleteProfile({
         hasAccount={!!athlete.user}
       />
 
-      <div className="mt-6 grid max-w-4xl gap-6">
+      <div className="mt-4 grid gap-4">
         {/* Left Column: Current Details */}
         <div className="space-y-6">
-          <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
-            <div className="mb-6 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-neutral-900">მონაცემები</h2>
-              <span className="rounded bg-neutral-100 px-2.5 py-1 font-mono text-sm font-bold tracking-widest text-neutral-600">
-                {athlete.gid}
-              </span>
-            </div>
-
-            {athlete.photoUrl && (
-              <div className="mb-6 flex justify-center">
-                <img src={athlete.photoUrl} alt="Profile" className="w-24 h-24 rounded-full object-cover border border-gray-200 shadow-sm" />
+          <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+            <div className="flex items-center gap-4 border-b border-neutral-100 p-5">
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-neutral-200 bg-neutral-100 text-[22px] font-bold text-neutral-400">
+                {athlete.photoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={athlete.photoUrl} alt="" className="h-full w-full object-cover object-top" />
+                ) : (
+                  (athlete.firstName[0] ?? "") + (athlete.lastName[0] ?? "")
+                )}
               </div>
-            )}
-
-            <div className="grid gap-y-4 sm:grid-cols-2">
-              <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-neutral-500">სახელი გვარი</div>
-                <div className="mt-1 font-medium text-neutral-900">{athlete.firstName} {athlete.lastName}</div>
-              </div>
-              <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Name Surname</div>
-                <div className="mt-1 font-medium text-neutral-900">{athlete.firstNameEn || "—"} {athlete.lastNameEn || "—"}</div>
-              </div>
-              <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-neutral-500">დაბადების თარიღი</div>
-                <div className="mt-1 font-medium text-neutral-900">{fmtDate(athlete.birthDate)}</div>
-              </div>
-              <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-neutral-500">კატეგორია</div>
-                <div className="mt-1 font-medium text-neutral-900">{CATEGORY_LABELS[categoryFor(athlete.birthDate)]}</div>
-              </div>
-              <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-neutral-500">სქესი</div>
-                <div className="mt-1 font-medium text-neutral-900">{athlete.gender === "MALE" ? "მამრობითი" : "მდედრობითი"}</div>
-              </div>
-              <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-neutral-500">მიმდინარე კლუბი</div>
-                <div className="mt-1 font-medium text-neutral-900">{athlete.clubMemberships[0]?.club.name ?? "—"}</div>
-              </div>
-              <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-neutral-500">მოქალაქეობა</div>
-                <div className="mt-1 font-medium text-neutral-900">{athlete.citizenship ? COUNTRY_KA[athlete.citizenship] ?? athlete.citizenship : "—"}</div>
-              </div>
-              <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-neutral-500">{athlete.citizenship && athlete.citizenship !== "GE" ? "პირადობა / პასპორტი" : "პირადი ნომერი"}</div>
-                <div className="mt-1 font-medium text-neutral-900">{athlete.personalNumber ?? "—"}</div>
-              </div>
-              <div className="sm:col-span-2">
-                <div className="text-xs font-semibold uppercase tracking-wider text-neutral-500">{athlete.parentName ? "საკონტაქტო (მშობელი)" : "საკონტაქტო"}</div>
-                <div className="mt-1 font-medium text-neutral-900">
-                  {[athlete.parentName, athlete.parentPhone ?? athlete.phone, athlete.parentEmail ?? athlete.email].filter(Boolean).join(" · ") || "—"}
+              <div className="min-w-0">
+                <div className="truncate text-[18px] font-bold text-neutral-900">{athlete.firstName} {athlete.lastName}</div>
+                <div className="truncate text-[14px] text-neutral-500">{[athlete.firstNameEn, athlete.lastNameEn].filter(Boolean).join(" ") || "—"}</div>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <span className="rounded-full bg-[#8B1E0F]/10 px-2.5 py-0.5 text-[12px] font-bold text-[#8B1E0F]">{CATEGORY_LABELS[categoryFor(athlete.birthDate)]}</span>
+                  <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[12px] font-medium text-neutral-600">{athlete.clubMemberships[0]?.club.name ?? "—"}</span>
                 </div>
               </div>
             </div>
+            <dl className="divide-y divide-neutral-100 px-5">
+              <div className="flex items-start justify-between gap-6 py-3 text-[14px]">
+                <dt className="shrink-0 text-neutral-500">დაბადების თარიღი</dt>
+                <dd className="text-right font-medium text-neutral-900">{fmtDate(athlete.birthDate)}</dd>
+              </div>
+              <div className="flex items-start justify-between gap-6 py-3 text-[14px]">
+                <dt className="shrink-0 text-neutral-500">სქესი</dt>
+                <dd className="text-right font-medium text-neutral-900">{athlete.gender === "MALE" ? "მამრობითი" : "მდედრობითი"}</dd>
+              </div>
+              <div className="flex items-start justify-between gap-6 py-3 text-[14px]">
+                <dt className="shrink-0 text-neutral-500">მოქალაქეობა</dt>
+                <dd className="text-right font-medium text-neutral-900">{athlete.citizenship ? COUNTRY_KA[athlete.citizenship] ?? athlete.citizenship : "—"}</dd>
+              </div>
+              <div className="flex items-start justify-between gap-6 py-3 text-[14px]">
+                <dt className="shrink-0 text-neutral-500">{athlete.citizenship && athlete.citizenship !== "GE" ? "პირადობა / პასპორტი" : "პირადი ნომერი"}</dt>
+                <dd className="text-right font-medium text-neutral-900">{athlete.personalNumber ?? "—"}</dd>
+              </div>
+              <div className="flex items-start justify-between gap-6 py-3 text-[14px]">
+                <dt className="shrink-0 text-neutral-500">{athlete.parentName ? "საკონტაქტო (მშობელი)" : "საკონტაქტო"}</dt>
+                <dd className="text-right font-medium text-neutral-900">{[athlete.parentName, athlete.parentPhone ?? athlete.phone, athlete.parentEmail ?? athlete.email].filter(Boolean).join(" · ") || "—"}</dd>
+              </div>
+            </dl>
           </div>
-          
-          <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm flex items-center justify-between">
+
+          <div className="flex items-center justify-between gap-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
             <div>
-              <h2 className="text-lg font-semibold text-neutral-900">დოკუმენტები</h2>
+              <h2 className="text-[16px] font-bold text-neutral-900">დოკუმენტები</h2>
               <p className="mt-1 text-sm text-neutral-500">პირადობის და სხვა საბუთების მართვა</p>
             </div>
             <Link
               href={`/portal/athletes/${athlete.id}/documents`}
-              className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-neutral-700"
+              className="shrink-0 rounded-lg border border-[#8B1E0F] px-5 py-2 text-sm font-bold text-[#8B1E0F] transition hover:bg-[#8B1E0F] hover:text-white"
             >
               ნახვა
             </Link>
