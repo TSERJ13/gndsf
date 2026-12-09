@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import PhotoInput from "@/components/PhotoInput";
 import VerifiedField from "@/app/studio/apply/VerifiedField";
@@ -21,6 +21,19 @@ const MESSAGES: Record<CreateAthleteError, string> = {
   exists: "ამ პირადი ნომრით ათლეტი უკვე რეგისტრირებულია",
   failed: "ვერ გაიგზავნა. სცადეთ თავიდან.",
 };
+
+// ISO 3166-1 alpha-2 codes; the names come from the browser in Georgian.
+const REGIONS = "AF AL DZ AD AO AR AM AU AT AZ BH BD BY BE BA BR BG CA CL CN CO HR CY CZ DK EG EE FI FR GE DE GR HU IS IN ID IR IQ IE IL IT JP JO KZ KE XK KW KG LV LB LT LU MT MX MD ME MA NL NZ NG MK NO PK PL PT QA RO RU SA RS SK SI ZA KR ES SE CH SY TJ TH TR TM UA AE GB US UZ VN".split(" ");
+const FIRST = ["GE", "AM", "AZ", "TR", "RU", "UA"];
+
+function useCountries() {
+  return useMemo(() => {
+    const names = new Intl.DisplayNames(["ka"], { type: "region" });
+    const name = (c: string) => (c === "XK" ? "კოსოვო" : names.of(c) ?? c);
+    const rest = REGIONS.filter((c) => !FIRST.includes(c)).map((c) => ({ code: c, name: name(c) })).sort((a, b) => a.name.localeCompare(b.name, "ka"));
+    return { top: FIRST.map((c) => ({ code: c, name: name(c) })), rest, name };
+  }, []);
+}
 
 // Same rule as isMinor() on the server: under 18 on today's date.
 function ageOf(birth: string): number | null {
@@ -80,6 +93,8 @@ export default function AthleteForm({
   const [enEdited, setEnEdited] = useState({ first: false, last: false });
   const [birth, setBirth] = useState("");
   const [gender, setGender] = useState<"MALE" | "FEMALE" | "">("");
+  const [citizenship, setCitizenship] = useState("GE");
+  const countries = useCountries();
   const [emailId, setEmailId] = useState("");
   const [phoneId, setPhoneId] = useState("");
 
@@ -192,22 +207,32 @@ export default function AthleteForm({
               </div>
             </div>
 
-            <div>
-              <span className={label}>სქესი</span>
-              <div className="mt-1 grid grid-cols-2 gap-3">
-                {([["MALE", "მამრობითი"], ["FEMALE", "მდედრობითი"]] as const).map(([v, text]) => (
-                  <button
-                    key={v}
-                    type="button"
-                    aria-pressed={gender === v}
-                    onClick={() => setGender(v)}
-                    className={`rounded-md border px-3.5 py-2.5 text-[15px] font-medium transition-colors ${gender === v ? "border-[#8B1E0F] bg-[#8B1E0F]/10 text-[#8B1E0F]" : "border-gray-300 bg-white text-gray-700 hover:border-gray-400"}`}
-                  >
-                    {text}
-                  </button>
-                ))}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <span className={label}>სქესი</span>
+                <div className="mt-1 inline-flex h-[42px] w-full overflow-hidden rounded-md border border-gray-300 sm:w-auto">
+                  {([["MALE", "მამრობითი"], ["FEMALE", "მდედრობითი"]] as const).map(([v, text]) => (
+                    <button
+                      key={v}
+                      type="button"
+                      aria-pressed={gender === v}
+                      onClick={() => setGender(v)}
+                      className={`flex-1 px-4 text-[14px] font-medium transition-colors sm:flex-none ${gender === v ? "bg-[#8B1E0F] text-white" : "bg-white text-gray-700 hover:bg-gray-50"} ${v === "FEMALE" ? "border-l border-gray-300" : ""}`}
+                    >
+                      {text}
+                    </button>
+                  ))}
+                </div>
+                <input type="hidden" name="gender" value={gender} />
               </div>
-              <input type="hidden" name="gender" value={gender} />
+              <div>
+                <label className={label} htmlFor="citizenship">მოქალაქეობა</label>
+                <select id="citizenship" name="citizenship" value={citizenship} onChange={(e) => setCitizenship(e.target.value)} className={input}>
+                  {countries.top.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+                  <option disabled>──────────</option>
+                  {countries.rest.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+                </select>
+              </div>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -256,6 +281,7 @@ export default function AthleteForm({
                 ["ათლეტი", `${first} ${last}`.trim() || "—"],
                 ["ინგლისურად", `${firstEn} ${lastEn}`.trim() || "—"],
                 ["სქესი", genderLabel],
+                ["მოქალაქეობა", countries.name(citizenship)],
                 ["დაბადება", birth ? `${birth.split("-").reverse().join(".")}${age !== null ? ` (${age} წ.)` : ""}` : "—"],
                 [minor ? "მშობელი" : "კონტაქტი", step === 2 ? [minor ? field("parentName") : "", field(phoneKey), field(emailKey)].filter(Boolean).join(" · ") : ""],
               ].map(([k, v]) => (
