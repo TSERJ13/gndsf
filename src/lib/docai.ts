@@ -87,7 +87,7 @@ export async function analyzeDocument(
       '"nameMatches": true|false|null, "nationalityMatches": true|false|null, "photoMatches": true|false|null}\n' +
       "birthDate = date of birth; expiryDate = date the document expires (null if it has none); docNumber = passport/ID document number; " +
       "nameMatches = whether the person's name on the document is the registered athlete; nationalityMatches = whether citizenship on the document equals the registered citizenship; " +
-      "photoMatches = whether the face on the document looks like the same person as the profile photo (null if no profile photo or no face on the document). Dates are often DD.MM.YYYY or like 12 AUG 2013.";
+      "photoMatches = be STRICT: true only if face shape, eyes, nose, mouth, ears and hairline clearly belong to the same person; false if they look like different people or you are not confident; null only if there is no profile photo or no face on the document. Dates are often DD.MM.YYYY or like 12 AUG 2013.";
     parts.push({ text: promptText });
 
     const body = JSON.stringify({
@@ -192,10 +192,10 @@ export function decideVerification(
     lines.push("⚠ მოქალაქეობა არ ემთხვევა დოკუმენტს");
   }
 
-  if (f.photoMatches === true) lines.push("✓ ფოტო ემთხვევა დოკუმენტს");
+  if (f.photoMatches === true) lines.push("✓ ფოტო ჰგავს დოკუმენტზე მყოფ პირს (AI-ს შეფასება)");
   else if (f.photoMatches === false) {
     bad = true;
-    lines.push("⚠ ფოტო არ ჰგავს დოკუმენტზე მყოფ პირს");
+    lines.push("⚠ ფოტო არ ჰგავს დოკუმენტზე მყოფ პირს (AI-ს შეფასება)");
   }
 
   if (f.expiryDate) {
