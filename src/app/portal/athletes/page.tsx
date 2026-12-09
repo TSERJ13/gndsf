@@ -101,12 +101,12 @@ export default async function AdminAthletes({
       </nav>
 
       <div className="mt-6 grid gap-8">
-        <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 content-start">
+        <div className="grid gap-4 md:gap-6 grid-cols-2 md:grid-cols-3 xl:grid-cols-4 content-start">
           {athletes.map((a) => (
             <Link key={a.id} href={`/portal/athletes/${a.id}`} className="bg-white rounded-2xl overflow-hidden shadow-[0_4px_20px_rgb(0,0,0,0.05)] border border-gray-100 flex flex-col relative transition-transform hover:-translate-y-1">
               <div className="aspect-square bg-gray-100 flex items-center justify-center relative group">
                 {a.photoUrl ? (
-                  <FadeImg src={a.photoUrl} alt="Profile" loading="lazy" className="object-cover" />
+                  <FadeImg fill src={a.photoUrl} alt="Profile" loading="lazy" className="object-cover" />
                 ) : a.gender === "FEMALE" ? (
                   <svg width="48" height="48" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-gray-400">
                     <path d="M 10 60 Q 10 46, 24 46 Q 32 54, 40 46 Q 54 46, 54 60" />
@@ -134,7 +134,7 @@ export default async function AdminAthletes({
                   </span>
                 )}
               </div>
-              <div className="p-5 flex-1 flex flex-col">
+              <div className="p-4 flex-1 flex flex-col">
                 <div className="font-bold text-[16px] text-black mb-1">
                   {a.firstName} {a.lastName}
                 </div>
