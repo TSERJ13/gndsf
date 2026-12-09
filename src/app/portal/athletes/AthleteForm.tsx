@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import PhotoInput from "@/components/PhotoInput";
+import { COUNTRY_KA } from "@/lib/countries";
+import { useLang } from "@/lib/i18n/client";
 import CountryPicker from "@/components/CountryPicker";
 import VerifiedField from "@/app/studio/apply/VerifiedField";
 import { englishName } from "@/lib/translit";
@@ -29,14 +31,17 @@ const REGIONS = "AF AL DZ AD AO AR AM AU AT AZ BH BD BY BE BA BR BG CA CL CN CO 
 const FIRST = ["GE", "AM", "AZ", "TR", "RU", "UA"];
 
 function useCountries() {
+  const lang = useLang();
   return useMemo(() => {
-    const names = new Intl.DisplayNames(["ka"], { type: "region" });
     const en = new Intl.DisplayNames(["en"], { type: "region" });
-    const name = (c: string) => (c === "XK" ? "კოსოვო" : names.of(c) ?? c);
-    const mk = (c: string) => ({ code: c, name: name(c), en: c === "XK" ? "Kosovo" : en.of(c) ?? c });
-    const rest = REGIONS.filter((c) => !FIRST.includes(c)).map(mk).sort((a, b) => a.name.localeCompare(b.name, "ka"));
+    const enName = (c: string) => (c === "XK" ? "Kosovo" : en.of(c) ?? c);
+    const kaName = (c: string) => COUNTRY_KA[c] ?? enName(c);
+    const name = lang === "en" ? enName : kaName;
+    const other = lang === "en" ? kaName : enName;
+    const mk = (c: string) => ({ code: c, name: name(c), en: other(c) });
+    const rest = REGIONS.filter((c) => !FIRST.includes(c)).map(mk).sort((a, b) => a.name.localeCompare(b.name, lang === "en" ? "en" : "ka"));
     return { top: FIRST.map(mk), rest, name };
-  }, []);
+  }, [lang]);
 }
 
 // Same rule as isMinor() on the server: under 18 on today's date.
@@ -256,8 +261,8 @@ export default function AthleteForm({
                 )}
               </div>
               <div>
-                <label className={label} htmlFor="personalNumber">პირადი ნომერი</label>
-                <input id="personalNumber" name="personalNumber" required inputMode="numeric" maxLength={20} autoComplete="off" className={input} />
+                <label className={label} htmlFor="personalNumber">{citizenship === "GE" ? "პირადი ნომერი" : "პასპორტის ნომერი"}</label>
+                <input id="personalNumber" name="personalNumber" required inputMode={citizenship === "GE" ? "numeric" : "text"} maxLength={20} autoComplete="off" className={`${input} ${citizenship === "GE" ? "" : "uppercase"}`} />
               </div>
             </div>
             </div>

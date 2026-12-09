@@ -46,7 +46,8 @@ export async function createAthlete(formData: FormData): Promise<{ error: Create
   const lastName = text(formData, "lastName");
   const birthDateRaw = text(formData, "birthDate");
   const gender = text(formData, "gender") as Gender;
-  const personalNumber = text(formData, "personalNumber");
+  // personal number (Georgians) or passport number (foreigners): no spaces, capital letters
+  const personalNumber = text(formData, "personalNumber").replace(/\s+/g, "").toUpperCase();
   if (!firstName || !lastName || !birthDateRaw || !["MALE", "FEMALE"].includes(gender) || !personalNumber) {
     return { error: "fields" };
   }
