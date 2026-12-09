@@ -1,3 +1,4 @@
+import { Building2 } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireCapability } from "@/lib/permissions";
 import { fmtDate } from "@/lib/labels";
@@ -30,122 +31,117 @@ export default async function ClubRegistrationsPage({
   const taken = new Set(clubs.map((c) => c.name.trim().toLowerCase()));
 
   return (
-    <div>
-      <h1 className="text-2xl font-semibold">სტუდიის რეგისტრაციის მოთხოვნები</h1>
-      <p className="mt-1 text-sm text-neutral-500">
-        დამტკიცებისას ერთდროულად იქმნება კლუბი და კლუბის მენეჯერის
-        ანგარიში — სტუდია დაუყოვნებლივ შედის იმ ელფოსტა/პაროლით, რაც
-        განაცხადში მიუთითა.
-      </p>
+    <div className="space-y-6">
+      <header className="flex items-center gap-3">
+        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#8B1E0F]/10 text-[#8B1E0F]">
+          <Building2 size={22} />
+        </span>
+        <div>
+          <h1 className="text-[24px] font-bold leading-tight text-neutral-900">სტუდიის მოთხოვნები</h1>
+          <p className="max-w-3xl text-[13px] text-neutral-500">
+            დამტკიცებისას იქმნება კლუბი და კლუბის მენეჯერის ანგარიში — სტუდია დაუყოვნებლივ შედის იმ ელფოსტითა და პაროლით, რაც განაცხადში მიუთითა.
+          </p>
+        </div>
+      </header>
+
       {ok && (
-        <p className="mt-4 rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">
+        <p className="rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-[14px] text-green-800">
           {ok === "approved" ? "სტუდია დამტკიცდა და კლუბის ანგარიში შეიქმნა." : "მოთხოვნა უარყოფილია."}
         </p>
       )}
-
       {error === "email" && (
-        <p className="mt-4 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-[14px] text-red-800">
           ვერ დამტკიცდა: ამ ელფოსტით ანგარიში უკვე არსებობს.
         </p>
       )}
 
-      <h2 className="mt-6 text-sm font-semibold uppercase tracking-wider text-neutral-500">
-        განსახილველი ({pending.length})
-      </h2>
-      <div className="mt-3 grid gap-4 md:grid-cols-2">
-        {pending.map((r) => (
-          <div key={r.id} className="rounded-lg border border-neutral-200 bg-white p-5">
-            <div className="flex items-center gap-3">
-              {r.logoUrl && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={r.logoUrl} alt="" className="h-12 w-12 rounded border border-neutral-200 object-contain" />
-              )}
-              <div className="font-semibold">{r.name}</div>
-            </div>
-            {taken.has(r.name.trim().toLowerCase()) && (
-              <div className="mt-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">ამ სახელის კლუბი უკვე არსებობს.</div>
-            )}
-            <div className="mt-1 text-sm text-neutral-500">{r.city}{r.address ? ` · ${r.address}` : ""}</div>
-            <div className="mt-3 space-y-1 text-sm">
-              <div><span className="text-neutral-400">საკონტაქტო პირი:</span> {r.contactName}</div>
-              <div><span className="text-neutral-400">ელფოსტა:</span> {r.email}</div>
-              {r.phone && <div><span className="text-neutral-400">ტელეფონი:</span> {r.phone}</div>}
-              <div className="tabular-nums text-neutral-400">{fmtDate(r.createdAt)}</div>
-            </div>
-            <form action={approveClubRegistration} className="mt-4">
-              <input type="hidden" name="id" value={r.id} />
-              <button className="w-full rounded bg-neutral-900 py-2 text-sm font-medium text-white transition hover:bg-neutral-700">
-                დამტკიცება
-              </button>
-            </form>
-            <details className="mt-2">
-              <summary className="cursor-pointer rounded bg-red-50 py-2 text-center text-sm font-semibold text-red-700 transition hover:bg-red-100">
-                უარყოფა
-              </summary>
-              <form action={rejectClubRegistration} className="mt-2 space-y-2">
-                <input type="hidden" name="id" value={r.id} />
-                <textarea
-                  name="reason"
-                  rows={2}
-                  placeholder="მიზეზი (გაეგზავნება სტუდიას)"
-                  className="w-full rounded border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-900"
-                />
-                <button className="w-full rounded bg-red-700 py-2 text-sm font-semibold text-white transition hover:bg-red-800">
-                  უარყოფის დადასტურება
-                </button>
-              </form>
-            </details>
-          </div>
-        ))}
-        {pending.length === 0 && (
-          <div className="col-span-full py-8 text-center text-sm text-neutral-500">
-            განსახილველი მოთხოვნა არ არის.
-          </div>
-        )}
-      </div>
-
-      <h2 className="mt-8 text-sm font-semibold uppercase tracking-wider text-neutral-400">
-        ბოლო განხილული
-      </h2>
-      <div className="mt-3 overflow-x-auto rounded-lg border border-neutral-200 bg-white">
-        <table className="w-full text-sm">
-          <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wider text-neutral-500">
-            <tr>
-              <th className="px-4 py-2">სტუდია</th>
-              <th className="px-4 py-2">სტატუსი</th>
-              <th className="px-4 py-2">განმხილველი</th>
-              <th className="px-4 py-2">თარიღი</th>
-            </tr>
-          </thead>
-          <tbody>
-            {reviewed.map((r) => (
-              <tr key={r.id} className="border-t border-neutral-100">
-                <td className="px-4 py-2">{r.name}</td>
-                <td className="px-4 py-2">
-                  {r.status === "APPROVED" ? (
-                    <span className="text-green-700">დამტკიცებული</span>
+      <section>
+        <h2 className="mb-3 flex items-center gap-2 text-[13px] font-bold text-neutral-500">
+          განსახილველი
+          <span className="rounded-full bg-[#8B1E0F] px-2 py-0.5 text-[11px] text-white">{pending.length}</span>
+        </h2>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {pending.map((r: (typeof pending)[number]) => (
+            <div key={r.id} className="flex flex-col rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+              <div className="flex items-center gap-3">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50 text-[18px] font-bold text-neutral-400">
+                  {r.logoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={r.logoUrl} alt="" className="h-full w-full object-contain" />
                   ) : (
-                    <span className="text-red-700" title={r.rejectReason ?? undefined}>
-                      უარყოფილი{r.rejectReason ? ` — ${r.rejectReason}` : ""}
-                    </span>
+                    r.name.trim().charAt(0)
                   )}
-                </td>
-                <td className="px-4 py-2 text-neutral-500">{r.reviewedBy?.name ?? "—"}</td>
-                <td className="px-4 py-2 tabular-nums text-neutral-400">
-                  {r.reviewedAt ? fmtDate(r.reviewedAt) : "—"}
-                </td>
-              </tr>
-            ))}
-            {reviewed.length === 0 && (
-              <tr>
-                <td colSpan={4} className="px-4 py-6 text-center text-neutral-500">
-                  ჯერ არაფერია განხილული.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+                </span>
+                <div className="min-w-0">
+                  <div className="truncate text-[16px] font-bold text-neutral-900">{r.name}</div>
+                  <div className="truncate text-[13px] text-neutral-500">{r.city}{r.address ? ` · ${r.address}` : ""}</div>
+                </div>
+              </div>
+              {taken.has(r.name.trim().toLowerCase()) && (
+                <div className="mt-3 rounded-lg bg-amber-50 px-3 py-1.5 text-[12px] font-medium text-amber-800">ამ სახელის კლუბი უკვე არსებობს.</div>
+              )}
+              <dl className="mt-4 space-y-1.5 text-[13.5px]">
+                <div className="flex justify-between gap-3"><dt className="text-neutral-400">საკონტაქტო</dt><dd className="text-right font-medium">{r.contactName}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-neutral-400">ელფოსტა</dt><dd className="truncate text-right font-medium">{r.email}</dd></div>
+                {r.phone && <div className="flex justify-between gap-3"><dt className="text-neutral-400">ტელეფონი</dt><dd className="font-medium">{r.phone}</dd></div>}
+                <div className="flex justify-between gap-3"><dt className="text-neutral-400">თარიღი</dt><dd className="tabular-nums text-neutral-500">{fmtDate(r.createdAt)}</dd></div>
+              </dl>
+              <div className="mt-auto space-y-2 pt-5">
+                <form action={approveClubRegistration}>
+                  <input type="hidden" name="id" value={r.id} />
+                  <button className="w-full rounded-xl bg-green-700 py-2.5 text-[14px] font-bold text-white shadow-sm transition hover:bg-green-800">
+                    დამტკიცება
+                  </button>
+                </form>
+                <details className="rounded-xl border border-red-200">
+                  <summary className="cursor-pointer list-none py-2 text-center text-[13.5px] font-semibold text-red-700 [&::-webkit-details-marker]:hidden">
+                    უარყოფა
+                  </summary>
+                  <form action={rejectClubRegistration} className="space-y-2 border-t border-red-100 p-3">
+                    <input type="hidden" name="id" value={r.id} />
+                    <textarea
+                      name="reason"
+                      rows={2}
+                      placeholder="მიზეზი (გაეგზავნება სტუდიას)"
+                      className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]"
+                    />
+                    <button className="w-full rounded-lg bg-red-700 py-2 text-sm font-semibold text-white transition hover:bg-red-800">
+                      უარყოფის დადასტურება
+                    </button>
+                  </form>
+                </details>
+              </div>
+            </div>
+          ))}
+          {pending.length === 0 && (
+            <div className="col-span-full rounded-2xl border border-neutral-200 bg-white py-10 text-center text-[14px] text-neutral-500 shadow-sm">
+              განსახილველი მოთხოვნა არ არის.
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section>
+        <h2 className="mb-3 text-[13px] font-bold text-neutral-500">ბოლო განხილული</h2>
+        <ul className="divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+          {reviewed.map((r: (typeof reviewed)[number]) => (
+            <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
+              <span className="min-w-0 flex-1 truncate text-[14.5px] font-semibold text-neutral-900">{r.name}</span>
+              {r.status === "APPROVED" ? (
+                <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-[11px] font-bold text-green-800">დამტკიცებული</span>
+              ) : (
+                <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-bold text-red-800" title={r.rejectReason ?? undefined}>უარყოფილი</span>
+              )}
+              <span className="text-[12.5px] text-neutral-500">{r.reviewedBy?.name ?? "—"}</span>
+              <span className="text-[12.5px] tabular-nums text-neutral-400">{r.reviewedAt ? fmtDate(r.reviewedAt) : "—"}</span>
+              {r.status !== "APPROVED" && r.rejectReason && (
+                <span className="basis-full text-[12.5px] text-red-700">მიზეზი: {r.rejectReason}</span>
+              )}
+            </li>
+          ))}
+          {reviewed.length === 0 && <li className="px-4 py-8 text-center text-[14px] text-neutral-500">ჯერ არაფერია განხილული.</li>}
+        </ul>
+      </section>
     </div>
   );
 }

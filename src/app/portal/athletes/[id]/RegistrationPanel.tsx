@@ -67,41 +67,55 @@ export default function RegistrationPanel({
       {athlete.status !== "APPROVED" && (
         <div className={`rounded-xl border p-5 ${athlete.status === "PENDING" ? "border-amber-300 bg-amber-50" : "border-red-300 bg-red-50"}`}>
           <div className="font-semibold">
-            {athlete.status === "PENDING" ? "განაცხადი ფედერაციის განხილვაშია" : "განაცხადი დაბრუნდა შესასწორებლად"}
+            {athlete.status === "PENDING"
+              ? canApprove
+                ? "განაცხადი ელოდება თქვენს გადაწყვეტილებას"
+                : "განაცხადი ფედერაციის განხილვაშია"
+              : "განაცხადი დაბრუნდა შესასწორებლად"}
           </div>
           {athlete.status === "REJECTED" && athlete.reviewNote && (
             <p className="mt-1 text-sm">კომენტარი: {athlete.reviewNote}</p>
           )}
-          {athlete.status === "PENDING" && (
+          {athlete.status === "PENDING" && !canApprove && (
             <ol className="mt-3 space-y-1.5 text-[14px] text-neutral-700">
               <li className="flex items-center gap-2"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-green-600 text-[11px] font-bold text-white">✓</span>განაცხადი გაიგზავნა</li>
               <li className="flex items-center gap-2"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-[11px] font-bold text-white">2</span>ატვირთეთ დაბადების მოწმობა ან პირადობა</li>
               <li className="flex items-center gap-2"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-neutral-300 text-[11px] font-bold text-white">3</span>ფედერაცია განიხილავს</li>
             </ol>
           )}
-          <Link
-            href={`/portal/athletes/${athlete.id}/documents`}
-            className="mt-3 inline-flex items-center rounded-lg bg-[#8B1E0F] px-5 py-2 text-[14px] font-bold text-white hover:bg-[#741909]"
-          >
-            დოკუმენტების ატვირთვა
-          </Link>
-
-          {canApprove && (
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {canApprove ? (
+            <div className="mt-4 space-y-3">
               <form action={approveAthleteAction}>
                 <input type="hidden" name="id" value={athlete.id} />
-                <button className="w-full rounded bg-neutral-900 py-2 text-sm font-medium text-white hover:bg-neutral-700">
-                  დამტკიცება (GID + E-CARD + მოსაწვევი)
+                <button className="w-full rounded-xl bg-green-700 py-3 text-[15px] font-bold text-white shadow-sm transition hover:bg-green-800">
+                  დამტკიცება და E-Card-ის მინიჭება
                 </button>
+                <p className="mt-1.5 text-center text-[12px] text-neutral-500">მიენიჭება GID და გაიგზავნება კაბინეტის მოსაწვევი.</p>
               </form>
-              <form action={returnAthleteAction} className="space-y-2">
-                <input type="hidden" name="id" value={athlete.id} />
-                <textarea name="note" rows={2} required placeholder="რა უნდა შეასწოროს კლუბმა" className={input} />
-                <button className="w-full rounded bg-red-700 py-2 text-sm font-medium text-white hover:bg-red-800">
+              <Link
+                href={`/portal/athletes/${athlete.id}/documents`}
+                className="flex w-full items-center justify-center rounded-xl border border-neutral-300 bg-white py-2.5 text-[14px] font-semibold text-neutral-800 transition hover:border-[#8B1E0F] hover:text-[#8B1E0F]"
+              >
+                დოკუმენტების ნახვა
+              </Link>
+              <details className="rounded-xl border border-red-200 bg-white">
+                <summary className="cursor-pointer list-none px-4 py-2.5 text-center text-[14px] font-semibold text-red-700 [&::-webkit-details-marker]:hidden">
                   დაბრუნება კლუბისთვის
-                </button>
-              </form>
+                </summary>
+                <form action={returnAthleteAction} className="space-y-2 border-t border-red-100 p-3">
+                  <input type="hidden" name="id" value={athlete.id} />
+                  <textarea name="note" rows={3} required placeholder="რა უნდა შეასწოროს კლუბმა" className={input} />
+                  <button className="w-full rounded-lg bg-red-700 py-2 text-sm font-semibold text-white hover:bg-red-800">გაგზავნა</button>
+                </form>
+              </details>
             </div>
+          ) : (
+            <Link
+              href={`/portal/athletes/${athlete.id}/documents`}
+              className="mt-3 inline-flex items-center rounded-lg bg-[#8B1E0F] px-5 py-2 text-[14px] font-bold text-white hover:bg-[#741909]"
+            >
+              დოკუმენტების ატვირთვა
+            </Link>
           )}
         </div>
       )}

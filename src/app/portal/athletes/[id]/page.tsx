@@ -266,7 +266,7 @@ export default async function AthleteProfile({
 
             {/* Delete button below the form for Admins */}
             {canDelete && (
-              <div className="mt-6 pt-6 border-t border-red-100">
+              <div className={athlete.status === "APPROVED" ? "mt-6 pt-6 border-t border-red-100" : ""}>
                 <h3 className="text-sm font-semibold text-red-900 mb-2">სპორტსმენის წაშლა</h3>
                 <p className="text-xs text-red-700 mb-4">თუ სპორტსმენი შეცდომით დაემატა სისტემაში.</p>
                 <DeleteAthleteButton athleteId={athlete.id} />
