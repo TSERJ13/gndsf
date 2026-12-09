@@ -8,7 +8,7 @@ import { resolveStoredFile, type ResolvedDoc } from "@/lib/storage";
 
 function FilePreview({ file, alt }: { file: ResolvedDoc; alt: string }) {
   if (!file) {
-    return <div className="text-sm text-gray-400 py-6 text-center bg-white rounded border border-dashed">არ არის ატვირთული</div>;
+    return <div className="rounded-lg border border-dashed border-neutral-300 bg-white py-6 text-center text-[13px] text-neutral-400">არ არის ატვირთული</div>;
   }
   return (
     <a href={file.url} target="_blank" rel="noreferrer noopener" className="block w-full">
@@ -18,7 +18,7 @@ function FilePreview({ file, alt }: { file: ResolvedDoc; alt: string }) {
         </div>
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={file.url} alt={alt} className="w-full h-56 object-cover rounded hover:opacity-90 transition-opacity border" />
+        <img src={file.url} alt={alt} className="h-44 w-full rounded-lg border border-neutral-200 bg-white object-contain transition-opacity hover:opacity-90" />
       )}
     </a>
   );
@@ -46,121 +46,129 @@ export default async function ECardDetailPage({ params }: { params: Promise<{ id
     resolveStoredFile(reg.parentIdDocumentUrl),
   ]);
 
+  const assigned =
+    reg.status === "APPROVED"
+      ? await db.athlete.findFirst({
+          where: { personalNumber: reg.personalNumber },
+          select: { id: true, gid: true },
+        })
+      : null;
+
+  const STATUS: Record<string, { label: string; cls: string }> = {
+    PENDING: { label: "განსახილველი", cls: "bg-amber-100 text-amber-800" },
+    APPROVED: { label: "მინიჭებული", cls: "bg-green-100 text-green-800" },
+    REJECTED: { label: "უარყოფილი", cls: "bg-red-100 text-red-800" },
+  };
+  const st = STATUS[reg.status] ?? STATUS.PENDING;
+  const rows: [string, string][] = [
+    ["დაბადების თარიღი", reg.birthDate.toLocaleDateString("ka-GE", { day: "numeric", month: "long", year: "numeric" })],
+    ["სქესი", reg.gender === "MALE" ? "მამრობითი" : "მდედრობითი"],
+    ["პირადი ნომერი", reg.personalNumber],
+    ["ელფოსტა", reg.email],
+    ["ტელეფონი", reg.phone || "—"],
+    ["კლუბი", reg.club?.name || "—"],
+    ...(reg.isParentConsentRequired ? ([["მშობელი", reg.parentName || "—"]] as [string, string][]) : []),
+  ];
+  const fileCard = "rounded-xl border border-neutral-200 bg-neutral-50 p-3";
+  const fileTitle = "mb-2 flex items-center gap-2 text-[13px] font-semibold text-neutral-700";
+
   return (
-    <div className="max-w-4xl mx-auto p-4 md:p-8">
-      <div className="mb-6">
-        <Link href="/portal/e-cards" className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-900 transition-colors">
-          <ArrowLeft className="w-4 h-4" /> დაბრუნება სიაში
+    <div className="mx-auto max-w-6xl space-y-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <Link
+          href="/portal/e-cards"
+          aria-label="უკან"
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-neutral-300 bg-white text-neutral-700 transition hover:border-[#8B1E0F] hover:text-[#8B1E0F]"
+        >
+          <ArrowLeft className="h-5 w-5" />
         </Link>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-[24px] font-bold leading-tight text-neutral-900">
+            {reg.firstName} {reg.lastName}
+          </h1>
+          <p className="text-[13px] text-neutral-500">E-Card განაცხადი · {reg.createdAt.toLocaleDateString("ka-GE", { day: "numeric", month: "long", year: "numeric" })}</p>
+        </div>
+        <span className={`rounded-full px-3 py-1 text-[12px] font-bold ${st.cls}`}>{st.label}</span>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border p-6 md:p-8">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 pb-6 border-b">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">განაცხადის დეტალები</h1>
-            <p className="text-sm text-gray-500 mt-1">
-              წარმოდგენილია: {reg.createdAt.toLocaleDateString("ka-GE")}
-            </p>
-          </div>
-          <div>
-            <span
-              className={`px-3 py-1.5 rounded-full text-sm font-bold ${
-                reg.status === "PENDING"
-                  ? "bg-orange-100 text-orange-700"
-                  : reg.status === "APPROVED"
-                  ? "bg-green-100 text-green-700"
-                  : "bg-red-100 text-red-700"
-              }`}
-            >
-              {reg.status}
-            </span>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
-          {/* Info Column */}
-          <div className="space-y-4">
-            <div>
-              <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">
-                პირადი ინფორმაცია
-              </h3>
-              <dl className="space-y-3 text-sm">
-                <div className="flex justify-between border-b pb-2">
-                  <dt className="text-gray-600">სახელი, გვარი</dt>
-                  <dd className="font-medium text-gray-900">
-                    {reg.firstName} {reg.lastName}
-                  </dd>
-                </div>
-                <div className="flex justify-between border-b pb-2">
-                  <dt className="text-gray-600">პირადი ნომერი</dt>
-                  <dd className="font-medium text-gray-900">{reg.personalNumber}</dd>
-                </div>
-                <div className="flex justify-between border-b pb-2">
-                  <dt className="text-gray-600">დაბ. თარიღი</dt>
-                  <dd className="font-medium text-gray-900">
-                    {reg.birthDate.toLocaleDateString("ka-GE")}
-                  </dd>
-                </div>
-                <div className="flex justify-between border-b pb-2">
-                  <dt className="text-gray-600">სქესი</dt>
-                  <dd className="font-medium text-gray-900">
-                    {reg.gender === "MALE" ? "მამრობითი" : "მდედრობითი"}
-                  </dd>
-                </div>
-                <div className="flex justify-between border-b pb-2">
-                  <dt className="text-gray-600">ელ-ფოსტა</dt>
-                  <dd className="font-medium text-gray-900">{reg.email}</dd>
-                </div>
-                <div className="flex justify-between border-b pb-2">
-                  <dt className="text-gray-600">ტელეფონი</dt>
-                  <dd className="font-medium text-gray-900">{reg.phone || "—"}</dd>
-                </div>
-                <div className="flex justify-between border-b pb-2">
-                  <dt className="text-gray-600">კლუბი</dt>
-                  <dd className="font-medium text-gray-900">{reg.club?.name || "—"}</dd>
-                </div>
-              </dl>
-            </div>
-          </div>
-
-          {/* Files Column */}
-          <div className="space-y-6">
-            <div>
-              <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">
-                ატვირთული ფაილები
-              </h3>
-              
-              <div className="space-y-5">
-                <div className="bg-gray-50 p-4 rounded-lg border">
-                  <span className="text-sm font-medium text-gray-700 mb-3 block flex items-center gap-2"><ImageIcon className="w-4 h-4"/> ფოტოსურათი</span>
-                  <FilePreview file={photo} alt="Profile" />
-                </div>
-
-                <div className="bg-gray-50 p-4 rounded-lg border">
-                  <span className="text-sm font-medium text-gray-700 mb-3 block flex items-center gap-2"><ImageIcon className="w-4 h-4"/> პირადობა / დაბადების მოწმობა</span>
-                  <FilePreview file={idDoc} alt="ID Document" />
-                </div>
-                
-                <div className="bg-gray-50 p-4 rounded-lg border">
-                  <span className="text-sm font-medium text-gray-700 mb-3 block flex items-center gap-2"><ImageIcon className="w-4 h-4"/> ხელმოწერილი წესდება</span>
-                  <FilePreview file={agreement} alt="Signed Agreement" />
-                </div>
-
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+        <div className="space-y-5">
+          <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+            <div className="flex items-center gap-4 p-5">
+              <span className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-100 text-2xl font-bold text-neutral-400">
+                {photo && !photo.isPdf ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={photo.url} alt="" className="h-full w-full object-cover object-top" />
+                ) : (
+                  reg.firstName.charAt(0)
+                )}
+              </span>
+              <div className="min-w-0">
+                <div className="text-[18px] font-bold text-neutral-900">{reg.firstName} {reg.lastName}</div>
+                {(reg.firstNameEn || reg.lastNameEn) && (
+                  <div className="text-[14px] text-neutral-500">{reg.firstNameEn} {reg.lastNameEn}</div>
+                )}
                 {reg.isParentConsentRequired && (
-                  <div className="bg-yellow-50/30 p-4 rounded-lg border border-yellow-200">
-                    <span className="text-sm font-medium text-yellow-800 mb-3 block flex items-center gap-2"><ImageIcon className="w-4 h-4"/> მშობლის პირადობა</span>
-                    <FilePreview file={parentId} alt="Parent ID Document" />
-                  </div>
+                  <span className="mt-1 inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">არასრულწლოვანი</span>
                 )}
               </div>
             </div>
-          </div>
+            <dl className="divide-y divide-neutral-100 border-t border-neutral-100 text-[14px]">
+              {rows.map(([k, v]) => (
+                <div key={k} className="flex items-center justify-between gap-4 px-5 py-2.5">
+                  <dt className="text-neutral-500">{k}</dt>
+                  <dd className="text-right font-medium text-neutral-900">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+            <h2 className="mb-3 text-[15px] font-bold text-neutral-900">ატვირთული ფაილები</h2>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className={fileCard}>
+                <span className={fileTitle}><ImageIcon className="h-4 w-4" /> ფოტოსურათი</span>
+                <FilePreview file={photo} alt="Profile" />
+              </div>
+              <div className={fileCard}>
+                <span className={fileTitle}><ImageIcon className="h-4 w-4" /> პირადობა / დაბადების მოწმობა</span>
+                <FilePreview file={idDoc} alt="ID Document" />
+              </div>
+              <div className={fileCard}>
+                <span className={fileTitle}><ImageIcon className="h-4 w-4" /> ხელმოწერილი წესდება</span>
+                <FilePreview file={agreement} alt="Signed Agreement" />
+              </div>
+              {reg.isParentConsentRequired && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-3">
+                  <span className={fileTitle}><ImageIcon className="h-4 w-4" /> მშობლის პირადობა</span>
+                  <FilePreview file={parentId} alt="Parent ID Document" />
+                </div>
+              )}
+            </div>
+          </section>
         </div>
 
-        {/* Action Buttons via Client Component */}
-        {reg.status === "PENDING" && (
-          <ActionButtons id={reg.id} />
-        )}
+        <aside className="space-y-4 lg:sticky lg:top-4">
+          {reg.status === "PENDING" && <ActionButtons id={reg.id} />}
+          {reg.status === "APPROVED" && (
+            <div className="rounded-2xl border border-green-200 bg-green-50 p-5">
+              <div className="text-[13px] font-semibold text-green-800">E-Card მინიჭებულია</div>
+              {assigned ? (
+                <>
+                  <div className="mt-1 font-mono text-[26px] font-black text-green-900">{assigned.gid}</div>
+                  <Link href={`/portal/athletes/${assigned.id}`} className="mt-3 inline-flex rounded-full bg-green-700 px-4 py-2 text-[13px] font-bold text-white hover:bg-green-800">
+                    ათლეტის გვერდი →
+                  </Link>
+                </>
+              ) : (
+                <p className="mt-1 text-[13px] text-green-900">განაცხადი დამტკიცებულია.</p>
+              )}
+            </div>
+          )}
+          {reg.status === "REJECTED" && (
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-5 text-[14px] text-red-800">განაცხადი უარყოფილია.</div>
+          )}
+        </aside>
       </div>
     </div>
   );

@@ -1,107 +1,69 @@
-"use client";
-
 import Link from "next/link";
-import { Eye } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
-type Registration = {
+export type ECardRow = {
   id: string;
   status: string;
-  firstName: string;
-  lastName: string;
+  name: string;
   email: string;
-  phone: string | null;
   personalNumber: string;
-  gender: string;
-  birthDate: Date;
-  profilePictureUrl: string | null;
-  idDocumentUrl: string | null;
-  isParentConsentRequired: boolean;
-  parentName: string | null;
-  parentIdDocumentUrl: string | null;
-  signedAgreementUrl: string | null;
-  createdAt: Date;
-  club?: { name: string } | null;
+  minor: boolean;
+  club: string | null;
+  createdAt: string;
+  photoUrl: string | null;
+  gid: string | null;
+  athleteId: string | null;
 };
 
-export default function ECardList({
-  registrations,
-}: {
-  registrations: Registration[];
-}) {
-  return (
-    <>
-      <div className="bg-white border rounded shadow-sm overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-gray-50 border-b">
-            <tr>
-              <th className="px-4 py-3 font-semibold text-gray-600">სპორტსმენი</th>
-              <th className="px-4 py-3 font-semibold text-gray-600">პირადი №</th>
-              <th className="px-4 py-3 font-semibold text-gray-600">ასაკი (მშობელი)</th>
-              <th className="px-4 py-3 font-semibold text-gray-600">კლუბი</th>
-              <th className="px-4 py-3 font-semibold text-gray-600">სტატუსი</th>
-              <th className="px-4 py-3 font-semibold text-gray-600 text-right">მოქმედება</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {registrations.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
-                  განაცხადები არ მოიძებნა
-                </td>
-              </tr>
-            ) : (
-              registrations.map((reg) => {
-                const isUnder18 = reg.isParentConsentRequired;
+const fmt = (iso: string) =>
+  new Date(iso).toLocaleDateString("ka-GE", { day: "numeric", month: "long", year: "numeric" });
 
-                return (
-                  <tr key={reg.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 font-medium">
-                      {reg.firstName} {reg.lastName}
-                      <div className="text-xs text-gray-500">{reg.email}</div>
-                    </td>
-                    <td className="px-4 py-3 text-gray-600">{reg.personalNumber}</td>
-                    <td className="px-4 py-3 text-gray-600">
-                      {isUnder18 ? (
-                        <span className="text-yellow-700 bg-yellow-50 px-2 py-1 rounded text-xs">
-                          არასრულწლოვანი
-                        </span>
-                      ) : (
-                        <span className="text-green-700 bg-green-50 px-2 py-1 rounded text-xs">
-                          სრულწლოვანი
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-gray-600">
-                      {reg.club?.name || "—"}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`px-2 py-1 rounded text-xs font-bold ${
-                          reg.status === "PENDING"
-                            ? "bg-orange-100 text-orange-700"
-                            : reg.status === "APPROVED"
-                            ? "bg-green-100 text-green-700"
-                            : "bg-red-100 text-red-700"
-                        }`}
-                      >
-                        {reg.status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <Link
-                        href={`/portal/e-cards/${reg.id}`}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors"
-                      >
-                        <Eye className="w-4 h-4" /> ნახვა
-                      </Link>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+const EMPTY: Record<string, string> = {
+  PENDING: "ახალი განაცხადი არ არის — ყველაფერი განხილულია.",
+  APPROVED: "მინიჭებული E-Card ჯერ არ არის.",
+  REJECTED: "უარყოფილი განაცხადი არ არის.",
+};
+
+export default function ECardList({ rows, tab }: { rows: ECardRow[]; tab: string }) {
+  if (rows.length === 0) {
+    return (
+      <div className="rounded-2xl border border-neutral-200 bg-white px-6 py-12 text-center text-[14px] text-neutral-500 shadow-sm">
+        {EMPTY[tab]}
       </div>
-    </>
+    );
+  }
+  return (
+    <ul className="divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+      {rows.map((r) => (
+        <li key={r.id}>
+          <Link href={`/portal/e-cards/${r.id}`} className="flex items-center gap-4 px-4 py-3 transition-colors hover:bg-neutral-50">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-100 text-[15px] font-bold text-neutral-500">
+              {r.photoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={r.photoUrl} alt="" className="h-full w-full object-cover object-top" />
+              ) : (
+                r.name.trim().charAt(0)
+              )}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="truncate text-[15px] font-semibold text-neutral-900">{r.name}</span>
+                {r.minor && (
+                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">არასრულწლოვანი</span>
+                )}
+                {r.gid && (
+                  <span className="rounded-full bg-green-50 px-2 py-0.5 font-mono text-[11px] font-bold text-green-800">{r.gid}</span>
+                )}
+              </span>
+              <span className="block truncate text-[12.5px] text-neutral-500">
+                {[r.club, r.personalNumber, r.email].filter(Boolean).join(" · ")}
+              </span>
+            </span>
+            <span className="hidden shrink-0 text-[12px] text-neutral-400 sm:block">{fmt(r.createdAt)}</span>
+            <ChevronRight size={18} className="shrink-0 text-neutral-300" />
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

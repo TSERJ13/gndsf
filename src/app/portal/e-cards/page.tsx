@@ -1,22 +1,100 @@
-import { db } from '@/lib/db';
-import { requireRole } from '@/lib/rbac';
-import ECardList from './ECardList';
+import Link from "next/link";
+import { CreditCard } from "lucide-react";
+import { db } from "@/lib/db";
+import { requireRole } from "@/lib/rbac";
+import { resolveStoredFile } from "@/lib/storage";
+import ECardList, { type ECardRow } from "./ECardList";
 
-export default async function ECardsAdminPage() {
+export const dynamic = "force-dynamic";
+export const metadata = { title: "E-Cards · პანელი" };
+
+const TABS = [
+  { key: "PENDING", label: "განსახილველი" },
+  { key: "APPROVED", label: "მინიჭებული" },
+  { key: "REJECTED", label: "უარყოფილი" },
+] as const;
+
+export default async function ECardsAdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string }>;
+}) {
   await requireRole(["SUPER_ADMIN", "VICE_PRESIDENT", "PRESIDENT"]);
+  const { status } = await searchParams;
+  const tab = TABS.find((t) => t.key === status)?.key ?? "PENDING";
 
-  const registrations = await db.athleteRegistration.findMany({
-    orderBy: { createdAt: 'desc' },
-    include: { club: true }
-  });
+  const [counts, regs] = await Promise.all([
+    db.athleteRegistration.groupBy({ by: ["status"], _count: { _all: true } }),
+    db.athleteRegistration.findMany({
+      where: { status: tab },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      include: { club: true },
+    }),
+  ]);
+  const count = (k: string) => counts.find((c: { status: string; _count: { _all: number } }) => c.status === k)?._count._all ?? 0;
+
+  // Approved cards: show which GID was assigned (athlete matched by personal number).
+  const athletes =
+    tab === "APPROVED" && regs.length
+      ? await db.athlete.findMany({
+          where: { personalNumber: { in: regs.map((r: { personalNumber: string }) => r.personalNumber) } },
+          select: { id: true, gid: true, personalNumber: true },
+        })
+      : [];
+
+  const rows: ECardRow[] = await Promise.all(
+    regs.map(async (r: (typeof regs)[number]) => {
+      const photo = await resolveStoredFile(r.profilePictureUrl).catch(() => null);
+      const a = athletes.find((x: { personalNumber: string | null }) => x.personalNumber === r.personalNumber);
+      return {
+        id: r.id,
+        status: r.status,
+        name: `${r.firstName} ${r.lastName}`,
+        email: r.email,
+        personalNumber: r.personalNumber,
+        minor: r.isParentConsentRequired,
+        club: r.club?.name ?? null,
+        createdAt: r.createdAt.toISOString(),
+        photoUrl: photo && !photo.isPdf ? photo.url : null,
+        gid: a?.gid ?? null,
+        athleteId: a?.id ?? null,
+      };
+    }),
+  );
 
   return (
-    <div className="p-8">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">e-Card განაცხადები</h1>
-      </div>
+    <div className="space-y-5">
+      <header className="flex items-center gap-3">
+        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#8B1E0F]/10 text-[#8B1E0F]">
+          <CreditCard size={22} />
+        </span>
+        <div>
+          <h1 className="text-[24px] font-bold leading-tight text-neutral-900">E-Card განაცხადები</h1>
+          <p className="text-[13px] text-neutral-500">დამტკიცებისას ათლეტს ენიჭება GID და E-Card.</p>
+        </div>
+      </header>
 
-      <ECardList registrations={registrations} />
+      <nav className="flex flex-wrap gap-2">
+        {TABS.map((t) => (
+          <Link
+            key={t.key}
+            href={`/portal/e-cards?status=${t.key}`}
+            className={`inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-[13px] font-semibold transition-colors ${
+              tab === t.key
+                ? "border-[#8B1E0F] bg-[#8B1E0F] text-white"
+                : "border-neutral-200 bg-white text-neutral-700 hover:border-[#8B1E0F]/40"
+            }`}
+          >
+            {t.label}
+            <span className={`rounded-full px-2 text-[11px] ${tab === t.key ? "bg-white/20" : "bg-neutral-100 text-neutral-600"}`}>
+              {count(t.key)}
+            </span>
+          </Link>
+        ))}
+      </nav>
+
+      <ECardList rows={rows} tab={tab} />
     </div>
   );
 }

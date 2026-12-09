@@ -7,72 +7,68 @@ import { Check, X } from "lucide-react";
 
 export default function ActionButtons({ id }: { id: string }) {
   const [isUpdating, setIsUpdating] = useState(false);
-  const [confirmAction, setConfirmAction] = useState<{ type: 'approve' | 'reject' } | null>(null);
+  const [confirmAction, setConfirmAction] = useState<"approve" | "reject" | null>(null);
+  const [error, setError] = useState("");
   const router = useRouter();
 
   async function handleConfirm() {
     if (!confirmAction) return;
-    
     setIsUpdating(true);
+    setError("");
     try {
-      if (confirmAction.type === 'approve') {
-        await approveRegistration(id);
-      } else {
-        await rejectRegistration(id);
-      }
-      router.push("/portal/e-cards");
-    } catch (e) {
-      alert("დაფიქსირდა შეცდომა");
+      if (confirmAction === "approve") await approveRegistration(id);
+      else await rejectRegistration(id);
+      router.push(`/portal/e-cards?status=${confirmAction === "approve" ? "APPROVED" : "REJECTED"}`);
+      router.refresh();
+    } catch {
+      setError("დაფიქსირდა შეცდომა — სცადეთ ხელახლა.");
       setIsUpdating(false);
-      setConfirmAction(null);
     }
   }
 
+  const approve = confirmAction === "approve";
+
   return (
     <>
-      <div className="mt-8 pt-6 border-t flex justify-end gap-3">
+      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+        <div className="text-[15px] font-bold text-neutral-900">გადაწყვეტილება</div>
+        <p className="mt-1 text-[13px] leading-snug text-neutral-600">
+          დამტკიცებისას ათლეტს მიენიჭება GID და E-Card, ის გამოჩნდება ათლეტების სიაში და კლუბში.
+        </p>
         <button
-          onClick={() => setConfirmAction({ type: 'reject' })}
-          className="px-6 py-2.5 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2"
+          onClick={() => setConfirmAction("approve")}
           disabled={isUpdating}
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-green-700 py-3 text-[15px] font-bold text-white shadow-sm transition hover:bg-green-800 disabled:opacity-60"
         >
-          <X className="w-5 h-5" /> უარყოფა
+          <Check className="h-5 w-5" /> E-Card-ის მინიჭება
         </button>
         <button
-          onClick={() => setConfirmAction({ type: 'approve' })}
-          className="px-6 py-2.5 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2 shadow-sm"
+          onClick={() => setConfirmAction("reject")}
           disabled={isUpdating}
+          className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-white py-2.5 text-[14px] font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60"
         >
-          <Check className="w-5 h-5" /> დადასტურება
+          <X className="h-4 w-4" /> უარყოფა
         </button>
       </div>
 
       {confirmAction && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="relative w-full max-w-sm bg-white rounded-xl shadow-2xl p-6 m-auto">
-            <h3 className="text-lg font-bold text-gray-900 mb-2">
-              ნამდვილად გსურთ {confirmAction.type === 'approve' ? 'დადასტურება' : 'უარყოფა'}?
-            </h3>
-            <p className="text-sm text-gray-500 mb-6">
-              ეს ქმედება შეცვლის განაცხადის სტატუსს ბაზაში.
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => !isUpdating && setConfirmAction(null)}>
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-[18px] font-bold text-neutral-900">{approve ? "E-Card-ის მინიჭება?" : "განაცხადის უარყოფა?"}</h3>
+            <p className="mt-2 text-[14px] text-neutral-600">
+              {approve ? "ათლეტს შეექმნება GID და ჩაიწერება კლუბში." : "განაცხადი გადავა უარყოფილებში."}
             </p>
-            
-            <div className="flex justify-end gap-3">
-              <button
-                onClick={() => setConfirmAction(null)}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
-                disabled={isUpdating}
-              >
+            {error && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-[13px] text-red-700">{error}</p>}
+            <div className="mt-6 flex justify-end gap-2">
+              <button onClick={() => setConfirmAction(null)} disabled={isUpdating} className="rounded-xl border border-neutral-300 px-4 py-2 text-[14px] font-medium text-neutral-700 hover:bg-neutral-50">
                 გაუქმება
               </button>
               <button
                 onClick={handleConfirm}
-                className={`px-4 py-2 text-sm font-medium text-white rounded-lg flex items-center gap-2 ${
-                  confirmAction.type === 'approve' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'
-                }`}
                 disabled={isUpdating}
+                className={`rounded-xl px-5 py-2 text-[14px] font-bold text-white disabled:opacity-60 ${approve ? "bg-green-700 hover:bg-green-800" : "bg-red-600 hover:bg-red-700"}`}
               >
-                {isUpdating ? 'მიმდინარეობს...' : 'დიახ'}
+                {isUpdating ? "მიმდინარეობს…" : approve ? "მინიჭება" : "უარყოფა"}
               </button>
             </div>
           </div>
