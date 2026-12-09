@@ -51,7 +51,7 @@ export default async function AthleteProfile({
   const canDelete = ["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"].includes(user.role);
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-6xl">
       <div className="flex flex-wrap items-center gap-3">
         <Link
           href="/portal/athletes"
@@ -67,21 +67,9 @@ export default async function AthleteProfile({
         <span className="rounded-full bg-neutral-100 px-2.5 py-1 font-mono text-[12px] font-bold tracking-wider text-neutral-600">{athlete.gid}</span>
       </div>
 
-      <RegistrationPanel
-        athlete={athlete}
-        params={sp}
-        canApprove={can(user, "ATHLETE_APPROVE")}
-        canEditPending={
-          can(user, "ATHLETE_MANAGE_ALL") ||
-          (can(user, "ATHLETE_MANAGE_OWN_CLUB") && athlete.clubMemberships.some((m) => m.clubId === user.clubId))
-        }
-        canInvite={can(user, "ATHLETE_MANAGE_ALL")}
-        hasAccount={!!athlete.user}
-      />
-
-      <div className="mt-4 grid gap-4">
+      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
         {/* Left Column: Current Details */}
-        <div className="space-y-6">
+        <div className="space-y-4">
           <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
             <div className="flex items-center gap-4 border-b border-neutral-100 p-5">
               <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-neutral-200 bg-neutral-100 text-[22px] font-bold text-neutral-400">
@@ -139,8 +127,19 @@ export default async function AthleteProfile({
           </div>
         </div>
 
-        {/* Right Column: Edit Request Form */}
-        <div>
+        {/* Right Column: status, actions, edit */}
+        <div className="space-y-4">
+          <RegistrationPanel
+            athlete={athlete}
+            params={sp}
+            canApprove={can(user, "ATHLETE_APPROVE")}
+            canEditPending={
+              can(user, "ATHLETE_MANAGE_ALL") ||
+              (can(user, "ATHLETE_MANAGE_OWN_CLUB") && athlete.clubMemberships.some((m) => m.clubId === user.clubId))
+            }
+            canInvite={can(user, "ATHLETE_MANAGE_ALL")}
+            hasAccount={!!athlete.user}
+          />
           <div className={`rounded-xl border border-neutral-200 bg-white shadow-sm p-6 ${athlete.status !== "APPROVED" && !canDelete ? "hidden" : ""}`}>
             <details className={athlete.status === "APPROVED" ? "" : "hidden"} open={!!ok || !!error}>
             <summary className="cursor-pointer text-lg font-semibold text-neutral-900">მონაცემების რედაქტირება</summary>
