@@ -33,11 +33,16 @@ export default function PhotoInput({
   id,
   className = "mt-1 w-full text-sm",
   logo = false,
+  onPreview,
+  hidePreview = false,
 }: {
   name?: string;
   id?: string;
   className?: string;
   logo?: boolean;
+  /** called with the preview URL (or null) so the parent can draw its own picker */
+  onPreview?: (url: string | null) => void;
+  hidePreview?: boolean;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -53,15 +58,17 @@ export default function PhotoInput({
         className={className}
         onChange={async (e) => {
           const original = e.target.files?.[0];
-          if (!original) return setPreview(null);
+          if (!original) return (setPreview(null), onPreview?.(null));
           const small = await shrink(original, logo);
           const dt = new DataTransfer();
           dt.items.add(small);
           if (ref.current) ref.current.files = dt.files;
-          setPreview(URL.createObjectURL(small));
+          const url = URL.createObjectURL(small);
+          setPreview(url);
+          onPreview?.(url);
         }}
       />
-      {preview && (
+      {preview && !hidePreview && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={preview} alt="" className={`mt-2 h-24 w-24 rounded ${logo ? "object-contain bg-gray-50" : "object-cover"}`} />
       )}

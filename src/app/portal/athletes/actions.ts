@@ -8,6 +8,7 @@ import type { Gender } from "@prisma/client";
 import { isMinor, approveAthlete, returnAthlete, inviteAthlete } from "@/lib/athleteRegistration";
 import { federationNewApplication } from "@/lib/notify";
 import { uploadPhoto } from "@/lib/image";
+import { forgetCodes, isConfirmed, normalizeTarget } from "@/lib/contactCodes";
 
 const text = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const opt = (fd: FormData, k: string) => text(fd, k) || null;
@@ -21,10 +22,15 @@ async function savePhoto(file: FormDataEntryValue | null, gid: string): Promise<
   }
 }
 
+export type CreateAthleteError = "club" | "fields" | "contact" | "verify" | "exists" | "failed";
+
 // Clubs register athletes into their own club; the athlete starts as
 // PENDING until the federation (president or admin) approves. Federation
 // staff who can approve register athletes as already approved.
-export async function createAthlete(formData: FormData) {
+// The contact person (the athlete from 18, else the parent) must have confirmed
+// both the phone and the e-mail with a code on the form.
+// Returns an error to show on the form, or redirects to the new athlete's page.
+export async function createAthlete(formData: FormData): Promise<{ error: CreateAthleteError; gid?: string }> {
   const user = await requireUser();
 
   const canAny = can(user, "ATHLETE_MANAGE_ALL");
@@ -34,7 +40,7 @@ export async function createAthlete(formData: FormData) {
 
   // A club manager's submitted clubId is ignored: always their own club.
   const clubId = canAny ? text(formData, "clubId") : user.clubId ?? "";
-  if (!clubId) redirect("/portal/athletes?error=club");
+  if (!clubId) return { error: "club" };
 
   const firstName = text(formData, "firstName");
   const lastName = text(formData, "lastName");
@@ -42,21 +48,29 @@ export async function createAthlete(formData: FormData) {
   const gender = text(formData, "gender") as Gender;
   const personalNumber = text(formData, "personalNumber");
   if (!firstName || !lastName || !birthDateRaw || !["MALE", "FEMALE"].includes(gender) || !personalNumber) {
-    redirect("/portal/athletes?error=fields");
+    return { error: "fields" };
   }
   const birthDate = new Date(birthDateRaw);
-  if (Number.isNaN(+birthDate) || birthDate > new Date()) redirect("/portal/athletes?error=fields");
+  if (Number.isNaN(+birthDate) || birthDate > new Date()) return { error: "fields" };
 
-  const email = opt(formData, "email")?.toLowerCase() ?? null;
-  const parentName = opt(formData, "parentName");
-  const parentEmail = opt(formData, "parentEmail")?.toLowerCase() ?? null;
   const minor = isMinor(birthDate);
-  // The invite needs an address: the parent's for minors, else the athlete's.
-  if (minor ? !parentName || !parentEmail : !email) redirect("/portal/athletes?error=contact");
+  // The contact person: the parent for minors, else the athlete.
+  const parentName = opt(formData, "parentName");
+  const emailKey = minor ? "parentEmail" : "email";
+  const phoneKey = minor ? "parentPhone" : "phone";
+  const email = normalizeTarget("email", text(formData, emailKey));
+  const phone = normalizeTarget("phone", text(formData, phoneKey));
+  if (minor && !parentName) return { error: "contact" };
+  if (!email || !phone) return { error: "contact" };
+  const [emailOk, phoneOk] = await Promise.all([
+    isConfirmed(text(formData, "emailId"), "email", email),
+    isConfirmed(text(formData, "phoneId"), "phone", phone),
+  ]);
+  if (!emailOk || !phoneOk) return { error: "verify" };
 
   // One person = one athlete record (personal number is unique).
   const existing = await db.athlete.findUnique({ where: { personalNumber } });
-  if (existing) redirect(`/portal/athletes?error=exists&gid=${encodeURIComponent(existing.gid)}`);
+  if (existing) return { error: "exists", gid: existing.gid };
 
   const last = await db.athlete.findFirst({ orderBy: { gid: "desc" }, select: { gid: true } });
   const nextNum = (parseInt(last?.gid.replace(/\D/g, "") ?? "1000", 10) || 1000) + 1;
@@ -74,11 +88,9 @@ export async function createAthlete(formData: FormData) {
       gender,
       personalNumber,
       photoUrl,
-      email,
-      phone: opt(formData, "phone"),
-      parentName,
-      parentEmail,
-      parentPhone: opt(formData, "parentPhone"),
+      ...(minor
+        ? { parentName, parentEmail: email, parentPhone: `+${phone}` }
+        : { email, phone: `+${phone}` }),
       status: autoApprove ? "APPROVED" : "PENDING",
       submittedById: user.id,
       ...(autoApprove ? { reviewedById: user.id, reviewedAt: new Date() } : {}),
@@ -107,6 +119,7 @@ export async function createAthlete(formData: FormData) {
     );
   }
 
+  await forgetCodes({ email, phone });
   revalidatePath("/portal/athletes");
   // Next step for the club: upload the ID document on the athlete's page.
   redirect(`/portal/athletes/${athlete.id}?created=${autoApprove ? "approved" : "pending"}`);

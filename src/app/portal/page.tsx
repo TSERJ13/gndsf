@@ -99,7 +99,7 @@ export default async function Dashboard() {
               <h1 className="text-[22px] font-bold leading-tight md:text-[28px]">გამარჯობა{firstName ? `, ${firstName}` : ""}</h1>
             </div>
             <Link
-              href="/portal/athletes#add"
+              href="/portal/athletes/new"
               className="hidden h-11 shrink-0 items-center justify-center rounded-xl bg-white px-5 text-[15px] font-bold text-[#8B1E0F] transition-transform hover:scale-[1.02] md:inline-flex"
             >
               + ათლეტის დამატება
