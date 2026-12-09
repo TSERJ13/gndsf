@@ -1,0 +1,72 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { db } from "@/lib/db";
+import { requireUser, clubScope, REGISTRY_ADMINS } from "@/lib/rbac";
+import { AthletePhoto } from "@/components/Photo";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "სოლო · პორტალი" };
+
+// Solo dancers = approved athletes who have no active partner right now.
+export default async function SoloPage() {
+  const user = await requireUser();
+  const scope = clubScope(user);
+  if (!scope && !REGISTRY_ADMINS.includes(user.role)) redirect("/portal");
+
+  const athletes = await db.athlete.findMany({
+    where: {
+      isActive: true,
+      status: "APPROVED",
+      asLeader: { none: { endDate: null } },
+      asFollower: { none: { endDate: null } },
+      ...(scope ? { clubMemberships: { some: { clubId: scope.clubId, endDate: null } } } : {}),
+    },
+    orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+    take: 300,
+    include: { clubMemberships: { where: { endDate: null }, include: { club: { select: { name: true } } }, take: 1 } },
+  });
+
+  return (
+    <div className="space-y-5">
+      <header>
+        <h1 className="text-[26px] font-bold leading-tight text-neutral-900">სოლო</h1>
+        <p className="mt-1 text-[14px] text-neutral-500">ათლეტები, რომლებსაც ამჟამად წყვილი არ ჰყავთ.</p>
+      </header>
+
+      {athletes.length === 0 ? (
+        <div className="rounded-2xl border border-neutral-200 bg-white p-6 text-center text-[15px] text-neutral-500">
+          ყველა ათლეტს წყვილი ჰყავს.
+        </div>
+      ) : (
+        <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          {athletes.map((a) => (
+            <li key={a.id}>
+              <Link
+                href={`/portal/athletes/${a.id}`}
+                className="flex items-center gap-3 rounded-2xl border border-neutral-200 bg-white p-3 transition-colors hover:border-[#8B1E0F] active:bg-neutral-50"
+              >
+                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl">
+                  <AthletePhoto athlete={a} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[15px] font-bold text-neutral-900">{a.firstName} {a.lastName}</div>
+                  <div className="truncate text-[12px] text-neutral-500">
+                    {scope ? a.gid : a.clubMemberships[0]?.club.name ?? a.gid}
+                  </div>
+                </div>
+                <span className="text-[20px] text-neutral-400">›</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <Link
+        href="/portal/partnerships"
+        className="inline-flex h-12 items-center rounded-xl border border-[#8B1E0F] px-5 text-[15px] font-bold text-[#8B1E0F] active:bg-[#8B1E0F]/5"
+      >
+        წყვილის შექმნა
+      </Link>
+    </div>
+  );
+}

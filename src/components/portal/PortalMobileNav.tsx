@@ -1,16 +1,17 @@
 "use client";
 
-// Phone navigation for the portal: a bar pinned under the site header that
-// shows where you are, and opens a grid of all sections. Replaces the old
-// floating button that covered page content.
+// Phone navigation for the portal: an app-style bar pinned to the bottom with
+// the main sections, and a "More" button that opens a sheet with everything.
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Settings } from "lucide-react";
+import { LayoutDashboard, Menu, Settings, X } from "lucide-react";
 import { ICONS, type NavItem } from "./AdminSidebar";
 import { useT } from "@/lib/i18n/client";
 
 const baseHref = (href: string) => href.split("?")[0];
+const TAB_ORDER = ["/portal", "/portal/athletes", "/portal/partnerships", "/portal/transfers", "/portal/competitions", "/portal/clubs"];
+const SHORT: Record<string, string> = { "/portal": "დაფა" };
 
 export default function PortalMobileNav({ nav, userRole }: { nav: NavItem[]; userRole?: string }) {
   const t = useT();
@@ -22,37 +23,27 @@ export default function PortalMobileNav({ nav, userRole }: { nav: NavItem[]; use
     const h = baseHref(href);
     return h === "/portal" ? pathname === "/portal" : pathname === h || pathname.startsWith(h + "/");
   };
-  const current = nav.find((n) => isActive(n.href)) ?? nav[0];
-  const CurrentIcon = ICONS[baseHref(current.href)] || Settings;
   const count = (label: string) => label.match(/\((\d+)/)?.[1];
   const clean = (label: string) => label.replace(/\s*\(.*\)$/, "");
 
-  return (
-    <div className="sticky top-[80px] z-30 -mt-[20px] md:hidden">
-      <div className="border-b border-neutral-200 bg-white">
-        <button
-          onClick={() => setOpen(!open)}
-          aria-expanded={open}
-          className="flex w-full items-center gap-3 px-4 py-3 text-left"
-        >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#8B1E0F] text-white">
-            <CurrentIcon size={18} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[11px] font-medium text-[#8B1E0F]">{userRole ?? t("პანელი")}</span>
-            <span className="block truncate text-[15px] font-bold text-neutral-900">{clean(current.label)}</span>
-          </span>
-          <span className="flex items-center gap-1 rounded-full border border-neutral-200 px-3 py-1.5 text-[13px] font-medium text-neutral-700">
-            {t("მენიუ")}
-            <ChevronDown size={16} className={`transition-transform ${open ? "rotate-180" : ""}`} />
-          </span>
-        </button>
-      </div>
+  const tabs = TAB_ORDER.map((h) => nav.find((n) => baseHref(n.href) === h)).filter(Boolean).slice(0, 4) as NavItem[];
+  const moreActive = !tabs.some((n) => isActive(n.href));
 
+  return (
+    <div className="md:hidden">
       {open && (
         <>
-          <div className="fixed inset-0 top-[80px] -z-10 bg-black/30" onClick={() => setOpen(false)} />
-          <nav className="max-h-[70vh] overflow-y-auto border-b border-neutral-200 bg-white p-3 shadow-lg">
+          <div className="fixed inset-0 z-40 bg-black/40" onClick={() => setOpen(false)} />
+          <nav className="fixed inset-x-0 bottom-0 z-50 max-h-[80vh] overflow-y-auto rounded-t-3xl bg-white p-4 pb-8 shadow-2xl">
+            <div className="mb-3 flex items-center justify-between">
+              <div>
+                <div className="text-[11px] font-medium text-[#8B1E0F]">{userRole ?? t("პანელი")}</div>
+                <div className="text-[16px] font-bold text-neutral-900">{t("მენიუ")}</div>
+              </div>
+              <button onClick={() => setOpen(false)} aria-label="close" className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-100 text-neutral-600">
+                <X size={20} />
+              </button>
+            </div>
             <div className="grid grid-cols-2 gap-2">
               {nav.map((n) => {
                 const Icon = ICONS[baseHref(n.href)] || Settings;
@@ -62,18 +53,14 @@ export default function PortalMobileNav({ nav, userRole }: { nav: NavItem[]; use
                   <Link
                     key={n.href}
                     href={n.href}
-                    className={`relative flex items-center gap-2.5 rounded-xl border px-3 py-3 text-[13px] font-medium leading-tight ${
-                      active
-                        ? "border-[#8B1E0F] bg-[#8B1E0F] text-white"
-                        : "border-neutral-200 bg-white text-neutral-800 active:bg-neutral-50"
+                    className={`relative flex items-center gap-2.5 rounded-xl border px-3 py-3.5 text-[14px] font-medium leading-tight ${
+                      active ? "border-[#8B1E0F] bg-[#8B1E0F] text-white" : "border-neutral-200 bg-white text-neutral-800 active:bg-neutral-50"
                     }`}
                   >
-                    <Icon size={18} className={`shrink-0 ${active ? "" : "text-[#8B1E0F]"}`} />
+                    <Icon size={20} className={`shrink-0 ${active ? "" : "text-[#8B1E0F]"}`} />
                     <span>{clean(n.label)}</span>
                     {c && (
-                      <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#B83A14] px-1 text-[11px] font-bold text-white">
-                        {c}
-                      </span>
+                      <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#B83A14] px-1 text-[11px] font-bold text-white">{c}</span>
                     )}
                   </Link>
                 );
@@ -82,6 +69,38 @@ export default function PortalMobileNav({ nav, userRole }: { nav: NavItem[]; use
           </nav>
         </>
       )}
+
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+        <div className="mx-auto flex max-w-lg items-stretch px-1">
+          {tabs.map((n) => {
+            const Icon = ICONS[baseHref(n.href)] || LayoutDashboard;
+            const active = isActive(n.href);
+            const c = count(n.label);
+            return (
+              <Link
+                key={n.href}
+                href={n.href}
+                className={`relative flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium ${active ? "text-[#8B1E0F]" : "text-neutral-500"}`}
+              >
+                <span className="relative">
+                  <Icon size={23} strokeWidth={active ? 2.4 : 1.8} />
+                  {c && (
+                    <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#B83A14] px-1 text-[10px] font-bold text-white">{c}</span>
+                  )}
+                </span>
+                <span>{SHORT[baseHref(n.href)] ?? clean(n.label)}</span>
+              </Link>
+            );
+          })}
+          <button
+            onClick={() => setOpen(true)}
+            className={`flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium ${moreActive ? "text-[#8B1E0F]" : "text-neutral-500"}`}
+          >
+            <Menu size={23} strokeWidth={moreActive ? 2.4 : 1.8} />
+            <span>{t("მეტი")}</span>
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

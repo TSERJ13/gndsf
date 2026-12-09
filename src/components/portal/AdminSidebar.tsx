@@ -20,7 +20,8 @@ import {
   LogOut,
   Briefcase,
   CreditCard,
-  ArrowRightLeft
+  ArrowRightLeft,
+  User
 } from "lucide-react";
 import { useT } from "@/lib/i18n/client";
 
@@ -35,6 +36,7 @@ export const ICONS: Record<string, React.ElementType> = {
   "/portal/workspace": Briefcase,
   "/portal/athletes": Users,
   "/portal/partnerships": HeartHandshake,
+  "/portal/solo": User,
   "/portal/transfers": ArrowRightLeft,
   "/portal/clubs": Building2,
   "/portal/competitions": Trophy,

@@ -374,6 +374,7 @@ export const EN: Record<string, string> = {
   "ვადასტურებ, რომ მინდა ანგარიშის სამუდამოდ წაშლა.": "I confirm that I want to permanently delete my account.",
   "ქართული": "Georgian",
   "მენიუ": "Menu",
+  "მეტი": "More",
   "კაბინეტი": "Cabinet",
   "გასვლა": "Log out",
   "ნათელი თემა": "Light theme",
@@ -479,4 +480,5 @@ export const EN: Record<string, string> = {
   "ტელეფონსა და ელფოსტას კოდით დავამოწმებთ": "We will verify your phone and email with a code",
   "ამით შეხვალთ სტუდიის გვერდზე": "You will use this to sign in to your studio page",
   "უკან": "Back",
+  "ლოგოს შენახვა ახლა ვერ ხერხდება. გააგრძელეთ ლოგოს გარეშე, მოგვიანებით დაამატებთ.": "The logo cannot be saved right now. Continue without it and add it later.",
 };

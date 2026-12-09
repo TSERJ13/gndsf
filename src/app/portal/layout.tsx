@@ -61,6 +61,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       show: isRegistryAdmin || user.role === "CLUB_MANAGER",
     },
     { href: "/portal/partnerships", label: "წყვილები", show: isRegistryAdmin || user.role === "CLUB_MANAGER" },
+    { href: "/portal/solo", label: "სოლო", show: isRegistryAdmin || user.role === "CLUB_MANAGER" },
     { href: "/portal/transfers", label: "ტრანსფერები", show: isRegistryAdmin || user.role === "CLUB_MANAGER" },
     { href: "/portal/edit-requests", label: "პროფილის მოთხოვნები", show: can(user, "ATHLETE_EDIT_REVIEW") },
     { href: "/portal/clubs", label: "კლუბები", show: isRegistryAdmin },
@@ -108,7 +109,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <div className="shrink-0 bg-white border-r border-neutral-200 hidden md:block">
           <AdminSidebar nav={nav} userRole={ROLE_LABELS[user.role]} />
         </div>
-        <main className="min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8">
+        <main className="min-w-0 flex-1 px-4 pb-28 pt-6 md:px-8 md:py-8">
           <div className="max-w-7xl mx-auto">
             {children}
           </div>

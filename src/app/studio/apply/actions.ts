@@ -133,6 +133,10 @@ export async function submitApplication(formData: FormData): Promise<{ ok: true 
     const logo = formData.get("logo");
     if (logo instanceof File && logo.size > 0) {
       if (logo.size > LOGO_MAX_BYTES) return { error: "logo" };
+      if (!process.env.BLOB_READ_WRITE_TOKEN) {
+        console.error("studio logo: BLOB_READ_WRITE_TOKEN is not set, file storage is not connected");
+        return { error: "storage" };
+      }
       logoUrl = await uploadPhoto(logo, `clubs/applications/${randomUUID()}`, "logo").catch((e) => {
         console.error("studio logo upload failed:", e);
         return null;
