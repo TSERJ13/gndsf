@@ -102,7 +102,13 @@ export default async function AthleteDocuments({
         <ul className="h-fit divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
           {athlete.documents.map((d) => (
             <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
-              <div className="min-w-0">
+              <a href={d.url} target="_blank" rel="noreferrer" className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-neutral-50 text-[11px] font-bold uppercase text-neutral-500" title="გახსნა">
+                {d.contentType.startsWith("image/") ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={d.url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                ) : d.contentType === "application/pdf" ? "PDF" : "DOC"}
+              </a>
+              <div className="min-w-0 flex-1">
                 <a href={d.url} target="_blank" className="text-[14px] font-semibold text-neutral-900 hover:text-[#8B1E0F] hover:underline">
                   {d.name}
                 </a>

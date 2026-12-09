@@ -2,7 +2,8 @@
 // Sends the uploaded scan (JPG/PNG image block or PDF document block)
 // to the Gemini API and asks for the date of birth as strict JSON.
 
-const MODEL = "gemini-1.5-flash";
+// gemini-1.5-flash was retired by Google (404); override with GEMINI_MODEL if needed
+const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 const IMAGE_MAX = 5 * 1024 * 1024; // API limit per image
 
 export function aiConfigured(): boolean {
@@ -28,9 +29,9 @@ export async function extractBirthDate(
     if (isImage && buf.length > IMAGE_MAX) return { ok: false, reason: "toolarge" };
 
     const promptText = 
-      "This is a Georgian identity document, birth certificate, or medical certificate. " +
-      "Find the person's DATE OF BIRTH (დაბადების თარიღი). Georgian documents usually " +
-      "print dates as DD.MM.YYYY. Respond with ONLY this JSON, no other text: " +
+      "This is an identity document (Georgian ID or a foreign passport, e.g. Russian), a birth certificate, or a medical certificate. " +
+      "Find the person's DATE OF BIRTH (დაბადების თარიღი). Dates are usually printed as DD.MM.YYYY, " +
+      "or like 12 AUG 2013 / 12 АВГ 2013 in passports. Respond with ONLY this JSON, no other text: " +
       '{"found": true, "birthDate": "YYYY-MM-DD"} or {"found": false}';
 
     const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${process.env.GEMINI_API_KEY}`;
