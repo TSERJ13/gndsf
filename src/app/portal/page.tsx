@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowRightLeft, Building2, ChevronRight, HeartHandshake, Plus, Settings, Trophy, Users, Newspaper, Check } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireUser, clubScope, can } from "@/lib/rbac";
 import { auditLabel, timeAgo } from "@/lib/auditLabels";
@@ -24,7 +25,7 @@ export default async function Dashboard() {
   const federation = !scope;
   const reviewer = can(user, "ATHLETE_APPROVE");
 
-  const [athletes, couples, clubs, competitions, pendingAthletes, returnedAthletes, pendingStudios, pendingEdits, pendingTransfers, audit, club] =
+  const [athletes, couples, clubs, competitions, pendingAthletes, returnedAthletes, pendingStudios, pendingEdits, pendingTransfers, audit, club, clubTransfers] =
     await Promise.all([
       safe(db.athlete.count({ where: { isActive: true, status: "APPROVED", ...inClub } }), 0),
       safe(db.partnership.count({ where: { endDate: null, ...coupleWhere } }), 0),
@@ -38,7 +39,10 @@ export default async function Dashboard() {
       federation
         ? safe(db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 10, include: { user: { select: { name: true } } } }), [])
         : [],
-      scope ? safe(db.club.findUnique({ where: { id: scope.clubId }, select: { name: true } }), null) : null,
+      scope ? safe(db.club.findUnique({ where: { id: scope.clubId }, select: { name: true, logoUrl: true } }), null) : null,
+      scope
+        ? safe(db.clubTransferRequest.count({ where: { status: "PENDING", OR: [{ fromClubId: scope.clubId }, { toClubId: scope.clubId }] } }), 0)
+        : 0,
     ]);
 
   // What needs a decision now, most urgent first.
@@ -51,80 +55,118 @@ export default async function Dashboard() {
     scope && pendingAthletes > 0 && { n: pendingAthletes, text: "ათლეტი ფედერაციის განხილვაშია", href: "/portal/athletes?status=PENDING" },
   ].filter(Boolean) as { n: number; text: string; href: string }[];
 
-  const stats = [
-    { label: scope ? "ათლეტი" : "დამტკიცებული ათლეტი", value: athletes, href: "/portal/athletes" },
-    { label: "მოქმედი წყვილი", value: couples, href: "/portal/partnerships" },
-    ...(federation
-      ? [
-          { label: "სტუდია", value: clubs, href: "/portal/clubs" },
-          { label: "შეჯიბრება", value: competitions, href: "/portal/competitions" },
-        ]
-      : []),
-  ];
+  const firstName = user.name && !/ადმინ|პრეზიდენტ/.test(user.name) ? user.name.split(" ")[0] : "";
 
-  const actions = scope
+  // Big tappable tiles. They replace both the old small number boxes and the
+  // "quick actions" pills, so there is one clear place to tap.
+  type Tile = { label: string; hint: string; href: string; icon: React.ElementType; value?: number; badge?: number };
+  const tiles: Tile[] = scope
     ? [
-        { label: "ათლეტის დამატება", href: "/portal/athletes" },
-        { label: "წყვილის შექმნა", href: "/portal/partnerships" },
-        { label: "სტუდიის მონაცემები", href: "/portal/settings" },
+        { label: "ათლეტები", hint: "სია და დამატება", href: "/portal/athletes", icon: Users, value: athletes, badge: pendingAthletes },
+        { label: "წყვილები", hint: "შექმნა და მართვა", href: "/portal/partnerships", icon: HeartHandshake, value: couples },
+        { label: "ტრანსფერები", hint: "გადასვლა კლუბებს შორის", href: "/portal/transfers", icon: ArrowRightLeft, badge: clubTransfers },
+        { label: "სტუდიის მონაცემები", hint: "სახელი, ლოგო, კონტაქტი", href: "/portal/settings", icon: Settings },
       ]
     : [
-        { label: "სტუდიის დამატება", href: "/portal/clubs" },
-        { label: "შეჯიბრების შექმნა", href: "/portal/competitions" },
-        { label: "სიახლის დაწერა", href: "/portal/news" },
+        { label: "ათლეტები", hint: "დამტკიცებული", href: "/portal/athletes", icon: Users, value: athletes },
+        { label: "წყვილები", hint: "მოქმედი", href: "/portal/partnerships", icon: HeartHandshake, value: couples },
+        { label: "სტუდიები", hint: "დამატება და მართვა", href: "/portal/clubs", icon: Building2, value: clubs },
+        { label: "შეჯიბრებები", hint: "შექმნა და შედეგები", href: "/portal/competitions", icon: Trophy, value: competitions },
+        { label: "სიახლეები", hint: "დაწერა და გამოქვეყნება", href: "/portal/news", icon: Newspaper },
       ];
 
   const card = "rounded-2xl border border-neutral-200 bg-white shadow-sm";
 
   return (
-    <div className="space-y-8">
-      <header>
-        {club && (
-          <span className="inline-block rounded-full bg-[#8B1E0F]/10 px-3 py-1 text-[12px] font-bold text-[#8B1E0F]">{club.name}</span>
-        )}
-        <h1 className="mt-3 text-[26px] font-bold leading-tight text-neutral-900 md:text-[32px]">
-          გამარჯობა{user.name && !/ადმინ|პრეზიდენტ/.test(user.name) ? `, ${user.name.split(" ")[0]}` : ""}
-        </h1>
-      </header>
+    <div className="space-y-6 md:space-y-8">
+      {scope ? (
+        <header className="overflow-hidden rounded-3xl bg-gradient-to-br from-[#8B1E0F] to-[#5c1209] p-5 text-white shadow-sm md:p-7">
+          <div className="flex items-center gap-4">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white text-[24px] font-black text-[#8B1E0F] md:h-20 md:w-20">
+              {club?.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={club.logoUrl} alt="" className="h-full w-full object-contain p-1" />
+              ) : (
+                (club?.name ?? "").trim().charAt(0)
+              )}
+            </div>
+            <div className="min-w-0">
+              <div className="truncate text-[13px] font-medium text-white/70">{club?.name}</div>
+              <h1 className="text-[24px] font-bold leading-tight md:text-[30px]">გამარჯობა{firstName ? `, ${firstName}` : ""}</h1>
+            </div>
+          </div>
 
-      <section>
-        <h2 className="mb-3 text-[13px] font-bold text-neutral-500">მოსაგვარებელი</h2>
-        {todo.length ? (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[14px] text-white/85">
+              {todo.length ? `გელოდებათ ${todo.reduce((n, t) => n + t.n, 0)} საქმე` : (
+                <span className="inline-flex items-center gap-2"><Check size={16} /> ყველაფერი რიგზეა</span>
+              )}
+            </p>
+            <Link
+              href="/portal/athletes"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-5 text-[15px] font-bold text-[#8B1E0F] active:scale-[0.98] sm:h-11"
+            >
+              <Plus size={18} /> ათლეტის დამატება
+            </Link>
+          </div>
+        </header>
+      ) : (
+        <header>
+          <h1 className="text-[26px] font-bold leading-tight text-neutral-900 md:text-[32px]">გამარჯობა{firstName ? `, ${firstName}` : ""}</h1>
+        </header>
+      )}
+
+      {todo.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-[13px] font-bold text-neutral-500">მოსაგვარებელი</h2>
+          <div className="grid gap-2.5 sm:grid-cols-2">
             {todo.map((t) => (
-              <Link key={t.href + t.text} href={t.href} className={`${card} flex items-center gap-4 p-4 transition-colors hover:border-[#8B1E0F]`}>
-                <span className="flex h-11 min-w-11 items-center justify-center rounded-xl bg-[#8B1E0F] px-2 text-[18px] font-black text-white">{t.n}</span>
-                <span className="flex-1 text-[15px] font-medium text-neutral-800">{t.text}</span>
-                <span className="text-[20px] text-[#8B1E0F]">›</span>
+              <Link key={t.href + t.text} href={t.href} className={`${card} flex items-center gap-3 p-3.5 transition-colors hover:border-[#8B1E0F] active:bg-neutral-50`}>
+                <span className="flex h-10 min-w-10 items-center justify-center rounded-xl bg-[#8B1E0F] px-2 text-[17px] font-black text-white">{t.n}</span>
+                <span className="flex-1 text-[14px] font-medium leading-snug text-neutral-800">{t.text}</span>
+                <ChevronRight size={20} className="text-neutral-400" />
               </Link>
             ))}
           </div>
-        ) : (
-          <div className={`${card} flex items-center gap-3 p-4 text-[15px] text-neutral-600`}>
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-green-50 text-green-700">✓</span>
-            ყველაფერი განხილულია.
-          </div>
-        )}
-      </section>
+        </section>
+      )}
+
+      {!scope && todo.length === 0 && (
+        <div className={`${card} flex items-center gap-3 p-4 text-[15px] text-neutral-600`}>
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-green-50 text-green-700"><Check size={16} /></span>
+          ყველაფერი განხილულია.
+        </div>
+      )}
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {stats.map((s) => (
-          <Link key={s.label} href={s.href} className={`${card} p-4 transition-shadow hover:shadow-md md:p-5`}>
-            <div className="text-[30px] font-black leading-none tabular-nums text-[#8B1E0F] md:text-[36px]">{s.value}</div>
-            <div className="mt-2 text-[13px] font-medium text-neutral-600">{s.label}</div>
-          </Link>
-        ))}
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-[13px] font-bold text-neutral-500">სწრაფი მოქმედებები</h2>
-        <div className="flex flex-wrap gap-2">
-          {actions.map((a) => (
-            <Link key={a.label} href={a.href} className="rounded-full border border-neutral-300 bg-white px-4 py-2.5 text-[14px] font-medium text-neutral-800 transition-colors hover:border-[#8B1E0F] hover:text-[#8B1E0F]">
-              + {a.label}
+        {tiles.map((t) => {
+          const Icon = t.icon;
+          return (
+            <Link
+              key={t.href}
+              href={t.href}
+              className={`${card} relative flex min-h-[132px] flex-col justify-between p-4 transition-all hover:border-[#8B1E0F]/40 hover:shadow-md active:scale-[0.98] md:min-h-[150px] md:p-5`}
+            >
+              <div className="flex items-start justify-between">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#8B1E0F]/10 text-[#8B1E0F]">
+                  <Icon size={22} />
+                </span>
+                {t.value !== undefined && (
+                  <span className="text-[30px] font-black leading-none tabular-nums text-neutral-900 md:text-[34px]">{t.value}</span>
+                )}
+                {t.badge ? (
+                  <span className="absolute right-3 top-3 flex h-6 min-w-6 items-center justify-center rounded-full bg-[#B83A14] px-1.5 text-[12px] font-bold text-white">
+                    {t.badge}
+                  </span>
+                ) : null}
+              </div>
+              <div className="mt-4">
+                <div className="text-[15px] font-bold leading-tight text-neutral-900">{t.label}</div>
+                <div className="mt-0.5 text-[12px] leading-snug text-neutral-500">{t.hint}</div>
+              </div>
             </Link>
-          ))}
-        </div>
+          );
+        })}
       </section>
 
       {federation && (
