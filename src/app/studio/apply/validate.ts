@@ -5,7 +5,7 @@ export const EMAIL_CODE_LEN = 6;
 export const SMS_CODE_LEN = 4; // must match the OTP length configured for the GoSMS API key
 
 export type ApplyError =
-  | "fields" | "phone" | "email" | "shortpass" | "mismatch" | "logo" | "exists" | "pending"
+  | "fields" | "phone" | "email" | "shortpass" | "mismatch" | "logo" | "storage" | "exists" | "pending"
   | "limit" | "send" | "code" | "tries" | "wait" | "expired" | "verify" | "failed";
 
 type Fields = { name: string; city: string; phone: string; contactName: string; email: string; password: string; passwordConfirm: string };
