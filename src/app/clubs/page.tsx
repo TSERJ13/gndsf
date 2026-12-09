@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import Link from "next/link";
 import { getLang, getT } from "@/lib/i18n/server";
+import FadeImg from "@/components/FadeImg";
 import { cityEn } from "@/lib/translit";
 
 export const dynamic = "force-dynamic";
@@ -64,8 +65,7 @@ export default async function ClubsPage() {
             <div className="flex flex-1 flex-col items-center px-5 pt-7 text-center">
               <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-gray-100">
                 {c.logoUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={c.logoUrl} alt={c.name} loading="lazy" className="h-full w-full object-cover" />
+                  <FadeImg src={c.logoUrl} alt={c.name} loading="lazy" className="object-cover" />
                 ) : (
                   <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-gray-400">
                     <path d="M3 21h18" />

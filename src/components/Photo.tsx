@@ -1,3 +1,5 @@
+import FadeImg from "@/components/FadeImg";
+
 // Shared photo blocks: a real photo when there is one, otherwise the
 // silhouette placeholder that was used everywhere before.
 
@@ -25,8 +27,7 @@ type Person = { photoUrl?: string | null; gender?: string | null; firstName?: st
 /** Fills its parent (give the parent an aspect ratio). */
 export function AthletePhoto({ athlete }: { athlete: Person }) {
   if (athlete.photoUrl) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={athlete.photoUrl} alt={`${athlete.firstName ?? ""} ${athlete.lastName ?? ""}`.trim()} loading="lazy" className="h-full w-full object-cover" />;
+    return <FadeImg src={athlete.photoUrl} alt={`${athlete.firstName ?? ""} ${athlete.lastName ?? ""}`.trim()} loading="lazy" className="object-cover" />;
   }
   return (
     <div className="flex h-full w-full items-center justify-center bg-gray-100">
@@ -42,8 +43,7 @@ export function CouplePhoto({
   couple: { photoUrl?: string | null; leader: Person; follower: Person };
 }) {
   if (couple.photoUrl) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={couple.photoUrl} alt="" loading="lazy" className="h-full w-full object-cover" />;
+    return <FadeImg src={couple.photoUrl} alt="" loading="lazy" className="object-cover" />;
   }
   if (couple.leader.photoUrl || couple.follower.photoUrl) {
     return (

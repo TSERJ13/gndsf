@@ -1,4 +1,5 @@
 import Link from "next/link";
+import FadeImg from "@/components/FadeImg";
 import { Building2, ChevronRight, HeartHandshake, Trophy, Users, Newspaper, Check, User } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireUser, clubScope, can } from "@/lib/rbac";
@@ -88,8 +89,7 @@ export default async function Dashboard() {
           <div className="flex items-center gap-4 md:gap-5">
             <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white text-[24px] font-black text-[#8B1E0F] ring-2 ring-white/70 md:h-[72px] md:w-[72px]">
               {club?.logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={club.logoUrl} alt="" className="h-full w-full object-cover" />
+                <FadeImg src={club.logoUrl} alt="" className="object-cover" />
               ) : (
                 (club?.name ?? "").trim().charAt(0)
               )}

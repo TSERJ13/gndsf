@@ -1,4 +1,5 @@
 import Link from "next/link";
+import FadeImg from "@/components/FadeImg";
 import { db } from "@/lib/db";
 import { fmtDate } from "@/lib/labels";
 import { getT } from "@/lib/i18n/server";
@@ -35,11 +36,11 @@ export default async function NewsPage() {
             <Link href={`/news/${n.slug}`} className="block flex-1">
               <div className="relative aspect-[16/9] w-full overflow-hidden bg-gray-50">
                 {n.coverUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <FadeImg
                     src={n.coverUrl}
                     alt={t.lang === "en" && n.titleEn ? n.titleEn : n.title}
-                    className="h-full w-full object-cover object-[50%_62%] transition-transform duration-700 group-hover:scale-105"
+                    loading="lazy"
+                    className="object-cover object-[50%_62%] group-hover:scale-105"
                   />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center">
