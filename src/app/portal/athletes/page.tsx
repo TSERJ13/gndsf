@@ -1,4 +1,5 @@
 import Link from "next/link";
+import FadeImg from "@/components/FadeImg";
 import { db } from "@/lib/db";
 import { requireUser, clubScope, can } from "@/lib/rbac";
 import { CATEGORY_LABELS, categoryFor, fmtDate } from "@/lib/labels";
@@ -105,7 +106,7 @@ export default async function AdminAthletes({
             <Link key={a.id} href={`/portal/athletes/${a.id}`} className="bg-white rounded-2xl overflow-hidden shadow-[0_4px_20px_rgb(0,0,0,0.05)] border border-gray-100 flex flex-col relative transition-transform hover:-translate-y-1">
               <div className="aspect-square bg-gray-100 flex items-center justify-center relative group">
                 {a.photoUrl ? (
-                  <img src={a.photoUrl} alt="Profile" className="w-full h-full object-cover" />
+                  <FadeImg src={a.photoUrl} alt="Profile" loading="lazy" className="object-cover" />
                 ) : a.gender === "FEMALE" ? (
                   <svg width="48" height="48" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-gray-400">
                     <path d="M 10 60 Q 10 46, 24 46 Q 32 54, 40 46 Q 54 46, 54 60" />
