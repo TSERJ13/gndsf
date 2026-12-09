@@ -374,6 +374,7 @@ export const EN: Record<string, string> = {
   "ვადასტურებ, რომ მინდა ანგარიშის სამუდამოდ წაშლა.": "I confirm that I want to permanently delete my account.",
   "ქართული": "Georgian",
   "მენიუ": "Menu",
+  "მეტი": "More",
   "კაბინეტი": "Cabinet",
   "გასვლა": "Log out",
   "ნათელი თემა": "Light theme",

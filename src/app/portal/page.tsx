@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRightLeft, Building2, ChevronRight, HeartHandshake, Plus, Settings, Trophy, Users, Newspaper, Check } from "lucide-react";
+import { Building2, ChevronRight, HeartHandshake, Plus, Trophy, Users, Newspaper, Check } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireUser, clubScope, can } from "@/lib/rbac";
 import { auditLabel, timeAgo } from "@/lib/auditLabels";
@@ -25,7 +25,7 @@ export default async function Dashboard() {
   const federation = !scope;
   const reviewer = can(user, "ATHLETE_APPROVE");
 
-  const [athletes, couples, clubs, competitions, pendingAthletes, returnedAthletes, pendingStudios, pendingEdits, pendingTransfers, audit, club, clubTransfers] =
+  const [athletes, couples, clubs, competitions, pendingAthletes, returnedAthletes, pendingStudios, pendingEdits, pendingTransfers, audit, club, soloCount, clubTransfers] =
     await Promise.all([
       safe(db.athlete.count({ where: { isActive: true, status: "APPROVED", ...inClub } }), 0),
       safe(db.partnership.count({ where: { endDate: null, ...coupleWhere } }), 0),
@@ -41,6 +41,14 @@ export default async function Dashboard() {
         : [],
       scope ? safe(db.club.findUnique({ where: { id: scope.clubId }, select: { name: true, logoUrl: true } }), null) : null,
       scope
+        ? safe(
+            db.athlete.count({
+              where: { isActive: true, status: "APPROVED", asLeader: { none: { endDate: null } }, asFollower: { none: { endDate: null } }, ...inClub },
+            }),
+            0,
+          )
+        : 0,
+      scope
         ? safe(db.clubTransferRequest.count({ where: { status: "PENDING", OR: [{ fromClubId: scope.clubId }, { toClubId: scope.clubId }] } }), 0)
         : 0,
     ]);
@@ -52,6 +60,7 @@ export default async function Dashboard() {
     pendingEdits > 0 && { n: pendingEdits, text: "მონაცემების შეცვლის მოთხოვნა", href: "/portal/edit-requests" },
     pendingTransfers > 0 && { n: pendingTransfers, text: "ტრანსფერის მოთხოვნა", href: "/portal/transfers" },
     scope && returnedAthletes > 0 && { n: returnedAthletes, text: "ათლეტი დაბრუნდა შესასწორებლად", href: "/portal/athletes?status=REJECTED" },
+    scope && clubTransfers > 0 && { n: clubTransfers, text: "ტრანსფერის მოთხოვნა ღიაა", href: "/portal/transfers" },
     scope && pendingAthletes > 0 && { n: pendingAthletes, text: "ათლეტი ფედერაციის განხილვაშია", href: "/portal/athletes?status=PENDING" },
   ].filter(Boolean) as { n: number; text: string; href: string }[];
 
@@ -61,12 +70,7 @@ export default async function Dashboard() {
   // "quick actions" pills, so there is one clear place to tap.
   type Tile = { label: string; hint: string; href: string; icon: React.ElementType; value?: number; badge?: number };
   const tiles: Tile[] = scope
-    ? [
-        { label: "ათლეტები", hint: "სია და დამატება", href: "/portal/athletes", icon: Users, value: athletes, badge: pendingAthletes },
-        { label: "წყვილები", hint: "შექმნა და მართვა", href: "/portal/partnerships", icon: HeartHandshake, value: couples },
-        { label: "ტრანსფერები", hint: "გადასვლა კლუბებს შორის", href: "/portal/transfers", icon: ArrowRightLeft, badge: clubTransfers },
-        { label: "სტუდიის მონაცემები", hint: "სახელი, ლოგო, კონტაქტი", href: "/portal/settings", icon: Settings },
-      ]
+    ? []
     : [
         { label: "ათლეტები", hint: "დამტკიცებული", href: "/portal/athletes", icon: Users, value: athletes },
         { label: "წყვილები", hint: "მოქმედი", href: "/portal/partnerships", icon: HeartHandshake, value: couples },
@@ -136,6 +140,21 @@ export default async function Dashboard() {
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-green-50 text-green-700"><Check size={16} /></span>
           ყველაფერი განხილულია.
         </div>
+      )}
+
+      {scope && (
+        <section className={`${card} grid grid-cols-3 divide-x divide-neutral-100`}>
+          {[
+            { v: athletes, l: "ათლეტი", href: "/portal/athletes" },
+            { v: couples, l: "წყვილი", href: "/portal/partnerships" },
+            { v: soloCount, l: "სოლო", href: "/portal/solo" },
+          ].map((x) => (
+            <Link key={x.l} href={x.href} className="py-4 text-center transition-colors hover:bg-neutral-50 active:bg-neutral-100">
+              <div className="text-[28px] font-black leading-none tabular-nums text-[#8B1E0F] md:text-[32px]">{x.v}</div>
+              <div className="mt-1.5 text-[13px] font-medium text-neutral-600">{x.l}</div>
+            </Link>
+          ))}
+        </section>
       )}
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
