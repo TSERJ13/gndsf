@@ -479,4 +479,5 @@ export const EN: Record<string, string> = {
   "ტელეფონსა და ელფოსტას კოდით დავამოწმებთ": "We will verify your phone and email with a code",
   "ამით შეხვალთ სტუდიის გვერდზე": "You will use this to sign in to your studio page",
   "უკან": "Back",
+  "ლათინური ასოებით": "Use Latin letters",
 };
