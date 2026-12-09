@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import PhotoInput from "@/components/PhotoInput";
+import CountryPicker from "@/components/CountryPicker";
 import VerifiedField from "@/app/studio/apply/VerifiedField";
 import { englishName } from "@/lib/translit";
 import { CATEGORY_LABELS, categoryForYear } from "@/lib/labels";
@@ -30,9 +31,11 @@ const FIRST = ["GE", "AM", "AZ", "TR", "RU", "UA"];
 function useCountries() {
   return useMemo(() => {
     const names = new Intl.DisplayNames(["ka"], { type: "region" });
+    const en = new Intl.DisplayNames(["en"], { type: "region" });
     const name = (c: string) => (c === "XK" ? "კოსოვო" : names.of(c) ?? c);
-    const rest = REGIONS.filter((c) => !FIRST.includes(c)).map((c) => ({ code: c, name: name(c) })).sort((a, b) => a.name.localeCompare(b.name, "ka"));
-    return { top: FIRST.map((c) => ({ code: c, name: name(c) })), rest, name };
+    const mk = (c: string) => ({ code: c, name: name(c), en: c === "XK" ? "Kosovo" : en.of(c) ?? c });
+    const rest = REGIONS.filter((c) => !FIRST.includes(c)).map(mk).sort((a, b) => a.name.localeCompare(b.name, "ka"));
+    return { top: FIRST.map(mk), rest, name };
   }, []);
 }
 
@@ -237,11 +240,7 @@ export default function AthleteForm({
               </div>
               <div>
                 <label className={label} htmlFor="citizenship">მოქალაქეობა</label>
-                <select id="citizenship" name="citizenship" value={citizenship} onChange={(e) => setCitizenship(e.target.value)} className={input}>
-                  {countries.top.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
-                  <option disabled>──────────</option>
-                  {countries.rest.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
-                </select>
+                <CountryPicker id="citizenship" name="citizenship" value={citizenship} onChange={setCitizenship} top={countries.top} rest={countries.rest} />
               </div>
             </div>
 
