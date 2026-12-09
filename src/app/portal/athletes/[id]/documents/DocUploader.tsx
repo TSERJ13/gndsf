@@ -17,6 +17,7 @@ const OK_TYPES = new Set([
 export default function DocUploader({ athleteId }: { athleteId: string }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<string | null>(null);
+  const [over, setOver] = useState(false);
   const [status, setStatus] = useState<
     { kind: "idle" } | { kind: "busy"; pct: number } | { kind: "error"; msg: string }
   >({ kind: "idle" });
@@ -56,9 +57,25 @@ export default function DocUploader({ athleteId }: { athleteId: string }) {
       <p className="mt-1 text-[13px] text-neutral-500">
         სამედიცინო ცნობა, დაბადების მოწმობა, მშობლის თანხმობა…
       </p>
-      <label className={`mt-4 flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors hover:border-[#8B1E0F] hover:bg-[#8B1E0F]/5 ${picked ? "border-green-500 bg-green-50" : "border-neutral-300"}`}>
+      <label
+        onDragEnter={(e) => { e.preventDefault(); setOver(true); }}
+        onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; setOver(true); }}
+        onDragLeave={(e) => { e.preventDefault(); setOver(false); }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setOver(false);
+          const f = e.dataTransfer.files?.[0];
+          if (!f || !inputRef.current) return;
+          const dt = new DataTransfer();
+          dt.items.add(f);
+          inputRef.current.files = dt.files;
+          setPicked(f.name);
+          setStatus({ kind: "idle" });
+        }}
+        className={`mt-4 flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors hover:border-[#8B1E0F] hover:bg-[#8B1E0F]/5 ${over ? "border-[#8B1E0F] bg-[#8B1E0F]/10" : picked ? "border-green-500 bg-green-50" : "border-neutral-300"}`}
+      >
         <UploadCloud size={28} className={picked ? "text-green-600" : "text-neutral-400"} />
-        <span className="max-w-full truncate text-[14px] font-semibold text-neutral-800">{picked ?? "აირჩიეთ ფაილი"}</span>
+        <span className="max-w-full truncate text-[14px] font-semibold text-neutral-800">{picked ?? (over ? "გაუშვით აქ" : "ჩააგდეთ ფაილი ან დააჭირეთ არჩევას")}</span>
         <span className="text-[12px] text-neutral-500">PDF, JPG, PNG, Word · მაქს. 10 MB</span>
         <input
           ref={inputRef}
