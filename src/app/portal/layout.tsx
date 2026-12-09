@@ -57,7 +57,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     },
     {
       href: pendingAthletes > 0 ? "/portal/athletes?status=PENDING" : "/portal/athletes",
-      label: pendingAthletes > 0 ? `ათლეტები (${pendingAthletes})` : "ათლეტები",
+      label: pendingAthletes > 0 ? `ათლეტები (${pendingAthletes} განხილვაში)` : "ათლეტები",
       show: isRegistryAdmin || user.role === "CLUB_MANAGER",
     },
     { href: "/portal/partnerships", label: "წყვილები", show: isRegistryAdmin || user.role === "CLUB_MANAGER" },
