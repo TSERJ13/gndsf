@@ -5,6 +5,7 @@ import Link from "next/link";
 import PhotoInput from "@/components/PhotoInput";
 import VerifiedField from "@/app/studio/apply/VerifiedField";
 import { englishName } from "@/lib/translit";
+import { CATEGORY_LABELS, categoryForYear } from "@/lib/labels";
 import { createAthlete, type CreateAthleteError } from "./actions";
 import { checkAthleteCode, sendAthleteCode } from "./verify";
 
@@ -30,6 +31,13 @@ function ageOf(birth: string): number | null {
   let age = now.getFullYear() - d.getFullYear();
   if (now < new Date(now.getFullYear(), d.getMonth(), d.getDate())) age--;
   return age;
+}
+
+// WDSF age group: depends on the year the athlete turns an age (this year minus birth year).
+function wdsfGroup(birth: string): string | null {
+  const year = Number(birth.slice(0, 4));
+  if (!birth || !year || ageOf(birth) === null) return null;
+  return CATEGORY_LABELS[categoryForYear(new Date(year, 0, 1), new Date().getFullYear())];
 }
 
 function Progress({ at, names }: { at: number; names: string[] }) {
@@ -85,6 +93,7 @@ export default function AthleteForm({
 
   const age = ageOf(birth);
   const minor = age !== null && age < 18;
+  const group = wdsfGroup(birth);
 
   // The codes belong to the contact person, who changes when the birth date crosses 18.
   useEffect(() => {
@@ -215,6 +224,11 @@ export default function AthleteForm({
                 <label className={label} htmlFor="birthDate">დაბადების თარიღი</label>
                 <input id="birthDate" name="birthDate" type="date" required value={birth} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setBirth(e.target.value)} className={input} />
                 {age !== null && <p className="mt-1 text-[12px] text-gray-500">{age} წლის{minor ? " · არასრულწლოვანი" : ""}</p>}
+                {group && (
+                  <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#8B1E0F]/10 px-3 py-1 text-[13px] font-bold text-[#8B1E0F]">
+                    WDSF: {group}
+                  </p>
+                )}
               </div>
               <div>
                 <label className={label} htmlFor="personalNumber">პირადი ნომერი</label>
@@ -256,6 +270,7 @@ export default function AthleteForm({
                 ["ათლეტი", `${first} ${last}`.trim() || "—"],
                 ["ინგლისურად", `${firstEn} ${lastEn}`.trim() || "—"],
                 ["სქესი", genderLabel],
+                ["WDSF კატეგორია", group ?? "—"],
                 ["დაბადება", birth ? `${birth.split("-").reverse().join(".")}${age !== null ? ` (${age} წ.)` : ""}` : "—"],
                 [minor ? "მშობელი" : "კონტაქტი", step === 2 ? [minor ? field("parentName") : "", field(phoneKey), field(emailKey)].filter(Boolean).join(" · ") : ""],
               ].map(([k, v]) => (
