@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Building2, ChevronRight, HeartHandshake, Plus, Trophy, Users, Newspaper, Check } from "lucide-react";
+import { Building2, ChevronRight, HeartHandshake, Trophy, Users, Newspaper, Check } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireUser, clubScope, can } from "@/lib/rbac";
 import { auditLabel, timeAgo } from "@/lib/auditLabels";
@@ -86,33 +86,31 @@ export default async function Dashboard() {
       {scope ? (
         <header className="overflow-hidden rounded-3xl bg-gradient-to-br from-[#8B1E0F] to-[#5c1209] p-5 text-white shadow-sm md:p-7">
           <div className="flex items-center gap-4">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white text-[24px] font-black text-[#8B1E0F] md:h-20 md:w-20">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white text-[24px] font-black text-[#8B1E0F] ring-2 ring-white/70 md:h-20 md:w-20">
               {club?.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={club.logoUrl} alt="" className="h-full w-full object-contain p-1" />
+                <img src={club.logoUrl} alt="" className="h-full w-full object-cover" />
               ) : (
                 (club?.name ?? "").trim().charAt(0)
               )}
             </div>
             <div className="min-w-0">
               <div className="truncate text-[13px] font-medium text-white/70">{club?.name}</div>
-              <h1 className="text-[24px] font-bold leading-tight md:text-[30px]">გამარჯობა{firstName ? `, ${firstName}` : ""}</h1>
+              <h1 className="text-[22px] font-bold leading-tight md:text-[30px]">გამარჯობა{firstName ? `, ${firstName}` : ""}</h1>
             </div>
           </div>
 
-          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[14px] text-white/85">
-              {todo.length ? `გელოდებათ ${todo.reduce((n, t) => n + t.n, 0)} საქმე` : (
-                <span className="inline-flex items-center gap-2"><Check size={16} /> ყველაფერი რიგზეა</span>
-              )}
-            </p>
-            <Link
-              href="/portal/athletes"
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-5 text-[15px] font-bold text-[#8B1E0F] active:scale-[0.98] sm:h-11"
-            >
-              <Plus size={18} /> ათლეტის დამატება
-            </Link>
-          </div>
+          <Link
+            href="/portal/athletes#add"
+            className="mt-4 hidden h-11 items-center justify-center rounded-xl bg-white px-5 text-[15px] font-bold text-[#8B1E0F] md:inline-flex"
+          >
+            + ათლეტის დამატება
+          </Link>
+          <p className="mt-4 text-[14px] text-white/85">
+            {todo.length ? `გელოდებათ ${todo.reduce((n, t) => n + t.n, 0)} საქმე` : (
+              <span className="inline-flex items-center gap-2"><Check size={16} /> ყველაფერი რიგზეა</span>
+            )}
+          </p>
         </header>
       ) : (
         <header>

@@ -151,8 +151,9 @@ export default async function AdminAthletes({
         {canCreate && (
           <div className="space-y-6">
           <form
+            id="add"
             action={createAthlete}
-            className="h-fit rounded-lg border border-neutral-200 bg-white p-5"
+            className="h-fit scroll-mt-4 rounded-lg border border-neutral-200 bg-white p-5"
           >
             <h2 className="font-semibold">ახალი ათლეტი</h2>
             <p className="mt-1 text-xs text-neutral-500">
