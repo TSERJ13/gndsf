@@ -180,6 +180,7 @@ export const EN: Record<string, string> = {
   "ქალაქი სავალდებულოა.": "City is required.",
   "დასახელება (ENG)": "Name (ENG)",
   "ქალაქი": "City",
+  "ათლ.": "Ath.",
   "ტელეფონი": "Phone",
   "ლოგო": "Logo",
   "შენახვა": "Save",
