@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import Link from "next/link";
-import { getT } from "@/lib/i18n/server";
+import { getLang, getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -10,6 +10,7 @@ export async function generateMetadata() {
 
 export default async function ClubsPage() {
   const t = await getT();
+  const en = (await getLang()) === "en";
   let clubs: any[] = [];
   try {
     clubs = await db.club.findMany({
@@ -59,28 +60,34 @@ export default async function ClubsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
         {clubs.map((c) => (
           <div key={c.id} className="block bg-white rounded-2xl overflow-hidden shadow-[0_4px_20px_rgb(0,0,0,0.05)] border border-gray-100 transition-transform hover:-translate-y-1">
-            <div className="aspect-[4/3] bg-gray-100 flex items-center justify-center relative">
-              <div className="w-16 h-16 rounded-full border-2 border-white bg-gray-200 flex items-center justify-center">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-gray-400">
-                  <path d="M3 21h18" />
-                  <path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16" />
-                  <path d="M9 21v-4a2 2 0 0 1 4 0v4" />
-                  <path d="M9 7h6" />
-                  <path d="M9 11h6" />
-                  <path d="M9 15h6" />
-                </svg>
-              </div>
+            <div className="aspect-[4/3] bg-gray-100 flex items-center justify-center relative overflow-hidden">
+              {c.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={c.logoUrl} alt={c.name} loading="lazy" className="h-full w-full object-contain p-4" />
+              ) : (
+                <div className="w-16 h-16 rounded-full border-2 border-white bg-gray-200 flex items-center justify-center">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-gray-400">
+                    <path d="M3 21h18" />
+                    <path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16" />
+                    <path d="M9 21v-4a2 2 0 0 1 4 0v4" />
+                    <path d="M9 7h6" />
+                    <path d="M9 11h6" />
+                    <path d="M9 15h6" />
+                  </svg>
+                </div>
+              )}
             </div>
             <div className="p-5">
-              <div className="font-bold text-[16px] text-black mb-1">
-                {c.name}
-              </div>
-              <div className="text-[13px] text-gray-500 mb-6">
-                City: {c.city}
+              <div className="font-bold text-[16px] text-black leading-snug">{en && c.nameEn ? c.nameEn : c.name}</div>
+              {c.nameEn && (
+                <div className="mb-1 text-[13px] text-gray-500 leading-snug">{en ? c.name : c.nameEn}</div>
+              )}
+              <div className={`text-[13px] text-gray-500 mb-6 ${c.nameEn ? "" : "mt-1"}`}>
+                {t("ქალაქი")}: {c.city}
               </div>
               <div className="text-[14px] font-bold text-black flex justify-between items-center">
-                <span>Georgia (GEO)</span>
-                <span className="text-[#B83A14]">{c._count.memberships} Ath.</span>
+                <span>{t("საქართველო")} (GEO)</span>
+                <span className="text-[#B83A14]">{c._count.memberships} {t("ათლ.")}</span>
               </div>
             </div>
           </div>
