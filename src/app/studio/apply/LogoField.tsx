@@ -12,7 +12,7 @@ export default function LogoField() {
   const input = useRef<HTMLInputElement>(null);
 
   return (
-    <div className="flex shrink-0 flex-col items-center sm:w-36">
+    <div className="flex flex-col items-center">
     <label className="group flex cursor-pointer flex-col items-center gap-1.5 text-center">
       <span className="relative">
         <span className={`flex h-32 w-32 items-center justify-center overflow-hidden rounded-2xl border-2 bg-gray-50 text-[30px] text-gray-400 group-focus-within:ring-2 group-focus-within:ring-[#8B1E0F]/30 ${url ? "border-green-500" : problem ? "border-red-400" : "border-dashed border-gray-300"}`}>

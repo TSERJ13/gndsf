@@ -15,23 +15,38 @@ const input =
   "mt-1 w-full rounded-md border border-gray-300 bg-white px-3.5 py-2.5 text-[16px] text-gray-900 outline-none transition-colors focus:border-[#8B1E0F] focus:ring-2 focus:ring-[#8B1E0F]/15 md:text-[15px]";
 const label = "text-[13px] font-medium text-gray-600";
 
-function Section({ n, title, className = "", children }: { n: number; title: string; className?: string; children: React.ReactNode }) {
+function Section({ title, hint, hidden, children }: { title: string; hint?: string; hidden: boolean; children: React.ReactNode }) {
   return (
-    <section className={`${className} rounded-2xl border border-gray-200 bg-white p-4 shadow-sm md:p-6`}>
-      <h2 className="mb-4 flex items-center gap-2.5 text-[16px] font-bold text-gray-900">
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#8B1520] text-[13px] text-white">{n}</span>
-        {title}
-      </h2>
-      {children}
+    <section hidden={hidden} className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm md:p-8">
+      <h2 className="text-[20px] font-bold text-gray-900">{title}</h2>
+      {hint && <p className="mt-1 text-[13px] text-gray-500">{hint}</p>}
+      <div className="mt-5">{children}</div>
     </section>
   );
 }
+
+function Progress({ at, names }: { at: number; names: string[] }) {
+  return (
+    <ol className="flex items-center">
+      {names.map((name, i) => (
+        <li key={name} className={`flex items-center ${i < names.length - 1 ? "flex-1" : ""}`}>
+          <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[14px] font-bold ${i < at ? "bg-green-600 text-white" : i === at ? "bg-[#8B1520] text-white" : "bg-gray-200 text-gray-500"}`}>{i < at ? "✓" : i + 1}</span>
+          <span className={`ml-2 hidden text-[13px] font-bold sm:inline ${i === at ? "text-gray-900" : "text-gray-400"}`}>{name}</span>
+          {i < names.length - 1 && <span className={`mx-3 h-0.5 flex-1 ${i < at ? "bg-green-600" : "bg-gray-200"}`} />}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export default function ApplyForm() {
   const t = useT();
   const [error, setError] = useState<ApplyError | null>(null);
   const [emailId, setEmailId] = useState("");
   const [phoneId, setPhoneId] = useState("");
   const [done, setDone] = useState(false);
+  const [step, setStep] = useState(0);
+  const formEl = useRef<HTMLFormElement>(null);
   const [pending, start] = useTransition();
   const [ready, setReady] = useState(false);
   const alert = useRef<HTMLDivElement>(null);
@@ -58,18 +73,37 @@ export default function ApplyForm() {
     );
   }
 
+  const go = (to: number) => {
+    setError(null);
+    setStep(to);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const filled = (...names: string[]) => names.every((n) => (formEl.current?.elements.namedItem(n) as HTMLInputElement | null)?.value.trim());
+  const next = () => {
+    if (step === 0 && !filled("name", "city")) return setError("fields");
+    if (step === 1 && !filled("contactName")) return setError("fields");
+    if (step === 1 && (!phoneId || !emailId)) return setError("verify");
+    go(step + 1);
+  };
+  const names = [t("სტუდია"), t("საკონტაქტო"), t("პაროლი")];
+
   return (
+    <div className="mx-auto mt-6 max-w-xl">
+    <Progress at={step} names={names} />
     <form
+      ref={formEl}
       method="post"
-      className="mt-5 grid gap-4 md:grid-cols-2 md:gap-5"
+      className="mt-6 space-y-5"
+      onChange={() => setError((e) => (e === "fields" ? null : e))}
       onSubmit={(e) => {
         e.preventDefault();
         if (pending) return;
+        if (step < 2) return next(); // Enter key moves on instead of sending
         const data = new FormData(e.currentTarget);
         data.set("emailId", emailId);
         data.set("phoneId", phoneId);
         setError(null);
-        if (!emailId || !phoneId) return setError("verify");
+        if (!emailId || !phoneId) return go(1), setError("verify");
         start(async () => {
           try {
             const result = await submitApplication(data);
@@ -82,26 +116,27 @@ export default function ApplyForm() {
         });
       }}
     >
-      <Section n={1} title={t("სტუდია")}>
-        {/* logo beside the studio's name; above it on phones */}
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+      <Section hidden={step !== 0} title={t("სტუდია")} hint={t("ლოგო არასავალდებულოა")}>
+        <div className="space-y-5">
           <LogoField />
-          <div className="min-w-0 flex-1 space-y-4">
-            <div>
-              <label className={label} htmlFor="name">{t("სტუდიის სახელი")}</label>
-              <input id="name" name="name" required maxLength={120} autoComplete="organization" className={input} />
-            </div>
-            <div>
-              <label className={label} htmlFor="city">{t("ქალაქი")}</label>
-              <input id="city" name="city" required maxLength={80} autoComplete="address-level2" className={input} />
-            </div>
+          <div>
+            <label className={label} htmlFor="name">{t("სტუდიის სახელი")}</label>
+            <input id="name" name="name" required maxLength={120} autoComplete="organization" className={input} />
+          </div>
+          <div>
+            <label className={label} htmlFor="nameEn">{t("სახელი ინგლისურად")} <span className="text-gray-400">({t("არასავალდებულო")})</span></label>
+            <input id="nameEn" name="nameEn" maxLength={120} className={input} />
+          </div>
+          <div>
+            <label className={label} htmlFor="city">{t("ქალაქი")}</label>
+            <input id="city" name="city" required maxLength={80} autoComplete="address-level2" className={input} />
           </div>
         </div>
       </Section>
 
-      <Section n={2} title={t("საკონტაქტო")}>
-        <div className="grid grid-cols-2 gap-4">
-          <div className="col-span-2">
+      <Section hidden={step !== 1} title={t("საკონტაქტო")} hint={t("ტელეფონსა და ელფოსტას კოდით დავამოწმებთ")}>
+        <div className="space-y-5">
+          <div>
             <label className={label} htmlFor="contactName">{t("ხელმძღვანელი")}</label>
             <input id="contactName" name="contactName" required maxLength={120} autoComplete="name" placeholder={t("სახელი, გვარი")} className={input} />
           </div>
@@ -110,8 +145,8 @@ export default function ApplyForm() {
         </div>
       </Section>
 
-      <Section n={3} title={t("პაროლი")} className="md:col-span-2">
-        <div className="grid gap-4 sm:grid-cols-2 md:gap-5">
+      <Section hidden={step !== 2} title={t("პაროლი")} hint={t("ამით შეხვალთ სტუდიის გვერდზე")}>
+        <div className="space-y-5">
           <div>
             <label className={label} htmlFor="password">{t("პაროლი")}</label>
             <PasswordInput {...eye} id="password" name="password" minLength={8} required autoComplete="new-password" placeholder={t("მინ. 8 სიმბოლო")} className={input} />
@@ -123,7 +158,6 @@ export default function ApplyForm() {
         </div>
       </Section>
 
-      <div className="flex flex-col gap-3 md:col-span-2 md:mx-auto md:w-full md:max-w-md">
       {/* bots only */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
 
@@ -139,13 +173,24 @@ export default function ApplyForm() {
         </div>
       )}
 
-      <button disabled={!ready || pending} className="btn-red w-full rounded-lg py-3.5 text-[16px] font-bold text-white transition-opacity disabled:opacity-60">
-        {pending ? t("იგზავნება…") : t("რეგისტრაცია")}
-      </button>
+      <div className="flex gap-3">
+        {step > 0 && (
+          <button type="button" onClick={() => go(step - 1)} className="rounded-lg border border-gray-300 px-6 py-3.5 text-[15px] font-bold text-gray-700 hover:bg-gray-50">
+            {t("უკან")}
+          </button>
+        )}
+        {step < 2 ? (
+          <button type="button" onClick={next} className="btn-red flex-1 rounded-lg py-3.5 text-[16px] font-bold text-white">{t("შემდეგი")}</button>
+        ) : (
+          <button disabled={!ready || pending} className="btn-red flex-1 rounded-lg py-3.5 text-[16px] font-bold text-white transition-opacity disabled:opacity-60">
+            {pending ? t("იგზავნება…") : t("რეგისტრაცია")}
+          </button>
+        )}
+      </div>
       <p className="text-center text-[12px] text-gray-400">
         <Link href="/privacy" className="underline">{t("კონფიდენციალურობის პოლიტიკა")}</Link>
       </p>
-      </div>
     </form>
+    </div>
   );
 }
