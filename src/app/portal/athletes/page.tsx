@@ -1,9 +1,7 @@
-import PhotoInput from "@/components/PhotoInput";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireUser, clubScope, can } from "@/lib/rbac";
 import { CATEGORY_LABELS, categoryFor, fmtDate } from "@/lib/labels";
-import { createAthlete } from "./actions";
 import DeleteAthleteCardButton from "./DeleteAthleteCardButton";
 
 export const dynamic = "force-dynamic";
@@ -67,7 +65,14 @@ export default async function AdminAthletes({
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold">ათლეტები</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">ათლეტები</h1>
+        {canCreate && (
+          <Link href="/portal/athletes/new" className="inline-flex h-11 items-center rounded-xl bg-[#8B1E0F] px-5 text-[14px] font-bold text-white hover:bg-[#741909]">
+            + ახალი ათლეტი
+          </Link>
+        )}
+      </div>
       {scope && (
         <p className="mt-1 text-sm text-neutral-500">
           თქვენ ხედავთ და არეგისტრირებთ მხოლოდ თქვენი კლუბის ათლეტებს. ახალი ათლეტი ჯერ ფედერაციის დამტკიცებას გადის.
@@ -94,7 +99,7 @@ export default async function AdminAthletes({
         ))}
       </nav>
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_320px]">
+      <div className="mt-6 grid gap-8">
         <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 content-start">
           {athletes.map((a) => (
             <Link key={a.id} href={`/portal/athletes/${a.id}`} className="bg-white rounded-2xl overflow-hidden shadow-[0_4px_20px_rgb(0,0,0,0.05)] border border-gray-100 flex flex-col relative transition-transform hover:-translate-y-1">
@@ -148,95 +153,6 @@ export default async function AdminAthletes({
           )}
         </div>
 
-        {canCreate && (
-          <div className="space-y-6">
-          <form
-            id="add"
-            action={createAthlete}
-            className="h-fit scroll-mt-4 rounded-lg border border-neutral-200 bg-white p-5"
-          >
-            <h2 className="font-semibold">ახალი ათლეტი</h2>
-            <p className="mt-1 text-xs text-neutral-500">
-              {canCreateAny
-                ? "GID მიენიჭება ავტომატურად."
-                : "განაცხადი გაეგზავნება ფედერაციას. დამტკიცების შემდეგ ათლეტი მიიღებს GID-ს და E-CARD-ს."}
-            </p>
-            <div className="mt-4 space-y-3">
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className={label} htmlFor="firstName">სახელი *</label>
-                  <input id="firstName" name="firstName" required className={input} />
-                </div>
-                <div>
-                  <label className={label} htmlFor="lastName">გვარი *</label>
-                  <input id="lastName" name="lastName" required className={input} />
-                </div>
-                <div>
-                  <label className={label} htmlFor="firstNameEn">სახელი (ENG)</label>
-                  <input id="firstNameEn" name="firstNameEn" className={input} />
-                </div>
-                <div>
-                  <label className={label} htmlFor="lastNameEn">გვარი (ENG)</label>
-                  <input id="lastNameEn" name="lastNameEn" className={input} />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className={label} htmlFor="birthDate">დაბადების თარიღი *</label>
-                  <input id="birthDate" name="birthDate" type="date" required className={input} />
-                </div>
-                <div>
-                  <label className={label} htmlFor="gender">სქესი *</label>
-                  <select id="gender" name="gender" required className={input}>
-                    <option value="MALE">მამრობითი</option>
-                    <option value="FEMALE">მდედრობითი</option>
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label className={label} htmlFor="personalNumber">პირადი ნომერი *</label>
-                <input id="personalNumber" name="personalNumber" required className={input} />
-              </div>
-              <div>
-                <label className={label} htmlFor="photo">ფოტო</label>
-                <PhotoInput id="photo" />
-              </div>
-              <fieldset className="space-y-2 rounded border border-neutral-200 p-3">
-                <legend className="px-1 text-xs text-neutral-500">ათლეტის კონტაქტი (18+ — სავალდებულო)</legend>
-                <input name="email" type="email" placeholder="ელფოსტა" className={input} />
-                <input name="phone" placeholder="ტელეფონი" className={input} />
-              </fieldset>
-              <fieldset className="space-y-2 rounded border border-neutral-200 p-3">
-                <legend className="px-1 text-xs text-neutral-500">მშობელი (18-მდე — სავალდებულო)</legend>
-                <input name="parentName" placeholder="სახელი, გვარი" className={input} />
-                <input name="parentEmail" type="email" placeholder="ელფოსტა" className={input} />
-                <input name="parentPhone" placeholder="ტელეფონი" className={input} />
-              </fieldset>
-              {canCreateAny ? (
-                <div>
-                  <label className={label} htmlFor="clubId">კლუბი *</label>
-                  <select id="clubId" name="clubId" required className={input}>
-                    {clubs.map((c) => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
-                    ))}
-                  </select>
-                </div>
-              ) : (
-                <div>
-                  <label className={label}>კლუბი</label>
-                  <div className={`${input} bg-neutral-50 text-neutral-600`}>{ownClub?.name ?? "—"}</div>
-                </div>
-              )}
-              <p className="text-xs text-neutral-500">
-                შემდეგ ნაბიჯზე ატვირთავთ დაბადების მოწმობას ან პირადობას.
-              </p>
-              <button className="w-full rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-700">
-                {canCreateAny ? "რეგისტრაცია" : "განაცხადის გაგზავნა"}
-              </button>
-            </div>
-          </form>
-          </div>
-        )}
       </div>
       <p className="mt-4 text-xs text-neutral-400">
         სულ: <span className="tabular-nums">{athletes.length}</span> ·{" "}

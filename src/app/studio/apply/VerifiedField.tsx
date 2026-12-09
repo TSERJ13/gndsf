@@ -3,15 +3,22 @@
 import { useEffect, useState, useTransition, type InputHTMLAttributes } from "react";
 import { useT } from "@/lib/i18n/client";
 import { normalizeGePhone } from "@/lib/gosms";
-import { checkCode, sendCode, type Channel } from "./actions";
+import { checkCode as studioCheck, sendCode as studioSend, type Channel } from "./actions";
 import { errorMessages } from "./messages";
 import { EMAIL_CODE_LEN, isEmail, SMS_CODE_LEN } from "./validate";
 
 // A phone or e-mail field that is confirmed in place: button → code → green check.
+type Send = (channel: Channel, raw: string) => Promise<{ id: string } | { error: string }>;
+type Check = (id: string, code: string) => Promise<{ ok: true } | { error: string }>;
+
 export default function VerifiedField({
-  channel, label, inputClass, onVerified, ...props
+  channel, label, inputClass, onVerified, fieldName, send: sendAction = studioSend, check: checkAction = studioCheck, ...props
 }: {
   channel: Channel; label: string; inputClass: string; onVerified: (id: string) => void;
+  /** name/id of the input in the form (defaults to the channel) */
+  fieldName?: string;
+  /** server actions that send and check the code (defaults to the studio ones) */
+  send?: Send; check?: Check;
 } & InputHTMLAttributes<HTMLInputElement>) {
   const t = useT();
   const messages = errorMessages(t);
@@ -43,8 +50,8 @@ export default function VerifiedField({
 
   const send = () =>
     run(async () => {
-      const result = await sendCode(channel, value);
-      if ("error" in result) return setMessage(messages[result.error]);
+      const result = await sendAction(channel, value);
+      if ("error" in result) return setMessage(messages[result.error as keyof typeof messages] ?? messages.failed);
       setId(result.id);
       setCode("");
       setWait(60);
@@ -52,8 +59,8 @@ export default function VerifiedField({
 
   const check = (entered: string) =>
     run(async () => {
-      const result = await checkCode(id, entered);
-      if ("error" in result) return setMessage(messages[result.error]);
+      const result = await checkAction(id, entered);
+      if ("error" in result) return setMessage(messages[result.error as keyof typeof messages] ?? messages.failed);
       setOk(true);
       onVerified(id);
     });
@@ -69,13 +76,13 @@ export default function VerifiedField({
 
   return (
     <div className="col-span-2">
-      <label className="text-[13px] font-medium text-gray-600" htmlFor={channel}>{label}</label>
+      <label className="text-[13px] font-medium text-gray-600" htmlFor={fieldName ?? channel}>{label}</label>
       <div className="flex items-stretch gap-2">
         <div className="relative min-w-0 flex-1">
           <input
             {...props}
-            id={channel}
-            name={channel}
+            id={fieldName ?? channel}
+            name={fieldName ?? channel}
             required
             value={value}
             readOnly={ok}

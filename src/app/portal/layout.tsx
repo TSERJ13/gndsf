@@ -104,7 +104,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <div className="min-h-screen bg-[#f6f5f3] text-neutral-900 flex flex-col">
-      <PortalMobileNav nav={nav} userRole={ROLE_LABELS[user.role]} addHref={user.role === "CLUB_MANAGER" ? "/portal/athletes#add" : undefined} />
+      <PortalMobileNav nav={nav} userRole={ROLE_LABELS[user.role]} addHref={user.role === "CLUB_MANAGER" ? "/portal/athletes/new" : undefined} />
       <div className="flex w-full flex-1">
         <div className="shrink-0 bg-white border-r border-neutral-200 hidden md:block">
           <AdminSidebar nav={nav} userRole={ROLE_LABELS[user.role]} />
