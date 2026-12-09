@@ -5,6 +5,7 @@ import Image from "next/image";
 import MobileNav from "@/components/MobileNav";
 import NativePush from "@/components/NativePush";
 import NavProgress from "@/components/NavProgress";
+import ImageFade from "@/components/ImageFade";
 import AppIntro, { INTRO_BOOT_SCRIPT, INTRO_READY_SCRIPT } from "@/components/AppIntro";
 import LangSwitch from "@/components/LangSwitch";
 import { LangProvider } from "@/lib/i18n/client";
@@ -100,6 +101,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     return (
       <html lang={lang} suppressHydrationWarning>
         <body style={{ fontFamily: SANS }} className="min-h-screen bg-[#f6f5f3] text-neutral-900">
+          <ImageFade />
           <LangProvider lang={lang}>{children}</LangProvider>
         </body>
       </html>
@@ -114,6 +116,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT_SCRIPT }} />
         </head>
         <body style={{ fontFamily: SANS }} className="min-h-screen bg-[#f6f3f1] text-black">
+          <ImageFade />
           <LangProvider lang={lang}>
             <AppIntro />
             <script dangerouslySetInnerHTML={{ __html: INTRO_READY_SCRIPT }} />
@@ -132,6 +135,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT_SCRIPT }} />
       </head>
       <body style={{ fontFamily: SANS }} className={`min-h-screen flex flex-col bg-white text-black pt-[calc(100px+env(safe-area-inset-top))] lg:pt-[190px]`}>
+          <ImageFade />
         <LangProvider lang={lang}>
         <AppIntro />
         <script dangerouslySetInnerHTML={{ __html: INTRO_READY_SCRIPT }} />
