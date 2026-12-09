@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/rbac";
-import { aiConfigured, extractBirthDate, decideVerification, type Extraction } from "@/lib/docai";
+import { aiConfigured, analyzeDocument, decideVerification, type AthleteCtx, type Extraction } from "@/lib/docai";
 import { mailConfigured, sendLeadershipNotice } from "@/lib/mail";
 import { CATEGORY_LABELS, categoryForYear } from "@/lib/labels";
 
@@ -68,14 +68,33 @@ export async function registerAthleteDoc(input: {
 // and this one has no access check of its own (callers do assertAccess).
 async function runDocVerification(
   docId: string,
-  extractor: (url: string, contentType: string) => Promise<Extraction> = extractBirthDate,
+  extractor: (url: string, contentType: string, athlete: AthleteCtx) => Promise<Extraction> = analyzeDocument,
 ) {
   const doc = await db.athleteDocument.findUniqueOrThrow({
     where: { id: docId },
     include: { athlete: { include: { clubMemberships: { where: { endDate: null }, include: { club: true } } } } },
   });
-  const extraction = await extractor(doc.url, doc.contentType);
-  const verdict = decideVerification(extraction, doc.athlete.birthDate);
+  const a0 = doc.athlete;
+  let citizenshipName: string | null = null;
+  if (a0.citizenship) {
+    try {
+      citizenshipName = new Intl.DisplayNames(["en"], { type: "region" }).of(a0.citizenship) ?? a0.citizenship;
+    } catch {
+      citizenshipName = a0.citizenship;
+    }
+  }
+  const ctx: AthleteCtx = {
+    firstName: a0.firstName,
+    lastName: a0.lastName,
+    firstNameEn: a0.firstNameEn,
+    lastNameEn: a0.lastNameEn,
+    birthDate: a0.birthDate,
+    citizenshipName,
+    personalNumber: a0.personalNumber,
+    photoUrl: a0.photoUrl,
+  };
+  const extraction = await extractor(doc.url, doc.contentType, ctx);
+  const verdict = decideVerification(extraction, ctx);
 
   await db.athleteDocument.update({
     where: { id: docId },
@@ -95,7 +114,7 @@ async function runDocVerification(
         detail: `${doc.athlete.gid}: ${verdict.note}`,
       },
     });
-    if (mailConfigured() && verdict.extracted) {
+    if (mailConfigured() && verdict.extracted && verdict.birthMismatch) {
       const a = doc.athlete;
       const year = new Date().getFullYear();
       const catNow = CATEGORY_LABELS[categoryForYear(a.birthDate, year)];
@@ -143,7 +162,7 @@ export async function verifyAthleteDoc(formData: FormData) {
   if (!aiConfigured()) redirect(`/portal/athletes/${doc.athleteId}/documents?ai=off`);
   await runDocVerification(id);
   revalidatePath(`/portal/athletes/${doc.athleteId}/documents`);
-  redirect(`/portal/athletes/${doc.athleteId}/documents?ai=done`);
+  redirect(`/portal/athletes/${doc.athleteId}/documents`);
 }
 
 export async function deleteAthleteDoc(formData: FormData) {
