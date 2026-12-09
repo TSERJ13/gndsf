@@ -3,7 +3,8 @@
 // to the Gemini API and asks for the date of birth as strict JSON.
 
 // gemini-1.5-flash was retired by Google (404); override with GEMINI_MODEL if needed
-const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+// Models are tried in order; Google retires models often, so keep fallbacks.
+const MODELS = [process.env.GEMINI_MODEL, "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-flash-latest"].filter(Boolean) as string[];
 const IMAGE_MAX = 5 * 1024 * 1024; // API limit per image
 
 export function aiConfigured(): boolean {
@@ -34,14 +35,7 @@ export async function extractBirthDate(
       "or like 12 AUG 2013 / 12 АВГ 2013 in passports. Respond with ONLY this JSON, no other text: " +
       '{"found": true, "birthDate": "YYYY-MM-DD"} or {"found": false}';
 
-    const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${process.env.GEMINI_API_KEY}`;
-
-    const res = await fetch(API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
+    const body = JSON.stringify({
         contents: [
           {
             parts: [
@@ -60,8 +54,15 @@ export async function extractBirthDate(
         generationConfig: {
           responseMimeType: "application/json",
         },
-      }),
-    });
+      });
+
+    let res: Response | null = null;
+    for (const m of MODELS) {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${process.env.GEMINI_API_KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body });
+      if (res.status !== 404) break;
+      console.error("docai model unavailable:", m);
+    }
+    if (!res) return { ok: false, reason: "error" };
 
     if (!res.ok) {
       console.error("docai api error:", res.status, await res.text().catch(() => ""));

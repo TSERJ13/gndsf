@@ -75,7 +75,7 @@ export default function DocUploader({ athleteId }: { athleteId: string }) {
         className={`mt-4 flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors hover:border-[#8B1E0F] hover:bg-[#8B1E0F]/5 ${over ? "border-[#8B1E0F] bg-[#8B1E0F]/10" : picked ? "border-green-500 bg-green-50" : "border-neutral-300"}`}
       >
         <UploadCloud size={28} className={picked ? "text-green-600" : "text-neutral-400"} />
-        <span className="max-w-full truncate text-[14px] font-semibold text-neutral-800">{picked ?? (over ? "გაუშვით აქ" : "ჩააგდეთ ფაილი ან დააჭირეთ არჩევას")}</span>
+        <span className="max-w-full truncate text-[14px] font-semibold text-neutral-800">{picked ?? (over ? "გაუშვით აქ" : "ჩააგდეთ ფაილი ან აირჩიეთ")}</span>
         <span className="text-[12px] text-neutral-500">PDF, JPG, PNG, Word · მაქს. 10 MB</span>
         <input
           ref={inputRef}
