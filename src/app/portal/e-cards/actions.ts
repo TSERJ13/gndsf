@@ -99,17 +99,35 @@ export async function approveRegistration(id: string) {
     where: { id },
     data: { status: "APPROVED" },
   });
+  await db.auditLog.create({
+    data: {
+      userId: user.id,
+      action: "ECARD_APPROVE",
+      entity: "Athlete",
+      entityId: athlete.id,
+      detail: `${reg.firstName} ${reg.lastName} — ${athlete.gid}`,
+    },
+  });
 
   revalidatePath("/portal/e-cards");
   revalidatePath("/portal/athletes");
 }
 
 export async function rejectRegistration(id: string) {
-  await requireRole(["SUPER_ADMIN", "VICE_PRESIDENT", "PRESIDENT"]);
+  const user = await requireRole(["SUPER_ADMIN", "VICE_PRESIDENT", "PRESIDENT"]);
 
-  await db.athleteRegistration.update({
+  const reg = await db.athleteRegistration.update({
     where: { id },
     data: { status: "REJECTED" },
+  });
+  await db.auditLog.create({
+    data: {
+      userId: user.id,
+      action: "ECARD_REJECT",
+      entity: "AthleteRegistration",
+      entityId: id,
+      detail: `${reg.firstName} ${reg.lastName}`,
+    },
   });
 
   revalidatePath("/portal/e-cards");

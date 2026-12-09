@@ -28,6 +28,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     }
   }
 
+  let pendingEcards = 0;
+  if (can(user, "ECARD_REVIEW")) {
+    try {
+      pendingEcards = await db.athleteRegistration.count({ where: { status: "PENDING" } });
+    } catch (err) {
+      console.error("Failed to count pending e-cards:", err);
+    }
+  }
+
   let pendingAthletes = 0;
   if (can(user, "ATHLETE_APPROVE") || user.role === "CLUB_MANAGER") {
     try {
@@ -49,7 +58,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/portal", label: "დაფა", show: !organizerOnly },
     { href: "/portal/workspace", label: "სამუშაო სივრცე", show: !organizerOnly },
     { href: "/portal/mail", label: "ფოსტა", show: can(user, "MAIL_ACCESS") },
-    { href: "/portal/e-cards", label: "E-Cards", show: can(user, "ECARD_REVIEW") },
+    { href: "/portal/e-cards", label: pendingEcards > 0 ? `E-Cards (${pendingEcards})` : "E-Cards", show: can(user, "ECARD_REVIEW") },
     {
       href: "/portal/club-registrations",
       label: pendingSignups > 0 ? `სტუდიის მოთხოვნები (${pendingSignups})` : "სტუდიის მოთხოვნები",

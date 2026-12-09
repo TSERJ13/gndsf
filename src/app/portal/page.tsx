@@ -1,6 +1,6 @@
 import Link from "next/link";
 import FadeImg from "@/components/FadeImg";
-import { Building2, ChevronRight, HeartHandshake, Trophy, Users, Newspaper, Check, User } from "lucide-react";
+import { Building2, ChevronRight, HeartHandshake, Trophy, Users, Newspaper, Check, User, History, ChevronDown, CreditCard } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireUser, clubScope, can } from "@/lib/rbac";
 import { auditLabel, timeAgo } from "@/lib/auditLabels";
@@ -26,7 +26,7 @@ export default async function Dashboard() {
   const federation = !scope;
   const reviewer = can(user, "ATHLETE_APPROVE");
 
-  const [athletes, couples, clubs, competitions, pendingAthletes, returnedAthletes, pendingStudios, pendingEdits, pendingTransfers, audit, club, soloCount, clubTransfers] =
+  const [athletes, couples, clubs, competitions, pendingAthletes, returnedAthletes, pendingStudios, pendingEcards, pendingEdits, pendingTransfers, audit, club, soloCount, clubTransfers] =
     await Promise.all([
       safe(db.athlete.count({ where: { isActive: true, status: "APPROVED", ...inClub } }), 0),
       safe(db.partnership.count({ where: { endDate: null, ...coupleWhere } }), 0),
@@ -35,6 +35,7 @@ export default async function Dashboard() {
       safe(db.athlete.count({ where: { status: "PENDING", ...inClub } }), 0),
       scope ? safe(db.athlete.count({ where: { status: "REJECTED", ...inClub } }), 0) : 0,
       can(user, "CLUB_SIGNUP_REVIEW") ? safe(db.clubRegistration.count({ where: { status: "PENDING" } }), 0) : 0,
+      can(user, "ECARD_REVIEW") ? safe(db.athleteRegistration.count({ where: { status: "PENDING" } }), 0) : 0,
       can(user, "ATHLETE_EDIT_REVIEW") ? safe(db.athleteEditRequest.count({ where: { status: "PENDING" } }), 0) : 0,
       federation ? safe(db.clubTransferRequest.count({ where: { status: "PENDING" } }), 0) : 0,
       federation
@@ -57,6 +58,7 @@ export default async function Dashboard() {
   // What needs a decision now, most urgent first.
   const todo = [
     reviewer && pendingAthletes > 0 && { n: pendingAthletes, text: "ათლეტი ელოდება დამტკიცებას", href: "/portal/athletes?status=PENDING" },
+    pendingEcards > 0 && { n: pendingEcards, text: "E-Card განაცხადი — მისანიჭებელია", href: "/portal/e-cards" },
     pendingStudios > 0 && { n: pendingStudios, text: "სტუდიის განაცხადი", href: "/portal/club-registrations" },
     pendingEdits > 0 && { n: pendingEdits, text: "მონაცემების შეცვლის მოთხოვნა", href: "/portal/edit-requests" },
     pendingTransfers > 0 && { n: pendingTransfers, text: "ტრანსფერის მოთხოვნა", href: "/portal/transfers" },
@@ -77,6 +79,7 @@ export default async function Dashboard() {
         { label: "წყვილები", hint: "მოქმედი", href: "/portal/partnerships", icon: HeartHandshake, value: couples },
         { label: "სტუდიები", hint: "დამატება და მართვა", href: "/portal/clubs", icon: Building2, value: clubs },
         { label: "შეჯიბრებები", hint: "შექმნა და შედეგები", href: "/portal/competitions", icon: Trophy, value: competitions },
+        { label: "E-Cards", hint: "განაცხადები და მინიჭება", href: "/portal/e-cards", icon: CreditCard, badge: pendingEcards || undefined },
         { label: "სიახლეები", hint: "დაწერა და გამოქვეყნება", href: "/portal/news", icon: Newspaper },
       ];
 
@@ -190,25 +193,36 @@ export default async function Dashboard() {
       </section>
 
       {federation && (
-        <section>
-          <h2 className="mb-3 text-[13px] font-bold text-neutral-500">ბოლო ცვლილებები</h2>
-          <ul className={`${card} divide-y divide-neutral-100`}>
+        <details className={`${card} group overflow-hidden`}>
+          <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 transition-colors hover:bg-neutral-50 [&::-webkit-details-marker]:hidden">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#8B1E0F]/10 text-[#8B1E0F]">
+              <History size={18} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-bold text-neutral-900">ბოლო ცვლილებები</span>
+              <span className="block truncate text-[12px] text-neutral-500">
+                {audit[0] ? `${auditLabel(audit[0].action)} · ${timeAgo(audit[0].createdAt)}` : "ჯერ არაფერი"}
+              </span>
+            </span>
+            <ChevronDown size={20} className="shrink-0 text-neutral-400 transition-transform group-open:rotate-180" />
+          </summary>
+          <ul className="divide-y divide-neutral-100 border-t border-neutral-100">
             {audit.map((a) => (
-              <li key={a.id} className="flex gap-3 px-4 py-3">
+              <li key={a.id} className="flex gap-3 px-4 py-2.5">
                 <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#c49a5b]" />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <span className="text-[14px] font-bold text-neutral-900">{auditLabel(a.action)}</span>
+                    <span className="text-[13.5px] font-semibold text-neutral-900">{auditLabel(a.action)}</span>
                     <span className="text-[12px] text-neutral-400">{timeAgo(a.createdAt)}</span>
                   </div>
-                  {a.detail && <div className="mt-0.5 break-words text-[13px] text-neutral-600">{a.detail}</div>}
-                  <div className="mt-0.5 text-[12px] text-neutral-400">{a.user?.name ?? "სისტემა"}</div>
+                  {a.detail && <div className="mt-0.5 break-words text-[12.5px] text-neutral-600">{a.detail}</div>}
+                  <div className="text-[11.5px] text-neutral-400">{a.user?.name ?? "სისტემა"}</div>
                 </div>
               </li>
             ))}
             {audit.length === 0 && <li className="px-4 py-6 text-center text-neutral-400">ჯერ არაფერი.</li>}
           </ul>
-        </section>
+        </details>
       )}
     </div>
   );
