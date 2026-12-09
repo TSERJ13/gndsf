@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Menu, Plus, Settings, X } from "lucide-react";
+import { LayoutDashboard, LayoutGrid, Plus, Settings, X } from "lucide-react";
 import { ICONS, type NavItem } from "./AdminSidebar";
 import { useT } from "@/lib/i18n/client";
 
@@ -113,7 +113,7 @@ export default function PortalMobileNav({ nav, userRole, addHref }: { nav: NavIt
             onClick={() => setOpen(true)}
             className={`flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium ${moreActive ? "text-[#8B1E0F]" : "text-neutral-500"}`}
           >
-            <Menu size={23} strokeWidth={moreActive ? 2.4 : 1.8} />
+            <LayoutGrid size={23} strokeWidth={moreActive ? 2.4 : 1.8} />
             <span>{t("მეტი")}</span>
           </button>
         </div>
