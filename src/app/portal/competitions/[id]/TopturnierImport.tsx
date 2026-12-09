@@ -31,7 +31,7 @@ export function TopturnierImport({ eventId }: { eventId: string }) {
   const [doneMsg, setDoneMsg] = useState<string | null>(null);
 
   const input =
-    "rounded border border-neutral-300 bg-white px-2 py-1.5 text-sm outline-none focus:border-neutral-900";
+    "rounded-lg border border-neutral-300 bg-white px-2 py-1.5 text-sm outline-none focus:border-[#8B1E0F]";
 
   async function handleParse() {
     setBusy(true);
@@ -95,7 +95,7 @@ export function TopturnierImport({ eventId }: { eventId: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="rounded border border-neutral-300 px-3 py-1.5 text-xs text-neutral-600 hover:bg-neutral-50"
+        className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs text-neutral-600 hover:bg-neutral-50"
       >
         TopTurnier-დან შემოტანა
       </button>
@@ -138,7 +138,7 @@ export function TopturnierImport({ eventId }: { eventId: string }) {
               type="button"
               disabled={busy || !rawText.trim()}
               onClick={handleParse}
-              className="rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+              className="rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909] disabled:opacity-50"
             >
               {busy ? "მუშავდება..." : "დაპარსვა და გადახედვა"}
             </button>
@@ -147,16 +147,16 @@ export function TopturnierImport({ eventId }: { eventId: string }) {
       )}
 
       {errorMsg && (
-        <p className="mt-3 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">{errorMsg}</p>
+        <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">{errorMsg}</p>
       )}
       {doneMsg && (
-        <p className="mt-3 rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">{doneMsg}</p>
+        <p className="mt-3 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">{doneMsg}</p>
       )}
 
       {rows && (
         <div className="mt-3">
           {warnings.length > 0 && (
-            <ul className="mb-3 space-y-1 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            <ul className="mb-3 space-y-1 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
               {warnings.map((w, i) => (
                 <li key={i}>⚠ {w}</li>
               ))}
@@ -233,7 +233,7 @@ export function TopturnierImport({ eventId }: { eventId: string }) {
               type="button"
               disabled={busy}
               onClick={handleCommit}
-              className="rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+              className="rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909] disabled:opacity-50"
             >
               {busy ? "ფიქსირდება..." : `${rows.length} შედეგის დაფიქსირება`}
             </button>

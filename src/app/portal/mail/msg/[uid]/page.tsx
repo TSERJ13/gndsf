@@ -93,8 +93,8 @@ export default async function MailMessage({
       </div>
 
       {box === "inbox" && (
-        <form action={composeMail} className="mt-6 rounded-lg border border-neutral-200 bg-white p-5">
-          <h2 className="font-semibold">პასუხი</h2>
+        <form action={composeMail} className="mt-6 rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
+          <h2 className="text-[16px] font-bold text-neutral-900">პასუხი</h2>
           <input type="hidden" name="to" value={replyTo} />
           <input
             type="hidden"
@@ -107,9 +107,9 @@ export default async function MailMessage({
             rows={6}
             required
             placeholder="თქვენი პასუხი…"
-            className="mt-3 w-full rounded border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-900"
+            className="mt-3 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]"
           />
-          <button className="mt-3 rounded bg-neutral-900 px-5 py-2 text-sm font-medium text-white hover:bg-neutral-700">
+          <button className="mt-3 rounded-xl bg-[#8B1E0F] px-5 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
             პასუხის გაგზავნა
           </button>
         </form>

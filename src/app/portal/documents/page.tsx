@@ -1,3 +1,5 @@
+import PageTitle from "@/components/portal/PageTitle";
+import { FileText } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
 import { fmtDate } from "@/lib/labels";
@@ -16,22 +18,22 @@ export default async function AdminDocuments({
   const docs = await db.document.findMany({ orderBy: { createdAt: "desc" } });
 
   const input =
-    "mt-1 w-full rounded border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-900";
+    "mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]";
   const label = "text-xs uppercase tracking-wider text-neutral-500";
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold">დოკუმენტები</h1>
+      <PageTitle icon={FileText}>დოკუმენტები</PageTitle>
       <p className="mt-1 text-sm text-neutral-500">
         წესდება, რეგლამენტები, ფორმები — PDF ფაილები საჯარო გვერდისთვის.
       </p>
       {ok && (
-        <p className="mt-4 rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">
+        <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
           {ok === "uploaded" ? "დოკუმენტი აიტვირთა — უკვე ჩანს საიტზე." : "დოკუმენტი წაიშალა."}
         </p>
       )}
       {error && (
-        <p className="mt-4 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
           {error === "type"
             ? "მხოლოდ PDF ფაილია დაშვებული."
             : error === "size"
@@ -43,7 +45,7 @@ export default async function AdminDocuments({
       )}
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_320px]">
-        <ul className="h-fit divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
+        <ul className="h-fit divide-y divide-neutral-100 rounded-2xl border border-neutral-200 bg-white shadow-sm">
           {docs.map((d) => (
             <li key={d.id} className="flex items-center justify-between gap-3 px-4 py-3">
               <div>
@@ -65,8 +67,8 @@ export default async function AdminDocuments({
           {docs.length === 0 && <li className="px-4 py-6 text-sm text-neutral-500">დოკუმენტები არ არის.</li>}
         </ul>
 
-        <form action={uploadDocument} className="h-fit rounded-lg border border-neutral-200 bg-white p-5">
-          <h2 className="font-semibold">ატვირთვა</h2>
+        <form action={uploadDocument} className="h-fit rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
+          <h2 className="text-[16px] font-bold text-neutral-900">ატვირთვა</h2>
           <div className="mt-4 space-y-3">
             <div>
               <label className={label} htmlFor="title">სათაური</label>
@@ -85,7 +87,7 @@ export default async function AdminDocuments({
               <label className={label} htmlFor="file">PDF ფაილი (მაქს. 15 MB)</label>
               <input id="file" name="file" type="file" accept="application/pdf" required className={`${input} file:mr-3 file:rounded file:border-0 file:bg-neutral-100 file:px-3 file:py-1`} />
             </div>
-            <button className="w-full rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700">
+            <button className="w-full rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
               ატვირთვა
             </button>
           </div>

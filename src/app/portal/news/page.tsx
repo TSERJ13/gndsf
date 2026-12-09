@@ -1,3 +1,5 @@
+import PageTitle from "@/components/portal/PageTitle";
+import { Newspaper } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
@@ -17,7 +19,7 @@ export default async function AdminNews({
   const news = await db.news.findMany({ orderBy: { publishedAt: { sort: "desc", nulls: "first" } } });
 
   const input =
-    "mt-1 w-full rounded border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-900";
+    "mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]";
   const label = "text-xs uppercase tracking-wider text-neutral-500";
 
   const MSG: Record<string, string> = {
@@ -29,18 +31,18 @@ export default async function AdminNews({
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold">სიახლეები</h1>
+      <PageTitle icon={Newspaper}>სიახლეები</PageTitle>
       {ok && MSG[ok] && (
-        <p className="mt-4 rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">{MSG[ok]}</p>
+        <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">{MSG[ok]}</p>
       )}
       {error && (
-        <p className="mt-4 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
           სათაური და ტექსტი სავალდებულოა.
         </p>
       )}
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_360px]">
-        <ul className="h-fit divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
+        <ul className="h-fit divide-y divide-neutral-100 rounded-2xl border border-neutral-200 bg-white shadow-sm">
           {news.map((n) => (
             <li key={n.id} className="flex items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
@@ -58,7 +60,7 @@ export default async function AdminNews({
               <div className="flex shrink-0 items-center gap-2">
                 <Link
                   href={`/portal/news/${n.id}`}
-                  className="rounded border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-50"
+                  className="rounded-lg border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-50"
                 >
                   რედაქტირება
                 </Link>
@@ -74,8 +76,8 @@ export default async function AdminNews({
           {news.length === 0 && <li className="px-4 py-6 text-sm text-neutral-500">სიახლეები არ არის.</li>}
         </ul>
 
-        <form action={createNews} className="h-fit rounded-lg border border-neutral-200 bg-white p-5">
-          <h2 className="font-semibold">ახალი სიახლე</h2>
+        <form action={createNews} className="h-fit rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
+          <h2 className="text-[16px] font-bold text-neutral-900">ახალი სიახლე</h2>
           <div className="mt-4 space-y-3">
             <div>
               <label className={label} htmlFor="title">სათაური</label>
@@ -117,7 +119,7 @@ export default async function AdminNews({
               <label className={label} htmlFor="publishedAtOverride">გამოქვეყნების დრო (არასავალდებულო)</label>
               <input id="publishedAtOverride" name="publishedAtOverride" type="datetime-local" className={input} />
             </div>
-            <button className="w-full rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700">
+            <button className="w-full rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
               შენახვა
             </button>
           </div>

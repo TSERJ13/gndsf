@@ -194,7 +194,7 @@ export default async function AthleteProfile({
                       type="text"
                       defaultValue={athlete.firstName}
                       required
-                      className="w-full rounded border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-900"
+                      className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]"
                     />
                   </div>
                   <div>
@@ -207,7 +207,7 @@ export default async function AthleteProfile({
                       type="text"
                       defaultValue={athlete.lastName}
                       required
-                      className="w-full rounded border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-900"
+                      className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]"
                     />
                   </div>
                 </div>
@@ -222,7 +222,7 @@ export default async function AthleteProfile({
                       name="firstNameEn"
                       type="text"
                       defaultValue={athlete.firstNameEn || ""}
-                      className="w-full rounded border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-900"
+                      className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]"
                     />
                   </div>
                   <div>
@@ -234,7 +234,7 @@ export default async function AthleteProfile({
                       name="lastNameEn"
                       type="text"
                       defaultValue={athlete.lastNameEn || ""}
-                      className="w-full rounded border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-900"
+                      className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]"
                     />
                   </div>
                 </div>
@@ -249,13 +249,13 @@ export default async function AthleteProfile({
                     type="date"
                     defaultValue={athlete.birthDate.toISOString().split('T')[0]}
                     required
-                    className="w-full rounded border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-900"
+                    className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]"
                   />
                 </div>
 
                 <button
                   type="submit"
-                  className="mt-6 w-full rounded-lg bg-neutral-900 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-800"
+                  className="mt-6 w-full rounded-xl bg-[#8B1E0F] py-2.5 text-sm font-semibold text-white transition hover:bg-[#741909]"
                 >
                   {isRegistry ? "ცვლილებების შენახვა" : "მოთხოვნის გაგზავნა"}
                 </button>

@@ -36,12 +36,12 @@ export default async function WorkspacePage({
       </div>
 
       {notify === "failed" && (
-        <p className="mt-4 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
           შეტყობინების გაგზავნა ვერ მოხერხდა — სცადეთ ხელახლა.
         </p>
       )}
       {notify === "config" && (
-        <p className="mt-4 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
           ფოსტის გაგზავნა არ არის კონფიგურირებული (SMTP).
         </p>
       )}

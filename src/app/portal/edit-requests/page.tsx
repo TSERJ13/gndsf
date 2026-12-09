@@ -1,3 +1,5 @@
+import PageTitle from "@/components/portal/PageTitle";
+import { FileText } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireStaff, can } from "@/lib/rbac";
 import { redirect } from "next/navigation";
@@ -25,11 +27,11 @@ export default async function EditRequestsPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold mb-6">პროფილის შეცვლის მოთხოვნები</h1>
+      <PageTitle icon={FileText}>პროფილის შეცვლის მოთხოვნები</PageTitle>
       
       <div className="bg-white rounded-xl shadow-sm border border-neutral-200 overflow-hidden">
         <table className="w-full text-sm">
-          <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wider text-neutral-500 border-b border-neutral-200">
+          <thead className="bg-neutral-50 text-left text-[12px] font-semibold text-neutral-500 border-b border-neutral-200">
             <tr>
               <th className="px-6 py-4 font-semibold">სპორტსმენი</th>
               <th className="px-6 py-4 font-semibold">მოთხოვნილი შეცვლა</th>
@@ -72,7 +74,7 @@ export default async function EditRequestsPage() {
                     </form>
                     <form action={approveEditRequest}>
                       <input type="hidden" name="id" value={req.id} />
-                      <button className="rounded bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-neutral-800 transition-colors shadow-sm">
+                      <button className="rounded-xl bg-[#8B1E0F] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#741909] transition-colors shadow-sm">
                         დადასტურება
                       </button>
                     </form>

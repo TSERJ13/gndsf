@@ -1,3 +1,5 @@
+import PageTitle from "@/components/portal/PageTitle";
+import { Trophy } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireRole, REGISTRY_ADMINS, can } from "@/lib/rbac";
@@ -28,42 +30,48 @@ export default async function AdminCompetitions({
   });
 
   const input =
-    "mt-1 w-full rounded border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-900";
+    "mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]";
   const label = "text-xs uppercase tracking-wider text-neutral-500";
 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">შეჯიბრებები</h1>
+        <PageTitle icon={Trophy}>შეჯიბრებები</PageTitle>
         {(user.role === "SUPER_ADMIN" || user.role === "PRESIDENT") && (
           <form action={rescoreAllAction}>
-            <button className="rounded border border-neutral-300 px-4 py-2 text-sm hover:border-neutral-900">
+            <button className="rounded-full border border-neutral-300 bg-white px-4 py-2 text-[13px] font-semibold hover:border-[#8B1E0F] hover:text-[#8B1E0F]">
               ყველა ქულის გადათვლა
             </button>
           </form>
         )}
       </div>
       {rescored && (
-        <p className="mt-4 rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">
+        <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
           გადაითვალა: {rescored.split("-")[0]} ივენთი, {rescored.split("-")[1]} შედეგი. რეიტინგი განახლდა.
         </p>
       )}
-      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_320px]">
-        <ul className="h-fit divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
+        <ul className="h-fit divide-y divide-neutral-100 rounded-2xl border border-neutral-200 bg-white shadow-sm">
           {comps.map((c) => (
             <li key={c.id}>
               <Link
                 href={`/portal/competitions/${c.id}`}
                 className="flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-neutral-50"
               >
-                <div>
-                  <div className="text-sm font-medium">{c.name}</div>
-                  <div className="mt-0.5 text-xs text-neutral-500">
-                    {c.city} · {fmtDate(c.startDate)} · {TYPE_LABELS[c.type]}
+                <div className="min-w-0">
+                  <div className="truncate text-[15px] font-semibold text-neutral-900">{c.name}</div>
+                  <div className="mt-0.5 text-[12.5px] text-neutral-500">
+                    {c.city} · {fmtDate(c.startDate)}
                   </div>
                 </div>
-                <div className="text-xs tabular-nums text-neutral-500">
-                  {c._count.events} ივენთი {c.isPublished ? "· გამოქვეყნებული" : ""}
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-semibold text-neutral-600">
+                    {(TYPE_LABELS[c.type] ?? c.type).split(" (")[0]}
+                  </span>
+                  <span className="text-[12px] tabular-nums text-neutral-500">{c._count.events} ივენთი</span>
+                  <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${c.isPublished ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>
+                    {c.isPublished ? "გამოქვეყნებული" : "დრაფტი"}
+                  </span>
                 </div>
               </Link>
             </li>
@@ -74,8 +82,8 @@ export default async function AdminCompetitions({
         </ul>
 
         {canManage && (
-          <form action={createCompetition} className="h-fit rounded-lg border border-neutral-200 bg-white p-5">
-            <h2 className="font-semibold">ახალი შეჯიბრება</h2>
+          <form action={createCompetition} className="h-fit rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
+            <h2 className="text-[16px] font-bold text-neutral-900">ახალი შეჯიბრება</h2>
             <div className="mt-4 space-y-3">
               <div>
                 <label className={label} htmlFor="name">დასახელება</label>
@@ -97,7 +105,7 @@ export default async function AdminCompetitions({
                   <option value="INTERNATIONAL">{TYPE_LABELS.INTERNATIONAL}</option>
                 </select>
               </div>
-              <button className="w-full rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-700">
+              <button className="w-full rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#741909]">
                 შექმნა
               </button>
             </div>

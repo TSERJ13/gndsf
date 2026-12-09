@@ -1,3 +1,5 @@
+import PageTitle from "@/components/portal/PageTitle";
+import { User } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
@@ -29,7 +31,7 @@ export default async function SoloPage() {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="text-[26px] font-bold leading-tight text-neutral-900">სოლო</h1>
+        <PageTitle icon={User}>სოლო</PageTitle>
         <p className="mt-1 text-[14px] text-neutral-500">ათლეტები, რომლებსაც ამჟამად წყვილი არ ჰყავთ.</p>
       </header>
 

@@ -34,7 +34,7 @@ export default async function AdminMail({
   }
 
   const input =
-    "mt-1 w-full rounded border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-900";
+    "mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]";
   const label = "text-xs uppercase tracking-wider text-neutral-500";
 
   const MSG: Record<string, string> = {
@@ -54,7 +54,7 @@ export default async function AdminMail({
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">ფოსტა</h1>
+        <h1 className="text-[24px] font-bold leading-tight text-neutral-900">ფოსტა</h1>
         {account && (
           <div className="flex items-center gap-3 text-sm text-neutral-500">
             {account.email}
@@ -66,16 +66,16 @@ export default async function AdminMail({
       </div>
 
       {ok && MSG[ok] && (
-        <p className="mt-4 rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">{MSG[ok]}</p>
+        <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">{MSG[ok]}</p>
       )}
       {error && ERR[error] && (
-        <p className="mt-4 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">{ERR[error]}</p>
+        <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">{ERR[error]}</p>
       )}
 
       {!account ? (
         <div className="mt-6 max-w-md">
-          <form action={connectMailbox} className="rounded-lg border border-neutral-200 bg-white p-5">
-            <h2 className="font-semibold">ფოსტის დაკავშირება</h2>
+          <form action={connectMailbox} className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
+            <h2 className="text-[16px] font-bold text-neutral-900">ფოსტის დაკავშირება</h2>
             <p className="mt-1 text-xs text-neutral-500">
               შეიყვანეთ თქვენი @gndsf.ge ყუთის მონაცემები. პაროლი ინახება
               დაშიფრული (AES-256) და მოწმდება Titan-თან შენახვამდე.
@@ -89,7 +89,7 @@ export default async function AdminMail({
                 <label className={label} htmlFor="m-pass">პაროლი</label>
                 <input id="m-pass" name="password" type="password" required className={input} />
               </div>
-              <button className="w-full rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700">
+              <button className="w-full rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
                 დაკავშირება
               </button>
               <p className="text-xs text-neutral-400">
@@ -129,7 +129,7 @@ export default async function AdminMail({
               </Link>
             </div>
 
-            <ul className="mt-4 divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
+            <ul className="mt-4 divide-y divide-neutral-100 rounded-2xl border border-neutral-200 bg-white shadow-sm">
               {listError && (
                 <li className="px-4 py-6 text-sm text-red-700">
                   ფოსტასთან დაკავშირება ვერ მოხერხდა — სცადეთ განახლება, ან გათიშეთ და ხელახლა დააკავშირეთ.
@@ -159,8 +159,8 @@ export default async function AdminMail({
             </ul>
           </div>
 
-          <form action={composeMail} className="h-fit rounded-lg border border-neutral-200 bg-white p-5">
-            <h2 className="font-semibold">ახალი წერილი</h2>
+          <form action={composeMail} className="h-fit rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
+            <h2 className="text-[16px] font-bold text-neutral-900">ახალი წერილი</h2>
             <div className="mt-4 space-y-3">
               <div>
                 <label className={label} htmlFor="c-to">მიმღები</label>
@@ -174,7 +174,7 @@ export default async function AdminMail({
                 <label className={label} htmlFor="c-body">ტექსტი</label>
                 <textarea id="c-body" name="body" rows={8} required className={input} />
               </div>
-              <button className="w-full rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700">
+              <button className="w-full rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
                 გაგზავნა
               </button>
               <p className="text-xs text-neutral-400">

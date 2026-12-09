@@ -1,3 +1,5 @@
+import PageTitle from "@/components/portal/PageTitle";
+import { CalendarDays } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
 import { fmtDate } from "@/lib/labels";
@@ -36,38 +38,38 @@ export default async function AdminCalendar({
   const colors = await getEventColors();
 
   const input =
-    "mt-1 w-full rounded border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-900";
+    "mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]";
   const label = "text-xs uppercase tracking-wider text-neutral-500";
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold">კალენდარი</h1>
+      <PageTitle icon={CalendarDays}>კალენდარი</PageTitle>
       {ok && (
-        <p className="mt-4 rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">
+        <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
           {ok === "created" ? "ივენთი დაემატა — უკვე ჩანს კალენდარში." : ok === "updated" ? "ცვლილებები შენახულია." : ok === "colors" ? "ფერები შენახულია." : "ივენთი წაიშალა."}
         </p>
       )}
       {error && (
-        <p className="mt-4 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
           {error === "colors" ? "ფერები ვერ შეინახა." : "სახელი, ქალაქი და თარიღი სავალდებულოა."}
         </p>
       )}
 
-      <form action={saveEventColors} className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border border-neutral-200 bg-white p-4 text-sm">
+      <form action={saveEventColors} className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-neutral-200 bg-white shadow-sm p-4 text-sm">
         <span className="font-semibold">ფერები საიტზე</span>
         {EVENT_KINDS.map((kind) => (
           <label key={`${kind}-${colors[kind]}`} className="flex items-center gap-2">
-            <input type="color" name={kind} defaultValue={colors[kind]} className="h-8 w-10 cursor-pointer rounded border border-neutral-300 bg-white" />
+            <input type="color" name={kind} defaultValue={colors[kind]} className="h-8 w-10 cursor-pointer rounded-lg border border-neutral-300 bg-white" />
             {KIND_LABELS[kind]}
           </label>
         ))}
-        <button className="rounded bg-neutral-900 px-4 py-2 font-medium text-white hover:bg-neutral-700">შენახვა</button>
+        <button className="rounded-xl bg-[#8B1E0F] px-4 py-2 font-semibold text-white hover:bg-[#741909]">შენახვა</button>
         <button name="reset" value="1" className="text-neutral-500 underline">საწყისი ფერები</button>
         <span className="w-full text-xs text-neutral-500">კონგრესის ფერი ეძლევა ივენთს, რომლის დასახელებაშიც წერია „კონგრესი“.</span>
       </form>
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_320px]">
-        <ul className="h-fit divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
+        <ul className="h-fit divide-y divide-neutral-100 rounded-2xl border border-neutral-200 bg-white shadow-sm">
           {events.map((e) => (
             <li key={e.id} className="px-4 py-3">
               <div className="flex items-center justify-between gap-3">
@@ -86,7 +88,7 @@ export default async function AdminCalendar({
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <a href={`?edit=${e.id}`} className="rounded border border-neutral-300 px-3 py-1 text-xs text-neutral-700 hover:bg-neutral-50">
+                  <a href={`?edit=${e.id}`} className="rounded-lg border border-neutral-300 px-3 py-1 text-xs text-neutral-700 hover:bg-neutral-50">
                     ჩასწორება
                   </a>
                   <form action={deleteEvent}>
@@ -118,8 +120,8 @@ export default async function AdminCalendar({
                   </div>
                   <TypeChoice intl={e.isIntl} colors={colors} />
                   <div className="flex justify-end gap-2 sm:col-span-2">
-                    <a href="/portal/calendar" className="rounded border border-neutral-300 px-4 py-2 text-sm">გაუქმება</a>
-                    <button className="rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700">შენახვა</button>
+                    <a href="/portal/calendar" className="rounded-lg border border-neutral-300 px-4 py-2 text-sm">გაუქმება</a>
+                    <button className="rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">შენახვა</button>
                   </div>
                 </form>
               )}
@@ -128,8 +130,8 @@ export default async function AdminCalendar({
           {events.length === 0 && <li className="px-4 py-6 text-sm text-neutral-500">ივენთები არ არის.</li>}
         </ul>
 
-        <form action={createEvent} className="h-fit rounded-lg border border-neutral-200 bg-white p-5">
-          <h2 className="font-semibold">ახალი ივენთი</h2>
+        <form action={createEvent} className="h-fit rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
+          <h2 className="text-[16px] font-bold text-neutral-900">ახალი ივენთი</h2>
           <div className="mt-4 space-y-3">
             <div>
               <label className={label} htmlFor="title">დასახელება</label>
@@ -152,7 +154,7 @@ export default async function AdminCalendar({
               <input type="checkbox" name="notifyPush" className="h-4 w-4" />
               აპის შეტყობინება (push) ყველას
             </label>
-            <button className="w-full rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700">
+            <button className="w-full rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
               დამატება
             </button>
           </div>

@@ -46,7 +46,7 @@ export default function SearchableAthleteSelect({
       <input type="hidden" name={name} value={selected?.id || ""} required />
 
       <div
-        className="relative w-full cursor-pointer rounded border border-neutral-300 bg-white px-3 py-2 text-sm focus-within:border-neutral-900 focus-within:ring-1 focus-within:ring-neutral-900"
+        className="relative w-full cursor-pointer rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm focus-within:border-neutral-900 focus-within:ring-1 focus-within:ring-neutral-900"
         onClick={() => setIsOpen(true)}
       >
         <div className="flex items-center justify-between">

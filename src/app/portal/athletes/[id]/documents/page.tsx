@@ -80,17 +80,17 @@ export default async function AthleteDocuments({
         </div>
       </div>
       {ok === "uploaded" && (
-        <p className="mt-4 rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">
+        <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
           დოკუმენტი აიტვირთა.
         </p>
       )}
       {ai === "off" && (
-        <p className="mt-4 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800">
           AI-შემოწმება გამორთულია — Vercel-ში დაამატეთ GEMINI_API_KEY.
         </p>
       )}
       {ok === "deleted" && (
-        <p className="mt-4 rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">
+        <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
           დოკუმენტი წაიშალა.
         </p>
       )}

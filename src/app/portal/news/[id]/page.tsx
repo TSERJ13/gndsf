@@ -21,7 +21,7 @@ export default async function EditNews({
   if (!n) notFound();
 
   const input =
-    "mt-1 w-full rounded border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-900";
+    "mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]";
   const label = "text-xs uppercase tracking-wider text-neutral-500";
 
   return (
@@ -29,13 +29,13 @@ export default async function EditNews({
       <Link href="/portal/news" className="text-sm text-neutral-500 hover:text-neutral-900">
         ← სიახლეები
       </Link>
-      <h1 className="mt-2 text-2xl font-semibold">რედაქტირება</h1>
+      <h1 className="mt-2 text-[24px] font-bold leading-tight text-neutral-900">რედაქტირება</h1>
       {error && (
-        <p className="mt-4 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
           სათაური და ტექსტი სავალდებულოა.
         </p>
       )}
-      <form action={updateNews} className="mt-6 space-y-4 rounded-lg border border-neutral-200 bg-white p-5">
+      <form action={updateNews} className="mt-6 space-y-4 rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
         <input type="hidden" name="id" value={n.id} />
         <div>
           <label className={label} htmlFor="title">სათაური</label>
@@ -80,7 +80,7 @@ export default async function EditNews({
         <p className="text-xs text-neutral-400">
           ბმული: gndsf.ge/news/{n.slug}
         </p>
-        <button className="rounded bg-neutral-900 px-5 py-2 text-sm font-medium text-white hover:bg-neutral-700">
+        <button className="rounded-xl bg-[#8B1E0F] px-5 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
           განახლება
         </button>
       </form>
