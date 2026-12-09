@@ -59,17 +59,24 @@ export default async function AthleteDocuments({
 
   return (
     <div>
-      <Link href="/portal/athletes" className="text-sm text-neutral-500 hover:text-neutral-900">
-        ← სპორტსმენები
-      </Link>
-      <h1 className="mt-2 text-2xl font-semibold">
-        {athlete.firstName} {athlete.lastName}{" "}
-        <span className="tabular-nums text-base font-normal text-neutral-400">({athlete.gid})</span>
-      </h1>
-      <p className="mt-1 text-sm text-neutral-500">
-        {CATEGORY_LABELS[categoryFor(athlete.birthDate)]} ·{" "}
-        {athlete.clubMemberships[0]?.club.name ?? "უკლუბო"} · დოკუმენტები
-      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <Link
+          href={`/portal/athletes/${athlete.id}`}
+          aria-label="პროფილი"
+          title="პროფილი"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-neutral-300 bg-white text-neutral-700 transition-colors hover:border-[#8B1E0F] hover:text-[#8B1E0F]"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+          </svg>
+        </Link>
+        <div className="min-w-0">
+          <h1 className="text-[22px] font-bold leading-tight text-neutral-900">დოკუმენტები</h1>
+          <p className="truncate text-[13px] text-neutral-500">
+            {athlete.firstName} {athlete.lastName} · {athlete.gid} · {CATEGORY_LABELS[categoryFor(athlete.birthDate)]} · {athlete.clubMemberships[0]?.club.name ?? "უკლუბო"}
+          </p>
+        </div>
+      </div>
       {ok === "uploaded" && (
         <p className="mt-4 rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">
           დოკუმენტი აიტვირთა.
@@ -91,12 +98,12 @@ export default async function AthleteDocuments({
         </p>
       )}
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_320px]">
-        <ul className="h-fit divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
+      <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+        <ul className="h-fit divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
           {athlete.documents.map((d) => (
-            <li key={d.id} className="flex items-center justify-between gap-3 px-4 py-3">
+            <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
               <div className="min-w-0">
-                <a href={d.url} target="_blank" className="text-sm font-medium hover:underline">
+                <a href={d.url} target="_blank" className="text-[14px] font-semibold text-neutral-900 hover:text-[#8B1E0F] hover:underline">
                   {d.name}
                 </a>
                 <div className="text-xs tabular-nums text-neutral-500">
@@ -135,7 +142,7 @@ export default async function AthleteDocuments({
             </li>
           ))}
           {athlete.documents.length === 0 && (
-            <li className="px-4 py-6 text-sm text-neutral-500">დოკუმენტები ჯერ არ არის.</li>
+            <li className="px-5 py-10 text-center"><div className="text-[15px] font-semibold text-neutral-700">დოკუმენტები ჯერ არ არის</div><p className="mt-1 text-[13px] text-neutral-500">ატვირთეთ დაბადების მოწმობა ან პირადობა. ფაილის არჩევა მარჯვნივ შეგიძლიათ.</p></li>
           )}
         </ul>
 
