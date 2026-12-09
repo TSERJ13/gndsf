@@ -21,7 +21,10 @@ import {
   Briefcase,
   CreditCard,
   ArrowRightLeft,
-  User
+  User,
+  Bell,
+  UserCog,
+  GraduationCap
 } from "lucide-react";
 import { useT } from "@/lib/i18n/client";
 
@@ -29,6 +32,7 @@ export type NavItem = {
   href: string;
   label: string;
   show: boolean;
+  group?: string;
 };
 
 export const ICONS: Record<string, React.ElementType> = {
@@ -42,9 +46,10 @@ export const ICONS: Record<string, React.ElementType> = {
   "/portal/competitions": Trophy,
   "/portal/news": Newspaper,
   "/portal/calendar": CalendarDays,
-  "/portal/seminars": CalendarDays,
+  "/portal/seminars": GraduationCap,
   "/portal/documents": FileText,
-  "/portal/users": Users, // generic for users
+  "/portal/users": UserCog,
+  "/portal/push": Bell,
   "/portal/mail": Mail,
   "/portal/e-cards": CreditCard,
   "/portal/settings": Settings,
@@ -63,6 +68,7 @@ export default function AdminSidebar({
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const pathname = usePathname();
+  const collapsedView = isCollapsed && !isMobileOpen;
 
   return (
     <>
@@ -97,25 +103,33 @@ export default function AdminSidebar({
           {isCollapsed ? <Menu size={14} /> : <ChevronLeft size={16} />}
         </button>
 
-        <nav className="flex-1 overflow-y-auto px-3 py-6 space-y-1">
-          {nav.map((n) => {
+        <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 pb-6 pt-3">
+          {nav.map((n, idx) => {
             const h = n.href.split("?")[0];
+            const showGroup = n.group && n.group !== nav[idx - 1]?.group;
             const Icon = ICONS[h] || Settings;
             const isActive = h === "/portal" ? pathname === "/portal" : pathname === h || pathname.startsWith(h + "/");
             
             return (
+              <div key={n.href}>
+              {showGroup && (
+                collapsedView ? (
+                  <div className="mx-3 my-2 border-t border-neutral-200" />
+                ) : (
+                  <div className="px-3 pb-1 pt-4 text-[11px] font-bold uppercase tracking-wide text-neutral-400">{n.group}</div>
+                )
+              )}
               <Link
-                key={n.href}
                 href={n.href}
                 onClick={() => setIsMobileOpen(false)}
                 title={isCollapsed && !isMobileOpen ? n.label : undefined}
-                className={`flex h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors ${
+                className={`flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors ${
                   isActive 
                     ? "bg-[#8B1E0F] text-white shadow-sm" 
                     : "text-neutral-700 hover:bg-[#8B1E0F]/10 hover:text-[#8B1E0F]"
                 }`}
               >
-                <Icon size={22} className="shrink-0" />
+                <Icon size={20} className="shrink-0" />
                 {(() => {
                   // "ათლეტები (1 განხილვაში)" -> text + a small count pill
                   const m = n.label.match(/^(.*?)\s*\((\d+)[^)]*\)\s*$/);
@@ -132,6 +146,7 @@ export default function AdminSidebar({
                   );
                 })()}
               </Link>
+              </div>
             );
           })}
         </nav>

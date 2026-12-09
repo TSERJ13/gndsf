@@ -57,31 +57,32 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const nav = [
     { href: "/portal", label: "დაფა", show: !organizerOnly },
     { href: "/portal/workspace", label: "სამუშაო სივრცე", show: !organizerOnly },
-    { href: "/portal/mail", label: "ფოსტა", show: can(user, "MAIL_ACCESS") },
-    { href: "/portal/e-cards", label: pendingEcards > 0 ? `E-Cards (${pendingEcards})` : "E-Cards", show: can(user, "ECARD_REVIEW") },
+    { group: "განაცხადები", href: "/portal/e-cards", label: pendingEcards > 0 ? `E-Cards (${pendingEcards})` : "E-Cards", show: can(user, "ECARD_REVIEW") },
     {
+      group: "განაცხადები",
       href: "/portal/club-registrations",
       label: pendingSignups > 0 ? `სტუდიის მოთხოვნები (${pendingSignups})` : "სტუდიის მოთხოვნები",
       show: canReviewSignups,
     },
+    { group: "განაცხადები", href: "/portal/edit-requests", label: "პროფილის მოთხოვნები", show: can(user, "ATHLETE_EDIT_REVIEW") },
+    { group: "განაცხადები", href: "/portal/transfers", label: "ტრანსფერები", show: isRegistryAdmin || user.role === "CLUB_MANAGER" },
     {
+      group: "სპორტი",
       href: pendingAthletes > 0 ? "/portal/athletes?status=PENDING" : "/portal/athletes",
       label: pendingAthletes > 0 ? `ათლეტები (${pendingAthletes} განხილვაში)` : "ათლეტები",
       show: isRegistryAdmin || user.role === "CLUB_MANAGER",
     },
-    { href: "/portal/partnerships", label: "წყვილები", show: isRegistryAdmin || user.role === "CLUB_MANAGER" },
-    { href: "/portal/solo", label: "სოლო", show: isRegistryAdmin || user.role === "CLUB_MANAGER" },
-    { href: "/portal/transfers", label: "ტრანსფერები", show: isRegistryAdmin || user.role === "CLUB_MANAGER" },
-    { href: "/portal/edit-requests", label: "პროფილის მოთხოვნები", show: can(user, "ATHLETE_EDIT_REVIEW") },
-    { href: "/portal/clubs", label: "კლუბები", show: isRegistryAdmin },
-    { href: "/portal/competitions", label: "შეჯიბრებები", show: isRegistryAdmin },
-    { href: "/portal/seminars", label: "სემინარები", show: can(user, "SEMINAR_MANAGE") || can(user, "SEMINAR_ORGANIZE") },
-    { href: "/portal/news", label: "სიახლეები", show: isRegistryAdmin },
-    { href: "/portal/calendar", label: "კალენდარი", show: isRegistryAdmin },
-    { href: "/portal/push", label: "შეტყობინებები (აპი)", show: isRegistryAdmin },
-    { href: "/portal/documents", label: "დოკუმენტები", show: isRegistryAdmin },
-    { href: "/portal/users", label: "მომხმარებლები", show: can(user, "USER_MANAGE") },
-    { href: "/portal/settings", label: "პარამეტრები", show: can(user, "SETTINGS_ACCESS") },
+    { group: "სპორტი", href: "/portal/partnerships", label: "წყვილები", show: isRegistryAdmin || user.role === "CLUB_MANAGER" },
+    { group: "სპორტი", href: "/portal/solo", label: "სოლო", show: isRegistryAdmin || user.role === "CLUB_MANAGER" },
+    { group: "სპორტი", href: "/portal/clubs", label: "კლუბები", show: isRegistryAdmin },
+    { group: "სპორტი", href: "/portal/competitions", label: "შეჯიბრებები", show: isRegistryAdmin },
+    { group: "სპორტი", href: "/portal/seminars", label: "სემინარები", show: can(user, "SEMINAR_MANAGE") || can(user, "SEMINAR_ORGANIZE") },
+    { group: "საიტი", href: "/portal/news", label: "სიახლეები", show: isRegistryAdmin },
+    { group: "საიტი", href: "/portal/calendar", label: "კალენდარი", show: isRegistryAdmin },
+    { group: "საიტი", href: "/portal/documents", label: "დოკუმენტები", show: isRegistryAdmin },
+    { group: "საიტი", href: "/portal/push", label: "აპის შეტყობინებები", show: isRegistryAdmin },
+    { group: "სისტემა", href: "/portal/users", label: "მომხმარებლები", show: can(user, "USER_MANAGE") },
+    { group: "სისტემა", href: "/portal/settings", label: "პარამეტრები", show: can(user, "SETTINGS_ACCESS") },
   ].filter((n) => n.show);
 
 
@@ -115,7 +116,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <div className="min-h-screen bg-[#f6f5f3] text-neutral-900 flex flex-col">
       <PortalMobileNav nav={nav} userRole={ROLE_LABELS[user.role]} addHref={user.role === "CLUB_MANAGER" ? "/portal/athletes/new" : undefined} />
       <div className="flex w-full flex-1">
-        <div className="shrink-0 bg-white border-r border-neutral-200 hidden md:block">
+        <div className="shrink-0 bg-white border-r border-neutral-200 hidden md:block md:min-h-[calc(100vh-100px)] lg:min-h-[calc(100vh-190px)]">
           <AdminSidebar nav={nav} userRole={ROLE_LABELS[user.role]} />
         </div>
         <main className="min-w-0 flex-1 px-4 pb-28 pt-6 md:px-8 md:py-8">
