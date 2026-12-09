@@ -86,13 +86,13 @@ export default async function AdminAthletes({
         </p>
       )}
 
-      <nav className="mt-6 flex flex-wrap gap-2">
+      <nav className="mt-5 flex flex-wrap gap-2">
         {STATUS_TABS.map((t) => (
           <Link
             key={t.key}
             href={t.key ? `/portal/athletes?status=${t.key}` : "/portal/athletes"}
-            className={`rounded-full px-4 py-1.5 text-sm ${
-              status === t.key ? "bg-neutral-900 text-white" : "border border-neutral-300 text-neutral-600 hover:border-neutral-900"
+            className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+              status === t.key ? "bg-[#8B1E0F] text-white" : "border border-neutral-300 bg-white text-neutral-600 hover:border-[#8B1E0F] hover:text-[#8B1E0F]"
             }`}
           >
             {t.label}
@@ -100,61 +100,42 @@ export default async function AdminAthletes({
         ))}
       </nav>
 
-      <div className="mt-6 grid gap-8">
-        <div className="grid gap-4 md:gap-6 grid-cols-2 md:grid-cols-3 xl:grid-cols-4 content-start">
-          {athletes.map((a) => (
-            <Link key={a.id} href={`/portal/athletes/${a.id}`} className="bg-white rounded-2xl overflow-hidden shadow-[0_4px_20px_rgb(0,0,0,0.05)] border border-gray-100 flex flex-col relative transition-transform hover:-translate-y-1">
-              <div className="aspect-square bg-gray-100 flex items-center justify-center relative group">
-                {a.photoUrl ? (
-                  <FadeImg fill src={a.photoUrl} alt="Profile" loading="lazy" className="object-cover" />
-                ) : a.gender === "FEMALE" ? (
-                  <svg width="48" height="48" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-gray-400">
-                    <path d="M 10 60 Q 10 46, 24 46 Q 32 54, 40 46 Q 54 46, 54 60" />
-                    <path d="M 22 32 C 22 46, 42 46, 42 32" />
-                    <path d="M 16 46 L 22 40 C 20 30, 28 22, 32 18 C 36 22, 44 30, 42 40 L 48 46 L 46 24 C 46 4, 18 4, 18 24 Z" />
-                  </svg>
-                ) : (
-                  <svg width="48" height="48" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-gray-400">
-                    <path d="M 10 60 Q 10 46, 24 46 Q 32 54, 40 46 Q 54 46, 54 60" />
-                    <path d="M 20 26 C 20 44, 44 44, 44 26" />
-                    <path d="M 20 26 C 24 18, 28 26, 32 22 C 36 18, 40 24, 44 26 C 44 6, 20 6, 20 26 Z" />
-                  </svg>
-                )}
-                
-                {can(user, "ATHLETE_DELETE") && (
-                  <div className="absolute top-3 left-3">
-                    <DeleteAthleteCardButton athleteId={a.id} />
-                  </div>
-                )}
-                
-                <span className="absolute top-3 right-3 bg-white/80 backdrop-blur rounded px-2 py-1 text-[10px] font-bold text-gray-700 uppercase tracking-wider shadow-sm">{a.gid}</span>
-                {STATUS_BADGE[a.status] && (
-                  <span className={`absolute bottom-3 left-3 rounded px-2 py-1 text-[11px] font-bold ${STATUS_BADGE[a.status].cls}`}>
-                    {STATUS_BADGE[a.status].text}
-                  </span>
-                )}
-              </div>
-              <div className="p-4 flex-1 flex flex-col">
-                <div className="font-bold text-[16px] text-black mb-1">
-                  {a.firstName} {a.lastName}
+      <ul className="mt-5 divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+        {athletes.map((a) => (
+          <li key={a.id} className="group relative flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-neutral-50 sm:gap-4 sm:px-4">
+            <Link href={`/portal/athletes/${a.id}`} aria-label={`${a.firstName} ${a.lastName}`} className="absolute inset-0" />
+            <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-neutral-100">
+              {a.photoUrl ? (
+                <FadeImg fill src={a.photoUrl} alt="" loading="lazy" className="object-cover object-top" />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-[15px] font-bold text-neutral-400">
+                  {(a.firstName[0] ?? "") + (a.lastName[0] ?? "")}
                 </div>
-                <div className="text-[13px] text-gray-500 mb-4">
-                  Age group: {CATEGORY_LABELS[categoryFor(a.birthDate)]}
-                </div>
-                <div className="text-[13px] font-bold text-black mb-4 line-clamp-2 leading-snug">
-                  {a.clubMemberships[0]?.club.name ?? "—"}
-                </div>
-              </div>
-            </Link>
-          ))}
-          {athletes.length === 0 && (
-            <div className="col-span-full py-12 text-center text-neutral-500">
-              ათლეტები არ მოიძებნა.
+              )}
             </div>
-          )}
-        </div>
-
-      </div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[15px] font-bold text-neutral-900">{a.firstName} {a.lastName}</div>
+              <div className="truncate text-[13px] text-neutral-500">
+                {CATEGORY_LABELS[categoryFor(a.birthDate)]} · {a.clubMemberships[0]?.club.name ?? "—"}
+              </div>
+            </div>
+            {STATUS_BADGE[a.status] && (
+              <span className={`hidden shrink-0 rounded-full px-2.5 py-1 text-[12px] font-bold sm:inline ${STATUS_BADGE[a.status].cls}`}>
+                {STATUS_BADGE[a.status].text}
+              </span>
+            )}
+            <span className="shrink-0 rounded bg-neutral-100 px-2 py-1 font-mono text-[11px] font-bold tracking-wider text-neutral-600">{a.gid}</span>
+            {can(user, "ATHLETE_DELETE") && (
+              <div className="relative z-10 shrink-0">
+                <DeleteAthleteCardButton athleteId={a.id} />
+              </div>
+            )}
+          </li>
+        ))}
+        {athletes.length === 0 && (
+          <li className="py-12 text-center text-neutral-500">ათლეტები არ მოიძებნა.</li>
+        )}
+      </ul>
       <p className="mt-4 text-xs text-neutral-400">
         სულ: <span className="tabular-nums">{athletes.length}</span> ·{" "}
         {fmtDate(new Date())}
