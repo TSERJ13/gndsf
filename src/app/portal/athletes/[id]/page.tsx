@@ -6,6 +6,7 @@ import { fmtDate, CATEGORY_LABELS, categoryFor } from "@/lib/labels";
 import { requestAthleteEdit, updateAthleteDirectly } from "./actions";
 import DeleteAthleteButton from "./DeleteAthleteButton";
 import RegistrationPanel from "./RegistrationPanel";
+import { COUNTRY_KA } from "@/lib/countries";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "ათლეტის პროფილი" };
@@ -47,18 +48,23 @@ export default async function AthleteProfile({
     where: { athleteId: id, status: "PENDING" },
   });
 
+  const canDelete = ["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"].includes(user.role);
+
   return (
     <div>
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-3">
         <Link
           href="/portal/athletes"
-          className="flex h-8 w-8 items-center justify-center rounded-md border border-neutral-200 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
+          aria-label="ათლეტები"
+          title="ათლეტები"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-neutral-300 bg-white text-neutral-700 transition-colors hover:border-[#8B1E0F] hover:text-[#8B1E0F]"
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M15 18l-6-6 6-6" />
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7" />
           </svg>
         </Link>
-        <h1 className="text-2xl font-semibold">ათლეტის პროფილი</h1>
+        <h1 className="text-[22px] font-bold leading-tight text-neutral-900">{athlete.firstName} {athlete.lastName}</h1>
+        <span className="rounded-full bg-neutral-100 px-2.5 py-1 font-mono text-[12px] font-bold tracking-wider text-neutral-600">{athlete.gid}</span>
       </div>
 
       <RegistrationPanel
@@ -73,7 +79,7 @@ export default async function AthleteProfile({
         hasAccount={!!athlete.user}
       />
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_400px]">
+      <div className="mt-6 grid max-w-4xl gap-6">
         {/* Left Column: Current Details */}
         <div className="space-y-6">
           <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
@@ -115,6 +121,20 @@ export default async function AthleteProfile({
                 <div className="text-xs font-semibold uppercase tracking-wider text-neutral-500">მიმდინარე კლუბი</div>
                 <div className="mt-1 font-medium text-neutral-900">{athlete.clubMemberships[0]?.club.name ?? "—"}</div>
               </div>
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-wider text-neutral-500">მოქალაქეობა</div>
+                <div className="mt-1 font-medium text-neutral-900">{athlete.citizenship ? COUNTRY_KA[athlete.citizenship] ?? athlete.citizenship : "—"}</div>
+              </div>
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-wider text-neutral-500">{athlete.citizenship && athlete.citizenship !== "GE" ? "პირადობა / პასპორტი" : "პირადი ნომერი"}</div>
+                <div className="mt-1 font-medium text-neutral-900">{athlete.personalNumber ?? "—"}</div>
+              </div>
+              <div className="sm:col-span-2">
+                <div className="text-xs font-semibold uppercase tracking-wider text-neutral-500">{athlete.parentName ? "საკონტაქტო (მშობელი)" : "საკონტაქტო"}</div>
+                <div className="mt-1 font-medium text-neutral-900">
+                  {[athlete.parentName, athlete.parentPhone ?? athlete.phone, athlete.parentEmail ?? athlete.email].filter(Boolean).join(" · ") || "—"}
+                </div>
+              </div>
             </div>
           </div>
           
@@ -134,8 +154,9 @@ export default async function AthleteProfile({
 
         {/* Right Column: Edit Request Form */}
         <div>
-          <div className="rounded-xl border border-neutral-200 bg-white shadow-sm p-6">
-            <h2 className="text-lg font-semibold text-neutral-900">მონაცემების რედაქტირება</h2>
+          <div className={`rounded-xl border border-neutral-200 bg-white shadow-sm p-6 ${athlete.status !== "APPROVED" && !canDelete ? "hidden" : ""}`}>
+            <details className={athlete.status === "APPROVED" ? "" : "hidden"} open={!!ok || !!error}>
+            <summary className="cursor-pointer text-lg font-semibold text-neutral-900">მონაცემების რედაქტირება</summary>
             <p className="mt-2 text-sm text-neutral-500 leading-relaxed">
               სახელის ან გვარის შესაცვლელად გთხოვთ გააგზავნოთ მოთხოვნა.
               მოთხოვნას განიხილავს ფედერაციის ადმინისტრაცია.
@@ -255,9 +276,11 @@ export default async function AthleteProfile({
               </form>
             )}
 
+            </details>
+
             {/* Delete button below the form for Admins */}
-            {["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"].includes(user.role) && (
-              <div className="mt-12 pt-6 border-t border-red-100">
+            {canDelete && (
+              <div className="mt-6 pt-6 border-t border-red-100">
                 <h3 className="text-sm font-semibold text-red-900 mb-2">სპორტსმენის წაშლა</h3>
                 <p className="text-xs text-red-700 mb-4">თუ სპორტსმენი შეცდომით დაემატა სისტემაში.</p>
                 <DeleteAthleteButton athleteId={athlete.id} />

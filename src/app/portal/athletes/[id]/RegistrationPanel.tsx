@@ -72,12 +72,19 @@ export default function RegistrationPanel({
           {athlete.status === "REJECTED" && athlete.reviewNote && (
             <p className="mt-1 text-sm">კომენტარი: {athlete.reviewNote}</p>
           )}
-          <p className="mt-1 text-sm text-neutral-600">
-            დოკუმენტები:{" "}
-            <Link href={`/portal/athletes/${athlete.id}/documents`} className="underline">
-              ნახვა / ატვირთვა
-            </Link>
-          </p>
+          {athlete.status === "PENDING" && (
+            <ol className="mt-3 space-y-1.5 text-[14px] text-neutral-700">
+              <li className="flex items-center gap-2"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-green-600 text-[11px] font-bold text-white">✓</span>განაცხადი გაიგზავნა</li>
+              <li className="flex items-center gap-2"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-[11px] font-bold text-white">2</span>ატვირთეთ დაბადების მოწმობა ან პირადობა</li>
+              <li className="flex items-center gap-2"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-neutral-300 text-[11px] font-bold text-white">3</span>ფედერაცია განიხილავს</li>
+            </ol>
+          )}
+          <Link
+            href={`/portal/athletes/${athlete.id}/documents`}
+            className="mt-4 inline-flex items-center rounded-lg bg-[#8B1E0F] px-5 py-2.5 text-[14px] font-bold text-white hover:bg-[#741909]"
+          >
+            დოკუმენტების ატვირთვა
+          </Link>
 
           {canApprove && (
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -100,8 +107,9 @@ export default function RegistrationPanel({
       )}
 
       {athlete.status !== "APPROVED" && canEditPending && (
-        <form action={updatePendingAthlete} className="rounded-xl border border-neutral-200 bg-white p-5">
-          <h2 className="font-semibold">განაცხადის ჩასწორება</h2>
+        <details className="rounded-xl border border-neutral-200 bg-white p-5" open={!!params.error}>
+        <summary className="cursor-pointer font-semibold">განაცხადის ჩასწორება</summary>
+        <form action={updatePendingAthlete}>
           <input type="hidden" name="id" value={athlete.id} />
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             <div><label className={label}>სახელი *</label><input name="firstName" defaultValue={athlete.firstName} required className={input} /></div>
@@ -121,6 +129,7 @@ export default function RegistrationPanel({
             შენახვა და ფედერაციაში გაგზავნა
           </button>
         </form>
+        </details>
       )}
 
       {athlete.status === "APPROVED" && canEditPending && (
