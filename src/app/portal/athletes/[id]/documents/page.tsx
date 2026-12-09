@@ -51,7 +51,7 @@ export default async function AthleteDocuments({
   }
 
   const storageReady = !!process.env.BLOB_READ_WRITE_TOKEN;
-  const aiReady = aiConfigured();
+  const aiReady = aiConfigured() && REGISTRY.includes(user.role);
 
   const BADGE: Record<string, { cls: string; label: string }> = {
     MATCH: { cls: "bg-green-100 text-green-800", label: "✓ ემთხვევა" },
@@ -154,27 +154,6 @@ export default async function AthleteDocuments({
                   })}
                 </ul>
               )}
-            </li>
-                      ))}
-                    </ul>
-                  )}
-                  </div>
-                )}
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                {aiReady && (
-                  <form action={verifyAthleteDoc}>
-                    <input type="hidden" name="id" value={d.id} />
-                    <AiCheckButton docId={d.id} />
-                  </form>
-                )}
-                <form action={deleteAthleteDoc}>
-                  <input type="hidden" name="id" value={d.id} />
-                  <button className="rounded border border-red-200 px-3 py-1 text-xs text-red-700 hover:bg-red-50">
-                    წაშლა
-                  </button>
-                </form>
-              </div>
             </li>
           ))}
           {athlete.documents.length === 0 && (
