@@ -51,7 +51,7 @@ export default async function AthleteDocuments({
   }
 
   const storageReady = !!process.env.BLOB_READ_WRITE_TOKEN;
-  const aiReady = aiConfigured();
+  const aiReady = aiConfigured() && REGISTRY.includes(user.role);
 
   const BADGE: Record<string, { cls: string; label: string }> = {
     MATCH: { cls: "bg-green-100 text-green-800", label: "✓ ემთხვევა" },
@@ -98,47 +98,62 @@ export default async function AthleteDocuments({
       <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <ul className="h-fit divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
           {athlete.documents.map((d) => (
-            <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
-              <DocPreview id={d.id} url={d.url} name={d.name} contentType={d.contentType} />
-              <div className="min-w-0 flex-1">
-                <a href={d.url} target="_blank" className="text-[14px] font-semibold text-neutral-900 hover:text-[#8B1E0F] hover:underline">
-                  {d.name}
-                </a>
-                <div className="text-xs tabular-nums text-neutral-500">
-                  {fmtBytes(d.size)} · {fmtDate(d.createdAt)}
-                  {d.uploadedBy && <> · {d.uploadedBy.name}</>}
-                </div>
-                {d.verifyStatus && BADGE[d.verifyStatus] && (
-                  <div className="mt-1.5">
-                    <span className={`rounded px-2 py-0.5 text-xs font-medium ${BADGE[d.verifyStatus].cls}`}>
-                      {BADGE[d.verifyStatus].label}
-                    </span>
-                  {d.verifyNote && (
-                    <ul className="mt-1.5 space-y-0.5 text-xs">
-                      {d.verifyNote.split("\n").map((l: string, i: number) => (
-                        <li key={i} className={l.startsWith("⚠") ? "font-medium text-red-700" : l.startsWith("✓") ? "text-green-700" : "text-neutral-500"}>
-                          {l}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+            <li key={d.id} className="px-5 py-4">
+              <div className="flex items-start gap-4">
+                <DocPreview id={d.id} url={d.url} name={d.name} contentType={d.contentType} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <a href={d.url} target="_blank" className="truncate text-[15px] font-semibold text-neutral-900 hover:text-[#8B1E0F] hover:underline">
+                      {d.name}
+                    </a>
+                    {d.verifyStatus && BADGE[d.verifyStatus] && (
+                      <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${BADGE[d.verifyStatus].cls}`}>
+                        {BADGE[d.verifyStatus].label}
+                      </span>
+                    )}
                   </div>
-                )}
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                {aiReady && (
-                  <form action={verifyAthleteDoc}>
+                  <div className="mt-0.5 text-xs tabular-nums text-neutral-500">
+                    {fmtBytes(d.size)} · {fmtDate(d.createdAt)}
+                    {d.uploadedBy && <> · {d.uploadedBy.name}</>}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {aiReady && (
+                    <form action={verifyAthleteDoc}>
+                      <input type="hidden" name="id" value={d.id} />
+                      <AiCheckButton docId={d.id} />
+                    </form>
+                  )}
+                  <form action={deleteAthleteDoc}>
                     <input type="hidden" name="id" value={d.id} />
-                    <AiCheckButton docId={d.id} />
+                    <button className="rounded-full border border-red-200 px-3 py-1 text-xs text-red-700 hover:bg-red-50">
+                      წაშლა
+                    </button>
                   </form>
-                )}
-                <form action={deleteAthleteDoc}>
-                  <input type="hidden" name="id" value={d.id} />
-                  <button className="rounded border border-red-200 px-3 py-1 text-xs text-red-700 hover:bg-red-50">
-                    წაშლა
-                  </button>
-                </form>
+                </div>
               </div>
+              {d.verifyNote && (
+                <ul className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                  {d.verifyNote.split("\n").map((l: string, i: number) => {
+                    const kind = l.startsWith("⚠") ? "bad" : l.startsWith("✓") ? "ok" : "info";
+                    const text = l.replace(/^[⚠✓–]\s*/, "");
+                    const cls =
+                      kind === "bad"
+                        ? "border-red-200 bg-red-50 text-red-800"
+                        : kind === "ok"
+                          ? "border-green-200 bg-green-50 text-green-900"
+                          : "border-neutral-200 bg-neutral-50 text-neutral-700";
+                    return (
+                      <li key={i} className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-[13px] leading-snug ${cls}`}>
+                        <span className={`mt-px flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white ${kind === "bad" ? "bg-red-600" : kind === "ok" ? "bg-green-600" : "bg-neutral-400"}`}>
+                          {kind === "bad" ? "!" : kind === "ok" ? "✓" : "i"}
+                        </span>
+                        <span>{text}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </li>
           ))}
           {athlete.documents.length === 0 && (

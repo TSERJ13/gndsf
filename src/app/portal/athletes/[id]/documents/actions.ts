@@ -158,7 +158,8 @@ gndsf.ge ავტომატური შეტყობინება`,
 export async function verifyAthleteDoc(formData: FormData) {
   const id = String(formData.get("id"));
   const doc = await db.athleteDocument.findUniqueOrThrow({ where: { id } });
-  await assertAccess(doc.athleteId);
+  const u = await assertAccess(doc.athleteId);
+  if (!REGISTRY.includes(u.role)) redirect(`/portal/athletes/${doc.athleteId}/documents`);
   if (!aiConfigured()) redirect(`/portal/athletes/${doc.athleteId}/documents?ai=off`);
   await runDocVerification(id);
   revalidatePath(`/portal/athletes/${doc.athleteId}/documents`);
