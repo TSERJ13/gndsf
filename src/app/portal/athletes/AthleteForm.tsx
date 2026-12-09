@@ -69,10 +69,10 @@ function Progress({ at, names }: { at: number; names: string[] }) {
 
 function Card({ title, hint, hidden, children }: { title: string; hint?: string; hidden: boolean; children: React.ReactNode }) {
   return (
-    <section hidden={hidden} className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm md:p-8">
-      <h2 className="text-[20px] font-bold text-gray-900">{title}</h2>
+    <section hidden={hidden} className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm md:p-6">
+      <h2 className="text-[17px] font-bold text-gray-900">{title}</h2>
       {hint && <p className="mt-1 text-[13px] text-gray-500">{hint}</p>}
-      <div className="mt-5">{children}</div>
+      <div className="mt-4">{children}</div>
     </section>
   );
 }
@@ -142,11 +142,11 @@ export default function AthleteForm({
   const genderLabel = gender === "MALE" ? "მამრობითი" : gender === "FEMALE" ? "მდედრობითი" : "—";
 
   return (
-    <div className="mx-auto max-w-xl">
+    <div className="mx-auto max-w-3xl">
       <Progress at={step} names={names} />
       <form
         ref={formEl}
-        className="mt-6 space-y-5"
+        className="mt-4 space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (pending) return;
@@ -168,12 +168,12 @@ export default function AthleteForm({
           });
         }}
       >
-        <Card hidden={step !== 0} title="ათლეტი" hint="ძირითადი მონაცემები">
-          <div className="space-y-5">
-            <div className="flex justify-center">
+        <Card hidden={step !== 0} title="ათლეტი" >
+          <div className="grid gap-4 md:grid-cols-[130px_1fr] md:gap-6">
+            <div className="flex justify-center md:items-start">
               <label className="group flex cursor-pointer flex-col items-center gap-1.5 text-center">
                 <span className="relative">
-                  <span className={`flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-2 bg-gray-50 text-[30px] text-gray-400 group-focus-within:ring-2 group-focus-within:ring-[#8B1E0F]/30 ${photo ? "border-green-500" : "border-dashed border-gray-300"}`}>
+                  <span className={`flex h-24 w-24 items-center md:h-28 md:w-28 justify-center overflow-hidden rounded-full border-2 bg-gray-50 text-[30px] text-gray-400 group-focus-within:ring-2 group-focus-within:ring-[#8B1E0F]/30 ${photo ? "border-green-500" : "border-dashed border-gray-300"}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {photo ? <img src={photo} alt="" className="h-full w-full object-cover" /> : "+"}
                   </span>
@@ -185,6 +185,7 @@ export default function AthleteForm({
               </label>
             </div>
 
+            <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={label} htmlFor="firstName">სახელი</label>
@@ -259,6 +260,7 @@ export default function AthleteForm({
                 <label className={label} htmlFor="personalNumber">პირადი ნომერი</label>
                 <input id="personalNumber" name="personalNumber" required inputMode="numeric" maxLength={20} autoComplete="off" className={input} />
               </div>
+            </div>
             </div>
           </div>
         </Card>
@@ -342,14 +344,14 @@ export default function AthleteForm({
 
         <div className="flex gap-3">
           {step > 0 ? (
-            <button type="button" onClick={() => go(step - 1)} className="rounded-lg border border-gray-300 px-6 py-3.5 text-[15px] font-bold text-gray-700 hover:bg-gray-50">უკან</button>
+            <button type="button" onClick={() => go(step - 1)} className="rounded-lg border border-gray-300 px-6 py-3 text-[15px] font-bold text-gray-700 hover:bg-gray-50">უკან</button>
           ) : (
-            <Link href="/portal/athletes" className="rounded-lg border border-gray-300 px-6 py-3.5 text-[15px] font-bold text-gray-700 hover:bg-gray-50">გაუქმება</Link>
+            <Link href="/portal/athletes" className="rounded-lg border border-gray-300 px-6 py-3 text-[15px] font-bold text-gray-700 hover:bg-gray-50">გაუქმება</Link>
           )}
           {step < 2 ? (
-            <button type="button" onClick={next} className="flex-1 rounded-lg bg-[#8B1E0F] py-3.5 text-[16px] font-bold text-white hover:bg-[#741909]">შემდეგი</button>
+            <button type="button" onClick={next} className="flex-1 rounded-lg bg-[#8B1E0F] py-3 text-[16px] font-bold text-white hover:bg-[#741909]">შემდეგი</button>
           ) : (
-            <button disabled={pending} className="flex-1 rounded-lg bg-[#8B1E0F] py-3.5 text-[16px] font-bold text-white transition-opacity hover:bg-[#741909] disabled:opacity-60">
+            <button disabled={pending} className="flex-1 rounded-lg bg-[#8B1E0F] py-3 text-[16px] font-bold text-white transition-opacity hover:bg-[#741909] disabled:opacity-60">
               {pending ? "იგზავნება…" : autoApprove ? "რეგისტრაცია" : "განაცხადის გაგზავნა"}
             </button>
           )}

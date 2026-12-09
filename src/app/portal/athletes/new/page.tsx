@@ -21,8 +21,10 @@ export default async function NewAthlete() {
 
   return (
     <div>
-      <Link href="/portal/athletes" className="text-[13px] font-medium text-neutral-500 hover:text-[#8B1E0F]">← ათლეტები</Link>
-      <h1 className="mb-6 mt-2 text-[26px] font-bold leading-tight text-neutral-900">ახალი ათლეტი</h1>
+      <div className="mb-3 flex items-baseline gap-3">
+        <Link href="/portal/athletes" className="text-[13px] font-medium text-neutral-500 hover:text-[#8B1E0F]">← ათლეტები</Link>
+        <h1 className="text-[20px] font-bold leading-tight text-neutral-900">ახალი ათლეტი</h1>
+      </div>
       <AthleteForm clubs={clubs} clubName={own?.name} autoApprove={can(user, "ATHLETE_APPROVE")} />
     </div>
   );
