@@ -1,4 +1,5 @@
 import DocPreview from "./DocPreview";
+import AiCheckButton from "./AiCheckButton";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/db";
@@ -83,11 +84,6 @@ export default async function AthleteDocuments({
           დოკუმენტი აიტვირთა.
         </p>
       )}
-      {ai === "done" && (
-        <p className="mt-4 rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">
-          AI-შემოწმება დასრულდა — შედეგი დოკუმენტთანაა მითითებული.
-        </p>
-      )}
       {ai === "off" && (
         <p className="mt-4 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
           AI-შემოწმება გამორთულია — Vercel-ში დაამატეთ GEMINI_API_KEY.
@@ -103,7 +99,7 @@ export default async function AthleteDocuments({
         <ul className="h-fit divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
           {athlete.documents.map((d) => (
             <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
-              <DocPreview url={d.url} name={d.name} contentType={d.contentType} />
+              <DocPreview id={d.id} url={d.url} name={d.name} contentType={d.contentType} />
               <div className="min-w-0 flex-1">
                 <a href={d.url} target="_blank" className="text-[14px] font-semibold text-neutral-900 hover:text-[#8B1E0F] hover:underline">
                   {d.name}
@@ -113,15 +109,19 @@ export default async function AthleteDocuments({
                   {d.uploadedBy && <> · {d.uploadedBy.name}</>}
                 </div>
                 {d.verifyStatus && BADGE[d.verifyStatus] && (
-                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                  <div className="mt-1.5">
                     <span className={`rounded px-2 py-0.5 text-xs font-medium ${BADGE[d.verifyStatus].cls}`}>
                       {BADGE[d.verifyStatus].label}
                     </span>
-                    {d.verifyNote && (
-                      <span className={`text-xs ${d.verifyStatus === "MISMATCH" ? "text-red-700" : "text-neutral-500"}`}>
-                        {d.verifyNote}
-                      </span>
-                    )}
+                  {d.verifyNote && (
+                    <ul className="mt-1.5 space-y-0.5 text-xs">
+                      {d.verifyNote.split("\n").map((l: string, i: number) => (
+                        <li key={i} className={l.startsWith("⚠") ? "font-medium text-red-700" : l.startsWith("✓") ? "text-green-700" : "text-neutral-500"}>
+                          {l}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   </div>
                 )}
               </div>
@@ -129,9 +129,7 @@ export default async function AthleteDocuments({
                 {aiReady && (
                   <form action={verifyAthleteDoc}>
                     <input type="hidden" name="id" value={d.id} />
-                    <button className="rounded border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-50">
-                      🔍 AI შემოწმება
-                    </button>
+                    <AiCheckButton docId={d.id} />
                   </form>
                 )}
                 <form action={deleteAthleteDoc}>
