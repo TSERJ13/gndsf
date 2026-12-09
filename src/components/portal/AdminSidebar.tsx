@@ -116,9 +116,21 @@ export default function AdminSidebar({
                 }`}
               >
                 <Icon size={22} className="shrink-0" />
-                <span className={`whitespace-nowrap transition-all duration-300 ${isCollapsed && !isMobileOpen ? 'w-0 opacity-0 overflow-hidden' : 'w-auto opacity-100'}`}>
-                  {n.label}
-                </span>
+                {(() => {
+                  // "ათლეტები (1 განხილვაში)" -> text + a small count pill
+                  const m = n.label.match(/^(.*?)\s*\((\d+)[^)]*\)\s*$/);
+                  const text = m ? m[1] : n.label;
+                  return (
+                    <span className={`flex min-w-0 flex-1 items-center justify-between gap-2 whitespace-nowrap transition-all duration-300 ${isCollapsed && !isMobileOpen ? 'w-0 opacity-0 overflow-hidden' : 'w-auto opacity-100'}`}>
+                      <span className="truncate">{text}</span>
+                      {m && (
+                        <span className={`flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${isActive ? "bg-white text-[#8B1E0F]" : "bg-[#8B1E0F] text-white"}`}>
+                          {m[2]}
+                        </span>
+                      )}
+                    </span>
+                  );
+                })()}
               </Link>
             );
           })}
