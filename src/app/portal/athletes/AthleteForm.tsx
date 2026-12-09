@@ -342,16 +342,16 @@ export default function AthleteForm({
           </div>
         )}
 
-        <div className="flex gap-3">
+        <div className="flex items-center justify-between gap-3">
           {step > 0 ? (
-            <button type="button" onClick={() => go(step - 1)} className="rounded-lg border border-gray-300 px-6 py-3 text-[15px] font-bold text-gray-700 hover:bg-gray-50">უკან</button>
+            <button type="button" onClick={() => go(step - 1)} className="rounded-lg px-4 py-2.5 text-[14px] font-semibold text-gray-600 hover:bg-gray-100">← უკან</button>
           ) : (
-            <Link href="/portal/athletes" className="rounded-lg border border-gray-300 px-6 py-3 text-[15px] font-bold text-gray-700 hover:bg-gray-50">გაუქმება</Link>
+            <Link href="/portal/athletes" className="rounded-lg px-4 py-2.5 text-[14px] font-semibold text-gray-600 hover:bg-gray-100">გაუქმება</Link>
           )}
           {step < 2 ? (
-            <button type="button" onClick={next} className="flex-1 rounded-lg bg-[#8B1E0F] py-3 text-[16px] font-bold text-white hover:bg-[#741909]">შემდეგი</button>
+            <button type="button" onClick={next} className="rounded-lg bg-[#8B1E0F] px-7 py-2.5 text-[15px] font-bold text-white hover:bg-[#741909]">შემდეგი →</button>
           ) : (
-            <button disabled={pending} className="flex-1 rounded-lg bg-[#8B1E0F] py-3 text-[16px] font-bold text-white transition-opacity hover:bg-[#741909] disabled:opacity-60">
+            <button disabled={pending} className="rounded-lg bg-[#8B1E0F] px-7 py-2.5 text-[15px] font-bold text-white transition-opacity hover:bg-[#741909] disabled:opacity-60">
               {pending ? "იგზავნება…" : autoApprove ? "რეგისტრაცია" : "განაცხადის გაგზავნა"}
             </button>
           )}

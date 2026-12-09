@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser, clubScope, can } from "@/lib/rbac";
@@ -21,9 +22,16 @@ export default async function NewAthlete() {
 
   return (
     <div>
-      <div className="mb-3 flex items-baseline gap-3">
-        <Link href="/portal/athletes" className="text-[13px] font-medium text-neutral-500 hover:text-[#8B1E0F]">← ათლეტები</Link>
-        <h1 className="text-[20px] font-bold leading-tight text-neutral-900">ახალი ათლეტი</h1>
+      <div className="mb-4 flex items-center gap-3">
+        <Link
+          href="/portal/athletes"
+          aria-label="ათლეტები"
+          title="ათლეტები"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gray-300 bg-white text-gray-700 transition-colors hover:border-[#8B1E0F] hover:text-[#8B1E0F]"
+        >
+          <ArrowLeft size={20} />
+        </Link>
+        <h1 className="text-[22px] font-bold leading-tight text-neutral-900">ახალი ათლეტი</h1>
       </div>
       <AthleteForm clubs={clubs} clubName={own?.name} autoApprove={can(user, "ATHLETE_APPROVE")} />
     </div>
