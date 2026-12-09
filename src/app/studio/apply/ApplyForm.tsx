@@ -61,7 +61,7 @@ export default function ApplyForm() {
   return (
     <form
       method="post"
-      className="mt-6 space-y-4 md:space-y-5"
+      className="mt-5 grid gap-4 md:grid-cols-2 md:gap-5"
       onSubmit={(e) => {
         e.preventDefault();
         if (pending) return;
@@ -111,7 +111,7 @@ export default function ApplyForm() {
       </Section>
 
       <Section n={3} title={t("პაროლი")}>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4">
           <div>
             <label className={label} htmlFor="password">{t("პაროლი")}</label>
             <PasswordInput {...eye} id="password" name="password" minLength={8} required autoComplete="new-password" placeholder={t("მინ. 8 სიმბოლო")} className={input} />
@@ -123,6 +123,7 @@ export default function ApplyForm() {
         </div>
       </Section>
 
+      <div className="flex flex-col justify-end gap-3">
       {/* bots only */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
 
@@ -144,6 +145,7 @@ export default function ApplyForm() {
       <p className="text-center text-[12px] text-gray-400">
         <Link href="/privacy" className="underline">{t("კონფიდენციალურობის პოლიტიკა")}</Link>
       </p>
+      </div>
     </form>
   );
 }
