@@ -1,3 +1,5 @@
+import PageTitle from "@/components/portal/PageTitle";
+import { Building2 } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
@@ -41,27 +43,27 @@ export default async function AdminClubs({
   ]);
 
   const input =
-    "mt-1 w-full rounded border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-900";
+    "mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]";
   const label = "text-xs uppercase tracking-wider text-neutral-500";
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold">კლუბები</h1>
+      <PageTitle icon={Building2}>კლუბები</PageTitle>
       {ok && MSG[ok] && (
-        <p className="mt-4 rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">{MSG[ok]}</p>
+        <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">{MSG[ok]}</p>
       )}
       {ok === "bulk" && (
-        <p className="mt-4 rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">
+        <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
           ახალი სტუდია: {created ?? 0} · მოსაწვევი გაიგზავნა: {sent ?? 0}
           {bad && <span className="block text-red-700">ვერ დამუშავდა სტრიქონ(ებ)ი: {bad} — შეამოწმეთ ფორმატი ან ელფოსტა.</span>}
         </p>
       )}
       {error && ERR[error] && (
-        <p className="mt-4 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">{ERR[error]}</p>
+        <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">{ERR[error]}</p>
       )}
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_320px]">
-        <div className="h-fit overflow-hidden rounded-lg border border-neutral-200 bg-white">
+        <div className="h-fit overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
           <table className="w-full text-sm">
             <thead className="border-b border-neutral-200 text-left text-xs uppercase tracking-wider text-neutral-500">
               <tr>
@@ -87,7 +89,7 @@ export default async function AdminClubs({
                   <td className="px-4 py-3 text-right">
                     <Link
                       href={`/portal/clubs/${c.id}`}
-                      className="rounded border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-50"
+                      className="rounded-lg border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-50"
                     >
                       რედაქტირება
                     </Link>
@@ -99,8 +101,8 @@ export default async function AdminClubs({
         </div>
 
         <div className="space-y-6">
-          <form action={createClub} className="rounded-lg border border-neutral-200 bg-white p-5">
-            <h2 className="font-semibold">ახალი კლუბი</h2>
+          <form action={createClub} className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
+            <h2 className="text-[16px] font-bold text-neutral-900">ახალი კლუბი</h2>
             <div className="mt-4 space-y-3">
               <div>
                 <label className={label} htmlFor="c-name">დასახელება</label>
@@ -119,14 +121,14 @@ export default async function AdminClubs({
                 <input id="c-memail" name="managerEmail" type="email" className={input} />
                 <p className="mt-1 text-xs text-neutral-500">შეიქმნება კლუბის პანელი და გაიგზავნება პაროლის დასაყენებელი ბმული.</p>
               </div>
-              <button className="w-full rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700">
+              <button className="w-full rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
                 დამატება
               </button>
             </div>
           </form>
 
-          <form action={bulkCreateClubs} className="rounded-lg border border-neutral-200 bg-white p-5">
-            <h2 className="font-semibold">რამდენიმე სტუდია ერთად</h2>
+          <form action={bulkCreateClubs} className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
+            <h2 className="text-[16px] font-bold text-neutral-900">რამდენიმე სტუდია ერთად</h2>
             <p className="mt-1 text-xs text-neutral-500">
               ერთი სტრიქონი = ერთი სტუდია: <b>სახელი; ქალაქი; ელფოსტა; მენეჯერი</b>. შეიძლება Excel-იდან ჩასმა.
               თითოეულს მიუვა წერილი პაროლის დასაყენებლად.
@@ -138,13 +140,13 @@ export default async function AdminClubs({
               placeholder={"სტუდია ელეგანსი; თბილისი; info@elegance.ge; ნინო ბერიძე\nდანს არტი; ბათუმი; danceart@gmail.com"}
               className={`${input} font-mono text-xs`}
             />
-            <button className="mt-3 w-full rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700">
+            <button className="mt-3 w-full rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
               რეგისტრაცია და მოსაწვევები
             </button>
           </form>
 
-          <form action={transferAthlete} className="rounded-lg border border-neutral-200 bg-white p-5">
-            <h2 className="font-semibold">სპორტსმენის ტრანსფერი</h2>
+          <form action={transferAthlete} className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
+            <h2 className="text-[16px] font-bold text-neutral-900">სპორტსმენის ტრანსფერი</h2>
             <p className="mt-1 text-xs text-neutral-500">
               ძველი კლუბის ისტორია და შედეგები უცვლელი რჩება.
             </p>
@@ -167,7 +169,7 @@ export default async function AdminClubs({
                   ))}
                 </select>
               </div>
-              <button className="w-full rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700">
+              <button className="w-full rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
                 ტრანსფერი
               </button>
             </div>

@@ -12,7 +12,7 @@ export default function CopyLink({ url }: { url: string }) {
         onClick={async () => {
           try { await navigator.clipboard.writeText(url); setDone(true); setTimeout(() => setDone(false), 2000); } catch { /* ignore */ }
         }}
-        className="shrink-0 rounded-lg bg-neutral-900 px-3 py-2 text-xs font-medium text-white"
+        className="shrink-0 rounded-xl bg-[#8B1E0F] px-3 py-2 text-xs font-semibold text-white"
       >
         {done ? "✓" : "კოპირება"}
       </button>

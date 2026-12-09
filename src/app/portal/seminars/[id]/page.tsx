@@ -46,7 +46,7 @@ import { db } from "@/lib/db";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "სემინარი · ადმინი" };
 
-const input = "mt-1 w-full rounded border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-900";
+const input = "mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]";
 const label = "text-xs uppercase tracking-wider text-neutral-500";
 const btn = "rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700";
 const card = "rounded-lg border border-neutral-200 bg-white p-4";
@@ -462,7 +462,7 @@ export default async function AdminSeminar({
               <label className={label}>სტატუსი
                 <FormSelect name="status" defaultValue={sp.status ?? ""} options={[{ value: "", label: "ყველა" }, ...Object.entries(REG_STATUS_LABELS).map(([k, v]) => ({ value: k, label: v }))]} />
               </label>
-              <div className="flex gap-2"><button className={btn}>ფილტრი</button><Link href={tabHref("people")} className="rounded border border-neutral-300 px-3 py-2 text-sm">გასუფთავება</Link></div>
+              <div className="flex gap-2"><button className={btn}>ფილტრი</button><Link href={tabHref("people")} className="rounded-lg border border-neutral-300 px-3 py-2 text-sm">გასუფთავება</Link></div>
             </form>
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-neutral-600">
               <span>ნაპოვნია <b>{list.length}</b> ჩანაწერი</span>
@@ -485,7 +485,7 @@ export default async function AdminSeminar({
                   {fin.priced && <col className="w-[11%]" />}
                   <col className="w-[92px]" />
                 </colgroup>
-                <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wider text-neutral-500">
+                <thead className="bg-neutral-50 text-left text-[12px] font-semibold text-neutral-500">
                   <tr><th className="px-3 py-2.5">მონაწილე</th><th className="px-3 py-2.5">სტუდია</th><th className="px-3 py-2.5">კონტაქტი</th><th className="px-3 py-2.5">რეგისტრაცია</th>{fin.priced && <th className="px-3 py-2.5 text-right">გადასახდელი</th>}<th className="px-3 py-2.5">სტატუსი</th></tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-100">
@@ -556,7 +556,7 @@ export default async function AdminSeminar({
                   <col className="w-[13%]" />
                   <col className="w-[92px]" />
                 </colgroup>
-                <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wider text-neutral-500">
+                <thead className="bg-neutral-50 text-left text-[12px] font-semibold text-neutral-500">
                   <tr><th className="px-3 py-2.5">მსაჯი</th><th className="px-3 py-2.5">გამოცდა</th><th className="px-3 py-2.5">კონტაქტი</th><th className="px-3 py-2.5">რეგისტრაცია</th><th className="px-3 py-2.5">სტატუსი</th></tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-100">
@@ -764,9 +764,9 @@ export default async function AdminSeminar({
 
       {/* Coaches */}
       <section id="coaches" className="space-y-3">
-        <h2 className="text-lg font-semibold">ლექტორები</h2>
+        <h2 className="text-[17px] font-bold text-neutral-900">ლექტორები</h2>
         <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-          <ul className="h-fit divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
+          <ul className="h-fit divide-y divide-neutral-100 rounded-2xl border border-neutral-200 bg-white shadow-sm">
             {s.coaches.length === 0 && <li className="px-4 py-4 text-sm text-neutral-500">ლექტორები ჯერ არ არის.</li>}
             {s.coaches.map((c) => (
               <li key={c.id} className="flex items-center justify-between gap-3 px-4 py-3">

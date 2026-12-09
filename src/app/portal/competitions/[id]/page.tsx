@@ -55,13 +55,13 @@ export default async function CompetitionAdmin({
   ]);
 
   const input =
-    "rounded border border-neutral-300 bg-white px-2 py-1.5 text-sm outline-none focus:border-neutral-900";
+    "rounded-lg border border-neutral-300 bg-white px-2 py-1.5 text-sm outline-none focus:border-[#8B1E0F]";
 
   return (
     <div>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">{comp.name}</h1>
+          <h1 className="text-[24px] font-bold leading-tight text-neutral-900">{comp.name}</h1>
           <p className="mt-1 text-sm text-neutral-500">
             {comp.city} · {fmtDate(comp.startDate)} · კოეფიციენტი ×{comp.pointsCoefficient}
           </p>
@@ -69,7 +69,7 @@ export default async function CompetitionAdmin({
         {canManage && !comp.isPublished && (
           <form action={publishCompetition}>
             <input type="hidden" name="id" value={comp.id} />
-            <button className="rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700">
+            <button className="rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
               გამოქვეყნება
             </button>
           </form>
@@ -82,12 +82,12 @@ export default async function CompetitionAdmin({
       </div>
 
       {ok === "committed" && (
-        <p className="mt-4 rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">
+        <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
           შედეგები დაფიქსირდა — ეროვნული რეიტინგი ავტომატურად გადაითვალა.
         </p>
       )}
       {error === "scoring" && (
-        <p className="mt-4 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
           ქულების დათვლა ვერ მოხერხდა: {detail || "შეამოწმეთ ადგილები."}
         </p>
       )}
@@ -95,7 +95,7 @@ export default async function CompetitionAdmin({
       {canManage && (
         <form
           action={addEvent}
-          className="mt-6 flex flex-wrap items-end gap-3 rounded-lg border border-neutral-200 bg-white p-4"
+          className="mt-6 flex flex-wrap items-end gap-3 rounded-2xl border border-neutral-200 bg-white shadow-sm p-4"
         >
           <input type="hidden" name="competitionId" value={comp.id} />
           <div>
@@ -124,7 +124,7 @@ export default async function CompetitionAdmin({
             <input type="checkbox" name="sixDance" />
             6 ცეკვა <span className="text-neutral-400">(წყვილები)</span>
           </label>
-          <button className="rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700">
+          <button className="rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
             ივენთის დამატება
           </button>
         </form>
@@ -132,9 +132,9 @@ export default async function CompetitionAdmin({
 
       <div className="mt-8 space-y-8">
         {comp.events.map((ev) => (
-          <section key={ev.id} className="rounded-lg border border-neutral-200 bg-white">
+          <section key={ev.id} className="rounded-2xl border border-neutral-200 bg-white shadow-sm">
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 px-4 py-3">
-              <h2 className="font-semibold">
+              <h2 className="text-[16px] font-bold text-neutral-900">
                 {CATEGORY_LABELS[ev.ageCategory]} · {DISCIPLINE_LABELS[ev.discipline]} ·{" "}
                 {FORMAT_LABELS[ev.format]}
                 {ev.coupleCategory === "SIX_DANCE" && (
@@ -157,7 +157,7 @@ export default async function CompetitionAdmin({
                           </option>
                         ))}
                   </select>
-                  <button className="rounded border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-50">
+                  <button className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-50">
                     რეგისტრაცია
                   </button>
                 </form>
@@ -227,7 +227,7 @@ export default async function CompetitionAdmin({
                 </table>
                 {canManage && (
                   <div className="flex justify-end border-t border-neutral-100 px-4 py-3">
-                    <button className="rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700">
+                    <button className="rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
                       შედეგების დაფიქსირება და რეიტინგის გადათვლა
                     </button>
                   </div>

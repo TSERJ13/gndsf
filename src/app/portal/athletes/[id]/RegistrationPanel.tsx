@@ -33,7 +33,7 @@ const MESSAGES: Record<string, { text: string; ok: boolean }> = {
 };
 
 const input =
-  "mt-1 w-full rounded border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-900";
+  "mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]";
 const label = "text-xs uppercase tracking-wider text-neutral-500";
 
 export default function RegistrationPanel({
@@ -162,7 +162,7 @@ export default function RegistrationPanel({
 
       {athlete.status === "APPROVED" && canInvite && (
         <form action={sendInviteAction} className="rounded-xl border border-neutral-200 bg-white p-5">
-          <h2 className="font-semibold">კაბინეტი და E-CARD</h2>
+          <h2 className="text-[16px] font-bold text-neutral-900">კაბინეტი და E-CARD</h2>
           <p className="mt-1 text-sm text-neutral-500">
             {hasAccount ? "ანგარიში არსებობს. შეგიძლიათ მოსაწვევის ხელახლა გაგზავნა." : "ანგარიში ჯერ არ არის."}
             {athlete.reviewedAt ? ` დამტკიცდა: ${fmtDate(athlete.reviewedAt)}.` : ""}

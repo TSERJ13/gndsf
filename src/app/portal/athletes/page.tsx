@@ -61,13 +61,13 @@ export default async function AdminAthletes({
   ]);
 
   const input =
-    "mt-1 w-full rounded border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-900";
+    "mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]";
   const label = "text-xs uppercase tracking-wider text-neutral-500";
 
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">ათლეტები</h1>
+        <h1 className="text-[24px] font-bold leading-tight text-neutral-900">ათლეტები</h1>
         {canCreate && (
           <Link href="/portal/athletes/new" className="inline-flex h-11 items-center rounded-xl bg-[#8B1E0F] px-5 text-[14px] font-bold text-white hover:bg-[#741909]">
             + ახალი ათლეტი
@@ -80,7 +80,7 @@ export default async function AdminAthletes({
         </p>
       )}
       {error && (
-        <p className="mt-4 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
           {ERRORS[error] ?? ERRORS.fields}
           {error === "exists" && existingGid ? ` (${existingGid}). თუ სხვა კლუბშია, გამოიყენეთ ტრანსფერი.` : ""}
         </p>

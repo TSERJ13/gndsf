@@ -1,3 +1,5 @@
+import PageTitle from "@/components/portal/PageTitle";
+import { CalendarDays } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { can, requireAnyUser } from "@/lib/rbac";
@@ -8,7 +10,7 @@ import { createSeminar } from "./actions";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "სემინარები · ადმინი" };
 
-const input = "mt-1 w-full rounded border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-900";
+const input = "mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]";
 const label = "text-xs uppercase tracking-wider text-neutral-500";
 
 export default async function AdminSeminars({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
@@ -28,12 +30,12 @@ export default async function AdminSeminars({ searchParams }: { searchParams: Pr
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold">სემინარები და მასტერკლასები</h1>
-      {ok && <p className="mt-4 rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">შესრულდა.</p>}
-      {error && <p className="mt-4 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">სახელი, ქალაქი და თარიღები სავალდებულოა.</p>}
+      <PageTitle icon={CalendarDays}>სემინარები და მასტერკლასები</PageTitle>
+      {ok && <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">შესრულდა.</p>}
+      {error && <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">სახელი, ქალაქი და თარიღები სავალდებულოა.</p>}
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_340px]">
-        <ul className="h-fit divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
+        <ul className="h-fit divide-y divide-neutral-100 rounded-2xl border border-neutral-200 bg-white shadow-sm">
           {seminars.length === 0 && <li className="px-4 py-6 text-sm text-neutral-500">{manage ? "ჯერ არცერთი სემინარი არ არის." : "ჯერ არცერთი სემინარი არ გაქვთ მიბმული. დაუკავშირდით ფედერაციას."}</li>}
           {seminars.map((s) => (
             <li key={s.id}>
@@ -52,8 +54,8 @@ export default async function AdminSeminars({ searchParams }: { searchParams: Pr
           ))}
         </ul>
 
-        {manage && <form action={createSeminar} className="h-fit space-y-3 rounded-lg border border-neutral-200 bg-white p-4">
-          <h2 className="font-semibold">ახალი სემინარი</h2>
+        {manage && <form action={createSeminar} className="h-fit space-y-3 rounded-2xl border border-neutral-200 bg-white shadow-sm p-4">
+          <h2 className="text-[16px] font-bold text-neutral-900">ახალი სემინარი</h2>
           <label className={label}>სახელი (ქართ.) *<input name="title" required className={input} /></label>
           <label className={label}>სახელი (ინგლ.)<input name="titleEn" className={input} /></label>
           <label className={label}>ქალაქი *<input name="city" required defaultValue="თბილისი" className={input} /></label>
@@ -63,7 +65,7 @@ export default async function AdminSeminars({ searchParams }: { searchParams: Pr
             <label className={label}>დასრულება *<input name="endDate" type="date" required className={input} /></label>
           </div>
           <label className={label}>საკონტაქტო ტელეფონი<input name="contactPhone" className={input} /></label>
-          <button className="rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700">შექმნა (დრაფტად)</button>
+          <button className="rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">შექმნა (დრაფტად)</button>
         </form>}
       </div>
     </div>

@@ -42,7 +42,7 @@ export default function SmsButton({ id, name, phone }: { id: string; name: strin
         onClick={() => setOpen(true)}
         title="SMS-ის გაგზავნა"
         aria-label={`SMS — ${name}`}
-        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border border-neutral-300 text-neutral-600 transition hover:border-[#7a1620] hover:text-[#7a1620]"
+        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-neutral-300 text-neutral-600 transition hover:border-[#7a1620] hover:text-[#7a1620]"
       >
         <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
@@ -64,14 +64,14 @@ export default function SmsButton({ id, name, phone }: { id: string; name: strin
               onChange={(e) => setText(e.target.value.slice(0, 500))}
               rows={5}
               placeholder="შეტყობინების ტექსტი…"
-              className="mt-4 w-full rounded border border-neutral-300 px-3 py-2 text-base outline-none focus:border-neutral-900 sm:text-sm"
+              className="mt-4 w-full rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-[#8B1E0F] sm:text-sm"
             />
             <div className="mt-1 text-right text-xs text-neutral-400">{text.length}/500 · ქართული SMS: 70 სიმბოლო = 1 ნაწილი</div>
             {msg && (
               <p className={`mt-2 rounded px-3 py-2 text-sm ${msg.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"}`}>{msg.text}</p>
             )}
             <div className="mt-4 flex justify-end gap-2">
-              <button type="button" onClick={close} className="rounded border border-neutral-300 px-4 py-2 text-sm">დახურვა</button>
+              <button type="button" onClick={close} className="rounded-lg border border-neutral-300 px-4 py-2 text-sm">დახურვა</button>
               <button
                 type="button"
                 onClick={send}

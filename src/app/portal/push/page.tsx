@@ -1,3 +1,5 @@
+import PageTitle from "@/components/portal/PageTitle";
+import { Bell } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
 import { fmtDate } from "@/lib/labels";
@@ -22,29 +24,29 @@ export default async function PushPage({
     db.pushMessage.findMany({ orderBy: { createdAt: "desc" }, take: 15 }),
   ]);
 
-  const input = "mt-1 w-full rounded border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-900";
+  const input = "mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]";
   const label = "text-xs uppercase tracking-wider text-neutral-500";
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold">შეტყობინებები (მობილური აპი)</h1>
+      <PageTitle icon={Bell}>შეტყობინებები (მობილური აპი)</PageTitle>
       <p className="mt-2 text-sm text-neutral-600">
         აპში დაყენებულია {devices} მოწყობილობა (iOS: {ios}, Android: {android}). სიახლისა და კალენდრის დამატებისას
         შეტყობინება ავტომატურად იგზავნება, თუ შესაბამის უჯრას მონიშნავთ. აქედან ნებისმიერი შეტყობინების გაგზავნა შეგიძლიათ.
       </p>
 
       {(!cfg.ios || !cfg.android) && (
-        <p className="mt-4 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
           გაგზავნა ჯერ არ არის გამართული:{!cfg.ios && " iOS (APNs გასაღები)"}{!cfg.ios && !cfg.android && ","}{!cfg.android && " Android (Firebase გასაღები)"}.
           გასაღებები Vercel-ის Environment Variables-ში უნდა დაემატოს.
         </p>
       )}
       {sp.ok && (
-        <p className="mt-4 rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">
+        <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
           გაიგზავნა: {sp.sent} · ვერ გაიგზავნა: {sp.failed} · მოწყობილობა: {sp.devices}
         </p>
       )}
-      {sp.error && <p className="mt-4 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">შეავსეთ სათაური და ტექსტი.</p>}
+      {sp.error && <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">შეავსეთ სათაური და ტექსტი.</p>}
 
       <form action={sendPushAction} className="mt-6 max-w-xl space-y-4 rounded border border-neutral-200 bg-white p-5">
         <div>
@@ -67,13 +69,13 @@ export default async function PushPage({
             ))}
           </select>
         </div>
-        <button className="w-full rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700">გაგზავნა</button>
+        <button className="w-full rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">გაგზავნა</button>
       </form>
 
       <h2 className="mt-10 text-lg font-semibold">ბოლო შეტყობინებები</h2>
       <div className="mt-3 overflow-x-auto rounded border border-neutral-200 bg-white">
         <table className="w-full text-sm">
-          <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wider text-neutral-500">
+          <thead className="bg-neutral-50 text-left text-[12px] font-semibold text-neutral-500">
             <tr><th className="px-3 py-2">თარიღი</th><th className="px-3 py-2">ტექსტი</th><th className="px-3 py-2">ვის</th><th className="px-3 py-2">გაიგზავნა</th></tr>
           </thead>
           <tbody>

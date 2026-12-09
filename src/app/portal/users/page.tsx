@@ -1,3 +1,5 @@
+import PageTitle from "@/components/portal/PageTitle";
+import { UserCog } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/rbac";
@@ -86,14 +88,14 @@ export default async function AdminUsers({
   }
 
   const input =
-    "mt-1 w-full rounded border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-900";
+    "mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]";
   const label = "text-xs uppercase tracking-wider text-neutral-500";
 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">მომხმარებლები</h1>
+          <PageTitle icon={UserCog}>მომხმარებლები</PageTitle>
           <p className="mt-1 text-sm text-neutral-500">
             ფედერაციის ადმინისტრაციის, სტუდიების მენეჯერებისა და სპორტსმენების ანგარიშები.
           </p>
@@ -101,12 +103,12 @@ export default async function AdminUsers({
       </div>
 
       {ok && MSG[ok] && (
-        <p className="mt-4 rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">
+        <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
           {MSG[ok]}
         </p>
       )}
       {error && ERR[error] && (
-        <p className="mt-4 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
           {ERR[error]}
         </p>
       )}
@@ -159,7 +161,7 @@ export default async function AdminUsers({
         <div className="space-y-6">
           {/* TAB 1: ADMINISTRATION */}
           {tab === "admin" && (
-            <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
+            <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
               <div className="bg-neutral-50 px-4 py-3 border-b border-neutral-200 font-semibold text-neutral-700 flex items-center gap-2">
                 <svg className="w-4 h-4 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
@@ -196,7 +198,7 @@ export default async function AdminUsers({
                         <div className="flex flex-wrap items-center gap-2">
                           <form action={toggleUserActive}>
                             <input type="hidden" name="id" value={u.id} />
-                            <button className="rounded border border-neutral-300 px-2.5 py-1 text-xs hover:bg-neutral-50">
+                            <button className="rounded-lg border border-neutral-300 px-2.5 py-1 text-xs hover:bg-neutral-50">
                               {u.isActive ? "გათიშვა" : "ჩართვა"}
                             </button>
                           </form>
@@ -208,9 +210,9 @@ export default async function AdminUsers({
                               minLength={8}
                               required
                               placeholder="ახალი პაროლი"
-                              className="w-28 rounded border border-neutral-300 px-2 py-1 text-xs outline-none focus:border-neutral-900"
+                              className="w-28 rounded-lg border border-neutral-300 px-2 py-1 text-xs outline-none focus:border-[#8B1E0F]"
                             />
-                            <button className="rounded border border-neutral-300 px-2.5 py-1 text-xs hover:bg-neutral-50">
+                            <button className="rounded-lg border border-neutral-300 px-2.5 py-1 text-xs hover:bg-neutral-50">
                               გადაყენება
                             </button>
                           </form>
@@ -234,12 +236,12 @@ export default async function AdminUsers({
           {tab === "clubs" && (
             <div className="space-y-6">
               {Object.keys(clubManagersByClub).length === 0 && (
-                <div className="rounded-lg border border-neutral-200 bg-white p-8 text-center text-neutral-500">
+                <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-8 text-center text-neutral-500">
                   სტუდიების/კლუბების მენეჯერების ანგარიშები ჯერ არ არის შექმნილი.
                 </div>
               )}
               {Object.entries(clubManagersByClub).map(([clubName, managers]) => (
-                <div key={clubName} className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
+                <div key={clubName} className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
                   <div className="bg-[#8B1E0F]/5 px-4 py-3 border-b border-neutral-200 font-bold text-[#8B1E0F] flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <svg className="w-4 h-4 text-[#8B1E0F]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -281,7 +283,7 @@ export default async function AdminUsers({
                             <div className="flex flex-wrap items-center gap-2">
                               <form action={toggleUserActive}>
                                 <input type="hidden" name="id" value={u.id} />
-                                <button className="rounded border border-neutral-300 px-2.5 py-1 text-xs hover:bg-neutral-50">
+                                <button className="rounded-lg border border-neutral-300 px-2.5 py-1 text-xs hover:bg-neutral-50">
                                   {u.isActive ? "გათიშვა" : "ჩართვა"}
                                 </button>
                               </form>
@@ -293,9 +295,9 @@ export default async function AdminUsers({
                                   minLength={8}
                                   required
                                   placeholder="ახალი პაროლი"
-                                  className="w-28 rounded border border-neutral-300 px-2 py-1 text-xs outline-none focus:border-neutral-900"
+                                  className="w-28 rounded-lg border border-neutral-300 px-2 py-1 text-xs outline-none focus:border-[#8B1E0F]"
                                 />
-                                <button className="rounded border border-neutral-300 px-2.5 py-1 text-xs hover:bg-neutral-50">
+                                <button className="rounded-lg border border-neutral-300 px-2.5 py-1 text-xs hover:bg-neutral-50">
                                   გადაყენება
                                 </button>
                               </form>
@@ -314,12 +316,12 @@ export default async function AdminUsers({
           {tab === "athletes" && (
             <div className="space-y-6">
               {Object.keys(athletesByClub).length === 0 && (
-                <div className="rounded-lg border border-neutral-200 bg-white p-8 text-center text-neutral-500">
+                <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-8 text-center text-neutral-500">
                   სპორტსმენების კაბინეტების ანგარიშები ჯერ არ არის შექმნილი.
                 </div>
               )}
               {Object.entries(athletesByClub).map(([clubName, athletesList]) => (
-                <div key={clubName} className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
+                <div key={clubName} className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
                   <div className="bg-neutral-100 px-4 py-3 border-b border-neutral-200 font-bold text-neutral-800 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <svg className="w-4 h-4 text-neutral-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -353,7 +355,7 @@ export default async function AdminUsers({
                             <div className="flex flex-wrap items-center gap-2">
                               <form action={toggleUserActive}>
                                 <input type="hidden" name="id" value={u.id} />
-                                <button className="rounded border border-neutral-300 px-2.5 py-1 text-xs hover:bg-neutral-50">
+                                <button className="rounded-lg border border-neutral-300 px-2.5 py-1 text-xs hover:bg-neutral-50">
                                   {u.isActive ? "გათიშვა" : "ჩართვა"}
                                 </button>
                               </form>
@@ -365,9 +367,9 @@ export default async function AdminUsers({
                                   minLength={8}
                                   required
                                   placeholder="ახალი პაროლი"
-                                  className="w-28 rounded border border-neutral-300 px-2 py-1 text-xs outline-none focus:border-neutral-900"
+                                  className="w-28 rounded-lg border border-neutral-300 px-2 py-1 text-xs outline-none focus:border-[#8B1E0F]"
                                 />
-                                <button className="rounded border border-neutral-300 px-2.5 py-1 text-xs hover:bg-neutral-50">
+                                <button className="rounded-lg border border-neutral-300 px-2.5 py-1 text-xs hover:bg-neutral-50">
                                   გადაყენება
                                 </button>
                               </form>
@@ -384,8 +386,8 @@ export default async function AdminUsers({
         </div>
 
         {/* Right Sidebar: Create New Account */}
-        <form action={createStaffUser} className="h-fit rounded-lg border border-neutral-200 bg-white p-5">
-          <h2 className="font-semibold">ახალი თანამშრომელი</h2>
+        <form action={createStaffUser} className="h-fit rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
+          <h2 className="text-[16px] font-bold text-neutral-900">ახალი თანამშრომელი</h2>
           <div className="mt-4 space-y-3">
             <div>
               <label className={label} htmlFor="u-name">სახელი და გვარი</label>
@@ -423,7 +425,7 @@ export default async function AdminUsers({
               <label className={label} htmlFor="u-pass">დროებითი პაროლი</label>
               <input id="u-pass" name="password" type="text" minLength={8} required className={input} />
             </div>
-            <button className="w-full rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700">
+            <button className="w-full rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
               ანგარიშის შექმნა
             </button>
           </div>
