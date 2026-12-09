@@ -15,9 +15,9 @@ const input =
   "mt-1 w-full rounded-md border border-gray-300 bg-white px-3.5 py-2.5 text-[16px] text-gray-900 outline-none transition-colors focus:border-[#8B1E0F] focus:ring-2 focus:ring-[#8B1E0F]/15 md:text-[15px]";
 const label = "text-[13px] font-medium text-gray-600";
 
-function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+function Section({ n, title, className = "", children }: { n: number; title: string; className?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm md:p-6">
+    <section className={`${className} rounded-2xl border border-gray-200 bg-white p-4 shadow-sm md:p-6`}>
       <h2 className="mb-4 flex items-center gap-2.5 text-[16px] font-bold text-gray-900">
         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#8B1520] text-[13px] text-white">{n}</span>
         {title}
@@ -110,8 +110,8 @@ export default function ApplyForm() {
         </div>
       </Section>
 
-      <Section n={3} title={t("პაროლი")}>
-        <div className="grid gap-4">
+      <Section n={3} title={t("პაროლი")} className="md:col-span-2">
+        <div className="grid gap-4 sm:grid-cols-2 md:gap-5">
           <div>
             <label className={label} htmlFor="password">{t("პაროლი")}</label>
             <PasswordInput {...eye} id="password" name="password" minLength={8} required autoComplete="new-password" placeholder={t("მინ. 8 სიმბოლო")} className={input} />
@@ -123,7 +123,7 @@ export default function ApplyForm() {
         </div>
       </Section>
 
-      <div className="flex flex-col justify-end gap-3">
+      <div className="flex flex-col gap-3 md:col-span-2 md:mx-auto md:w-full md:max-w-md">
       {/* bots only */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
 
