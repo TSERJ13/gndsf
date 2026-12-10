@@ -494,4 +494,5 @@ export const EN: Record<string, string> = {
   "პირადი ნომერი, კონტაქტები და დოკუმენტები საჯარო არ არის.": "Personal ID numbers, contact details and documents are never public.",
   "არ ვყიდით მონაცემებს და არ ვიყენებთ რეკლამის თრექინგს.": "We do not sell data and use no advertising tracking.",
   "ანგარიშის წაშლა თავად შეგიძლიათ, ნებისმიერ დროს.": "You can delete your account yourself at any time.",
+  "ჩემი სტუდია": "My studio",
 };

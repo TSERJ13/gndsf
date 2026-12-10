@@ -276,7 +276,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </div>
           </div>
         </footer>
-        <AppTabBar isLoggedIn={isLoggedIn} dashboardHref={dashboardHref} />
+        <AppTabBar isLoggedIn={isLoggedIn} dashboardHref={dashboardHref} role={userRole} />
         </LangProvider>
       </body>
     </html>
