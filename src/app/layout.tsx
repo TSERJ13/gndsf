@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Noto_Sans_Georgian, Noto_Serif_Georgian, Noto_Sans, Noto_Serif } from "next/font/google";
 import Link from "next/link";
 import Image from "next/image";
-import MobileNav from "@/components/MobileNav";
+import AppTabBar from "@/components/AppTabBar";
 import NativePush from "@/components/NativePush";
 import NavProgress from "@/components/NavProgress";
 import AppIntro, { INTRO_BOOT_SCRIPT, INTRO_READY_SCRIPT } from "@/components/AppIntro";
@@ -84,7 +84,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const t = await getT();
   const topNav = TOP_NAV.map((i) => ({ ...i, label: t(i.label) }));
   const mainNav = MAIN_NAV.map((i) => ({ ...i, label: t(i.label) }));
-  const navFlat = [...topNav, ...mainNav];
   let session = null;
   try {
     session = await auth();
@@ -159,9 +158,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 </Link>
 
                 {/* Mobile Nav Button */}
+                {/* Phones: language only — the menu lives in the bottom tab bar */}
                 <div className="flex items-center gap-4 lg:hidden">
                   <LangSwitch />
-                  <MobileNav items={navFlat} isLoggedIn={isLoggedIn} dashboardHref={dashboardHref} />
                 </div>
               </div>
 
@@ -240,7 +239,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <main className="motion-fade-up flex-1 min-h-[calc(100vh-200px)] lg:min-h-[calc(100vh-350px)]">{children}</main>
 
         {/* ── Footer ── */}
-        <footer className="mt-auto bg-gradient-to-b from-[#8B1E0F] via-[#B83A14] to-[#4A0E05] pb-[env(safe-area-inset-bottom)] text-white">
+        <footer className="mt-auto bg-gradient-to-b from-[#8B1E0F] via-[#B83A14] to-[#4A0E05] pb-[calc(76px+env(safe-area-inset-bottom))] lg:pb-[env(safe-area-inset-bottom)] text-white">
           <div className="mx-auto flex max-w-[1400px] flex-col items-center justify-center gap-10 px-6 py-16 text-[13px] font-medium text-white/80">
             {/* Logo and Name Side-by-Side */}
             <div className="flex items-center justify-center gap-5 text-left">
@@ -277,6 +276,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </div>
           </div>
         </footer>
+        <AppTabBar isLoggedIn={isLoggedIn} dashboardHref={dashboardHref} />
         </LangProvider>
       </body>
     </html>
