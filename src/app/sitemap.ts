@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { db } from "@/lib/db";
 
-const BASE = "https://gndsf.ge";
+const BASE = "https://www.gndsf.ge";
 
 export const dynamic = "force-dynamic";
 

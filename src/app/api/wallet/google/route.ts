@@ -35,7 +35,7 @@ export async function GET() {
     header: { defaultValue: { language: "ka", value: `${a.firstName} ${a.lastName}` } },
     subheader: { defaultValue: { language: "ka", value: a.gid } },
     hexBackgroundColor: "#101014",
-    logo: { sourceUri: { uri: "https://gndsf.ge/brand/logo-header%402x.png" } },
+    logo: { sourceUri: { uri: "https://www.gndsf.ge/brand/logo-header%402x.png" } },
     ...(a.photoUrl?.startsWith("https://")
       ? { heroImage: { sourceUri: { uri: a.photoUrl } } }
       : {}),

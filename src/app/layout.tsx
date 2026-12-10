@@ -39,7 +39,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return {
-  metadataBase: new URL("https://gndsf.ge"),
+  metadataBase: new URL("https://www.gndsf.ge"),
   title: {
     default: t("GNDSF — საქართველოს სპორტული ცეკვების ეროვნული ფედერაცია"),
     template: "%s — GNDSF",
