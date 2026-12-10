@@ -36,6 +36,7 @@ import {
   resendRequestMail,
   emailFullSchedule,
   setRegistrationStatus,
+  setRegistrationRoles,
   updateSeminar,
   updatePrices,
   addHall,
@@ -150,7 +151,43 @@ function StatusChips({ id, status, compact = false }: { id: string; status: stri
   return <StatusSelect id={id} status={status} options={STATUS_OPTS} action={setRegistrationStatus} block={!compact} icon={compact} />;
 }
 
-type RegLite = { id: string; fullName: string; role: "ATHLETE" | "COACH" | "JUDGE" | "SEMINAR_JUDGE"; clubName: string | null; phone: string | null; email: string | null; status: keyof typeof REG_STATUS_LABELS; examCategory: number | null; createdAt: Date };
+type RegLite = { id: string; fullName: string; role: "ATHLETE" | "COACH" | "JUDGE" | "SEMINAR_JUDGE"; extraRoles?: ("ATHLETE" | "COACH" | "JUDGE" | "SEMINAR_JUDGE")[]; clubName: string | null; phone: string | null; email: string | null; status: keyof typeof REG_STATUS_LABELS; examCategory: number | null; createdAt: Date };
+// Role chips; for seminar participants they open a small editor so staff can
+// fix roles or mark one person with several (e.g. coach + judge).
+const EDIT_ROLES = [["COACH", "მწვრთნელი"], ["ATHLETE", "ათლეტი"], ["SEMINAR_JUDGE", "მსაჯი"]] as const;
+function RoleChips({ x }: { x: RegLite }) {
+  const roles = [x.role, ...(x.extraRoles ?? [])];
+  const chips = (
+    <span className="inline-flex flex-wrap gap-1">
+      {roles.map((r) => (
+        <span key={r} className={`inline-block rounded-full border px-2 py-0.5 text-[11px] ${ROLE_BADGE[r]}`}>
+          {r === "JUDGE" && x.examCategory ? `${ROLE_LABELS[r]} · ${x.examCategory} კატ.` : ROLE_LABELS[r]}
+        </span>
+      ))}
+    </span>
+  );
+  if (x.role === "JUDGE") return chips;
+  return (
+    <details className="group relative inline-block">
+      <summary className="flex cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden" title="როლის შეცვლა">
+        {chips}
+        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 text-neutral-400 group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 9l6 6 6-6" /></svg>
+      </summary>
+      <form action={setRegistrationRoles} className="absolute left-0 z-20 mt-1 w-48 space-y-1.5 rounded-xl border border-neutral-200 bg-white p-3 text-sm shadow-lg">
+        <input type="hidden" name="id" value={x.id} />
+        <div className="text-[11px] font-semibold text-neutral-500">როლი (შეიძლება რამდენიმე)</div>
+        {EDIT_ROLES.map(([k, l]) => (
+          <label key={k} className="flex items-center gap-2">
+            <input type="checkbox" name="roles" value={k} defaultChecked={roles.includes(k)} className="h-4 w-4 accent-[#7a1620]" />
+            {l}
+          </label>
+        ))}
+        <button className="mt-1 w-full rounded-lg bg-[#7a1620] px-3 py-1.5 text-xs font-semibold text-white">შენახვა</button>
+      </form>
+    </details>
+  );
+}
+
 function RegCard({ x, amount }: { x: RegLite; amount?: string }) {
   return (
     <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
@@ -159,9 +196,7 @@ function RegCard({ x, amount }: { x: RegLite; amount?: string }) {
           <div className="truncate font-semibold">{x.fullName}</div>
           {x.clubName && <div className="truncate text-xs text-neutral-500">{x.clubName}</div>}
         </div>
-        <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${ROLE_BADGE[x.role]}`}>
-          {x.role === "JUDGE" && x.examCategory ? `${ROLE_LABELS[x.role]} · ${x.examCategory} კატ.` : ROLE_LABELS[x.role]}
-        </span>
+        <span className="shrink-0"><RoleChips x={x} /></span>
       </div>
       <dl className="mt-3 grid grid-cols-1 gap-1 text-xs text-neutral-600">
         {x.phone && <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-400">ტელეფონი</dt><dd className="tabular-nums"><a href={`tel:${x.phone}`} className="underline-offset-2 hover:underline">{x.phone}</a></dd></div>}
@@ -467,7 +502,7 @@ export default async function AdminSeminar({
         const q = (sp.q ?? "").trim().toLowerCase();
         const list = s.registrations.filter((x) =>
           x.role !== "JUDGE" &&
-          (!sp.role || x.role === sp.role) &&
+          (!sp.role || x.role === sp.role || x.extraRoles.includes(sp.role as typeof x.role)) &&
           (!sp.status || x.status === sp.status) &&
           (!q || `${x.fullName} ${x.clubName ?? ""} ${x.phone ?? ""} ${x.email ?? ""}`.toLowerCase().includes(q)),
         ).sort((a, b) => a.fullName.localeCompare(b.fullName, "ka"));
@@ -490,7 +525,7 @@ export default async function AdminSeminar({
                 {ROLES.filter((x) => x !== "JUDGE").map((x) => (
                   <a key={x} target="_blank" rel="noopener" href={pdf("participants", `&role=${x}`)} className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 shadow-sm transition hover:border-[#7a1620] hover:text-[#7a1620]">
                     <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" /></svg>
-                    PDF · {x === "ATHLETE" ? "ათლეტები" : "მწვრთნელები"}
+                    PDF · {x === "ATHLETE" ? "ათლეტები" : x === "COACH" ? "მწვრთნელები" : "მსაჯები"}
                   </a>
                 ))}
               </span>
@@ -514,7 +549,7 @@ export default async function AdminSeminar({
                     <tr key={x.id} className="align-middle">
                       <td className="px-3 py-2.5">
                         <div className="break-words font-medium leading-snug">{x.fullName}</div>
-                        <span className={`mt-1 inline-block rounded-full border px-2 py-0.5 text-[11px] ${ROLE_BADGE[x.role]}`}>{ROLE_LABELS[x.role]}</span>
+                        <div className="mt-1"><RoleChips x={x} /></div>
                       </td>
                       <td className="break-words px-3 py-2.5 text-sm leading-snug">{x.clubName ?? "—"}</td>
                       <td className="px-3 py-2.5 text-xs">

@@ -688,6 +688,9 @@ model SeminarRegistration {
   sessionId    String?
   athleteId    String?
   role         SeminarParticipantRole @default(ATHLETE)
+  // further roles of the same person (e.g. coach who is also a judge);
+  // the price follows the main `role`
+  extraRoles   SeminarParticipantRole[] @default([])
   fullName     String
   email        String?
   phone        String?
