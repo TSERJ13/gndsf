@@ -1,4 +1,5 @@
 import Link from "next/link";
+import RoleEditor from "./RoleEditor";
 import { notFound, redirect } from "next/navigation";
 import ReportsMenu from "./ReportsMenu";
 import CopyLink from "./CopyLink";
@@ -154,7 +155,6 @@ function StatusChips({ id, status, compact = false }: { id: string; status: stri
 type RegLite = { id: string; fullName: string; role: "ATHLETE" | "COACH" | "JUDGE" | "SEMINAR_JUDGE"; extraRoles?: ("ATHLETE" | "COACH" | "JUDGE" | "SEMINAR_JUDGE")[]; clubName: string | null; phone: string | null; email: string | null; status: keyof typeof REG_STATUS_LABELS; examCategory: number | null; createdAt: Date };
 // Role chips; for seminar participants they open a small editor so staff can
 // fix roles or mark one person with several (e.g. coach + judge).
-const EDIT_ROLES = [["COACH", "მწვრთნელი"], ["ATHLETE", "ათლეტი"], ["SEMINAR_JUDGE", "მსაჯი"]] as const;
 function RoleChips({ x }: { x: RegLite }) {
   const roles = [x.role, ...(x.extraRoles ?? [])];
   const chips = (
@@ -167,25 +167,7 @@ function RoleChips({ x }: { x: RegLite }) {
     </span>
   );
   if (x.role === "JUDGE") return chips;
-  return (
-    <details className="group relative inline-block">
-      <summary className="flex cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden" title="როლის შეცვლა">
-        {chips}
-        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 text-neutral-400 group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 9l6 6 6-6" /></svg>
-      </summary>
-      <form action={setRegistrationRoles} className="absolute left-0 z-20 mt-1 w-48 space-y-1.5 rounded-xl border border-neutral-200 bg-white p-3 text-sm shadow-lg">
-        <input type="hidden" name="id" value={x.id} />
-        <div className="text-[11px] font-semibold text-neutral-500">როლი (შეიძლება რამდენიმე)</div>
-        {EDIT_ROLES.map(([k, l]) => (
-          <label key={k} className="flex items-center gap-2">
-            <input type="checkbox" name="roles" value={k} defaultChecked={roles.includes(k)} className="h-4 w-4 accent-[#7a1620]" />
-            {l}
-          </label>
-        ))}
-        <button className="mt-1 w-full rounded-lg bg-[#7a1620] px-3 py-1.5 text-xs font-semibold text-white">შენახვა</button>
-      </form>
-    </details>
-  );
+  return <RoleEditor id={x.id} roles={roles} chips={chips} action={setRegistrationRoles} />;
 }
 
 function RegCard({ x, amount }: { x: RegLite; amount?: string }) {
@@ -319,7 +301,7 @@ export default async function AdminSeminar({
         <div className="flex items-center gap-2">
         <nav className="flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-xl bg-neutral-100 p-1">
           {visibleTabs.filter(([k]) => k !== "prices" && k !== "calendar").map(([k, l]) => {
-            const n = k === "people" ? t.byRole.ATHLETE + t.byRole.COACH + t.byRole.SEMINAR_JUDGE : k === "judges" ? t.byRole.JUDGE  : k === "requests" ? t.requests : null;
+            const n = k === "people" ? s.registrations.filter((x) => x.role !== "JUDGE").length : k === "judges" ? t.byRole.JUDGE  : k === "requests" ? t.requests : null;
             return (
               <Link
                 key={k}
