@@ -33,22 +33,20 @@ const Icon = ({ name, size = 24, bold = false }: { name: string; size?: number; 
   </svg>
 );
 
-const SPORT = [
+// One list, most-used first. The last tile depends on who is signed in.
+const ITEMS = [
   { href: "/competitions", label: "შედეგები", icon: "trophy" },
   { href: "/athletes", label: "ათლეტები", icon: "athletes" },
+  { href: "/news", label: "სიახლეები", icon: "news" },
   { href: "/clubs", label: "კლუბები", icon: "clubs" },
   { href: "/seminars", label: "სემინარები", icon: "seminars" },
-];
-const FEDERATION = [
-  { href: "/news", label: "სიახლეები", icon: "news" },
   { href: "/documents", label: "დოკუმენტები", icon: "docs" },
   { href: "/contact", label: "კონტაქტი", icon: "contact" },
-  { href: "/studio/apply", label: "სტუდიის რეგისტრაცია", icon: "plus" },
 ];
 
 const under = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
 
-export default function AppTabBar({ isLoggedIn, dashboardHref }: { isLoggedIn: boolean; dashboardHref: string }) {
+export default function AppTabBar({ isLoggedIn, dashboardHref, role }: { isLoggedIn: boolean; dashboardHref: string; role?: string }) {
   const t = useT();
   const path = usePathname();
   const [open, setOpen] = useState(false);
@@ -70,7 +68,16 @@ export default function AppTabBar({ isLoggedIn, dashboardHref }: { isLoggedIn: b
 
   const cabinetHref = isLoggedIn ? dashboardHref : "/login";
   const cabinetOn = ["/login", "/cabinet", "/athlete"].some((h) => under(path, h));
-  const moreOn = open || [...SPORT, ...FEDERATION].some((i) => under(path, i.href));
+  // Visitors can apply as a studio; a studio sees its own page instead;
+  // athletes and staff don't need either.
+  const extra =
+    role === "CLUB_MANAGER"
+      ? { href: "/portal/settings", label: "ჩემი სტუდია", icon: "clubs" }
+      : !isLoggedIn
+        ? { href: "/studio/apply", label: "სტუდიის რეგისტრაცია", icon: "plus" }
+        : null;
+  const items = extra ? [...ITEMS, extra] : ITEMS;
+  const moreOn = open || items.some((i) => under(path, i.href));
 
   const tab = (href: string, label: string, icon: string) => {
     const on = !open && under(path, href);
@@ -97,32 +104,25 @@ export default function AppTabBar({ isLoggedIn, dashboardHref }: { isLoggedIn: b
         className={`fixed inset-x-0 bottom-0 z-[56] max-h-[calc(100dvh-80px-env(safe-area-inset-top))] overflow-y-auto rounded-t-[22px] bg-white px-4 pt-2 shadow-[0_-10px_30px_rgba(0,0,0,0.12)] transition-[transform,visibility] duration-300 ease-out pb-[calc(84px+env(safe-area-inset-bottom))] ${open ? "visible translate-y-0" : "invisible translate-y-full"}`}
       >
         <div className="mx-auto mb-1 h-[5px] w-10 rounded-full bg-neutral-200" />
-        {[
-          ["სპორტი", SPORT],
-          ["ფედერაცია", FEDERATION],
-        ].map(([title, items]) => (
-          <section key={title as string}>
-            <h2 className="mb-2 mt-3 px-0.5 text-[12px] font-bold text-neutral-400">{t(title as string)}</h2>
-            <div className="grid grid-cols-2 gap-2">
-              {(items as typeof SPORT).map((i) => {
-                const on = under(path, i.href);
-                return (
-                  <Link
-                    key={i.href}
-                    href={i.href}
-                    onClick={() => setOpen(false)}
-                    className={`flex min-h-[52px] items-center gap-2.5 rounded-xl border px-3 py-2.5 text-[13.5px] font-bold leading-tight ${
-                      on ? "border-[#8B1E0F] bg-[#8B1E0F]/5 text-[#8B1E0F]" : "border-neutral-200 text-neutral-800 active:bg-neutral-50"
-                    }`}
-                  >
-                    <span className="shrink-0 text-[#8B1E0F]"><Icon name={i.icon} size={21} /></span>
-                    {t(i.label)}
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
-        ))}
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {items.map((i, n) => {
+            const on = under(path, i.href);
+            const wide = items.length % 2 === 1 && n === items.length - 1;
+            return (
+              <Link
+                key={i.href}
+                href={i.href}
+                onClick={() => setOpen(false)}
+                className={`flex min-h-[54px] items-center gap-2.5 rounded-xl border px-3 py-2.5 text-[14px] font-bold leading-tight ${wide ? "col-span-2" : ""} ${
+                  on ? "border-[#8B1E0F] bg-[#8B1E0F]/5 text-[#8B1E0F]" : "border-neutral-200 text-neutral-800 active:bg-neutral-50"
+                }`}
+              >
+                <span className="shrink-0 text-[#8B1E0F]"><Icon name={i.icon} size={21} /></span>
+                {t(i.label)}
+              </Link>
+            );
+          })}
+        </div>
         {isLoggedIn && (
           <form action="/api/logout" method="post" className="mt-4">
             <button className="flex w-full items-center justify-center gap-2 rounded-xl border border-neutral-200 py-3 text-[13.5px] font-bold text-neutral-600 active:bg-neutral-50">
