@@ -1,4 +1,4 @@
-import { currencyWord } from "@/lib/currency";
+import { currencyWord, fmtAmounts } from "@/lib/currency";
 import PDFDocument from "pdfkit";
 import type { SeminarParticipantRole } from "@prisma/client";
 import { PDF_FONT_BOLD_B64, PDF_FONT_REGULAR_B64 } from "./fonts";
@@ -192,15 +192,15 @@ export async function buildSeminarPdf(
       (Object.keys(t.requestsByStatus) as (keyof typeof t.requestsByStatus)[]).map((k) => [REQUEST_STATUS_LABELS[k], String(t.requestsByStatus[k])]),
     );
     if (r.finance.priced) {
-      h2("ფინანსები", `სულ ${r.finance.total} ${currencyWord(r.seminar.currency)} · დადასტურებული ${r.finance.paid} ${currencyWord(r.seminar.currency)}`);
+      h2("ფინანსები", r.finance.byCurrency.map((b) => `სულ ${b.total} ${currencyWord(b.currency)} · დადასტურებული ${b.paid} ${currencyWord(b.currency)}`).join("  |  ") || "—");
       table(
-        [{ h: "მიმართულება", w: 215 }, { h: "რაოდენობა", w: 70, align: "right" }, { h: `ფასი (${currencyWord(r.seminar.currency)})`, w: 90, align: "right" }, { h: `ჯამი (${currencyWord(r.seminar.currency)})`, w: 140, align: "right" }],
-        r.finance.items.filter((x) => x.count > 0 || x.unit > 0).map((x) => [x.label, String(x.count), String(x.unit), { text: String(x.amount), bold: true }]),
+        [{ h: "მიმართულება", w: 215 }, { h: "რაოდენობა", w: 70, align: "right" }, { h: "ფასი", w: 90, align: "right" }, { h: "ჯამი", w: 140, align: "right" }],
+        r.finance.items.filter((x) => x.count > 0 || x.unit > 0).map((x) => [x.label, String(x.count), `${x.unit} ${currencyWord(x.currency)}`, { text: `${x.amount} ${currencyWord(x.currency)}`, bold: true }]),
       );
       h2("შემოსავალი სტუდიების მიხედვით");
       table(
-        [{ h: "სტუდია", w: 285 }, { h: "ადამიანი", w: 90, align: "center" }, { h: `ჯამი (${currencyWord(r.seminar.currency)})`, w: 140, align: "right" }],
-        [...r.studios].sort((a, b) => b.amount - a.amount).filter((x) => x.amount > 0).map((x) => [x.name, String(x.people.length), { text: String(x.amount), bold: true }]),
+        [{ h: "სტუდია", w: 285 }, { h: "ადამიანი", w: 90, align: "center" }, { h: "ჯამი", w: 140, align: "right" }],
+        [...r.studios].sort((a, b) => b.amount - a.amount).filter((x) => x.amount > 0).map((x) => [x.name, String(x.people.length), { text: fmtAmounts(x.amounts, true), bold: true }]),
       );
     }
     h2("რეგისტრაციის დინამიკა დღეების მიხედვით");
@@ -233,7 +233,7 @@ export async function buildSeminarPdf(
     banner(`${s.title}`, `${PDF_TITLES.studios} · ${sub}`);
     for (const st of r.studios) {
       ensure(70);
-      h2(st.name, `${st.people.length} ადამიანი · ათლეტი ${st.byRole.ATHLETE} · მწვრთნელი ${st.byRole.COACH} · მსაჯი ${st.byRole.JUDGE}${r.finance.priced ? ` · ${st.amount} ${currencyWord(r.seminar.currency)}` : ""}`);
+      h2(st.name, `${st.people.length} ადამიანი · ათლეტი ${st.byRole.ATHLETE} · მწვრთნელი ${st.byRole.COACH} · მსაჯი ${st.byRole.JUDGE}${r.finance.priced ? ` · ${fmtAmounts(st.amounts, true)}` : ""}`);
       table(
         [{ h: "№", w: 28, align: "center" }, { h: "სახელი გვარი", w: 170 }, { h: "როლი", w: 105 }, { h: "ტელეფონი", w: 85 }, { h: "გამოცდა / ინდივიდ.", w: 127, align: "center" }],
         st.people.map((p, i) => [

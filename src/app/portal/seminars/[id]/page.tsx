@@ -8,7 +8,7 @@ import SmsButton from "./SmsButton";
 import LessonFields from "./LessonFields";
 import FormSelect from "./FormSelect";
 import { scheduleSig } from "@/lib/schedule-sig";
-import { CURRENCIES, CURRENCY_LABEL, currencySymbol, fmtMoney } from "@/lib/currency";
+import { CURRENCIES, CURRENCY_LABEL, currencySymbol, fmtMoney, fmtAmounts, groupCurrencies } from "@/lib/currency";
 import { shareUrl, scheduleUrl } from "@/lib/seminar-share";
 import { loadReport, personKey, ROLES } from "@/lib/seminar-report";
 import {
@@ -205,11 +205,12 @@ export default async function AdminSeminar({
   const s = r.seminar;
   const t = r.totals;
   const GEL = (n: number) => fmtMoney(n, s.currency);
-  const cur = currencySymbol(s.currency);
+  const gcur = groupCurrencies(s);
+  const cur = currencySymbol(gcur.individual);
 
   const pendingRegs = t.status.PENDING;
   const fin = r.finance;
-  const owed = new Map(r.people.map((x) => [x.key, x.amount]));
+  const owed = new Map(r.people.map((x) => [x.key, fmtAmounts(x.amounts)]));
   const organizers = canManage ? await db.user.findMany({ where: { role: "SEMINAR_ORGANIZER", isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true, email: true } }) : [];
   const pdf = (type: string, extra = "") => `/portal/seminars/${s.id}/pdf?type=${type}${extra}&inline=1`;
   const xlsx = `/portal/seminars/${s.id}/export?format=xlsx`;
@@ -374,25 +375,43 @@ export default async function AdminSeminar({
             <SectionTitle title="ფინანსები" sub={fin.priced ? "გაუქმებული რეგისტრაციები არ ითვლება" : "ფასები ჯერ არ არის მითითებული"} />
             {fin.priced ? (
               <div className="space-y-5">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <Kpi accent label="მოსალოდნელი შემოსავალი" value={GEL(fin.total)} />
-                  <Kpi label="დადასტურებული" value={GEL(fin.paid)} />
-                  <Kpi label="დარჩენილი" value={GEL(fin.total - fin.paid)} />
-                </div>
+                {fin.byCurrency.map((b, bi) => (
+                  <div key={b.currency}>
+                    {fin.byCurrency.length > 1 && <div className="mb-1.5 text-xs font-semibold text-neutral-500">{CURRENCY_LABEL[b.currency as keyof typeof CURRENCY_LABEL]}</div>}
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <Kpi accent={bi === 0} label="მოსალოდნელი შემოსავალი" value={fmtMoney(b.total, b.currency)} />
+                      <Kpi label="დადასტურებული" value={fmtMoney(b.paid, b.currency)} />
+                      <Kpi label="დარჩენილი" value={fmtMoney(b.total - b.paid, b.currency)} />
+                    </div>
+                  </div>
+                ))}
+                {fin.byCurrency.length > 1 ? (
+                  <div className={`${card} overflow-x-auto p-0`}>
+                    <table className="w-full text-sm">
+                      <thead className="bg-neutral-50 text-left text-xs text-neutral-500"><tr><th className="px-3 py-2">მიმართულება</th><th className="px-3 py-2 text-right">რაოდ.</th><th className="px-3 py-2 text-right">ფასი</th><th className="px-3 py-2 text-right">ჯამი</th></tr></thead>
+                      <tbody>
+                        {fin.items.filter((x) => x.count > 0 || x.unit > 0).map((x) => (
+                          <tr key={x.key} className="border-t border-neutral-100"><td className="px-3 py-2">{x.label}</td><td className="px-3 py-2 text-right tabular-nums">{x.count}</td><td className="px-3 py-2 text-right tabular-nums">{fmtMoney(x.unit, x.currency)}</td><td className="px-3 py-2 text-right font-semibold tabular-nums">{fmtMoney(x.amount, x.currency)}</td></tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
                 <div className="grid gap-5 md:grid-cols-2">
                   <Donut
                     title="შემოსავალი მიმართულებით"
-                    center={GEL(fin.total)} centerLabel="სულ"
-                    segs={fin.items.map((x, i) => ({ label: x.label, value: x.amount, color: FIN_HEX[i], note: GEL(x.amount) }))}
+                    center={fmtMoney(fin.total, fin.byCurrency[0]?.currency ?? s.currency)} centerLabel="სულ"
+                    segs={fin.items.map((x, i) => ({ label: x.label, value: x.amount, color: FIN_HEX[i], note: fmtMoney(x.amount, x.currency) }))}
                   />
                   {fin.byLecturer.length > 0 && (
                     <Donut
                       title="ინდივიდუალური ლექტორების მიხედვით"
-                      center={GEL(fin.byLecturer.reduce((n, x) => n + x.amount, 0))} centerLabel="ინდივიდუალური"
-                      segs={fin.byLecturer.map((x, i) => ({ label: `${x.name} · ${x.lessons} გაკვ.`, value: x.amount, color: STUDIO_HEX[i % STUDIO_HEX.length], note: GEL(x.amount) }))}
+                      center={fmtMoney(fin.byLecturer.reduce((n, x) => n + x.amount, 0), fin.individualCurrency)} centerLabel="ინდივიდუალური"
+                      segs={fin.byLecturer.map((x, i) => ({ label: `${x.name} · ${x.lessons} გაკვ.`, value: x.amount, color: STUDIO_HEX[i % STUDIO_HEX.length], note: fmtMoney(x.amount, fin.individualCurrency) }))}
                     />
                   )}
                 </div>
+                )}
               </div>
             ) : (
               <p className={`${card} text-sm text-neutral-500`}><>მიუთითეთ ფასები „<Link href={tabHref("prices")} className="underline">ფასები</Link>“ ტაბში — აქ გამოჩნდება შემოსავალი მიმართულებებისა და ლექტორების მიხედვით.</></p>
@@ -502,7 +521,7 @@ export default async function AdminSeminar({
                         <div className="break-all text-neutral-500">{x.email ?? "—"}</div>
                       </td>
                       <td className="px-3 py-2.5 text-xs leading-snug text-neutral-500">{shortDate(x.createdAt)}</td>
-                      {fin.priced && <td className="px-3 py-2.5 text-right text-xs font-semibold tabular-nums">{GEL(owed.get(personKey(x.fullName, x.clubName)) ?? 0)}</td>}
+                      {fin.priced && <td className="px-3 py-2.5 text-right text-xs font-semibold tabular-nums">{owed.get(personKey(x.fullName, x.clubName)) ?? "0"}</td>}
                       <td className="px-3 py-2.5">
                         <div className="flex items-center gap-1.5">
                           <StatusChips id={x.id} status={x.status} compact />
@@ -519,7 +538,7 @@ export default async function AdminSeminar({
             </div>
             <div className="space-y-3 lg:hidden">
               {list.length === 0 && <p className={`${card} text-center text-sm text-neutral-500`}>ჩანაწერები ვერ მოიძებნა.</p>}
-              {list.map((x) => <RegCard key={x.id} x={x} amount={fin.priced ? GEL(owed.get(personKey(x.fullName, x.clubName)) ?? 0) : undefined} />)}
+              {list.map((x) => <RegCard key={x.id} x={x} amount={fin.priced ? owed.get(personKey(x.fullName, x.clubName)) ?? "0" : undefined} />)}
             </div>
           </section>
         );
@@ -670,10 +689,10 @@ export default async function AdminSeminar({
 
       {tab === "prices" && (() => {
         const field = "w-full rounded-lg border border-neutral-300 bg-white py-2.5 pl-3 pr-10 text-right text-base font-semibold tabular-nums outline-none transition focus:border-[#7a1620] focus:ring-2 focus:ring-[#7a1620]/15";
-        const Money = ({ name, defaultValue, placeholder, aria }: { name: string; defaultValue: number | null; placeholder?: string; aria?: string }) => (
+        const Money = ({ name, defaultValue, placeholder, aria, sym }: { name: string; defaultValue: number | null; placeholder?: string; aria?: string; sym: string }) => (
           <div className="relative">
             <input name={name} type="number" inputMode="numeric" min={0} step={1} defaultValue={defaultValue ?? ""} placeholder={placeholder ?? "0"} aria-label={aria} className={field} />
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-medium text-neutral-400">{cur}</span>
+            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-medium text-neutral-400">{sym}</span>
           </div>
         );
         const Row = ({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) => (
@@ -685,11 +704,14 @@ export default async function AdminSeminar({
             <div className="w-36 shrink-0 sm:w-44">{children}</div>
           </div>
         );
-        const Group = ({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) => (
+        const Group = ({ title, sub, action, children }: { title: string; sub?: string; action?: React.ReactNode; children: React.ReactNode }) => (
           <section>
-            <div className="mb-2 px-1">
+            <div className="mb-2 flex flex-wrap items-end justify-between gap-2 px-1">
+              <div>
               <h3 className="text-sm font-semibold text-neutral-900">{title}</h3>
               {sub && <p className="text-xs text-neutral-500">{sub}</p>}
+              </div>
+              {action}
             </div>
             <div className="divide-y divide-neutral-100 overflow-hidden rounded-xl border border-neutral-200 bg-white">{children}</div>
           </section>
@@ -702,28 +724,28 @@ export default async function AdminSeminar({
                 <h2 className="text-base font-semibold">ფასები და ვალუტა</h2>
                 <p className="mt-0.5 text-xs text-neutral-500">ცარიელი = უფასო. ამის მიხედვით ანალიტიკაში ითვლება შემოსავალი და თითო ადამიანის გადასახდელი. გაუქმებული რეგისტრაციები არ ითვლება.</p>
               </div>
-              <label className={`${label} w-full sm:w-56`}>გადახდის ვალუტა
+              <label className={`${label} w-full sm:w-56`}>ძირითადი ვალუტა
                 <FormSelect name="currency" defaultValue={s.currency} options={CURRENCIES.map((c) => ({ value: c, label: CURRENCY_LABEL[c] }))} />
               </label>
             </div>
 
-            <Group title="მონაწილეობა" sub="ერთჯერადი საფასური თითო ადამიანზე">
-              <Row title="ათლეტი"><Money name="priceAthlete" defaultValue={s.priceAthlete} aria="ათლეტის ფასი" /></Row>
-              <Row title="მწვრთნელი"><Money name="priceCoach" defaultValue={s.priceCoach} aria="მწვრთნელის ფასი" /></Row>
+            <Group title="მონაწილეობა" sub="ერთჯერადი საფასური თითო ადამიანზე" action={<label className="flex items-center gap-2 text-xs font-medium text-neutral-500">ვალუტა<span className="w-40"><FormSelect name="currencyReg" defaultValue={gcur.reg} options={CURRENCIES.map((c) => ({ value: c, label: CURRENCY_LABEL[c] }))} /></span></label>}>
+              <Row title="ათლეტი"><Money sym={currencySymbol(gcur.reg)} name="priceAthlete" defaultValue={s.priceAthlete} aria="ათლეტის ფასი" /></Row>
+              <Row title="მწვრთნელი"><Money sym={currencySymbol(gcur.reg)} name="priceCoach" defaultValue={s.priceCoach} aria="მწვრთნელის ფასი" /></Row>
             </Group>
 
-            <Group title="სამსაჯო გამოცდა" sub="ფასი კატეგორიების რაოდენობის მიხედვით">
-              <Row title="3 კატეგორია"><Money name="priceExam3" defaultValue={s.priceExam3} aria="გამოცდა 3 კატეგორია" /></Row>
-              <Row title="2 კატეგორია"><Money name="priceExam2" defaultValue={s.priceExam2} aria="გამოცდა 2 კატეგორია" /></Row>
-              <Row title="1 კატეგორია"><Money name="priceExam1" defaultValue={s.priceExam1} aria="გამოცდა 1 კატეგორია" /></Row>
+            <Group title="სამსაჯო გამოცდა" sub="ფასი კატეგორიების რაოდენობის მიხედვით" action={<label className="flex items-center gap-2 text-xs font-medium text-neutral-500">ვალუტა<span className="w-40"><FormSelect name="currencyExam" defaultValue={gcur.exam} options={CURRENCIES.map((c) => ({ value: c, label: CURRENCY_LABEL[c] }))} /></span></label>}>
+              <Row title="3 კატეგორია"><Money sym={currencySymbol(gcur.exam)} name="priceExam3" defaultValue={s.priceExam3} aria="გამოცდა 3 კატეგორია" /></Row>
+              <Row title="2 კატეგორია"><Money sym={currencySymbol(gcur.exam)} name="priceExam2" defaultValue={s.priceExam2} aria="გამოცდა 2 კატეგორია" /></Row>
+              <Row title="1 კატეგორია"><Money sym={currencySymbol(gcur.exam)} name="priceExam1" defaultValue={s.priceExam1} aria="გამოცდა 1 კატეგორია" /></Row>
             </Group>
 
-            <Group title="ინდივიდუალური გაკვეთილი" sub="ფასი ერთ გაკვეთილზე. ლექტორს ცალკე ფასი რომ არ აქვს, ნაგულისხმევი ითვლება.">
-              <Row title="ნაგულისხმევი ფასი" hint="ყველა ლექტორზე, ვისაც ცალკე ფასი არ აქვს"><Money name="priceIndividual" defaultValue={s.priceIndividual} aria="ინდივიდუალურის ნაგულისხმევი ფასი" /></Row>
+            <Group title="ინდივიდუალური გაკვეთილი" sub="ფასი ერთ გაკვეთილზე. ლექტორს ცალკე ფასი რომ არ აქვს, ნაგულისხმევი ითვლება." action={<label className="flex items-center gap-2 text-xs font-medium text-neutral-500">ვალუტა<span className="w-40"><FormSelect name="currencyIndividual" defaultValue={gcur.individual} options={CURRENCIES.map((c) => ({ value: c, label: CURRENCY_LABEL[c] }))} /></span></label>}>
+              <Row title="ნაგულისხმევი ფასი" hint="ყველა ლექტორზე, ვისაც ცალკე ფასი არ აქვს"><Money sym={currencySymbol(gcur.individual)} name="priceIndividual" defaultValue={s.priceIndividual} aria="ინდივიდუალურის ნაგულისხმევი ფასი" /></Row>
               {s.coaches.length === 0 && <p className="px-4 py-3 text-xs text-neutral-500">ლექტორები ჯერ არ არის დამატებული.</p>}
               {s.coaches.map((c) => (
                 <Row key={c.id} title={c.name} hint={[c.country, c.discipline ? DISCIPLINE_GE[c.discipline] : null].filter(Boolean).join(" · ") || undefined}>
-                  <Money name={`coach_${c.id}`} defaultValue={c.priceIndividual} placeholder={s.priceIndividual != null ? `${s.priceIndividual}` : "ნაგულისხმევი"} aria={`${c.name} — ფასი`} />
+                  <Money sym={currencySymbol(gcur.individual)} name={`coach_${c.id}`} defaultValue={c.priceIndividual} placeholder={s.priceIndividual != null ? `${s.priceIndividual}` : "ნაგულისხმევი"} aria={`${c.name} — ფასი`} />
                 </Row>
               ))}
             </Group>
