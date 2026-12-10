@@ -30,7 +30,26 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const s = await db.seminar.findUnique({ where: { slug } });
   const t = await getT();
   const en = (await getLang()) === "en";
-  return { title: (en ? s?.titleEn : null) ?? s?.title ?? t("სემინარი") };
+  const title = (en ? s?.titleEn : null) ?? s?.title ?? t("სემინარი");
+  if (!s || !s.isPublished) return { title };
+  // Link previews (Messenger, WhatsApp, Facebook…) show the seminar's cover.
+  const desc = ((en ? s.descriptionEn : null) ?? s.description ?? `${s.city} · GNDSF`).replace(/\s+/g, " ").slice(0, 200);
+  const image = s.coverUrl ?? "/brand/logo.png";
+  return {
+    title,
+    description: desc,
+    alternates: { canonical: `/seminars/${slug}` },
+    openGraph: {
+      title,
+      description: desc,
+      type: "website",
+      url: `/seminars/${slug}`,
+      siteName: "GNDSF",
+      locale: en ? "en_GB" : "ka_GE",
+      images: [{ url: image, alt: title }],
+    },
+    twitter: { card: s.coverUrl ? "summary_large_image" : "summary", title, description: desc, images: [image] },
+  };
 }
 
 const MSG: Record<string, string> = {
