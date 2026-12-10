@@ -122,7 +122,7 @@ async function ParticipantForm({ slug, role, button }: { slug: string; role: Sem
     <SmsForm action={registerParticipant} className="space-y-6" buttonLabel={button} buttonClass={submit}>
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="role" value={role} />
-      <PersonFields club={role !== "JUDGE" && role !== "SEMINAR_JUDGE"} />
+      <PersonFields club={role !== "JUDGE"} />
       {role === "JUDGE" && (
         <fieldset className="space-y-2">
           <legend className={lab}>{t("რომელ გამოცდას აბარებთ *")}</legend>
