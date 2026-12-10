@@ -142,6 +142,9 @@ export async function updatePrices(formData: FormData) {
       where: { id },
       data: {
         currency: asCurrency(str(formData, "currency")),
+        currencyReg: asCurrency(str(formData, "currencyReg") || str(formData, "currency")),
+        currencyExam: asCurrency(str(formData, "currencyExam") || str(formData, "currency")),
+        currencyIndividual: asCurrency(str(formData, "currencyIndividual") || str(formData, "currency")),
         priceAthlete: price(formData, "priceAthlete"),
         priceCoach: price(formData, "priceCoach"),
         priceExam3: price(formData, "priceExam3"),
@@ -343,7 +346,7 @@ async function sendScheduleMail(requestId: string) {
   if (!q || !q.email || q.status !== "SCHEDULED" || q.lessonSlots.length === 0) return false;
   const price = (l: (typeof q.lessonSlots)[number]) => (l.coach ?? q.coach)?.priceIndividual ?? q.seminar.priceIndividual;
   const total = q.lessonSlots.reduce((n, l) => n + (price(l) ?? 0), 0);
-  const amount = q.lessonSlots.some((l) => price(l) != null) ? fmtMoney(total, q.seminar.currency) : null;
+  const amount = q.lessonSlots.some((l) => price(l) != null) ? fmtMoney(total, q.seminar.currencyIndividual ?? q.seminar.currency) : null;
   let attachments: { filename: string; content: Buffer }[] | undefined;
   try {
     const report = await loadReport(q.seminarId);

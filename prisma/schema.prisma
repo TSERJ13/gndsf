@@ -598,6 +598,10 @@ model Seminar {
   priceExam2           Int?
   priceExam1           Int?
   priceIndividual      Int?
+  // optional per-group currency; null = the seminar currency above
+  currencyReg          String?
+  currencyExam         String?
+  currencyIndividual   String?
   createdAt            DateTime  @default(now())
 
   organizer      User?          @relation("SeminarOrganizer", fields: [organizerId], references: [id], onDelete: SetNull)

@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { dayKey } from "@/lib/seminars";
+import { addAmount, groupCurrencies, type Amounts } from "@/lib/currency";
 import type { SeminarParticipantRole, SeminarRegStatus, SeminarRequestStatus } from "@prisma/client";
 
 export const ROLES: SeminarParticipantRole[] = ["ATHLETE", "COACH", "JUDGE"];
@@ -19,7 +20,8 @@ export type Person = {
   regs: { id: string; status: SeminarRegStatus; role: SeminarParticipantRole; createdAt: Date }[];
   slots: { id: string; startsAt: Date; endsAt: Date; coach: string }[];
   requests: number;
-  amount: number; // GEL owed by this person (registrations + individual requests)
+  amount: number; // sum of all currencies — only meaningful when single-currency; use amounts
+  amounts: Amounts; // owed by this person per currency (registrations + individual requests)
   firstSeen: Date;
 };
 
@@ -31,6 +33,7 @@ export type Studio = {
   regs: number;
   slots: number;
   amount: number;
+  amounts: Amounts;
 };
 
 export async function loadReport(id: string) {
@@ -52,7 +55,7 @@ export async function loadReport(id: string) {
     const key = personKey(name, club);
     let p = people.get(key);
     if (!p) {
-      p = { key, name: name.trim(), club: (club ?? "").trim(), phone: phone ?? "", email: email ?? "", exam: null, roles: new Set(), regs: [], slots: [], requests: 0, amount: 0, firstSeen: at };
+      p = { key, name: name.trim(), club: (club ?? "").trim(), phone: phone ?? "", email: email ?? "", exam: null, roles: new Set(), regs: [], slots: [], requests: 0, amount: 0, amounts: {}, firstSeen: at };
       people.set(key, p);
     }
     if (!p.phone && phone) p.phone = phone;
@@ -67,6 +70,8 @@ export async function loadReport(id: string) {
     EXAM3: s.priceExam3 ?? 0, EXAM2: s.priceExam2 ?? 0, EXAM1: s.priceExam1 ?? 0,
     INDIVIDUAL: s.priceIndividual ?? 0,
   };
+  const gc = groupCurrencies(s);
+  const CUR_OF: Record<ItemKey, string> = { ATHLETE: gc.reg, COACH: gc.reg, EXAM3: gc.exam, EXAM2: gc.exam, EXAM1: gc.exam, INDIVIDUAL: gc.individual };
   const itemOf = (role: SeminarParticipantRole, exam: number | null): ItemKey =>
     role === "ATHLETE" ? "ATHLETE" : role === "COACH" ? "COACH" : exam === 3 ? "EXAM3" : exam === 2 ? "EXAM2" : "EXAM1";
   const items: Record<ItemKey, { count: number; amount: number; paid: number }> = {
@@ -75,6 +80,7 @@ export async function loadReport(id: string) {
     INDIVIDUAL: { count: 0, amount: 0, paid: 0 },
   };
   const studioAmount = new Map<string, number>();
+  const studioAmounts = new Map<string, Amounts>();
   const byLecturer = new Map<string, { name: string; lessons: number; amount: number; unit: number }>();
   const addMoney = (key: ItemKey, n: number, club: string | null, confirmed: boolean, person: Person, unitOverride?: number) => {
     const amt = (unitOverride ?? unit[key]) * n;
@@ -82,8 +88,12 @@ export async function loadReport(id: string) {
     items[key].amount += amt;
     if (confirmed) items[key].paid += amt;
     person.amount += amt;
+    addAmount(person.amounts, CUR_OF[key], amt);
     const sk = norm(club) || "—";
     studioAmount.set(sk, (studioAmount.get(sk) ?? 0) + amt);
+    const sa = studioAmounts.get(sk) ?? {};
+    addAmount(sa, CUR_OF[key], amt);
+    studioAmounts.set(sk, sa);
   };
 
   for (const r of s.registrations) {
@@ -137,6 +147,7 @@ export async function loadReport(id: string) {
         regs: e.people.reduce((n, p) => n + p.regs.length, 0),
         slots: e.people.reduce((n, p) => n + p.slots.length, 0),
         amount: studioAmount.get(key) ?? 0,
+        amounts: studioAmounts.get(key) ?? {},
       };
     })
     .sort((a, b) => b.people.length - a.people.length || a.name.localeCompare(b.name, "ka"));
@@ -146,9 +157,19 @@ export async function loadReport(id: string) {
     EXAM3: "გამოცდა — 3 კატეგორია", EXAM2: "გამოცდა — 2 კატეგორია", EXAM1: "გამოცდა — 1 კატეგორია",
     INDIVIDUAL: "ინდივიდუალური გაკვეთილი",
   };
-  const financeItems = (Object.keys(items) as ItemKey[]).map((k) => ({ key: k, label: ITEM_LABELS[k], unit: unit[k], ...items[k] }));
+  const financeItems = (Object.keys(items) as ItemKey[]).map((k) => ({ key: k, label: ITEM_LABELS[k], unit: unit[k], currency: CUR_OF[k], ...items[k] }));
+  const byCurrency: { currency: string; total: number; paid: number }[] = [];
+  for (const x of financeItems) {
+    if (!x.amount && !x.paid) continue;
+    let e = byCurrency.find((b) => b.currency === x.currency);
+    if (!e) byCurrency.push((e = { currency: x.currency, total: 0, paid: 0 }));
+    e.total += x.amount;
+    e.paid += x.paid;
+  }
   const finance = {
     items: financeItems,
+    byCurrency,
+    individualCurrency: gc.individual,
     total: financeItems.reduce((n, x) => n + x.amount, 0),
     paid: financeItems.reduce((n, x) => n + x.paid, 0),
     priced: Object.values(unit).some((v) => v > 0) || s.coaches.some((c) => (c.priceIndividual ?? 0) > 0),

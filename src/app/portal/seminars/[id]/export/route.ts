@@ -1,4 +1,4 @@
-import { currencySymbol } from "@/lib/currency";
+import { currencySymbol, fmtAmounts } from "@/lib/currency";
 import ExcelJS from "exceljs";
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
@@ -103,24 +103,24 @@ async function xlsx(id: string) {
     "სტუდიების მიხედვით",
     [
       { header: "სტუდია / კლუბი", width: 30 }, { header: "სახელი გვარი", width: 30 }, { header: "როლი", width: 22 },
-      { header: "ტელეფონი", width: 16 }, { header: "გამოცდა", width: 14 }, { header: "ინდივიდუალური", width: 16 }, { header: `თანხა ${currencySymbol(report.seminar.currency)}`, width: 12 },
+      { header: "ტელეფონი", width: 16 }, { header: "გამოცდა", width: 14 }, { header: "ინდივიდუალური", width: 16 }, { header: "თანხა", width: 16 },
     ],
     report.studios.flatMap((st) =>
       st.people.map((p) => [
         st.name, p.name, [...p.roles].map((x) => ROLE_LABELS[x]).join(", "), p.phone ?? "",
-        p.exam ? examLabel(p.exam) : "", p.requests ? "კი" : "", p.amount,
+        p.exam ? examLabel(p.exam) : "", p.requests ? "კი" : "", fmtAmounts(p.amounts),
       ]),
     ),
   );
 
   sheet(
     "ფინანსები",
-    [{ header: "მიმართულება", width: 32 }, { header: "რაოდენობა", width: 12 }, { header: `ფასი ${currencySymbol(report.seminar.currency)}`, width: 12 }, { header: `ჯამი ${currencySymbol(report.seminar.currency)}`, width: 14 }, { header: `დადასტურებული ${currencySymbol(report.seminar.currency)}`, width: 18 }],
+    [{ header: "მიმართულება", width: 32 }, { header: "რაოდენობა", width: 12 }, { header: "ვალუტა", width: 10 }, { header: "ფასი", width: 12 }, { header: "ჯამი", width: 14 }, { header: "დადასტურებული", width: 18 }],
     [
-      ...report.finance.items.map((x) => [x.label, x.count, x.unit, x.amount, x.paid]),
-      ["სულ", "", "", report.finance.total, report.finance.paid],
+      ...report.finance.items.map((x) => [x.label, x.count, currencySymbol(x.currency), x.unit, x.amount, x.paid]),
+      ...report.finance.byCurrency.map((b) => ["სულ", "", currencySymbol(b.currency), "", b.total, b.paid]),
       [],
-      ...[...report.studios].sort((a, b) => b.amount - a.amount).map((st) => [`სტუდია: ${st.name}`, st.people.length, "", st.amount, ""]),
+      ...[...report.studios].sort((a, b) => b.amount - a.amount).map((st) => [`სტუდია: ${st.name}`, st.people.length, "", "", fmtAmounts(st.amounts), ""]),
     ],
   );
 
