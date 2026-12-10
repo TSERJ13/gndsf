@@ -144,9 +144,9 @@ export default function AppTabBar({ isLoggedIn, dashboardHref }: { isLoggedIn: b
               onClick={() => setOpen(false)}
               aria-label={t(isLoggedIn ? "კაბინეტი" : "შესვლა")}
               aria-current={cabinetOn ? "page" : undefined}
-              className={`-mt-6 mb-2 flex h-[58px] w-[58px] items-center justify-center rounded-full border-4 border-white bg-gradient-to-b from-[#B83A14] to-[#7a1620] text-white shadow-[0_6px_16px_rgba(139,30,15,0.4)] transition-transform active:scale-95 ${cabinetOn ? "ring-2 ring-[#c49a5b]" : ""}`}
+              className={`-mt-5 mb-1.5 flex h-[54px] w-[54px] items-center justify-center rounded-full bg-[#8B1E0F] text-white ring-[5px] ring-white shadow-[0_2px_8px_rgba(0,0,0,0.12)] transition-transform active:scale-95 ${cabinetOn ? "bg-[#6f1709]" : ""}`}
             >
-              <Icon name="user" size={26} bold />
+              <Icon name="user" size={24} bold />
             </Link>
           </div>
           {tab("/rankings", "რეიტინგი", "rating")}
