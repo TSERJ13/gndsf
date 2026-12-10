@@ -14,7 +14,7 @@ const TTL_HOURS: Record<TokenPurpose, number> = {
 const hash = (raw: string) => createHash("sha256").update(raw).digest("hex");
 
 export function siteUrl() {
-  return (process.env.SITE_URL ?? "https://gndsf.ge").replace(/\/+$/, "");
+  return (process.env.SITE_URL ?? "https://www.gndsf.ge").replace(/\/+$/, "");
 }
 
 export async function issueToken(userId: string, purpose: TokenPurpose) {

@@ -5,6 +5,6 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       { userAgent: "*", allow: "/", disallow: ["/portal", "/cabinet", "/athlete", "/share", "/api/", "/login"] },
     ],
-    sitemap: "https://gndsf.ge/sitemap.xml",
+    sitemap: "https://www.gndsf.ge/sitemap.xml",
   };
 }

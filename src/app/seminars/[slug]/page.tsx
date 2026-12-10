@@ -46,7 +46,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       url: `/seminars/${slug}`,
       siteName: "GNDSF",
       locale: en ? "en_GB" : "ka_GE",
-      images: [{ url: image, alt: title }],
+      images: [{ url: image, alt: title, ...(s.coverUrl ? { width: 1200, height: 630 } : {}) }],
     },
     twitter: { card: s.coverUrl ? "summary_large_image" : "summary", title, description: desc, images: [image] },
   };
