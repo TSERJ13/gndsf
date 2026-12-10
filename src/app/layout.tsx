@@ -139,7 +139,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <header className="fixed left-0 right-0 top-0 z-50 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-2xl transition-all duration-500" translate="no">
           <div className="mx-auto max-w-[1400px]">
             {/* ── row 1: Logo & Federation Name ── */}
-            <div className="flex h-[80px] lg:h-[95px] items-center justify-between px-6 relative">
+            <div className="flex h-[80px] lg:h-[95px] items-center justify-between gap-3 px-4 sm:px-6 relative">
               <Link href="/" className="flex items-center gap-2 sm:gap-4 transition-transform hover:scale-[1.02]">
                   <Image
                     src="/brand/logo-header@2x.png"

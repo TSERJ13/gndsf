@@ -485,4 +485,13 @@ export const EN: Record<string, string> = {
   "ამით შეხვალთ სტუდიის გვერდზე": "You will use this to sign in to your studio page",
   "უკან": "Back",
   "ლოგოს შენახვა ახლა ვერ ხერხდება. გააგრძელეთ ლოგოს გარეშე, მოგვიანებით დაამატებთ.": "The logo cannot be saved right now. Continue without it and add it later.",
+  "მოგვწერეთ": "Write to us",
+  "დარეკვა": "Call",
+  "WhatsApp": "WhatsApp",
+  "სარჩევი": "Contents",
+  "მოკლედ": "In short",
+  "ვაგროვებთ მხოლოდ რეესტრისა და შეჯიბრებებისთვის საჭირო მონაცემებს.": "We collect only the data needed for the register and competitions.",
+  "პირადი ნომერი, კონტაქტები და დოკუმენტები საჯარო არ არის.": "Personal ID numbers, contact details and documents are never public.",
+  "არ ვყიდით მონაცემებს და არ ვიყენებთ რეკლამის თრექინგს.": "We do not sell data and use no advertising tracking.",
+  "ანგარიშის წაშლა თავად შეგიძლიათ, ნებისმიერ დროს.": "You can delete your account yourself at any time.",
 };
