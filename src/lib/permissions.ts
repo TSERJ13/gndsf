@@ -113,23 +113,8 @@ const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
     "SETTINGS_ACCESS",
     "ATHLETE_APPROVE",
   ],
-  VICE_PRESIDENT: [
-    "CLUB_MANAGE",
-    "CLUB_SIGNUP_REVIEW",
-    "ATHLETE_MANAGE_ALL",
-    "ATHLETE_EDIT_DIRECT",
-    "ATHLETE_DELETE",
-    "PARTNERSHIP_MANAGE_ALL",
-    "TRANSFER_REQUEST",
-    "TRANSFER_REVIEW",
-    "COMPETITION_VIEW",
-    "NEWS_MANAGE",
-    "CALENDAR_MANAGE",
-    "DOCUMENT_MANAGE",
-    "SEMINAR_MANAGE",
-    "ECARD_REVIEW",
-    "SETTINGS_ACCESS",
-  ],
+  // Same rights as the admin (federation decision).
+  VICE_PRESIDENT: [],
   GENERAL_SECRETARY: [
     "CLUB_MANAGE",
     "CLUB_SIGNUP_REVIEW",
@@ -160,6 +145,8 @@ const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
   SEMINAR_ORGANIZER: ["SEMINAR_ORGANIZE"],
   ATHLETE: [],
 };
+
+ROLE_CAPABILITIES.VICE_PRESIDENT = [...ROLE_CAPABILITIES.SUPER_ADMIN];
 
 export function rolesWithCapability(cap: Capability): Role[] {
   return (Object.keys(ROLE_CAPABILITIES) as Role[]).filter((r) =>

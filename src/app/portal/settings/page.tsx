@@ -22,7 +22,7 @@ export default async function AdminSettings({
   const user = await requireStaff();
   const { pok, perror, mail, club: clubMsg, photos, docs, derror } = await searchParams;
   const club = user.role === "CLUB_MANAGER" && user.clubId ? await db.club.findUnique({ where: { id: user.clubId } }) : null;
-  const canTestMail = user.role === "SUPER_ADMIN" || user.role === "PRESIDENT";
+  const canTestMail = user.role === "SUPER_ADMIN" || user.role === "PRESIDENT" || user.role === "VICE_PRESIDENT";
 
   const input =
     "mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]";

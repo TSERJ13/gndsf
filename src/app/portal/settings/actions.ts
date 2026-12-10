@@ -43,7 +43,7 @@ export async function changeOwnPassword(formData: FormData) {
 
 // Admin/President: send a test email to check that outgoing mail works.
 export async function sendTestMail(formData: FormData) {
-  const user = await requireRole(["SUPER_ADMIN", "PRESIDENT"]);
+  const user = await requireRole(["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"]);
   const to = String(formData.get("to") ?? "").trim();
   if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(to)) redirect("/portal/settings?mail=bad");
   try {
@@ -97,7 +97,7 @@ export async function updateOwnClub(formData: FormData) {
 // stores — photos (Vercel Blob) and ID documents (Cloudflare R2) — so a
 // missing or wrong key shows up here, not on a studio's first upload.
 export async function checkStorage() {
-  await requireRole(["SUPER_ADMIN", "PRESIDENT"]);
+  await requireRole(["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"]);
   const sharp = (await import("sharp")).default;
   const png = await sharp({ create: { width: 2, height: 2, channels: 3, background: "#8B1E0F" } }).png().toBuffer();
 
