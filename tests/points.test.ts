@@ -67,3 +67,10 @@ test("couples: column chosen from age, 6 dance flag wins", () => {
   assert.equal(coupleColumnFor({ ageCategory: "JUVENILE_II", coupleCategory: "SIX_DANCE" }), "SIX_DANCE");
   assert.equal(coupleColumnFor({ ageCategory: "ADULT", coupleCategory: "ADULT" }), "ADULT");
 });
+
+test("10 dance uses the Adult column at every age", () => {
+  for (const ageCategory of ["JUVENILE_I", "JUNIOR_II", "YOUTH", "ADULT"]) {
+    assert.equal(coupleColumnFor({ ageCategory, discipline: "TEN_DANCE" }), "ADULT");
+  }
+  assert.equal(coupleColumnFor({ ageCategory: "YOUTH", discipline: "LATIN" }), "YOUTH");
+});

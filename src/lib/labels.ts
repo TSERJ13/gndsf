@@ -12,6 +12,7 @@ export const CATEGORY_LABELS: Record<AgeCategory, string> = {
 export const DISCIPLINE_LABELS: Record<Discipline, string> = {
   STANDARD: "Standard",
   LATIN: "Latin",
+  TEN_DANCE: "10 Dance",
 };
 
 export const FORMAT_LABELS: Record<Format, string> = {

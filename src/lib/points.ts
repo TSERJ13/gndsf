@@ -175,8 +175,11 @@ export function getCoupleScore(category: CoupleCategoryKey, place: number): numb
 export function coupleColumnFor(event: {
   ageCategory: string;
   coupleCategory?: string | null;
+  discipline?: string | null;
 }): CoupleCategoryKey {
   if (event.coupleCategory === "SIX_DANCE") return "SIX_DANCE";
+  // Federation decision: the 10-dance programme uses the Adult column.
+  if (event.discipline === "TEN_DANCE") return "ADULT";
   switch (event.ageCategory) {
     case "JUVENILE_I":
     case "JUVENILE_II":

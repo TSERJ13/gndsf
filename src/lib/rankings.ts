@@ -15,7 +15,7 @@ import { currentSeason, seasonStart } from "./season";
 type Tx = Omit<PrismaClient, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">;
 type Row = { partnershipId?: string; athleteId?: string; total: number };
 
-const DISCIPLINES: Discipline[] = ["STANDARD", "LATIN"];
+const DISCIPLINES: Discipline[] = ["STANDARD", "LATIN", "TEN_DANCE"];
 
 export async function recomputeRankings(db: Tx) {
   const earnedAt = currentSeason();

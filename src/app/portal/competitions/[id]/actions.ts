@@ -19,7 +19,9 @@ export async function addEvent(formData: FormData) {
   // No dancer classes (WDSF has none). The only extra marker is the
   // 6-dance programme for couples, which uses its own points column;
   // every other event is scored by its age category (src/lib/points.ts).
-  const sixDance = format === "COUPLE" && formData.get("sixDance") === "on";
+  // 10 dance exists for couples only.
+  if (discipline === "TEN_DANCE" && format !== "COUPLE") redirect(`/portal/competitions/${competitionId}?error=tendance`);
+  const sixDance = format === "COUPLE" && discipline !== "TEN_DANCE" && formData.get("sixDance") === "on";
   const coupleCategory = (sixDance ? "SIX_DANCE" : null) as CoupleCategory | null;
 
   await db.compEvent.upsert({

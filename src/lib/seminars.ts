@@ -38,6 +38,7 @@ export const REQUEST_STATUS_LABELS: Record<SeminarRequestStatus, string> = {
 export const DISCIPLINE_GE: Record<Discipline, string> = {
   STANDARD: "ევროპული (Standard)",
   LATIN: "ლათინოამერიკული (Latin)",
+  TEN_DANCE: "10 ცეკვა",
 };
 
 export const REG_STATUS_STYLE: Record<SeminarRegStatus | SeminarRequestStatus, string> = {
