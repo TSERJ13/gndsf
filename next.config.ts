@@ -18,6 +18,11 @@ const nextConfig: NextConfig = {
   // Photos are shrunk in the browser first; this leaves room for a
   // ~1600px JPEG while staying under Vercel's 4.5 MB request limit.
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
+  // Always render metadata (title, og:image…) inside <head>, for every
+  // visitor. By default Next.js only does this for crawlers it knows by name
+  // and streams it later in the page for everyone else — and link-preview
+  // fetchers it doesn't know (e.g. Messenger's) then see no title or photo.
+  htmlLimitedBots: /.*/,
   outputFileTracingIncludes: {
     "/**/*": ["./prisma/**/*", "./node_modules/.prisma/**/*"],
     // read at runtime via fs (OG image fonts, Apple Wallet pass assets)
