@@ -23,7 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.warn("⚠️ [Sitemap] DB query failed during generation, returning static pages fallback:", e);
   }
 
-  const staticPages = ["", "/news", "/calendar", "/clubs", "/athletes", "/rankings", "/competitions", "/documents", "/contact", "/about"]
+  const staticPages = ["", "/news", "/calendar", "/clubs", "/athletes", "/rankings", "/competitions", "/documents", "/contact"]
     .map((p) => ({ url: `${BASE}${p}`, changeFrequency: "daily" as const, priority: p === "" ? 1 : 0.7 }));
 
   return [

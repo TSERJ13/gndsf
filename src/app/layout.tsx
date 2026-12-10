@@ -60,7 +60,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // Top Tier WDSF Navigation
 const TOP_NAV = [
-  { label: "ᲩᲕᲔᲜᲡ ᲨᲔᲡᲐᲮᲔᲑ", href: "/about" },
+  { label: "ᲩᲕᲔᲜᲡ ᲨᲔᲡᲐᲮᲔᲑ", href: "/" },
   { label: "ᲙᲚᲣᲑᲔᲑᲘ", href: "/clubs" },
   { label: "ᲙᲝᲜᲢᲐᲥᲢᲘ", href: "/contact" },
 ];
