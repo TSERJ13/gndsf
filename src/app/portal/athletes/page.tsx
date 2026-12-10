@@ -4,6 +4,9 @@ import { db } from "@/lib/db";
 import { requireUser, clubScope, can } from "@/lib/rbac";
 import { CATEGORY_LABELS, categoryFor, fmtDate } from "@/lib/labels";
 import DeleteAthleteCardButton from "./DeleteAthleteCardButton";
+import FilterBar, { type Filters } from "./FilterBar";
+import PageTitle from "@/components/portal/PageTitle";
+import { Users } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "ათლეტები · ადმინი" };
@@ -30,11 +33,13 @@ const ERRORS: Record<string, string> = {
 export default async function AdminAthletes({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; gid?: string; status?: string }>;
+  searchParams: Promise<{ error?: string; gid?: string; status?: string; q?: string; club?: string; city?: string; cat?: string; pair?: string; docs?: string }>;
 }) {
   const user = await requireUser();
   const scope = clubScope(user);
-  const { error, gid: existingGid, status: statusParam } = await searchParams;
+  const sp = await searchParams;
+  const { error, gid: existingGid, status: statusParam } = sp;
+  const f: Filters = { q: (sp.q ?? "").trim(), club: sp.club ?? "", city: sp.city ?? "", cat: sp.cat ?? "", pair: sp.pair ?? "", docs: sp.docs ?? "", status: statusParam ?? "" };
   const status = ["PENDING", "REJECTED", "APPROVED"].includes(statusParam ?? "") ? statusParam : "";
   const canCreateAny = can(user, "ATHLETE_MANAGE_ALL");
   const canCreateOwnClub = can(user, "ATHLETE_MANAGE_OWN_CLUB");
@@ -54,11 +59,45 @@ export default async function AdminAthletes({
       },
       include: {
         clubMemberships: { where: { endDate: null }, include: { club: true } },
+        documents: { select: { verifyStatus: true } },
+        asLeader: { where: { endDate: null }, select: { id: true } },
+        asFollower: { where: { endDate: null }, select: { id: true } },
       },
       orderBy: [{ status: "desc" }, { gid: "asc" }],
     }),
     db.club.findMany({ where: { isActive: true }, orderBy: { name: "asc" } }),
   ]);
+
+  const docState = (a: (typeof athletes)[number]) => {
+    const st = a.documents.map((d: { verifyStatus: string | null }) => d.verifyStatus);
+    if (st.length === 0) return "none";
+    if (st.includes("MISMATCH")) return "mismatch";
+    if (st.includes("MATCH")) return "verified";
+    return "unchecked";
+  };
+  const ql = f.q.toLowerCase();
+  const list = athletes.filter((a: (typeof athletes)[number]) => {
+    const club = a.clubMemberships[0]?.club;
+    if (f.club && club?.id !== f.club) return false;
+    if (f.city && club?.city !== f.city) return false;
+    if (f.cat && categoryFor(a.birthDate) !== f.cat) return false;
+    const inCouple = a.asLeader.length + a.asFollower.length > 0;
+    if (f.pair === "couple" && !inCouple) return false;
+    if (f.pair === "solo" && inCouple) return false;
+    if (f.docs && docState(a) !== f.docs) return false;
+    if (ql) {
+      const hay = `${a.firstName} ${a.lastName} ${a.firstNameEn ?? ""} ${a.lastNameEn ?? ""} ${a.gid} ${a.personalNumber ?? ""} ${club?.name ?? ""} ${club?.city ?? ""}`.toLowerCase();
+      if (!hay.includes(ql)) return false;
+    }
+    return true;
+  });
+  const cities = Array.from(new Set(clubs.map((c: { city: string }) => c.city).filter(Boolean))).sort() as string[];
+  const DOC_BADGE: Record<string, { text: string; cls: string }> = {
+    none: { text: "დოკუმენტი არ აქვს", cls: "bg-red-50 text-red-700" },
+    unchecked: { text: "არაა შემოწმებული", cls: "bg-amber-50 text-amber-800" },
+    verified: { text: "შემოწმებულია", cls: "bg-green-50 text-green-800" },
+    mismatch: { text: "არ ემთხვევა", cls: "bg-red-100 text-red-800" },
+  };
 
   const input =
     "mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]";
@@ -67,7 +106,7 @@ export default async function AdminAthletes({
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-[24px] font-bold leading-tight text-neutral-900">ათლეტები</h1>
+        <PageTitle icon={Users}>ათლეტები</PageTitle>
         {canCreate && (
           <Link href="/portal/athletes/new" className="inline-flex h-11 items-center rounded-xl bg-[#8B1E0F] px-5 text-[14px] font-bold text-white hover:bg-[#741909]">
             + ახალი ათლეტი
@@ -100,8 +139,16 @@ export default async function AdminAthletes({
         ))}
       </nav>
 
+      <FilterBar
+        values={f}
+        clubs={clubs.map((c: { id: string; name: string; city: string }) => ({ value: c.id, label: `${c.name} · ${c.city}` }))}
+        cities={cities}
+        categories={Object.entries(CATEGORY_LABELS).map(([value, label]) => ({ value, label }))}
+        showClub={!scope}
+      />
+
       <ul className="mt-5 divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
-        {athletes.map((a) => (
+        {list.map((a: (typeof athletes)[number]) => (
           <li key={a.id} className="group relative flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-neutral-50 sm:gap-4 sm:px-4">
             <Link href={`/portal/athletes/${a.id}`} aria-label={`${a.firstName} ${a.lastName}`} className="absolute inset-0" />
             <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-neutral-100">
@@ -116,8 +163,14 @@ export default async function AdminAthletes({
             <div className="min-w-0 flex-1">
               <div className="truncate text-[15px] font-bold text-neutral-900">{a.firstName} {a.lastName}</div>
               <div className="truncate text-[13px] text-neutral-500">
-                {CATEGORY_LABELS[categoryFor(a.birthDate)]} · {a.clubMemberships[0]?.club.name ?? "—"}
+                {CATEGORY_LABELS[categoryFor(a.birthDate)]} · {a.clubMemberships[0]?.club.name ?? "—"}{a.clubMemberships[0]?.club.city ? `, ${a.clubMemberships[0].club.city}` : ""}
               </div>
+            </div>
+            <div className="hidden shrink-0 flex-wrap justify-end gap-1.5 md:flex">
+              <span className={`rounded-full px-2.5 py-1 text-[11.5px] font-bold ${DOC_BADGE[docState(a)].cls}`}>{DOC_BADGE[docState(a)].text}</span>
+              <span className={`rounded-full px-2.5 py-1 text-[11.5px] font-bold ${a.asLeader.length + a.asFollower.length > 0 ? "bg-sky-50 text-sky-800" : "bg-neutral-100 text-neutral-600"}`}>
+                {a.asLeader.length + a.asFollower.length > 0 ? "წყვილშია" : "სოლო"}
+              </span>
             </div>
             {STATUS_BADGE[a.status] && (
               <span className={`hidden shrink-0 rounded-full px-2.5 py-1 text-[12px] font-bold sm:inline ${STATUS_BADGE[a.status].cls}`}>
@@ -132,12 +185,12 @@ export default async function AdminAthletes({
             )}
           </li>
         ))}
-        {athletes.length === 0 && (
+        {list.length === 0 && (
           <li className="py-12 text-center text-neutral-500">ათლეტები არ მოიძებნა.</li>
         )}
       </ul>
       <p className="mt-4 text-xs text-neutral-400">
-        სულ: <span className="tabular-nums">{athletes.length}</span> ·{" "}
+        სულ: <span className="tabular-nums">{list.length}</span>{list.length !== athletes.length && <> / {athletes.length}</>} ·{" "}
         {fmtDate(new Date())}
       </p>
     </div>
