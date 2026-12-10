@@ -147,6 +147,7 @@ export async function updatePrices(formData: FormData) {
         currencyIndividual: asCurrency(str(formData, "currencyIndividual") || str(formData, "currency")),
         priceAthlete: price(formData, "priceAthlete"),
         priceCoach: price(formData, "priceCoach"),
+        priceJudge: price(formData, "priceJudge"),
         priceExam3: price(formData, "priceExam3"),
         priceExam2: price(formData, "priceExam2"),
         priceExam1: price(formData, "priceExam1"),

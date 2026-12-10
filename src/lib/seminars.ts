@@ -19,6 +19,7 @@ export const ROLE_LABELS = {
   ATHLETE: "ათლეტი",
   COACH: "მწვრთნელი",
   JUDGE: "მსაჯი",
+  SEMINAR_JUDGE: "მსაჯი",
 } as const;
 
 export const REG_STATUS_LABELS: Record<SeminarRegStatus, string> = {

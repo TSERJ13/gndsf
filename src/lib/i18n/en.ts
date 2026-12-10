@@ -295,6 +295,7 @@ export const EN: Record<string, string> = {
   "მწვრთნელის რეგისტრაცია": "Coach registration",
   "სამსაჯო გამოცდა": "Judging exam",
   "მსაჯის რეგისტრაცია": "Judge registration",
+  "გამოცდაზე რეგისტრაცია": "Exam registration",
   "ინდივიდუალური": "Individual",
   "რომელ გამოცდას აბარებთ *": "Which exam are you taking? *",
   "აირჩიეთ კატეგორია": "Choose category",

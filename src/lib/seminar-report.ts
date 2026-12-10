@@ -3,7 +3,7 @@ import { dayKey } from "@/lib/seminars";
 import { addAmount, groupCurrencies, type Amounts } from "@/lib/currency";
 import type { SeminarParticipantRole, SeminarRegStatus, SeminarRequestStatus } from "@prisma/client";
 
-export const ROLES: SeminarParticipantRole[] = ["ATHLETE", "COACH", "JUDGE"];
+export const ROLES: SeminarParticipantRole[] = ["ATHLETE", "COACH", "SEMINAR_JUDGE", "JUDGE"];
 
 const norm = (v: string | null | undefined) => (v ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 export const personKey = (name: string, club: string | null | undefined) => `${norm(name)}|${norm(club)}`;
@@ -64,18 +64,18 @@ export async function loadReport(id: string) {
     return p;
   };
   // ── prices ───────────────────────────────────────────────────
-  type ItemKey = "ATHLETE" | "COACH" | "EXAM3" | "EXAM2" | "EXAM1" | "INDIVIDUAL";
+  type ItemKey = "ATHLETE" | "COACH" | "JUDGE" | "EXAM3" | "EXAM2" | "EXAM1" | "INDIVIDUAL";
   const unit: Record<ItemKey, number> = {
-    ATHLETE: s.priceAthlete ?? 0, COACH: s.priceCoach ?? 0,
+    ATHLETE: s.priceAthlete ?? 0, COACH: s.priceCoach ?? 0, JUDGE: s.priceJudge ?? 0,
     EXAM3: s.priceExam3 ?? 0, EXAM2: s.priceExam2 ?? 0, EXAM1: s.priceExam1 ?? 0,
     INDIVIDUAL: s.priceIndividual ?? 0,
   };
   const gc = groupCurrencies(s);
-  const CUR_OF: Record<ItemKey, string> = { ATHLETE: gc.reg, COACH: gc.reg, EXAM3: gc.exam, EXAM2: gc.exam, EXAM1: gc.exam, INDIVIDUAL: gc.individual };
+  const CUR_OF: Record<ItemKey, string> = { ATHLETE: gc.reg, COACH: gc.reg, JUDGE: gc.reg, EXAM3: gc.exam, EXAM2: gc.exam, EXAM1: gc.exam, INDIVIDUAL: gc.individual };
   const itemOf = (role: SeminarParticipantRole, exam: number | null): ItemKey =>
-    role === "ATHLETE" ? "ATHLETE" : role === "COACH" ? "COACH" : exam === 3 ? "EXAM3" : exam === 2 ? "EXAM2" : "EXAM1";
+    role === "ATHLETE" ? "ATHLETE" : role === "COACH" ? "COACH" : role === "SEMINAR_JUDGE" ? "JUDGE" : exam === 3 ? "EXAM3" : exam === 2 ? "EXAM2" : "EXAM1";
   const items: Record<ItemKey, { count: number; amount: number; paid: number }> = {
-    ATHLETE: { count: 0, amount: 0, paid: 0 }, COACH: { count: 0, amount: 0, paid: 0 },
+    ATHLETE: { count: 0, amount: 0, paid: 0 }, COACH: { count: 0, amount: 0, paid: 0 }, JUDGE: { count: 0, amount: 0, paid: 0 },
     EXAM3: { count: 0, amount: 0, paid: 0 }, EXAM2: { count: 0, amount: 0, paid: 0 }, EXAM1: { count: 0, amount: 0, paid: 0 },
     INDIVIDUAL: { count: 0, amount: 0, paid: 0 },
   };
@@ -140,7 +140,7 @@ export async function loadReport(id: string) {
   const studios: Studio[] = [...studioMap.entries()]
     .map(([key, e]) => {
       const name = [...e.names.entries()].sort((a, b) => b[1] - a[1])[0][0];
-      const byRole = { ATHLETE: 0, COACH: 0, JUDGE: 0 } as Record<SeminarParticipantRole, number>;
+      const byRole = { ATHLETE: 0, COACH: 0, JUDGE: 0, SEMINAR_JUDGE: 0 } as Record<SeminarParticipantRole, number>;
       for (const p of e.people) for (const r of p.roles) byRole[r]++;
       return {
         key, name, people: e.people, byRole,
@@ -153,7 +153,7 @@ export async function loadReport(id: string) {
     .sort((a, b) => b.people.length - a.people.length || a.name.localeCompare(b.name, "ka"));
 
   const ITEM_LABELS: Record<ItemKey, string> = {
-    ATHLETE: "ათლეტის რეგისტრაცია", COACH: "მწვრთნელის რეგისტრაცია",
+    ATHLETE: "ათლეტის რეგისტრაცია", COACH: "მწვრთნელის რეგისტრაცია", JUDGE: "მსაჯის რეგისტრაცია",
     EXAM3: "გამოცდა — 3 კატეგორია", EXAM2: "გამოცდა — 2 კატეგორია", EXAM1: "გამოცდა — 1 კატეგორია",
     INDIVIDUAL: "ინდივიდუალური გაკვეთილი",
   };
@@ -177,7 +177,7 @@ export async function loadReport(id: string) {
   };
 
   // ── counters ────────────────────────────────────────────────
-  const byRole = { ATHLETE: 0, COACH: 0, JUDGE: 0 } as Record<SeminarParticipantRole, number>;
+  const byRole = { ATHLETE: 0, COACH: 0, JUDGE: 0, SEMINAR_JUDGE: 0 } as Record<SeminarParticipantRole, number>;
   for (const p of peopleList) for (const r of p.roles) byRole[r]++;
   const status = { CONFIRMED: 0, PENDING: 0, WAITLIST: 0, CANCELLED: 0 } as Record<SeminarRegStatus, number>;
   for (const r of s.registrations) status[r.status]++;
