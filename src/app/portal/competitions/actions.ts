@@ -39,7 +39,7 @@ export async function createCompetition(formData: FormData) {
 }
 
 export async function rescoreAllAction() {
-  const user = await requireRole(["SUPER_ADMIN", "PRESIDENT"]);
+  const user = await requireRole(["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"]);
   const { events, results } = await rescoreAll(user.id);
   revalidatePath("/rankings");
   redirect(`/portal/competitions?rescored=${events}-${results}`);

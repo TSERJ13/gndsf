@@ -37,7 +37,7 @@ export default async function AdminCompetitions({
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PageTitle icon={Trophy}>შეჯიბრებები</PageTitle>
-        {(user.role === "SUPER_ADMIN" || user.role === "PRESIDENT") && (
+        {(user.role === "SUPER_ADMIN" || user.role === "PRESIDENT" || user.role === "VICE_PRESIDENT") && (
           <form action={rescoreAllAction}>
             <button className="rounded-full border border-neutral-300 bg-white px-4 py-2 text-[13px] font-semibold hover:border-[#8B1E0F] hover:text-[#8B1E0F]">
               ყველა ქულის გადათვლა
