@@ -59,8 +59,8 @@ export async function registerParticipant(formData: FormData) {
 
   const firstName = str(formData, "firstName");
   const lastName = str(formData, "lastName");
-  // judges (exam or seminar) register personally — no studio / club
-  const noClub = role === "JUDGE" || role === "SEMINAR_JUDGE";
+  // exam candidates register personally — no studio / club
+  const noClub = role === "JUDGE";
   const clubName = noClub ? "" : str(formData, "club");
   if (!firstName || !lastName || (!noClub && !clubName)) redirect(back("error=fields"));
   const email = readEmail(formData);
