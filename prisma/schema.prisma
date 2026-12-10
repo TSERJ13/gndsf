@@ -38,6 +38,7 @@ enum AgeCategory {
 enum Discipline {
   STANDARD
   LATIN
+  TEN_DANCE // couples only; scored with the Adult column
 }
 
 enum Format {

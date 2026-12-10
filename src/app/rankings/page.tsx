@@ -13,7 +13,7 @@ export async function generateMetadata() {
 
 type Search = { cat?: string; disc?: string; fmt?: string };
 
-const DISCIPLINES: Discipline[] = ["LATIN", "STANDARD"];
+const DISCIPLINES: Discipline[] = ["LATIN", "STANDARD", "TEN_DANCE"];
 
 // Only what the board shows — the rows are sent to the browser.
 const person = { firstName: true, lastName: true, photoUrl: true, gender: true } as const;
@@ -68,7 +68,7 @@ export default async function RankingsPage({ searchParams }: { searchParams: Pro
   }
 
   const fmt = sp.fmt === "SOLO" ? "SOLO" : "COUPLE";
-  const disc = sp.disc === "STANDARD" ? "STANDARD" : "LATIN";
+  const disc = sp.disc === "STANDARD" || sp.disc === "TEN_DANCE" ? sp.disc : "LATIN";
   // No "all ages": open on the oldest category that has a board.
   const withData = [...CATEGORIES].reverse().find((c) => rows.some((r) => r.cat === c && r.fmt === fmt && r.disc === disc));
   const cat = CATEGORIES.find((c) => c === sp.cat) ?? withData ?? "ADULT";

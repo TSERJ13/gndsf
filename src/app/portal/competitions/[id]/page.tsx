@@ -86,6 +86,11 @@ export default async function CompetitionAdmin({
           შედეგები დაფიქსირდა — ეროვნული რეიტინგი ავტომატურად გადაითვალა.
         </p>
       )}
+      {error === "tendance" && (
+        <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
+          10 ცეკვა მხოლოდ წყვილებისთვისაა.
+        </p>
+      )}
       {error === "scoring" && (
         <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
           ქულების დათვლა ვერ მოხერხდა: {detail || "შეამოწმეთ ადგილები."}
@@ -111,6 +116,7 @@ export default async function CompetitionAdmin({
             <select name="discipline" className={`${input} mt-1`}>
               <option value="LATIN">ლათინური</option>
               <option value="STANDARD">სტანდარტი</option>
+              <option value="TEN_DANCE">10 ცეკვა (წყვილები)</option>
             </select>
           </div>
           <div>

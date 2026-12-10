@@ -69,13 +69,20 @@ export default function RankingBoard({
     // keep the address shareable without reloading
     window.history.replaceState(null, "", `/rankings?${new URLSearchParams(next)}`);
   };
+  // 10 dance is a couples-only programme.
+  const discOptions = filter.fmt === "SOLO" ? disciplines.filter((d) => d.key !== "TEN_DANCE") : disciplines;
   const list = rows.filter((r) => r.fmt === filter.fmt && r.disc === filter.disc && r.cat === filter.cat);
 
   return (
     <div className="mt-6">
       <div className="grid gap-2.5 md:grid-cols-2">
-        <Segmented label={t("ფორმატი")} options={formats} value={filter.fmt} onChange={(fmt) => set({ fmt })} />
-        <Segmented label={t("დისციპლინა")} options={disciplines} value={filter.disc} onChange={(disc) => set({ disc })} />
+        <Segmented
+          label={t("ფორმატი")}
+          options={formats}
+          value={filter.fmt}
+          onChange={(fmt) => set(fmt === "SOLO" && filter.disc === "TEN_DANCE" ? { fmt, disc: "LATIN" } : { fmt })}
+        />
+        <Segmented label={t("დისციპლინა")} options={discOptions} value={filter.disc} onChange={(disc) => set({ disc })} />
       </div>
       <div role="group" aria-label={t("ასაკი")} className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
         {categories.map((c) => (
