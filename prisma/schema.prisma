@@ -553,7 +553,8 @@ enum SeminarSessionKind {
 enum SeminarParticipantRole {
   ATHLETE
   COACH
-  JUDGE
+  JUDGE // sits the qualification exam (examCategory set)
+  SEMINAR_JUDGE // judge attending the seminar itself; no club needed
 }
 
 enum SeminarRegStatus {
@@ -595,6 +596,7 @@ model Seminar {
   currency             String   @default("EUR") // GEL | EUR | USD
   priceAthlete         Int?
   priceCoach           Int?
+  priceJudge           Int? // SEMINAR_JUDGE registration
   priceExam3           Int?
   priceExam2           Int?
   priceExam1           Int?

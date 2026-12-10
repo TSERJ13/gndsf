@@ -9,7 +9,7 @@ import { currentUser, isStaff } from "@/lib/seminars";
 import { normalizeGePhone, verifyOtp } from "@/lib/gosms";
 import { seminarRegistered, seminarIndividualRequested } from "@/lib/notify";
 
-const ROLES: SeminarParticipantRole[] = ["ATHLETE", "COACH", "JUDGE"];
+const ROLES: SeminarParticipantRole[] = ["ATHLETE", "COACH", "SEMINAR_JUDGE", "JUDGE"];
 const MAX_REPEATS = 5; // same name, same role, same seminar
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -48,7 +48,7 @@ function isClosed(s: { registrationDeadline: Date | null }, staff: boolean) {
 export async function registerParticipant(formData: FormData) {
   const slug = str(formData, "slug");
   const role = str(formData, "role") as SeminarParticipantRole;
-  const tab = role === "COACH" ? "coach" : role === "JUDGE" ? "judge" : "athlete";
+  const tab = role === "COACH" ? "coach" : role === "JUDGE" ? "judge" : role === "SEMINAR_JUDGE" ? "referee" : "athlete";
   const back = (q: string) => `/seminars/${slug}?${q}&tab=${tab}${q.startsWith("ok=") ? "#done" : "#register"}`;
 
   const { seminar, staff, user } = await loadSeminar(slug);
@@ -59,9 +59,10 @@ export async function registerParticipant(formData: FormData) {
 
   const firstName = str(formData, "firstName");
   const lastName = str(formData, "lastName");
-  // judges register personally — no studio / club
-  const clubName = role === "JUDGE" ? "" : str(formData, "club");
-  if (!firstName || !lastName || (role !== "JUDGE" && !clubName)) redirect(back("error=fields"));
+  // judges (exam or seminar) register personally — no studio / club
+  const noClub = role === "JUDGE" || role === "SEMINAR_JUDGE";
+  const clubName = noClub ? "" : str(formData, "club");
+  if (!firstName || !lastName || (!noClub && !clubName)) redirect(back("error=fields"));
   const email = readEmail(formData);
   if (!email) redirect(back("error=email"));
   // judges also choose which qualification exam (category 3, 2 or 1) they sit

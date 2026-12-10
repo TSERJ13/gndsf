@@ -61,17 +61,18 @@ const TABS = [
   ["manage", "მართვა"],
 ] as const;
 
-const ROLE_HEX: Record<string, string> = { ATHLETE: "#7a1620", COACH: "#f59e0b", JUDGE: "#0284c7" };
+const ROLE_HEX: Record<string, string> = { ATHLETE: "#7a1620", COACH: "#f59e0b", JUDGE: "#0284c7", SEMINAR_JUDGE: "#0284c7" };
 const STATUS_HEX: Record<string, string> = { CONFIRMED: "#16a34a", PENDING: "#f59e0b", WAITLIST: "#0ea5e9", CANCELLED: "#a3a3a3" };
 const EXAM_HEX: Record<number, string> = { 3: "#7a1620", 2: "#f59e0b", 1: "#0284c7" };
 const REQ_HEX: Record<string, string> = { PENDING: "#f59e0b", SCHEDULED: "#16a34a", DECLINED: "#dc2626", CANCELLED: "#a3a3a3" };
 const FIN_HEX = ["#7a1620", "#f59e0b", "#0284c7", "#16a34a", "#7c3aed", "#0d9488"];
 const STUDIO_HEX = ["#7a1620", "#f59e0b", "#0284c7", "#16a34a", "#7c3aed", "#0d9488", "#e11d48"];
-const ROLE_COLOR: Record<string, string> = { ATHLETE: "bg-[#7a1620]", COACH: "bg-amber-500", JUDGE: "bg-sky-600" };
+const ROLE_COLOR: Record<string, string> = { ATHLETE: "bg-[#7a1620]", COACH: "bg-amber-500", JUDGE: "bg-sky-600", SEMINAR_JUDGE: "bg-sky-600" };
 const ROLE_BADGE: Record<string, string> = {
   ATHLETE: "bg-rose-50 text-rose-800 border-rose-200",
   COACH: "bg-amber-50 text-amber-800 border-amber-200",
   JUDGE: "bg-sky-50 text-sky-800 border-sky-200",
+  SEMINAR_JUDGE: "bg-sky-50 text-sky-800 border-sky-200",
 };
 
 function Kpi({ label: l, value, sub, accent }: { label: string; value: string | number; sub?: string; accent?: boolean }) {
@@ -149,7 +150,7 @@ function StatusChips({ id, status, compact = false }: { id: string; status: stri
   return <StatusSelect id={id} status={status} options={STATUS_OPTS} action={setRegistrationStatus} block={!compact} icon={compact} />;
 }
 
-type RegLite = { id: string; fullName: string; role: "ATHLETE" | "COACH" | "JUDGE"; clubName: string | null; phone: string | null; email: string | null; status: keyof typeof REG_STATUS_LABELS; examCategory: number | null; createdAt: Date };
+type RegLite = { id: string; fullName: string; role: "ATHLETE" | "COACH" | "JUDGE" | "SEMINAR_JUDGE"; clubName: string | null; phone: string | null; email: string | null; status: keyof typeof REG_STATUS_LABELS; examCategory: number | null; createdAt: Date };
 function RegCard({ x, amount }: { x: RegLite; amount?: string }) {
   return (
     <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
@@ -283,7 +284,7 @@ export default async function AdminSeminar({
         <div className="flex items-center gap-2">
         <nav className="flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-xl bg-neutral-100 p-1">
           {visibleTabs.filter(([k]) => k !== "prices" && k !== "calendar").map(([k, l]) => {
-            const n = k === "people" ? t.byRole.ATHLETE + t.byRole.COACH : k === "judges" ? t.byRole.JUDGE  : k === "requests" ? t.requests : null;
+            const n = k === "people" ? t.byRole.ATHLETE + t.byRole.COACH + t.byRole.SEMINAR_JUDGE : k === "judges" ? t.byRole.JUDGE  : k === "requests" ? t.requests : null;
             return (
               <Link
                 key={k}
@@ -732,6 +733,7 @@ export default async function AdminSeminar({
             <Group title="მონაწილეობა" sub="ერთჯერადი საფასური თითო ადამიანზე" action={<label className="flex items-center gap-2 text-xs font-medium text-neutral-500">ვალუტა<span className="w-40"><FormSelect name="currencyReg" defaultValue={gcur.reg} options={CURRENCIES.map((c) => ({ value: c, label: CURRENCY_LABEL[c] }))} /></span></label>}>
               <Row title="ათლეტი"><Money sym={currencySymbol(gcur.reg)} name="priceAthlete" defaultValue={s.priceAthlete} aria="ათლეტის ფასი" /></Row>
               <Row title="მწვრთნელი"><Money sym={currencySymbol(gcur.reg)} name="priceCoach" defaultValue={s.priceCoach} aria="მწვრთნელის ფასი" /></Row>
+              <Row title="მსაჯი"><Money sym={currencySymbol(gcur.reg)} name="priceJudge" defaultValue={s.priceJudge} aria="მსაჯის ფასი" /></Row>
             </Group>
 
             <Group title="სამსაჯო გამოცდა" sub="ფასი კატეგორიების რაოდენობის მიხედვით" action={<label className="flex items-center gap-2 text-xs font-medium text-neutral-500">ვალუტა<span className="w-40"><FormSelect name="currencyExam" defaultValue={gcur.exam} options={CURRENCIES.map((c) => ({ value: c, label: CURRENCY_LABEL[c] }))} /></span></label>}>

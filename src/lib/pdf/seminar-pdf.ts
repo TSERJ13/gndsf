@@ -249,7 +249,7 @@ export async function buildSeminarPdf(
   }
 
   function sheet() {
-    const roles = opts.role ? [opts.role] : (["ATHLETE", "COACH", "JUDGE"] as SeminarParticipantRole[]);
+    const roles = opts.role ? [opts.role] : (["ATHLETE", "COACH", "SEMINAR_JUDGE", "JUDGE"] as SeminarParticipantRole[]);
     roles.forEach((role, idx) => {
       if (idx > 0) doc.addPage();
       const list = r.people.filter((p) => p.roles.has(role));
