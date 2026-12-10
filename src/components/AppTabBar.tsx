@@ -25,6 +25,7 @@ const P: Record<string, React.ReactNode> = {
   docs: <path d="M6 3h8l5 5v13H6V3Zm8 0v5h5M9 13h6M9 17h6" />,
   contact: <path d="M3 6h18v12H3V6Zm0 1 9 7 9-7" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  info: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-10v5m0-8.5v.01" />,
   logout: <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />,
 };
 const Icon = ({ name, size = 24, bold = false }: { name: string; size?: number; bold?: boolean }) => (
@@ -42,6 +43,7 @@ const ITEMS = [
   { href: "/seminars", label: "სემინარები", icon: "seminars" },
   { href: "/documents", label: "დოკუმენტები", icon: "docs" },
   { href: "/contact", label: "კონტაქტი", icon: "contact" },
+  { href: "/about", label: "ჩვენს შესახებ", icon: "info" },
 ];
 
 const under = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
@@ -68,14 +70,8 @@ export default function AppTabBar({ isLoggedIn, dashboardHref, role }: { isLogge
 
   const cabinetHref = isLoggedIn ? dashboardHref : "/login";
   const cabinetOn = ["/login", "/cabinet", "/athlete"].some((h) => under(path, h));
-  // Visitors can apply as a studio; a studio sees its own page instead;
-  // athletes and staff don't need either.
-  const extra =
-    role === "CLUB_MANAGER"
-      ? { href: "/portal/settings", label: "ჩემი სტუდია", icon: "clubs" }
-      : !isLoggedIn
-        ? { href: "/studio/apply", label: "სტუდიის რეგისტრაცია", icon: "plus" }
-        : null;
+  // A studio also gets a shortcut to its own page.
+  const extra = role === "CLUB_MANAGER" ? { href: "/portal/settings", label: "ჩემი სტუდია", icon: "clubs" } : null;
   const items = extra ? [...ITEMS, extra] : ITEMS;
   const moreOn = open || items.some((i) => under(path, i.href));
 
@@ -90,7 +86,7 @@ export default function AppTabBar({ isLoggedIn, dashboardHref, role }: { isLogge
   };
 
   return (
-    <div className="lg:hidden" translate="no">
+    <div className="lg:hidden" translate="no" data-tabbar>
       {/* "მეტი" sheet */}
       <div
         className={`fixed inset-x-0 bottom-0 top-[calc(80px+env(safe-area-inset-top))] z-[55] bg-black/45 transition-opacity duration-200 ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}

@@ -101,11 +101,13 @@ export default async function LoginPage({
             </button>
           </form>
         </div>
-        <div className="border-t border-neutral-100 bg-neutral-50 px-6 py-5 text-center sm:px-9">
-          <p className="text-xs text-smoke">{t("ჯერ არ ხართ დარეგისტრირებული სტუდია?")}</p>
-          <Link href="/studio/apply" className="mt-2.5 block rounded-xl border border-[#8B1E0F]/40 bg-white px-4 py-2.5 text-sm font-bold text-[#8B1E0F] transition hover:border-[#8B1E0F] hover:bg-[#8B1E0F]/5">
-            {t("სტუდიის რეგისტრაცია")}
-          </Link>
+        <div className="border-t border-neutral-100 px-6 py-4 text-center sm:px-9">
+          <p className="text-[13px] leading-relaxed text-smoke">
+            {t("ჯერ არ ხართ დარეგისტრირებული სტუდია?")}{" "}
+            <Link href="/studio/apply" className="whitespace-nowrap font-bold text-[#8B1E0F] underline-offset-2 hover:underline">
+              {t("სტუდიის რეგისტრაცია")} →
+            </Link>
+          </p>
         </div>
       </div>
     </div>

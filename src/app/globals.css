@@ -185,6 +185,12 @@ html.native-app [data-auth-page] {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* Phones: pages under the bottom tab bar keep their last lines above it */
+@media (max-width: 1023px) {
+  body:has([data-tabbar]) [data-auth-page] { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  html.native-app body:has([data-tabbar]) [data-auth-page] { min-height: calc(100dvh - 80px - env(safe-area-inset-top)); }
+}
+
 /* The site's red button: the footer's colours without its bright middle band.
    The top is the theme colour (site.webmanifest) so the mobile menu header joins the status bar. */
 .btn-red { background-image: linear-gradient(to bottom, #8b1520 0%, #962618 50%, #6c160b 100%); }
