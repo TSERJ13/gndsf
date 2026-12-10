@@ -33,12 +33,16 @@ html {
 
 body {
   font-family: var(--font-sans);
+  /* Never let one wide element push the whole page sideways on phones.
+     clip (not hidden) keeps iOS scrolling on the page itself. */
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 /* WDSF-style thin display headings */
 .heading-display {
+  overflow-wrap: break-word;
   text-transform: uppercase;
   letter-spacing: 0.12em;
   font-weight: 300;

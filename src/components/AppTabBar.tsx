@@ -94,7 +94,7 @@ export default function AppTabBar({ isLoggedIn, dashboardHref }: { isLoggedIn: b
         role="dialog"
         aria-modal="true"
         aria-label={t("მენიუ")}
-        className={`fixed inset-x-0 bottom-0 z-[56] max-h-[calc(100dvh-80px-env(safe-area-inset-top))] overflow-y-auto rounded-t-[22px] bg-white px-4 pt-2 shadow-[0_-10px_30px_rgba(0,0,0,0.12)] transition-transform duration-300 ease-out pb-[calc(84px+env(safe-area-inset-bottom))] ${open ? "translate-y-0" : "translate-y-full"}`}
+        className={`fixed inset-x-0 bottom-0 z-[56] max-h-[calc(100dvh-80px-env(safe-area-inset-top))] overflow-y-auto rounded-t-[22px] bg-white px-4 pt-2 shadow-[0_-10px_30px_rgba(0,0,0,0.12)] transition-[transform,visibility] duration-300 ease-out pb-[calc(84px+env(safe-area-inset-bottom))] ${open ? "visible translate-y-0" : "invisible translate-y-full"}`}
       >
         <div className="mx-auto mb-1 h-[5px] w-10 rounded-full bg-neutral-200" />
         {[
