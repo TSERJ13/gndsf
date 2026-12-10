@@ -25,7 +25,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const rows = [
     ["როლი", "სახელი გვარი", "GID", "კლუბი", "ტელეფონი", "გამოცდა", "სტატუსი", "რეგისტრაციის დრო", "შენიშვნა"],
     ...regs.map((r) => [
-      ROLE_LABELS[r.role],
+      [r.role, ...(r.extraRoles ?? [])].map((x) => ROLE_LABELS[x]).join(" + "),
       r.fullName,
       r.athlete?.gid ?? "",
       r.clubName ?? "",
@@ -94,7 +94,7 @@ async function xlsx(id: string) {
       { header: "სტატუსი", width: 14 }, { header: "რეგისტრაციის დრო", width: 20 }, { header: "შენიშვნა", width: 30 },
     ],
     regs.filter((r) => r.role !== "JUDGE").map((r) => [
-      ROLE_LABELS[r.role], r.fullName, r.athlete?.gid ?? "", r.clubName ?? "", r.phone ?? "",
+      [r.role, ...(r.extraRoles ?? [])].map((x) => ROLE_LABELS[x]).join(" + "), r.fullName, r.athlete?.gid ?? "", r.clubName ?? "", r.phone ?? "",
       r.examCategory ? examLabel(r.examCategory) : "", REG_STATUS_LABELS[r.status], fmtDateTime(r.createdAt), r.note ?? "",
     ]),
   );

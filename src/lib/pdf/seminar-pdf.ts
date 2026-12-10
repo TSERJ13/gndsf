@@ -211,7 +211,7 @@ export async function buildSeminarPdf(
   }
 
   function participants() {
-    const roles = opts.role ? [opts.role] : (["ATHLETE", "COACH"] as SeminarParticipantRole[]);
+    const roles = opts.role ? [opts.role] : (["ATHLETE", "COACH", "SEMINAR_JUDGE"] as SeminarParticipantRole[]);
     banner(`${s.title}`, `${PDF_TITLES.participants}${opts.role ? ` · ${ROLE_LABELS[opts.role]}` : ""} · ${sub}`);
     for (const role of roles) {
       const list = r.people.filter((p) => p.roles.has(role));

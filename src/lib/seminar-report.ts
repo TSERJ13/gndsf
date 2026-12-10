@@ -101,6 +101,7 @@ export async function loadReport(id: string) {
     if (r.role === "JUDGE" && r.examCategory) p.exam = r.examCategory;
     if (r.status !== "CANCELLED") addMoney(itemOf(r.role, r.examCategory), 1, r.clubName, r.status === "CONFIRMED", p);
     p.roles.add(r.role);
+    for (const x of r.extraRoles ?? []) p.roles.add(x);
     p.regs.push({ id: r.id, status: r.status, role: r.role, createdAt: r.createdAt });
   }
   for (const x of s.slots) {

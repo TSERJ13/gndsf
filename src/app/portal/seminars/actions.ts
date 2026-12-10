@@ -4,7 +4,7 @@ import { scheduleSig, type SigLesson } from "@/lib/schedule-sig";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
-import type { Discipline, SeminarRegStatus, SeminarRequestStatus, SeminarSessionKind } from "@prisma/client";
+import type { SeminarParticipantRole, Discipline, SeminarRegStatus, SeminarRequestStatus, SeminarSessionKind } from "@prisma/client";
 import { db } from "@/lib/db";
 import { asCurrency, fmtMoney } from "@/lib/currency";
 import { seminarRequestScheduled, seminarScheduleToStaff } from "@/lib/notify";
@@ -219,6 +219,25 @@ export async function setRegistrationStatus(formData: FormData) {
   const r = await db.seminarRegistration.update({ where: { id }, data: { status } });
   await audit(user.id, "SEMINAR_REG_STATUS", r.seminarId, `${r.fullName}: ${status}`);
   refresh(r.seminarId); // stay on the same page/tab; the list re-renders in place
+}
+
+// Staff fix a participant's roles (a coach can also be a judge). The main
+// role decides the price: it stays the same if still ticked, else the first
+// ticked in the order coach → athlete → judge.
+const EDITABLE_ROLES: SeminarParticipantRole[] = ["COACH", "ATHLETE", "SEMINAR_JUDGE"];
+export async function setRegistrationRoles(formData: FormData) {
+  const id = str(formData, "id");
+  const picked = EDITABLE_ROLES.filter((r) => formData.getAll("roles").includes(r));
+  const r0 = await db.seminarRegistration.findUniqueOrThrow({ where: { id }, select: { seminarId: true, role: true } });
+  const { user } = await requireSeminarAccess(r0.seminarId);
+  if (!picked.length || r0.role === "JUDGE") return;
+  const role = picked.includes(r0.role) ? r0.role : picked[0];
+  const r = await db.seminarRegistration.update({
+    where: { id },
+    data: { role, extraRoles: picked.filter((x) => x !== role) },
+  });
+  await audit(user.id, "SEMINAR_REG_ROLES", r.seminarId, `${r.fullName}: ${picked.join(", ")}`);
+  refresh(r.seminarId);
 }
 
 export async function deleteRegistration(formData: FormData) {

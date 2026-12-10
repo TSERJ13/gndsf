@@ -19,7 +19,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const kind = (sp.get("type") ?? "summary") as PdfKind;
   if (!KINDS.includes(kind)) return new Response("Bad type", { status: 400 });
   const roleParam = sp.get("role");
-  const role = roleParam === "ATHLETE" || roleParam === "COACH" || roleParam === "JUDGE" ? roleParam : null;
+  const role = roleParam === "ATHLETE" || roleParam === "COACH" || roleParam === "SEMINAR_JUDGE" || roleParam === "JUDGE" ? roleParam : null;
 
   const report = await loadReport(id);
   if (!report) return new Response("Not found", { status: 404 });
