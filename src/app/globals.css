@@ -140,8 +140,8 @@ html.show-intro.intro-go #app-intro { animation: introOut 0.55s ease 2.6s forwar
 #app-intro .intro-logo img { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* calm fade-in, then the logo stays still (same feel as the sign-in page) */
 #app-intro .intro-color { opacity: 0; }
-html.intro-go #app-intro .intro-color { animation: introFade 0.9s ease-out 0.15s forwards; }
-@keyframes introFade { to { opacity: 1; } }
+html.intro-go #app-intro .intro-color { animation: introFade 1s cubic-bezier(.2,.8,.2,1) 0.15s forwards; }
+@keyframes introFade { from { opacity: 0; transform: translateY(16px) scale(.9); } to { opacity: 1; transform: none; } }
 #app-intro .intro-name {
   position: absolute;
   left: 0;
@@ -220,10 +220,12 @@ html.native-app [data-auth-page] {
 
 /* Sign-in logo: a calm fade-in, then it stays still. */
 .login-logo { position: relative; display: inline-block; width: 60px; padding-bottom: 10px; }
-.login-logo .ll-3d { display: block; aspect-ratio: 520 / 571; animation: llIn .9s ease-out both; }
+.login-logo .ll-3d { display: block; aspect-ratio: 520 / 571; animation: llRise 1s cubic-bezier(.2,.8,.2,1) both; }
 .login-logo img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 5px 6px rgba(74, 14, 5, .2)); }
 .login-logo .ll-shadow { position: absolute; left: 20%; right: 20%; bottom: 0; height: 8px; border-radius: 50%; background: radial-gradient(closest-side, rgba(74, 14, 5, .24), transparent); animation: llIn .9s ease-out both; }
 @keyframes llIn { from { opacity: 0; } to { opacity: 1; } }
+/* fade in while rising a little and growing to full size, then stop */
+@keyframes llRise { from { opacity: 0; transform: translateY(14px) scale(.9); } to { opacity: 1; transform: none; } }
 /* Signing in: full-screen brand moment while the server answers */
 .login-wait { position: fixed; inset: 0; z-index: 2147482000; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; animation: loginWaitIn .2s ease both; }
 .login-wait .login-logo { width: 92px; }
