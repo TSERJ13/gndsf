@@ -19,7 +19,7 @@ export function LoginLogo() {
   );
 }
 
-export default function LoginSubmit({ label, waiting, org }: { label: string; waiting: string; org: string }) {
+export default function LoginSubmit({ label, waiting }: { label: string; waiting: string }) {
   const { pending } = useFormStatus();
   return (
     <>
@@ -33,7 +33,6 @@ export default function LoginSubmit({ label, waiting, org }: { label: string; wa
           <div className="login-wait" role="status" aria-live="polite">
             <LoginLogo />
             <b>GNDSF</b>
-            <small>{org}</small>
             <i />
             <span className="sr-only">{waiting}</span>
           </div>,

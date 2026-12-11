@@ -96,7 +96,7 @@ export default async function LoginPage({
                 hideLabel={t("პაროლის დამალვა")}
               />
             </div>
-            <LoginSubmit label={t("შესვლა")} waiting={t("შესვლა…")} org={t("საქართველოს სპორტცეკვების ეროვნული ფედერაცია")} />
+            <LoginSubmit label={t("შესვლა")} waiting={t("შესვლა…")} />
           </form>
         </div>
         <div className="auth-foot border-t border-neutral-100 px-6 py-3.5 text-center sm:px-9">
