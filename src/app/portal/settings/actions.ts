@@ -149,3 +149,14 @@ export async function deleteOwnAccount(formData: FormData) {
 
   await signOut({ redirectTo: back === ATHLETE_APP_BACK ? "/athlete/login?deleted=1" : "/?account=deleted" });
 }
+
+// Admin/President/VP: the terms text shown on /terms (blank paragraphs
+// separate paragraphs). Empty = "coming soon".
+export async function saveTerms(formData: FormData) {
+  await requireRole(["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"]);
+  const value = String(formData.get("terms") ?? "").slice(0, 100_000);
+  await db.siteSetting.upsert({ where: { key: "terms.text" }, create: { key: "terms.text", value }, update: { value } });
+  const { revalidatePath } = await import("next/cache");
+  revalidatePath("/terms");
+  redirect("/portal/settings?terms=ok");
+}
