@@ -6,12 +6,15 @@
 import { createPortal, useFormStatus } from "react-dom";
 
 export function LoginLogo() {
+  // Fades in with a slight 3D turn, then settles and stays still;
+  // the soft shadow underneath gives it depth.
   return (
     <span className="login-logo" aria-hidden>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="base" src="/brand/intro-logo.png" alt="" />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="fill" src="/brand/intro-logo.png" alt="" />
+      <span className="ll-3d">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/intro-logo.png" alt="" />
+      </span>
+      <i className="ll-shadow" />
     </span>
   );
 }
