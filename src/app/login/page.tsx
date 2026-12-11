@@ -42,23 +42,23 @@ export default async function LoginPage({
 
   return (
     <div data-auth-page className="mx-auto flex min-h-[70vh] w-full max-w-[26rem] flex-col justify-center px-4 py-8">
-      <div className="overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-[0_20px_60px_-30px_rgba(74,14,5,0.35)]">
+      <div className="shrink-0 overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-[0_20px_60px_-30px_rgba(74,14,5,0.35)]">
         <div className="h-1.5 bg-gradient-to-r from-[#4A0E05] via-[#8B1E0F] to-[#c49a5b]" />
-        <div className="px-6 pb-6 pt-6 sm:px-9 sm:pt-8">
+        <div className="auth-body px-6 pb-6 pt-6 sm:px-9 sm:pt-8">
           <div className="flex flex-col items-center text-center">
             <LoginLogo />
             <h1 className="mt-3 text-[22px] font-bold text-neutral-900 sm:text-2xl">{t("ავტორიზაცია")}</h1>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-smoke">
+            <p className="auth-sub mt-1.5 text-[13px] leading-relaxed text-smoke">
               {t("შედით ფედერაციის, კლუბის ან ათლეტის ანგარიშით.")}
             </p>
           </div>
           {set && (
-            <p role="status" className="mt-5 rounded-xl border border-green-600/30 bg-green-600/10 px-4 py-3 text-center text-sm font-semibold text-green-700">
+            <p role="status" className="auth-msg mt-5 rounded-xl border border-green-600/30 bg-green-600/10 px-4 py-3 text-center text-sm font-semibold text-green-700">
               {t("პაროლი შენახულია. შედით ახალი პაროლით.")}
             </p>
           )}
           {error && (
-            <p role="alert" className="mt-5 rounded-xl border border-wine/30 bg-wine/5 px-4 py-3 text-center text-sm font-semibold text-wine">
+            <p role="alert" className="auth-msg mt-5 rounded-xl border border-wine/30 bg-wine/5 px-4 py-3 text-center text-sm font-semibold text-wine">
               {t("ელფოსტა ან პაროლი არასწორია. სცადეთ ხელახლა.")}
             </p>
           )}
@@ -99,7 +99,7 @@ export default async function LoginPage({
             <LoginSubmit label={t("შესვლა")} waiting={t("შესვლა…")} />
           </form>
         </div>
-        <div className="border-t border-neutral-100 px-6 py-3.5 text-center sm:px-9">
+        <div className="auth-foot border-t border-neutral-100 px-6 py-3.5 text-center sm:px-9">
           <p className="text-[13px] leading-relaxed text-smoke">
             {t("ჯერ არ ხართ დარეგისტრირებული სტუდია?")}{" "}
             <Link href="/studio/apply" className="whitespace-nowrap font-bold text-[#8B1E0F] underline-offset-2 hover:underline">
