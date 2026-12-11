@@ -43,7 +43,7 @@ const ITEMS = [
   { href: "/seminars", label: "სემინარები", icon: "seminars" },
   { href: "/documents", label: "დოკუმენტები", icon: "docs" },
   { href: "/contact", label: "კონტაქტი", icon: "contact" },
-  { href: "/about", label: "ჩვენს შესახებ", icon: "info" },
+  { href: "/terms", label: "წესები და პირობები", icon: "docs" },
 ];
 
 const under = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));

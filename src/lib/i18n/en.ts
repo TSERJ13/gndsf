@@ -506,4 +506,8 @@ export const EN: Record<string, string> = {
   "სემინარები და გამოცდები": "Seminars and exams",
   "მასტერკლასები ათლეტებისა და მწვრთნელებისთვის, მსაჯთა სემინარები და საკვალიფიკაციო გამოცდები.": "Masterclasses for athletes and coaches, judges' seminars and qualification exams.",
   "დაგვიკავშირდით": "Contact us",
+  "წესები და პირობები": "Terms and conditions",
+  "ფედერაციის შესახებ": "About the federation",
+  "წესები და პირობები მალე დაემატება.": "Terms and conditions will be added soon.",
+  "პერსონალური მონაცემების დამუშავება:": "Personal data processing:",
 };

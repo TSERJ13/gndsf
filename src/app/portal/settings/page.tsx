@@ -2,7 +2,7 @@ import PageTitle from "@/components/portal/PageTitle";
 import { Settings } from "lucide-react";
 import PhotoInput from "@/components/PhotoInput";
 import { requireStaff } from "@/lib/rbac";
-import { changeOwnPassword, sendTestMail, updateOwnClub, checkStorage } from "./actions";
+import { changeOwnPassword, sendTestMail, updateOwnClub, checkStorage, saveTerms } from "./actions";
 import { db } from "@/lib/db";
 import DeleteAccountSection from "@/components/DeleteAccountSection";
 import { getT } from "@/lib/i18n/server";
@@ -13,14 +13,17 @@ export async function generateMetadata() {
   return { title: t("პარამეტრები · ადმინი") };
 }
 
+const canEditTerms = (role: string) => ["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"].includes(role);
+
 export default async function AdminSettings({
   searchParams,
 }: {
-  searchParams: Promise<{ pok?: string; perror?: string; mail?: string; club?: string; photos?: string; docs?: string; derror?: string }>;
+  searchParams: Promise<{ pok?: string; perror?: string; mail?: string; club?: string; photos?: string; docs?: string; derror?: string; terms?: string }>;
 }) {
   const t = await getT();
   const user = await requireStaff();
-  const { pok, perror, mail, club: clubMsg, photos, docs, derror } = await searchParams;
+  const { pok, perror, mail, club: clubMsg, photos, docs, derror, terms: termsMsg } = await searchParams;
+  const termsText = canEditTerms(user.role) ? (await db.siteSetting.findUnique({ where: { key: "terms.text" } }))?.value ?? "" : "";
   const club = user.role === "CLUB_MANAGER" && user.clubId ? await db.club.findUnique({ where: { id: user.clubId } }) : null;
   const canTestMail = user.role === "SUPER_ADMIN" || user.role === "PRESIDENT" || user.role === "VICE_PRESIDENT";
 
@@ -72,6 +75,18 @@ export default async function AdminSettings({
           <div><label className={label} htmlFor="c-email">{t("ელფოსტა")}</label><input id="c-email" name="email" type="email" defaultValue={club.email ?? ""} className={input} /></div>
           <div><label className={label} htmlFor="c-logo">{t("ლოგო")}</label><PhotoInput id="c-logo" name="logo" logo /></div>
           <button className="rounded-xl bg-[#8B1E0F] px-5 py-2 text-sm font-semibold text-white hover:bg-[#741909]">{t("შენახვა")}</button>
+        </form>
+      )}
+
+      {canEditTerms(user.role) && (
+        <form action={saveTerms} className="mt-6 space-y-3 rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
+          <h2 className="text-[16px] font-bold text-neutral-900">წესები და პირობები</h2>
+          <p className="text-sm text-neutral-500">
+            ჩანს გვერდზე <a href="/terms" target="_blank" className="text-[#8B1E0F] underline">gndsf.ge/terms</a> (ტელეფონზე „მეტი“ → „წესები და პირობები“). ცარიელი სტრიქონი ახალ აბზაცს იწყებს. ცარიელს თუ დატოვებთ, ეწერება „მალე დაემატება“.
+          </p>
+          {termsMsg === "ok" && <p className="rounded-lg border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">შენახულია.</p>}
+          <textarea name="terms" defaultValue={termsText} rows={12} className={`${input} font-[inherit] leading-relaxed`} placeholder="ჩასვით წესებისა და პირობების ტექსტი…" />
+          <button className="rounded-xl bg-[#8B1E0F] px-5 py-2 text-sm font-semibold text-white hover:bg-[#741909]">შენახვა</button>
         </form>
       )}
 
