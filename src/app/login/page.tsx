@@ -1,10 +1,10 @@
-import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthError } from "next-auth";
 import { signIn, auth } from "@/auth";
 import { getT } from "@/lib/i18n/server";
 import PasswordInput from "@/components/PasswordInput";
+import LoginSubmit, { LoginLogo } from "@/components/LoginSubmit";
 
 export async function generateMetadata() {
   const t = await getT();
@@ -41,13 +41,13 @@ export default async function LoginPage({
     "mt-1.5 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm outline-none transition focus:border-[#8B1E0F] focus:bg-white focus:ring-4 focus:ring-[#8B1E0F]/10";
 
   return (
-    <div data-auth-page className="mx-auto flex min-h-[70vh] w-full max-w-[26rem] flex-col justify-center px-4 py-10">
+    <div data-auth-page className="mx-auto flex min-h-[70vh] w-full max-w-[26rem] flex-col justify-center px-4 py-8">
       <div className="overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-[0_20px_60px_-30px_rgba(74,14,5,0.35)]">
         <div className="h-1.5 bg-gradient-to-r from-[#4A0E05] via-[#8B1E0F] to-[#c49a5b]" />
-        <div className="px-6 pb-7 pt-8 sm:px-9">
+        <div className="px-6 pb-6 pt-6 sm:px-9 sm:pt-8">
           <div className="flex flex-col items-center text-center">
-            <Image src="/brand/logo.png" alt="" width={56} height={56} priority />
-            <h1 className="mt-3 text-2xl font-bold text-neutral-900">{t("ავტორიზაცია")}</h1>
+            <LoginLogo />
+            <h1 className="mt-3 text-[22px] font-bold text-neutral-900 sm:text-2xl">{t("ავტორიზაცია")}</h1>
             <p className="mt-1.5 text-[13px] leading-relaxed text-smoke">
               {t("შედით ფედერაციის, კლუბის ან ათლეტის ანგარიშით.")}
             </p>
@@ -62,7 +62,7 @@ export default async function LoginPage({
               {t("ელფოსტა ან პაროლი არასწორია. სცადეთ ხელახლა.")}
             </p>
           )}
-          <form action={login} className="mt-6 space-y-4">
+          <form action={login} className="mt-5 space-y-3.5">
             <div>
               <label htmlFor="email" className="text-[13px] font-semibold text-neutral-700">
                 {t("ელფოსტა")}
@@ -96,12 +96,10 @@ export default async function LoginPage({
                 hideLabel={t("პაროლის დამალვა")}
               />
             </div>
-            <button className="btn-red !mt-6 w-full rounded-xl px-6 py-3.5 text-[15px] font-bold text-white shadow-sm transition">
-              {t("შესვლა")}
-            </button>
+            <LoginSubmit label={t("შესვლა")} waiting={t("შესვლა…")} />
           </form>
         </div>
-        <div className="border-t border-neutral-100 px-6 py-4 text-center sm:px-9">
+        <div className="border-t border-neutral-100 px-6 py-3.5 text-center sm:px-9">
           <p className="text-[13px] leading-relaxed text-smoke">
             {t("ჯერ არ ხართ დარეგისტრირებული სტუდია?")}{" "}
             <Link href="/studio/apply" className="whitespace-nowrap font-bold text-[#8B1E0F] underline-offset-2 hover:underline">

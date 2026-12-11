@@ -510,4 +510,5 @@ export const EN: Record<string, string> = {
   "ფედერაციის შესახებ": "About the federation",
   "წესები და პირობები მალე დაემატება.": "Terms and conditions will be added soon.",
   "პერსონალური მონაცემების დამუშავება:": "Personal data processing:",
+  "შესვლა…": "Signing in…",
 };
