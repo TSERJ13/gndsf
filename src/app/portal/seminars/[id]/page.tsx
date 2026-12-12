@@ -63,17 +63,17 @@ const TABS = [
   ["manage", "მართვა"],
 ] as const;
 
-const ROLE_HEX: Record<string, string> = { ATHLETE: "#7a1620", COACH: "#f59e0b", JUDGE: "#0284c7", SEMINAR_JUDGE: "#0284c7" };
+const ROLE_HEX: Record<string, string> = { ATHLETE: "#7a1620", COACH: "#f59e0b", JUDGE: "#7c3aed", SEMINAR_JUDGE: "#0284c7" };
 const STATUS_HEX: Record<string, string> = { CONFIRMED: "#16a34a", PENDING: "#f59e0b", WAITLIST: "#0ea5e9", CANCELLED: "#a3a3a3" };
 const EXAM_HEX: Record<number, string> = { 3: "#7a1620", 2: "#f59e0b", 1: "#0284c7" };
 const REQ_HEX: Record<string, string> = { PENDING: "#f59e0b", SCHEDULED: "#16a34a", DECLINED: "#dc2626", CANCELLED: "#a3a3a3" };
 const FIN_HEX = ["#7a1620", "#f59e0b", "#0284c7", "#16a34a", "#7c3aed", "#0d9488"];
 const STUDIO_HEX = ["#7a1620", "#f59e0b", "#0284c7", "#16a34a", "#7c3aed", "#0d9488", "#e11d48"];
-const ROLE_COLOR: Record<string, string> = { ATHLETE: "bg-[#7a1620]", COACH: "bg-amber-500", JUDGE: "bg-sky-600", SEMINAR_JUDGE: "bg-sky-600" };
+const ROLE_COLOR: Record<string, string> = { ATHLETE: "bg-[#7a1620]", COACH: "bg-amber-500", JUDGE: "bg-violet-600", SEMINAR_JUDGE: "bg-sky-600" };
 const ROLE_BADGE: Record<string, string> = {
   ATHLETE: "bg-rose-50 text-rose-800 border-rose-200",
   COACH: "bg-amber-50 text-amber-800 border-amber-200",
-  JUDGE: "bg-sky-50 text-sky-800 border-sky-200",
+  JUDGE: "bg-violet-50 text-violet-800 border-violet-200",
   SEMINAR_JUDGE: "bg-sky-50 text-sky-800 border-sky-200",
 };
 
@@ -175,10 +175,10 @@ function RegCard({ x, amount }: { x: RegLite; amount?: string }) {
     <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="truncate font-semibold">{x.fullName}</div>
+          <div className="break-words font-semibold leading-snug">{x.fullName}</div>
           {x.clubName && <div className="truncate text-xs text-neutral-500">{x.clubName}</div>}
         </div>
-        <span className="shrink-0"><RoleChips x={x} /></span>
+        <span className="max-w-[55%] shrink-0 text-right"><RoleChips x={x} /></span>
       </div>
       <dl className="mt-3 grid grid-cols-1 gap-1 text-xs text-neutral-600">
         {x.phone && <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-400">ტელეფონი</dt><dd className="tabular-nums"><a href={`tel:${x.phone}`} className="underline-offset-2 hover:underline">{x.phone}</a></dd></div>}
@@ -253,9 +253,9 @@ export default async function AdminSeminar({
               <h1 className="mt-3 text-2xl font-bold leading-tight md:text-3xl">{s.title}</h1>
               <p className="mt-2 text-sm text-white/75">{s.city}{s.venue ? ` · ${s.venue}` : ""} · {fmtDay(s.startDate)} – {fmtDay(s.endDate)}</p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid grid-cols-2 items-center gap-2 md:flex md:flex-wrap">
               <ReportsMenu>
-                <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[#7a1620] shadow-sm hover:bg-neutral-100">
+                <summary className="flex cursor-pointer list-none items-center justify-center gap-2 rounded-lg bg-white px-3 py-2.5 text-sm font-semibold text-[#7a1620] shadow-sm hover:bg-neutral-100 md:px-4">
                   <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" /></svg>
                   ანგარიშები
                   <svg viewBox="0 0 24 24" className="h-4 w-4 transition group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 9l6 6 6-6" /></svg>
@@ -290,7 +290,7 @@ export default async function AdminSeminar({
                   </div>
                 </div>
               </ReportsMenu>
-              <Link href={`/seminars/${s.slug}`} className="rounded-lg border border-white/30 px-4 py-2.5 text-sm font-medium text-white hover:bg-white/10" target="_blank">საჯარო გვერდი{s.isPublished ? "" : " (preview)"} ↗</Link>
+              <Link href={`/seminars/${s.slug}`} className="rounded-lg border border-white/30 whitespace-nowrap px-3 py-2.5 text-center text-sm md:px-4 font-medium text-white hover:bg-white/10" target="_blank">საჯარო გვერდი{s.isPublished ? "" : " (preview)"} ↗</Link>
             </div>
           </div>
         </div>
@@ -298,8 +298,8 @@ export default async function AdminSeminar({
         {ok && <p className="rounded-lg border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">{ok === "mail" ? "შენახულია. განრიგი ელფოსტით გაეგზავნა მონაწილეს." : ok === "mailed" ? "ცხრილი თქვენს ელფოსტაზე გაიგზავნა." : "შენახულია."}</p>}
         {error && <p className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">{error === "mail" ? "წერილი ვერ გაიგზავნა (გადაამოწმეთ ელფოსტა და გაკვეთილების დრო)." : error === "slot" ? "დაგეგმილად რომ მონიშნოთ, ყველა გაკვეთილს დრო უნდა ჰქონდეს (დასრულება დაწყების შემდეგ)." : "გადაამოწმეთ შევსებული ველები (დრო/დასრულება დაწყების შემდეგ უნდა იყოს)."}</p>}
 
-        <div className="flex items-center gap-2">
-        <nav className="flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-xl bg-neutral-100 p-1">
+        <div className="flex flex-col gap-2 md:flex-row md:items-center">
+        <nav className="flex min-w-0 flex-1 flex-wrap gap-1 rounded-xl bg-neutral-200/70 p-1 md:bg-neutral-100 md:flex-nowrap md:overflow-x-auto">
           {visibleTabs.filter(([k]) => k !== "prices" && k !== "calendar").map(([k, l]) => {
             const n = k === "people" ? s.registrations.filter((x) => x.role !== "JUDGE").length : k === "judges" ? t.byRole.JUDGE  : k === "requests" ? t.requests : null;
             return (
@@ -307,7 +307,7 @@ export default async function AdminSeminar({
                 key={k}
                 href={k === "calendar" ? `/seminar-calendar/${s.id}` : tabHref(k)}
                 target={k === "calendar" ? "_blank" : undefined}
-                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition md:px-4 ${tab === k ? "bg-white text-[#7a1620] shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`}
+                className={`flex shrink-0 grow items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 md:grow-0 md:justify-start text-sm font-medium transition md:px-4 ${tab === k ? "bg-white text-[#7a1620] shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`}
               >
                 {l}{k === "calendar" && <span aria-hidden className="text-[11px] opacity-60">↗</span>}
                 {n !== null && <span className={`rounded-full px-1.5 text-[11px] ${tab === k ? "bg-[#7a1620]/10 text-[#7a1620]" : "bg-white text-neutral-600"}`}>{n}</span>}
@@ -315,6 +315,7 @@ export default async function AdminSeminar({
             );
           })}
         </nav>
+        <div className="flex gap-2 [&>a]:flex-1 [&>a]:justify-center md:[&>a]:flex-none">
         {visibleTabs.some(([k]) => k === "calendar") && (
           <Link
             href={`/seminar-calendar/${s.id}`}
@@ -333,6 +334,7 @@ export default async function AdminSeminar({
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="12" r="9" /><path d="M14.8 9.2a3 3 0 0 0-2.8-1.7c-1.7 0-3 1-3 2.3 0 3 6 1.6 6 4.6 0 1.3-1.3 2.3-3 2.3a3.1 3.1 0 0 1-2.9-1.8M12 6v1.5M12 16.5V18" /></svg>
           ფასები
         </Link>
+        </div>
         </div>
       </div>
 
