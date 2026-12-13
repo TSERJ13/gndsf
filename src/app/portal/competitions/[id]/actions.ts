@@ -20,7 +20,8 @@ export async function addEvent(formData: FormData) {
   // 6-dance programme for couples, which uses its own points column;
   // every other event is scored by its age category (src/lib/points.ts).
   // 10 dance exists for couples only.
-  if (discipline === "TEN_DANCE" && format !== "COUPLE") redirect(`/portal/competitions/${competitionId}?error=tendance`);
+  // 10 dance counts for the rating for Adult couples only
+  if (discipline === "TEN_DANCE" && (format !== "COUPLE" || ageCategory !== "ADULT")) redirect(`/portal/competitions/${competitionId}?error=tendance`);
   const sixDance = format === "COUPLE" && discipline !== "TEN_DANCE" && formData.get("sixDance") === "on";
   const coupleCategory = (sixDance ? "SIX_DANCE" : null) as CoupleCategory | null;
 
