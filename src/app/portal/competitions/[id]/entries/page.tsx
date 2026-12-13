@@ -1,0 +1,199 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import { requireRole, RESULT_ADMINS } from "@/lib/rbac";
+import { currencySign, entryName, yearsLabel } from "@/lib/tournament";
+import { addGuestEntry, adminDeleteEntry, setClubPaid, togglePaid } from "./actions";
+
+export const dynamic = "force-dynamic";
+
+type Reg = Awaited<ReturnType<typeof load>>["regs"][number];
+
+async function load(id: string) {
+  const comp = await db.competition.findUnique({
+    where: { id },
+    include: { categories: { orderBy: [{ number: "asc" }, { createdAt: "asc" }] } },
+  });
+  const regs = await db.compRegistration.findMany({
+    where: { competitionId: id },
+    include: { athlete: true, partner: true, club: true, category: true },
+    orderBy: [{ category: { number: "asc" } }, { createdAt: "asc" }],
+  });
+  return { comp, regs };
+}
+
+export default async function TournamentEntries({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ by?: string; ok?: string; error?: string }>;
+}) {
+  await requireRole(RESULT_ADMINS);
+  const { id } = await params;
+  const { by = "club", ok, error } = await searchParams;
+  const { comp, regs } = await load(id);
+  if (!comp) notFound();
+  const cur = currencySign(comp.currency);
+  const year = comp.startDate.getUTCFullYear();
+  const q = `?by=${by}`;
+
+  const total = regs.reduce((s, r) => s + (r.fee ?? 0), 0);
+  const paid = regs.filter((r) => r.paid).reduce((s, r) => s + (r.fee ?? 0), 0);
+
+  const clubKey = (r: Reg) => (r.clubId ? `c:${r.clubId}` : `g:${r.guestClub ?? ""}`);
+  const clubName = (r: Reg) => r.club?.name ?? (r.guestClub ? `${r.guestClub} (სტუმარი)` : "სტუმრები");
+  const clubs = [...new Map(regs.map((r) => [clubKey(r), r])).values()]
+    .map((first) => {
+      const list = regs.filter((r) => clubKey(r) === clubKey(first));
+      return {
+        key: clubKey(first),
+        name: clubName(first),
+        clubId: first.clubId,
+        guestClub: first.guestClub,
+        list,
+        sum: list.reduce((s, r) => s + (r.fee ?? 0), 0),
+        paid: list.filter((r) => r.paid).reduce((s, r) => s + (r.fee ?? 0), 0),
+        allPaid: list.every((r) => r.paid),
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, "ka"));
+
+  const input = "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]";
+  const tab = (k: string, l: string) => (
+    <Link href={`?by=${k}`} className={`flex-1 rounded-lg px-3 py-2 text-center text-sm font-medium md:flex-none ${by === k ? "bg-white text-[#8B1E0F] shadow-sm" : "text-neutral-600"}`}>{l}</Link>
+  );
+
+  const Row = ({ r, showClub, showCat }: { r: Reg; showClub?: boolean; showCat?: boolean }) => (
+    <div id={`r-${r.id}`} className="flex items-start gap-3 px-4 py-2.5">
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-medium text-neutral-900">{entryName(r)}{r.guestBirthYear ? <span className="font-normal text-neutral-400"> · {r.guestBirthYear}</span> : null}</div>
+        <div className="text-xs text-neutral-500">
+          {showCat && <><span className="text-neutral-400">{r.category.number}.</span> {r.category.name}</>}
+          {showCat && showClub && " · "}
+          {showClub && clubName(r)}
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        <span className="text-sm tabular-nums text-neutral-700">{r.fee != null ? `${r.fee}${cur}` : "—"}</span>
+        <form action={togglePaid}>
+          <input type="hidden" name="regId" value={r.id} />
+          <input type="hidden" name="q" value={q} />
+          <button className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${r.paid ? "bg-green-100 text-green-800" : "bg-neutral-100 text-neutral-500 hover:bg-neutral-200"}`}>{r.paid ? "გადახდილი" : "გადაუხდელი"}</button>
+        </form>
+        <form action={adminDeleteEntry}>
+          <input type="hidden" name="regId" value={r.id} />
+          <input type="hidden" name="q" value={q} />
+          <button aria-label="წაშლა" className="px-1 text-neutral-300 hover:text-red-700">✕</button>
+        </form>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <Link href={`/portal/competitions/${comp.id}/registration`} className="text-sm text-neutral-500 hover:text-neutral-900">← კატეგორიები</Link>
+        <h1 className="mt-2 text-[24px] font-bold leading-tight text-neutral-900">რეგისტრაციები</h1>
+        <p className="mt-1 text-sm text-neutral-500">{comp.name}</p>
+      </div>
+
+      {ok && <p className="rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">{ok === "guest" ? "სტუმარი დაემატა." : "შენახულია."}</p>}
+      {error && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">აირჩიეთ კატეგორია და ჩაწერეთ სახელი.</p>}
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {[
+          ["რეგისტრაცია", regs.length],
+          ["კლუბი", clubs.length],
+          ["ჯამი", `${total}${cur}`],
+          ["გადახდილი", `${paid}${cur}`],
+        ].map(([l, v], i) => (
+          <div key={String(l)} className={`rounded-xl border p-4 ${i === 0 ? "border-[#7a1620] bg-[#7a1620] text-white" : "border-neutral-200 bg-white"}`}>
+            <div className="text-2xl font-bold tabular-nums">{v}</div>
+            <div className={`mt-1 text-xs ${i === 0 ? "text-white/80" : "text-neutral-500"}`}>{l}</div>
+          </div>
+        ))}
+      </div>
+
+      <nav className="flex gap-1 rounded-xl bg-neutral-200/70 p-1 md:inline-flex">
+        {tab("club", "კლუბებით")}
+        {tab("cat", "კატეგორიებით")}
+      </nav>
+
+      {regs.length === 0 && <p className="rounded-2xl border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500">ჯერ რეგისტრაცია არ არის.</p>}
+
+      {by === "cat" ? (
+        <div className="space-y-3">
+          {comp.categories.map((c) => {
+            const list = regs.filter((r) => r.categoryId === c.id);
+            return (
+              <details key={c.id} className="group overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm" open={list.length > 0 && list.length <= 8}>
+                <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3">
+                  <span className="w-7 shrink-0 text-right text-sm font-semibold tabular-nums text-neutral-400">{c.number}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-neutral-900">{c.name}</span>
+                    <span className="block text-xs text-neutral-500">{yearsLabel(c.minAge, c.maxAge, year)}</span>
+                  </span>
+                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${list.length ? "bg-[#7a1620]/10 text-[#7a1620]" : "bg-neutral-100 text-neutral-400"}`}>{list.length}</span>
+                </summary>
+                {list.length > 0 && <div className="divide-y divide-neutral-100 border-t border-neutral-100">{list.map((r) => <Row key={r.id} r={r} showClub />)}</div>}
+              </details>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {clubs.map((c) => (
+            <section key={c.key} className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 bg-neutral-50 px-4 py-3">
+                <div className="min-w-0">
+                  <div className="font-semibold text-neutral-900">{c.name}</div>
+                  <div className="text-xs text-neutral-500">{c.list.length} რეგისტრაცია · {c.sum}{cur}{c.paid ? ` · გადახდილი ${c.paid}${cur}` : ""}</div>
+                </div>
+                <form action={setClubPaid}>
+                  <input type="hidden" name="competitionId" value={comp.id} />
+                  <input type="hidden" name="clubId" value={c.clubId ?? ""} />
+                  <input type="hidden" name="guestClub" value={c.guestClub ?? ""} />
+                  <input type="hidden" name="paid" value={c.allPaid ? "0" : "1"} />
+                  <button className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${c.allPaid ? "border border-neutral-300 text-neutral-600" : "bg-green-700 text-white"}`}>{c.allPaid ? "გადაუხდელად მონიშვნა" : "ყველა გადახდილია"}</button>
+                </form>
+              </div>
+              <div className="divide-y divide-neutral-100">{c.list.map((r) => <Row key={r.id} r={r} showCat />)}</div>
+            </section>
+          ))}
+        </div>
+      )}
+
+      <details className="rounded-2xl border border-neutral-200 bg-white shadow-sm">
+        <summary className="cursor-pointer list-none p-4 font-semibold text-neutral-900 md:p-5">+ სტუმრის დამატება (უცხოელი / არაწევრი სტუდია)</summary>
+        <form action={addGuestEntry} className="grid gap-3 border-t border-neutral-100 p-4 md:grid-cols-2 md:p-5">
+          <input type="hidden" name="competitionId" value={comp.id} />
+          <div className="md:col-span-2">
+            <label className="block text-xs font-medium text-neutral-500">კატეგორია *</label>
+            <select name="categoryId" required className={`${input} mt-1`} defaultValue="">
+              <option value="">—</option>
+              {comp.categories.map((c) => <option key={c.id} value={c.id}>{c.number}. {c.name} ({yearsLabel(c.minAge, c.maxAge, year)})</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-neutral-500">სახელი გვარი * (წყვილისთვის ორივე)</label>
+            <input name="guestName" required className={`${input} mt-1`} />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-neutral-500">სტუდია / ქვეყანა</label>
+            <input name="guestClub" className={`${input} mt-1`} />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-neutral-500">დაბადების წელი</label>
+            <input name="guestBirthYear" type="number" className={`${input} mt-1`} />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-neutral-500">ფასი (ცარიელი = კატეგორიის ფასი)</label>
+            <input name="fee" type="number" min={0} className={`${input} mt-1`} />
+          </div>
+          <button className="rounded-xl bg-[#8B1E0F] px-4 py-2.5 text-sm font-semibold text-white md:col-span-2 md:w-fit">დამატება</button>
+        </form>
+      </details>
+    </div>
+  );
+}

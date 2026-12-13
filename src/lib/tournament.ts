@@ -39,3 +39,17 @@ export const competitionDays = (start: Date, end: Date | null) => {
   for (let i = 0; d <= last && i < 14; i++) { days.push(new Date(d)); d.setUTCDate(d.getUTCDate() + 1); }
   return days;
 };
+
+export function registrationIsOpen(c: { registrationOpen: boolean; registrationDeadline: Date | null }, now = new Date()) {
+  return c.registrationOpen && (!c.registrationDeadline || now < c.registrationDeadline);
+}
+
+export const currencySign = (c: string) => (c === "EUR" ? "€" : c === "USD" ? "$" : "₾");
+
+type P = { firstName: string; lastName: string } | null | undefined;
+const nm = (a: P) => (a ? `${a.firstName} ${a.lastName}` : "");
+export function entryName(r: { athlete?: P; partner?: P; proName?: string | null; guestName?: string | null }) {
+  if (r.guestName) return r.guestName;
+  const parts = [nm(r.athlete), nm(r.partner), r.proName ?? ""].filter(Boolean);
+  return parts.join(" & ");
+}
