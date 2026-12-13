@@ -1,3 +1,4 @@
+import { toLatin } from "@/lib/translit";
 // ── AI document check ──
 // Sends the uploaded scan (JPG/PNG image or PDF) to Gemini and asks for the
 // document's data as strict JSON. Dates are compared in code; names,
@@ -27,6 +28,11 @@ export type DocFacts = {
   expiryDate?: string; // YYYY-MM-DD
   docNumber?: string;
   nameMatches?: boolean | null;
+  // names exactly as printed on the document (native script and Latin line)
+  docFirstName?: string;
+  docLastName?: string;
+  docFirstNameLatin?: string;
+  docLastNameLatin?: string;
   nationalityMatches?: boolean | null;
   photoMatches?: boolean | null;
 };
@@ -81,10 +87,12 @@ export async function analyzeDocument(
       `\nRegistered athlete: first name "${athlete.firstName}", last name "${athlete.lastName}"` +
       (en ? ` (Latin: ${en})` : "") +
       (athlete.citizenshipName ? `, citizenship: ${athlete.citizenshipName}` : "") +
-      ".\nNames may be written in a different alphabet/transliteration (Georgian, Latin, Cyrillic) — compare by sound/meaning, ignore small spelling variants." +
+      ".\nNames may be written in a different alphabet (Georgian, Latin, Cyrillic) — transliteration is fine, but the NAME ITSELF must be the same: a different form of a name is NOT a match (e.g. ELENE vs ELENIKO, NINO vs NINI, GIORGI vs GIGA)." +
       "\nRead the document and answer with ONLY this JSON (use null when not visible/not applicable):\n" +
       '{"found": true|false, "birthDate": "YYYY-MM-DD"|null, "expiryDate": "YYYY-MM-DD"|null, "docNumber": string|null, ' +
+      '"firstName": string|null, "lastName": string|null, "firstNameLatin": string|null, "lastNameLatin": string|null, ' +
       '"nameMatches": true|false|null, "nationalityMatches": true|false|null, "photoMatches": true|false|null}\n' +
+      "firstName/lastName = given name and surname copied EXACTLY as printed in the document's native script (e.g. Georgian); firstNameLatin/lastNameLatin = as printed in Latin letters, if the document has them; " +
       "birthDate = date of birth; expiryDate = date the document expires (null if it has none); docNumber = passport/ID document number; " +
       "nameMatches = whether the person's name on the document is the registered athlete; nationalityMatches = whether citizenship on the document equals the registered citizenship; " +
       "photoMatches = be STRICT: true only if face shape, eyes, nose, mouth, ears and hairline clearly belong to the same person; false if they look like different people or you are not confident; null only if there is no profile photo or no face on the document. Dates are often DD.MM.YYYY or like 12 AUG 2013.";
@@ -114,6 +122,8 @@ export async function analyzeDocument(
     const parsed = parseModelJson(text) as
       | (DocFacts & { found?: boolean })
       | null;
+    const p = (parsed ?? {}) as Record<string, unknown>;
+    const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
     const iso = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined);
     if (!parsed?.found || !iso(parsed.birthDate)) return { ok: false, reason: "notfound" };
     return {
@@ -123,6 +133,10 @@ export async function analyzeDocument(
         expiryDate: iso(parsed.expiryDate),
         docNumber: typeof parsed.docNumber === "string" ? parsed.docNumber : undefined,
         nameMatches: typeof parsed.nameMatches === "boolean" ? parsed.nameMatches : null,
+        docFirstName: str(p.firstName),
+        docLastName: str(p.lastName),
+        docFirstNameLatin: str(p.firstNameLatin),
+        docLastNameLatin: str(p.lastNameLatin),
         nationalityMatches: typeof parsed.nationalityMatches === "boolean" ? parsed.nationalityMatches : null,
         photoMatches: typeof parsed.photoMatches === "boolean" ? parsed.photoMatches : null,
       },
@@ -180,10 +194,15 @@ export function decideVerification(
     lines.push(`⚠ დაბადების თარიღი — დოკუმენტში: ${fmt(extracted)} · ბაზაში: ${fmt(reg)}`);
   }
 
-  if (f.nameMatches === true) lines.push("✓ სახელი და გვარი ემთხვევა");
-  else if (f.nameMatches === false) {
+  // Names are compared in code (the model only reads them): the given name
+  // must be the same name, not a variant (Elene ≠ Eleniko).
+  const nameCheck = compareNames(f, athlete);
+  const nameOk = nameCheck ?? f.nameMatches ?? null;
+  const shown = [f.docFirstName ?? f.docFirstNameLatin, f.docLastName ?? f.docLastNameLatin].filter(Boolean).join(" ");
+  if (nameOk === true) lines.push("✓ სახელი და გვარი ემთხვევა");
+  else if (nameOk === false) {
     bad = true;
-    lines.push("⚠ სახელი ან გვარი არ ემთხვევა დოკუმენტს");
+    lines.push(`⚠ სახელი ან გვარი არ ემთხვევა${shown ? ` — დოკუმენტში: ${shown} · ბაზაში: ${athlete.firstName} ${athlete.lastName}` : " დოკუმენტს"}`);
   }
 
   if (f.nationalityMatches === true) lines.push("✓ მოქალაქეობა ემთხვევა");
@@ -220,4 +239,24 @@ export function decideVerification(
     birthMismatch: !sameBirth,
     note: lines.join("\n"),
   };
+}
+
+// Latin skeleton: lower-case letters only, Georgian transliterated, aspirated
+// "ph/th/kh"-style spellings folded so ID transliterations still compare equal.
+const skel = (v: string) =>
+  toLatin(v.toLowerCase())
+    .normalize("NFD")
+    .replace(/[^a-z]/g, "")
+    .replace(/([ptk])h/g, "$1")
+    .replace(/y/g, "i");
+
+/** true / false when the document's names were read, null when they were not. */
+export function compareNames(f: DocFacts, a: AthleteCtx): boolean | null {
+  const docFirst = [f.docFirstName, f.docFirstNameLatin].filter(Boolean) as string[];
+  const docLast = [f.docLastName, f.docLastNameLatin].filter(Boolean) as string[];
+  if (!docFirst.length || !docLast.length) return null;
+  const regFirst = [a.firstName, a.firstNameEn].filter(Boolean).map((x) => skel(x as string));
+  const regLast = [a.lastName, a.lastNameEn].filter(Boolean).map((x) => skel(x as string));
+  const ok = (doc: string[], reg: string[]) => doc.some((d) => reg.includes(skel(d)));
+  return ok(docFirst, regFirst) && ok(docLast, regLast);
 }
