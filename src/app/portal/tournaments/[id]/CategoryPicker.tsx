@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
+import { ArrowRight, Check, LoaderCircle } from "lucide-react";
 
 export type Option = { id: string; number: number; name: string; group: string; meta: string; fee: number | null; format: string; done: boolean };
 
@@ -15,7 +16,7 @@ function Submit({ count, sum, cur }: { count: number; sum: number; cur: string }
       <span className="text-left text-sm leading-tight">
         {count === 0 ? "მონიშნეთ კატეგორია" : <>{count} კატეგორია<br /><b className="text-base tabular-nums">{sum}{cur}</b></>}
       </span>
-      <span className="text-[15px] font-semibold">{pending ? "იგზავნება…" : "რეგისტრაცია →"}</span>
+      <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold">{pending ? <><LoaderCircle size={18} className="animate-spin" />იგზავნება…</> : <>რეგისტრაცია<ArrowRight size={18} /></>}</span>
     </button>
   );
 }
@@ -56,7 +57,7 @@ export function CategoryPicker({
                     }`}
                   >
                     <input type="checkbox" name="cat" value={o.id} checked={on} disabled={o.done} onChange={() => toggle(o.id)} className="sr-only" />
-                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 text-sm font-bold ${o.done ? "border-green-600 bg-green-600 text-white" : on ? "border-[#8B1E0F] bg-[#8B1E0F] text-white" : "border-neutral-300 text-transparent"}`}>✓</span>
+                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 transition ${o.done ? "border-green-600 bg-green-600 text-white" : on ? "border-[#8B1E0F] bg-[#8B1E0F] text-white" : "border-neutral-300 text-transparent"}`}><Check size={15} strokeWidth={3} /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-[15px] font-medium leading-snug text-neutral-900">{o.name}</span>
                       <span className="block text-xs text-neutral-500">{o.done ? "უკვე დარეგისტრირებულია" : o.meta}</span>
@@ -87,7 +88,7 @@ export function CategoryPicker({
       )}
 
       {chosen.length > 0 ? (
-        <div className="sticky bottom-[calc(70px+env(safe-area-inset-bottom))] z-10 mt-5 md:bottom-4">
+        <div className="sticky bottom-[calc(90px+env(safe-area-inset-bottom))] z-10 mt-5 md:bottom-4">
           <Submit count={chosen.length} sum={sum} cur={cur} />
         </div>
       ) : (
