@@ -35,23 +35,23 @@ export async function buildTournamentPdf(r: TournamentReport, kind: TournamentPd
   if (kind === "clubs") {
     k.banner(opts.singleClub && r.clubs[0] ? r.clubs[0].name : c.name, `${opts.singleClub ? `${c.name} · ` : ""}${opts.singleClub ? "რეგისტრაციები და გადასახდელი" : TOURNAMENT_PDF_TITLES.clubs} · ${sub}`);
     if (!opts.singleClub) {
-      k.kpis([["კლუბი", String(r.clubs.length)], ["რეგისტრაცია", String(r.rows.length)], ["ჯამი", money(r.total)], ["გადახდილი", money(r.paid)]]);
+      k.kpis([["კლუბი", String(r.clubs.length)], ["ჯამი", money(r.total)], ["ორგანიზატორმა მიიღო", money(r.received)], ["დარჩენილი", money(r.total - r.received)]]);
       k.h2("ჯამები კლუბების მიხედვით");
       k.table(
-        [{ h: "კლუბი", w: 215 }, { h: "მონაწ.", w: 60, align: "center" }, { h: "რეგ.", w: 60, align: "center" }, { h: "ჯამი", w: 60, align: "right" }, { h: "გადახდ.", w: 60, align: "right" }, { h: "დარჩა", w: 60, align: "right" }],
-        r.clubs.map((x) => [x.name, String(x.people), String(x.entries.length), { text: money(x.total), bold: true }, money(x.paid), { text: money(x.total - x.paid), bold: x.total > x.paid, color: x.total > x.paid ? "#b3261e" : undefined }]),
+        [{ h: "კლუბი", w: 175 }, { h: "მონაწ.", w: 50, align: "center" }, { h: "რეგ.", w: 45, align: "center" }, { h: "ჯამი", w: 60, align: "right" }, { h: "კლუბმა შეაგროვა", w: 65, align: "right" }, { h: "მიღებული", w: 60, align: "right" }, { h: "დარჩა", w: 60, align: "right" }],
+        r.clubs.map((x) => [x.name, String(x.people), String(x.entries.length), { text: money(x.total), bold: true }, money(x.collected), money(x.received), { text: money(x.due), bold: x.due > 0, color: x.due > 0 ? "#b3261e" : undefined }]),
       );
     }
     r.clubs.forEach((x, i) => {
       if (!opts.singleClub && i === 0) k.doc.addPage();
-      k.h2(x.name, `${x.entries.length} რეგისტრაცია · ჯამი ${money(x.total)} · გადახდილი ${money(x.paid)}`, 90);
+      k.h2(x.name, `${x.entries.length} რეგისტრაცია · ჯამი ${money(x.total)} · შეგროვებული ${money(x.collected)} · გადაცემული ${money(x.received)}`, 90);
       k.table(
-        [{ h: "მონაწილე", w: 170 }, { h: "კატეგორია", w: 210 }, { h: "ფასი", w: 60, align: "right" }, { h: "სტატუსი", w: 75, align: "center" }],
-        x.entries.map((e) => [e.name, `${e.catNo}. ${e.catName}`, money(e.fee), e.paid ? { text: "გადახდილი", color: "#1f7a3a" } : { text: "გადაუხდელი", color: MUTED }]),
+        [{ h: "მონაწილე", w: 170 }, { h: "კატეგორია", w: 210 }, { h: "ფასი", w: 60, align: "right" }, { h: "კლუბს", w: 75, align: "center" }],
+        x.entries.map((e) => [e.name, `${e.catNo}. ${e.catName}`, money(e.fee), e.paid ? { text: "მოიტანა", color: "#1f7a3a" } : { text: "არ მოუტანია", color: MUTED }]),
       );
       if (opts.singleClub) {
         k.ensure(40);
-        k.doc.font("B").fontSize(12).fillColor("#1b1b1b").text(`სულ გადასახდელი: ${money(x.total - x.paid)}`, 40, k.doc.y, { width: 515, align: "right" });
+        k.doc.font("B").fontSize(12).fillColor("#1b1b1b").text(`ორგანიზატორს გადაცემული: ${money(x.received)}   ·   დარჩენილი: ${money(x.due)}`, 40, k.doc.y, { width: 515, align: "right" });
       }
     });
     if (!r.clubs.length) k.note("ჯერ რეგისტრაცია არ არის.");
@@ -65,8 +65,9 @@ export async function buildTournamentPdf(r: TournamentReport, kind: TournamentPd
       ["კლუბი", String(r.clubs.length)],
       ["კატეგორია (აქტიური)", `${r.categories.filter((x) => x.entries.length).length} / ${r.categories.length}`],
       ["ჯამი", money(r.total)],
-      ["გადახდილი", money(r.paid)],
-      ["დარჩენილი", money(r.total - r.paid)],
+      ["კლუბებმა შეაგროვეს", money(r.collected)],
+      ["ორგანიზატორმა მიიღო", money(r.received)],
+      ["დარჩენილი", money(r.total - r.received)],
     ]);
     k.h2("კატეგორიები");
     k.table(
