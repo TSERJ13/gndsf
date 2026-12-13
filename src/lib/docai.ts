@@ -87,7 +87,7 @@ export async function analyzeDocument(
       `\nRegistered athlete: first name "${athlete.firstName}", last name "${athlete.lastName}"` +
       (en ? ` (Latin: ${en})` : "") +
       (athlete.citizenshipName ? `, citizenship: ${athlete.citizenshipName}` : "") +
-      ".\nNames may be written in a different alphabet (Georgian, Latin, Cyrillic) — transliteration is fine, but the NAME ITSELF must be the same: a different form of a name is NOT a match (e.g. ELENE vs ELENIKO, NINO vs NINI, GIORGI vs GIGA)." +
+      ".\nNames must match EXACTLY, letter by letter (only a different alphabet on the same document line may differ); any different letter or a different form of the name (e.g. ELENE vs ELENIKO) is NOT a match." +
       "\nRead the document and answer with ONLY this JSON (use null when not visible/not applicable):\n" +
       '{"found": true|false, "birthDate": "YYYY-MM-DD"|null, "expiryDate": "YYYY-MM-DD"|null, "docNumber": string|null, ' +
       '"firstName": string|null, "lastName": string|null, "firstNameLatin": string|null, "lastNameLatin": string|null, ' +
@@ -241,22 +241,22 @@ export function decideVerification(
   };
 }
 
-// Latin skeleton: lower-case letters only, Georgian transliterated, aspirated
-// "ph/th/kh"-style spellings folded so ID transliterations still compare equal.
-const skel = (v: string) =>
-  toLatin(v.toLowerCase())
-    .normalize("NFD")
-    .replace(/[^a-z]/g, "")
-    .replace(/([ptk])h/g, "$1")
-    .replace(/y/g, "i");
+// Exact comparison: one different letter means a different name.
+// Only letter case and extra spaces are ignored.
+const exact = (v: string) => v.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
+const isGeorgian = (v: string) => /[\u10D0-\u10FF]/.test(v);
 
-/** true / false when the document's names were read, null when they were not. */
+/** true / false when the document's names were read, null when they were not.
+ *  Georgian on the document is compared with the Georgian registry name;
+ *  a Latin-only document (foreign passport) with the registry's English name. */
 export function compareNames(f: DocFacts, a: AthleteCtx): boolean | null {
-  const docFirst = [f.docFirstName, f.docFirstNameLatin].filter(Boolean) as string[];
-  const docLast = [f.docLastName, f.docLastNameLatin].filter(Boolean) as string[];
-  if (!docFirst.length || !docLast.length) return null;
-  const regFirst = [a.firstName, a.firstNameEn].filter(Boolean).map((x) => skel(x as string));
-  const regLast = [a.lastName, a.lastNameEn].filter(Boolean).map((x) => skel(x as string));
-  const ok = (doc: string[], reg: string[]) => doc.some((d) => reg.includes(skel(d)));
-  return ok(docFirst, regFirst) && ok(docLast, regLast);
+  if (f.docFirstName && f.docLastName && isGeorgian(f.docFirstName + f.docLastName)) {
+    return exact(f.docFirstName) === exact(a.firstName) && exact(f.docLastName) === exact(a.lastName);
+  }
+  const first = f.docFirstNameLatin ?? f.docFirstName;
+  const last = f.docLastNameLatin ?? f.docLastName;
+  if (!first || !last) return null;
+  const regFirst = a.firstNameEn || toLatin(a.firstName);
+  const regLast = a.lastNameEn || toLatin(a.lastName);
+  return exact(first) === exact(regFirst) && exact(last) === exact(regLast);
 }
