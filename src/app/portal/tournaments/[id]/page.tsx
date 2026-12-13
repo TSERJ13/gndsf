@@ -3,9 +3,12 @@ import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/rbac";
 import { fmtDate } from "@/lib/labels";
-import { FORMAT_LABEL, GENDER_LABEL, currencySign, eligible, genderOk, entryName, registrationIsOpen, yearsLabel } from "@/lib/tournament";
+import { currencySign, eligible, genderOk, entryName, registrationIsOpen } from "@/lib/tournament";
 import { registerEntries, removeEntry } from "../actions";
-import { AutoSubmitSelect } from "./AutoSubmitSelect";
+import { PeoplePicker, type Person } from "./PeoplePicker";
+import { CategoryPicker } from "./CategoryPicker";
+
+const dayLabel = (d: Date) => new Intl.DateTimeFormat("ka-GE", { day: "numeric", month: "long", timeZone: "UTC" }).format(d);
 
 export const dynamic = "force-dynamic";
 
@@ -79,12 +82,34 @@ export default async function ClubTournament({
         (c.format === "DUO" ? true : eligible(selBirth, c, year)) &&
         (selA && c.format === "SOLO" ? genderOk(selA.gender, c) : true),
       );
-  const hasPro = options.some((c) => c.format === "PROAM");
-  const hasDuo = options.some((c) => c.format === "DUO");
+  const selName = selA ? `${selA.firstName} ${selA.lastName}` : selP ? `${selP.leader.firstName} ${selP.leader.lastName} & ${selP.follower.firstName} ${selP.follower.lastName}` : "";
+
+  const countFor = (athleteId: string, couple: boolean) =>
+    mine.filter((r) => r.athleteId === athleteId && (couple ? r.category.format === "COUPLE" : r.category.format !== "COUPLE")).length;
+  const people: Person[] = [
+    ...couples.map((p) => ({
+      key: `P:${p.id}`,
+      kind: "couple" as const,
+      name: `${p.leader.firstName} ${p.leader.lastName} & ${p.follower.firstName} ${p.follower.lastName}`,
+      sub: `${p.leader.birthDate.getUTCFullYear()} / ${p.follower.birthDate.getUTCFullYear()}`,
+      count: countFor(p.leaderId, true),
+    })),
+    ...athletes.map((a) => ({
+      key: `A:${a.id}`,
+      kind: "solo" as const,
+      name: `${a.firstName} ${a.lastName}`,
+      sub: `${a.birthDate.getUTCFullYear()} · ${a.gender === "FEMALE" ? "გოგონა" : "ბიჭი"}`,
+      count: countFor(a.id, false),
+    })),
+  ];
+
+  const byPerson = [...new Map(mine.map((r) => [`${r.athleteId}|${r.partnerId ?? ""}`, r])).keys()].map((key) => {
+    const list = mine.filter((r) => `${r.athleteId}|${r.partnerId ?? ""}` === key);
+    return { key, name: entryName({ athlete: list[0].athlete, partner: list[0].partner }), list };
+  });
 
   const total = mine.reduce((s, r) => s + (r.fee ?? 0), 0);
   const paid = mine.filter((r) => r.paid).reduce((s, r) => s + (r.fee ?? 0), 0);
-  const input = "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#8B1E0F]";
 
   return (
     <div className="space-y-6">
@@ -102,75 +127,52 @@ export default async function ClubTournament({
       {!open && <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">რეგისტრაცია ამჟამად დახურულია.</p>}
 
       {open && (
-        <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm md:p-5">
-          <h2 className="font-semibold text-neutral-900">ახალი რეგისტრაცია</h2>
-          <form method="get" className="mt-3">
-            <label className="block text-xs font-medium text-neutral-500">ათლეტი ან წყვილი</label>
-            <AutoSubmitSelect name="who" defaultValue={who} className={`${input} mt-1`}>
-              <option value="">— აირჩიეთ —</option>
-              {couples.length > 0 && (
-                <optgroup label="წყვილები">
-                  {couples.map((p) => (
-                    <option key={p.id} value={`P:${p.id}`}>{p.leader.firstName} {p.leader.lastName} & {p.follower.firstName} {p.follower.lastName}</option>
-                  ))}
-                </optgroup>
-              )}
-              <optgroup label="ათლეტები (სოლო, Pro-Am, დუეტი)">
-                {athletes.map((a) => (
-                  <option key={a.id} value={`A:${a.id}`}>{a.lastName} {a.firstName} · {a.birthDate.getUTCFullYear()}</option>
-                ))}
-              </optgroup>
-            </AutoSubmitSelect>
-            <noscript><button className="mt-2 rounded-lg border px-3 py-1.5 text-sm">არჩევა</button></noscript>
-          </form>
+        <>
+          <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm md:p-5">
+            <div className="flex items-center gap-2">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#8B1E0F] text-xs font-bold text-white">1</span>
+              <h2 className="font-semibold text-neutral-900">ვის არეგისტრირებთ?</h2>
+            </div>
+            <div className="mt-3">
+              <PeoplePicker people={people} selected={who} />
+            </div>
+          </section>
 
           {selBirth != null && (
-            <form action={registerEntries} className="mt-4 border-t border-neutral-100 pt-4">
-              <input type="hidden" name="competitionId" value={comp.id} />
-              <input type="hidden" name="who" value={who} />
-              <p className="text-xs text-neutral-500">
-                {selP ? "წყვილის ასაკს უფროსი პარტნიორი განსაზღვრავს" : "დაბადების წელი"}: <b className="text-neutral-800">{selBirth}</b> · ნაჩვენებია მხოლოდ შესაბამისი კატეგორიები
+            <section id="cats" className="scroll-mt-24 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm md:p-5">
+              <div className="flex items-center gap-2">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#8B1E0F] text-xs font-bold text-white">2</span>
+                <h2 className="min-w-0 font-semibold text-neutral-900">კატეგორიები</h2>
+              </div>
+              <p className="mt-1 text-sm text-neutral-600">
+                <b>{selName}</b> · {selP ? "უფროსი პარტნიორი" : "დაბადების წელი"} {selBirth}
               </p>
+              <p className="text-xs text-neutral-400">ნაჩვენებია მხოლოდ ის კატეგორიები, რომლებშიც ასაკით შედის</p>
               {options.length === 0 ? (
-                <p className="mt-3 text-sm text-neutral-500">ამ ასაკისთვის კატეგორია არ არის.</p>
+                <p className="mt-4 rounded-xl bg-neutral-50 p-4 text-center text-sm text-neutral-500">ამ ასაკისთვის კატეგორია არ არის.</p>
               ) : (
-                <div className="mt-3 divide-y divide-neutral-100 rounded-xl border border-neutral-200">
-                  {options.map((c) => {
-                    const done = already.has(c.id);
-                    return (
-                      <label key={c.id} className={`flex items-start gap-3 px-3 py-2.5 ${done ? "bg-green-50/60" : "hover:bg-neutral-50"}`}>
-                        <input type="checkbox" name="cat" value={c.id} disabled={done} defaultChecked={done} className="mt-0.5 h-5 w-5 shrink-0" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-medium text-neutral-900"><span className="text-neutral-400">{c.number}.</span> {c.name}</span>
-                          <span className="block text-xs text-neutral-500">{c.group} · {FORMAT_LABEL[c.format]}{c.gender ? ` · ${GENDER_LABEL[c.gender]}` : ""} · {yearsLabel(c.minAge, c.maxAge, year)}{c.dances ? ` · ${c.dances}` : ""}{done ? " · უკვე დარეგისტრირებულია" : ""}</span>
-                        </span>
-                        <span className="shrink-0 text-sm font-semibold tabular-nums">{c.fee != null ? `${c.fee}${cur}` : ""}</span>
-                      </label>
-                    );
-                  })}
-                </div>
+                <form action={registerEntries} className="mt-4">
+                  <input type="hidden" name="competitionId" value={comp.id} />
+                  <input type="hidden" name="who" value={who} />
+                  <CategoryPicker
+                    cur={cur}
+                    options={options.map((c) => ({
+                      id: c.id,
+                      number: c.number,
+                      name: c.name,
+                      group: c.group,
+                      format: c.format,
+                      fee: c.fee,
+                      done: already.has(c.id),
+                      meta: [c.dances, c.day ? dayLabel(c.day) : "", c.startTime ?? ""].filter(Boolean).join(" · "),
+                    }))}
+                    duoPartners={athletes.filter((a) => a.id !== selA?.id).map((a) => ({ id: a.id, name: `${a.lastName} ${a.firstName} · ${a.birthDate.getUTCFullYear()}` }))}
+                  />
+                </form>
               )}
-              {hasPro && (
-                <div className="mt-3">
-                  <label className="block text-xs font-medium text-neutral-500">Pro-Am — პროფესიონალი პარტნიორი (თუ Pro-Am-ს მონიშნავთ)</label>
-                  <input name="proName" placeholder="სახელი გვარი" className={`${input} mt-1`} />
-                </div>
-              )}
-              {hasDuo && (
-                <div className="mt-3">
-                  <label className="block text-xs font-medium text-neutral-500">დუეტის მეორე ათლეტი (თუ დუეტს მონიშნავთ)</label>
-                  <select name="duoPartner" className={`${input} mt-1`} defaultValue="">
-                    <option value="">—</option>
-                    {athletes.filter((a) => a.id !== selA?.id).map((a) => <option key={a.id} value={a.id}>{a.lastName} {a.firstName} · {a.birthDate.getUTCFullYear()}</option>)}
-                  </select>
-                </div>
-              )}
-              {options.some((c) => !already.has(c.id)) && (
-                <button className="mt-4 w-full rounded-xl bg-[#8B1E0F] px-4 py-3 text-sm font-semibold text-white hover:bg-[#741909] md:w-auto">რეგისტრაცია</button>
-              )}
-            </form>
+            </section>
           )}
-        </section>
+        </>
       )}
 
       <section>
@@ -184,23 +186,31 @@ export default async function ClubTournament({
         {mine.length === 0 ? (
           <p className="mt-3 rounded-2xl border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500">ჯერ რეგისტრაცია არ არის.</p>
         ) : (
-          <div className="mt-3 divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
-            {mine.map((r) => (
-              <div key={r.id} className="flex items-start gap-3 px-4 py-3">
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-medium text-neutral-900">{entryName(r)}</div>
-                  <div className="text-xs text-neutral-500"><span className="text-neutral-400">{r.category.number}.</span> {r.category.name}</div>
+          <div className="mt-3 space-y-3">
+            {byPerson.map(({ key, name, list }) => (
+              <div key={key} className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+                <div className="flex items-center justify-between gap-3 border-b border-neutral-100 bg-neutral-50 px-4 py-2.5">
+                  <span className="min-w-0 text-sm font-semibold text-neutral-900">{name}</span>
+                  <span className="shrink-0 text-sm font-semibold tabular-nums">{list.reduce((s, r) => s + (r.fee ?? 0), 0)}{cur}</span>
                 </div>
-                <div className="shrink-0 text-right">
-                  <div className="text-sm font-semibold tabular-nums">{r.fee != null ? `${r.fee}${cur}` : "—"}</div>
-                  {r.paid ? (
-                    <div className="text-[11px] font-medium text-green-700">გადახდილი</div>
-                  ) : open ? (
-                    <form action={removeEntry}>
-                      <input type="hidden" name="regId" value={r.id} />
-                      <button className="text-[11px] text-red-700 underline">წაშლა</button>
-                    </form>
-                  ) : null}
+                <div className="divide-y divide-neutral-100">
+                  {list.map((r) => (
+                    <div key={r.id} className="flex items-center gap-3 px-4 py-2.5">
+                      <div className="min-w-0 flex-1 text-sm text-neutral-800">
+                        <span className="text-neutral-400">{r.category.number}.</span> {r.category.name}
+                        {r.proName && <span className="text-neutral-500"> · {r.proName}</span>}
+                      </div>
+                      <span className="shrink-0 text-sm tabular-nums text-neutral-600">{r.fee != null ? `${r.fee}${cur}` : ""}</span>
+                      {r.paid ? (
+                        <span className="shrink-0 text-[11px] font-semibold text-green-700">გადახდილი</span>
+                      ) : open ? (
+                        <form action={removeEntry} className="shrink-0">
+                          <input type="hidden" name="regId" value={r.id} />
+                          <button aria-label="წაშლა" className="rounded-lg px-2 py-1 text-xs text-red-700 hover:bg-red-50">წაშლა</button>
+                        </form>
+                      ) : null}
+                    </div>
+                  ))}
                 </div>
               </div>
             ))}
