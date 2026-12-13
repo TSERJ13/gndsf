@@ -86,7 +86,7 @@ export function CompetitionSidebar({
       {regOpen && (
         <Link
           href={`/portal/tournaments/${competitionId}`}
-          className="flex items-center justify-between bg-[#1f7a3a] px-4 py-3.5 text-[12px] font-bold uppercase tracking-wider text-white transition-opacity hover:opacity-90"
+          className="flex items-center justify-between bg-[#7a1620] px-4 py-3.5 text-[12px] font-bold uppercase tracking-wider text-white transition-opacity hover:opacity-90"
         >
           {t("რეგისტრაცია")}
           <span aria-hidden>→</span>

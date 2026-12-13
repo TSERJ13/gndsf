@@ -130,7 +130,7 @@ export default async function CompetitionPage(props: {
                 {t("კატეგორიები")}
               </Link>
               {regOpen && (
-                <Link href={`/portal/tournaments/${id}`} className="ml-auto hidden self-center rounded-lg bg-[#1f7a3a] px-4 py-2 sm:inline-block text-[14px] font-bold text-white hover:opacity-90">
+                <Link href={`/portal/tournaments/${id}`} className="ml-auto hidden self-center rounded-lg bg-[#7a1620] px-4 py-2 sm:inline-block text-[14px] font-bold text-white hover:opacity-90">
                   {t("რეგისტრაცია →")}
                 </Link>
               )}
