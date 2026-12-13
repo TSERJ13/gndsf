@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/rbac";
 import { fmtDate } from "@/lib/labels";
-import { FORMAT_LABEL, currencySign, eligible, entryName, registrationIsOpen, yearsLabel } from "@/lib/tournament";
+import { FORMAT_LABEL, GENDER_LABEL, currencySign, eligible, genderOk, entryName, registrationIsOpen, yearsLabel } from "@/lib/tournament";
 import { registerEntries, removeEntry } from "../actions";
 import { AutoSubmitSelect } from "./AutoSubmitSelect";
 
@@ -76,7 +76,8 @@ export default async function ClubTournament({
     : comp.categories.filter((c) =>
         (selP ? c.format === "COUPLE" : c.format !== "COUPLE") &&
         // duo: the partner is picked below; age is re-checked on save with the older dancer
-        (c.format === "DUO" ? true : eligible(selBirth, c, year)),
+        (c.format === "DUO" ? true : eligible(selBirth, c, year)) &&
+        (selA && c.format === "SOLO" ? genderOk(selA.gender, c) : true),
       );
   const hasPro = options.some((c) => c.format === "PROAM");
   const hasDuo = options.some((c) => c.format === "DUO");
@@ -141,7 +142,7 @@ export default async function ClubTournament({
                         <input type="checkbox" name="cat" value={c.id} disabled={done} defaultChecked={done} className="mt-0.5 h-5 w-5 shrink-0" />
                         <span className="min-w-0 flex-1">
                           <span className="block text-sm font-medium text-neutral-900"><span className="text-neutral-400">{c.number}.</span> {c.name}</span>
-                          <span className="block text-xs text-neutral-500">{c.group} · {FORMAT_LABEL[c.format]} · {yearsLabel(c.minAge, c.maxAge, year)}{c.dances ? ` · ${c.dances}` : ""}{done ? " · უკვე დარეგისტრირებულია" : ""}</span>
+                          <span className="block text-xs text-neutral-500">{c.group} · {FORMAT_LABEL[c.format]}{c.gender ? ` · ${GENDER_LABEL[c.gender]}` : ""} · {yearsLabel(c.minAge, c.maxAge, year)}{c.dances ? ` · ${c.dances}` : ""}{done ? " · უკვე დარეგისტრირებულია" : ""}</span>
                         </span>
                         <span className="shrink-0 text-sm font-semibold tabular-nums">{c.fee != null ? `${c.fee}${cur}` : ""}</span>
                       </label>

@@ -63,6 +63,7 @@ export async function addFromLibrary(formData: FormData) {
       maxAge: t.maxAge,
       dances: t.dances,
       fee: t.fee,
+      gender: t.gender,
     }));
   if (rows.length) await db.compCategory.createMany({ data: rows });
   revalidatePath(back(id));
@@ -83,6 +84,7 @@ function fields(formData: FormData, year: number) {
     fee: int(formData.get("fee")),
     day: day ? new Date(`${day}T00:00:00Z`) : null,
     startTime: str(formData.get("startTime")) || null,
+    gender: (["FEMALE", "MALE"].includes(str(formData.get("gender"))) ? str(formData.get("gender")) : null) as "FEMALE" | "MALE" | null,
   };
 }
 

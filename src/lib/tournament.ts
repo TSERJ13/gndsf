@@ -20,6 +20,12 @@ export function agesFromYears(fromYear: number | null, toYear: number | null, ye
   return { minAge: toYear != null ? year - toYear : null, maxAge: fromYear != null ? year - fromYear : null };
 }
 
+export function genderOk(gender: string | null | undefined, cat: { gender?: string | null }) {
+  return !cat.gender || cat.gender === gender;
+}
+
+export const GENDER_LABEL: Record<string, string> = { FEMALE: "გოგონები", MALE: "ბიჭები" };
+
 export function eligible(birthYear: number, cat: { minAge: number | null; maxAge: number | null }, year: number) {
   const age = wdsfAge(birthYear, year);
   return (cat.minAge == null || age >= cat.minAge) && (cat.maxAge == null || age <= cat.maxAge);
