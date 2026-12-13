@@ -55,6 +55,20 @@ export default async function Dashboard() {
         : 0,
     ]);
 
+  // Tournaments open for this club's entries
+  const openComps = scope
+    ? await safe(
+        db.competition.findMany({
+          where: { registrationOpen: true, categories: { some: {} }, OR: [{ registrationDeadline: null }, { registrationDeadline: { gt: new Date() } }] },
+          orderBy: { startDate: "asc" },
+          take: 3,
+          select: { id: true, name: true, city: true, startDate: true, registrationDeadline: true, _count: { select: { registrations: { where: { clubId: scope.clubId } } } } },
+        }),
+        [],
+      )
+    : [];
+  const ddmm = (d: Date) => new Intl.DateTimeFormat("ka-GE", { day: "numeric", month: "long", timeZone: "Asia/Tbilisi" }).format(d);
+
   // What needs a decision now, most urgent first.
   const todo = [
     reviewer && pendingAthletes > 0 && { n: pendingAthletes, text: "ათლეტი ელოდება დამტკიცებას", href: "/portal/athletes?status=PENDING" },
@@ -113,6 +127,34 @@ export default async function Dashboard() {
         <header>
           <h1 className="text-[26px] font-bold leading-tight text-neutral-900 md:text-[32px]">გამარჯობა{firstName ? `, ${firstName}` : ""}</h1>
         </header>
+      )}
+
+      {openComps.length > 0 && (
+        <section className="space-y-2.5">
+          {openComps.map((c) => (
+            <Link
+              key={c.id}
+              href={`/portal/tournaments/${c.id}`}
+              className={`${card} flex items-center gap-3.5 border-[#8B1E0F]/25 p-3.5 transition-all hover:border-[#8B1E0F] hover:shadow-md active:scale-[0.99]`}
+            >
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#8B1E0F] text-white shadow-sm">
+                <Trophy size={22} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-bold uppercase tracking-wider text-[#8B1E0F]">რეგისტრაცია ღიაა</span>
+                <span className="block truncate text-[15px] font-bold text-neutral-900">{c.name}</span>
+                <span className="block truncate text-[12px] text-neutral-500">
+                  {ddmm(c.startDate)} · {c.city}{c.registrationDeadline ? ` · ვადა ${ddmm(c.registrationDeadline)}` : ""}
+                </span>
+              </span>
+              {c._count.registrations > 0 ? (
+                <span className="shrink-0 rounded-full bg-green-100 px-2.5 py-1 text-[12px] font-bold text-green-800">✓ {c._count.registrations}</span>
+              ) : (
+                <ChevronRight size={20} className="shrink-0 text-neutral-400" />
+              )}
+            </Link>
+          ))}
+        </section>
       )}
 
       {todo.length > 0 && (
