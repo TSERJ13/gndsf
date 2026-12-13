@@ -21,15 +21,20 @@ function StepTitle({ n, icon, title }: { n: number; icon: React.ReactNode; title
   );
 }
 
-function Avatar({ name }: { name: string }) {
-  const parts = name.split(" & ");
+function Avatar({ name, photos = [] }: { name: string; photos?: (string | null | undefined)[] }) {
+  const parts = name.split(" & ").slice(0, 2);
   return (
     <span className="flex shrink-0 -space-x-2">
-      {parts.slice(0, 2).map((p, i) => (
-        <span key={i} className={`flex h-9 w-9 items-center justify-center rounded-full text-[13px] font-bold ring-2 ring-white ${i ? "bg-[#c49a5b] text-white" : "bg-[#8B1E0F] text-white"}`}>
-          {p.trim().charAt(0)}
-        </span>
-      ))}
+      {parts.map((p, i) =>
+        photos[i] ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={i} src={photos[i]!} alt="" className="h-10 w-10 rounded-full object-cover ring-2 ring-white" />
+        ) : (
+          <span key={i} className={`flex h-10 w-10 items-center justify-center rounded-full text-[13px] font-bold ring-2 ring-white ${i ? "bg-[#c49a5b] text-white" : "bg-[#8B1E0F] text-white"}`}>
+            {p.trim().charAt(0)}
+          </span>
+        ),
+      )}
     </span>
   );
 }
@@ -91,7 +96,7 @@ export default async function ClubTournament({
 
   // Selected participant → eligible categories
   const [kind, wid] = who.split(":");
-  const selA = kind === "A" ? athletes.find((a) => a.id === wid) : undefined;
+  const selA = kind === "A" ? athletes.find((a) => a.id === wid && a.gender === "FEMALE") : undefined;
   const selP = kind === "P" ? couples.find((p) => p.id === wid) : undefined;
   const selBirth = selA
     ? selA.birthDate.getUTCFullYear()
@@ -112,26 +117,44 @@ export default async function ClubTournament({
 
   const countFor = (athleteId: string, couple: boolean) =>
     mine.filter((r) => r.athleteId === athleteId && (couple ? r.category.format === "COUPLE" : r.category.format !== "COUPLE")).length;
+  // Solo is for girls only; a boy can only dance in a couple, so a boy
+  // without a partner is listed under couples but cannot be picked yet.
+  const paired = new Set(couples.flatMap((p) => [p.leaderId, p.followerId]));
   const people: Person[] = [
     ...couples.map((p) => ({
       key: `P:${p.id}`,
       kind: "couple" as const,
       name: `${p.leader.firstName} ${p.leader.lastName} & ${p.follower.firstName} ${p.follower.lastName}`,
       sub: `${p.leader.birthDate.getUTCFullYear()} / ${p.follower.birthDate.getUTCFullYear()}`,
+      photos: p.photoUrl ? [p.photoUrl] : [p.leader.photoUrl, p.follower.photoUrl],
       count: countFor(p.leaderId, true),
     })),
-    ...athletes.map((a) => ({
-      key: `A:${a.id}`,
-      kind: "solo" as const,
-      name: `${a.firstName} ${a.lastName}`,
-      sub: `${a.birthDate.getUTCFullYear()} · ${a.gender === "FEMALE" ? "გოგონა" : "ბიჭი"}`,
-      count: countFor(a.id, false),
-    })),
+    ...athletes
+      .filter((a) => a.gender === "MALE" && !paired.has(a.id))
+      .map((a) => ({
+        key: `X:${a.id}`,
+        kind: "couple" as const,
+        name: `${a.firstName} ${a.lastName}`,
+        sub: `${a.birthDate.getUTCFullYear()} · პარტნიორი არ ჰყავს — ჯერ დააწყვილეთ`,
+        photos: [a.photoUrl],
+        count: 0,
+        disabled: true,
+      })),
+    ...athletes
+      .filter((a) => a.gender === "FEMALE")
+      .map((a) => ({
+        key: `A:${a.id}`,
+        kind: "solo" as const,
+        name: `${a.firstName} ${a.lastName}`,
+        sub: `${a.birthDate.getUTCFullYear()}`,
+        photos: [a.photoUrl],
+        count: countFor(a.id, false),
+      })),
   ];
 
   const byPerson = [...new Map(mine.map((r) => [`${r.athleteId}|${r.partnerId ?? ""}`, r])).keys()].map((key) => {
     const list = mine.filter((r) => `${r.athleteId}|${r.partnerId ?? ""}` === key);
-    return { key, athleteId: list[0].athleteId ?? "", partnerId: list[0].partnerId ?? "", name: entryName({ athlete: list[0].athlete, partner: list[0].partner }), list };
+    return { key, athleteId: list[0].athleteId ?? "", partnerId: list[0].partnerId ?? "", name: entryName({ athlete: list[0].athlete, partner: list[0].partner }), photos: [list[0].athlete?.photoUrl, list[0].partner?.photoUrl], list };
   });
 
   const total = mine.reduce((s, r) => s + (r.fee ?? 0), 0);
@@ -189,7 +212,7 @@ export default async function ClubTournament({
             <section id="cats" className="scroll-mt-24 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm md:p-5">
               <StepTitle n={2} icon={<ListChecks size={18} />} title="კატეგორიები" />
               <div className="mt-3 flex items-center gap-3 rounded-xl bg-neutral-50 px-3 py-2.5">
-                <Avatar name={selName} />
+                <Avatar name={selName} photos={selA ? [selA.photoUrl] : selP ? [selP.leader.photoUrl, selP.follower.photoUrl] : []} />
                 <div className="min-w-0">
                   <div className="truncate text-[14px] font-semibold text-neutral-900">{selName}</div>
                   <div className="text-xs text-neutral-500">{selP ? "უფროსი პარტნიორი" : "დაბადების წელი"} {selBirth} · მხოლოდ შესაბამისი კატეგორიები</div>
@@ -278,12 +301,12 @@ export default async function ClubTournament({
           </div>
         ) : (
           <div className="mt-3 space-y-3">
-            {byPerson.map(({ key, athleteId, partnerId, name, list }) => {
+            {byPerson.map(({ key, athleteId, partnerId, name, photos, list }) => {
               const all = list.every((r) => r.paid);
               return (
               <div key={key} className={`overflow-hidden rounded-2xl border bg-white shadow-sm ${all ? "border-green-200" : "border-neutral-200"}`}>
                 <div className="flex items-center gap-3 border-b border-neutral-100 px-4 py-3">
-                  <Avatar name={name} />
+                  <Avatar name={name} photos={photos} />
                   <span className="min-w-0 flex-1">
                     <span className="block text-[14px] font-semibold leading-snug text-neutral-900">{name}</span>
                     <span className="block text-xs text-neutral-500">{list.length} კატეგორია · <b className="tabular-nums text-neutral-800">{list.reduce((s, r) => s + (r.fee ?? 0), 0)}{cur}</b></span>
