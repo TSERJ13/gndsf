@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireRole, RESULT_ADMINS } from "@/lib/rbac";
 import { fmtDate } from "@/lib/labels";
-import { FORMAT_LABEL, birthYears, competitionDays, yearsLabel } from "@/lib/tournament";
+import { FORMAT_LABEL, GENDER_LABEL, birthYears, competitionDays, yearsLabel } from "@/lib/tournament";
 import { addCategory, addFromLibrary, deleteCategory, renumber, saveRegSettings, updateCategory } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +21,7 @@ function CategoryFields({
 }: {
   year: number;
   days: Date[];
-  c?: { group: string; name: string; format: string; minAge: number | null; maxAge: number | null; dances: string; fee: number | null; day: Date | null; startTime: string | null };
+  c?: { group: string; name: string; format: string; minAge: number | null; maxAge: number | null; dances: string; fee: number | null; day: Date | null; startTime: string | null; gender: string | null };
 }) {
   const y = c ? birthYears(c.minAge, c.maxAge, year) : { from: null, to: null };
   return (
@@ -52,7 +52,15 @@ function CategoryFields({
         <label className={label}>დაბ. წელი — მდე</label>
         <input name="yearTo" type="number" defaultValue={y.to ?? ""} placeholder="ცარიელი = უმცროსი" className={`${input} mt-1`} />
       </div>
-      <div className="col-span-2">
+      <div className="col-span-2 md:col-span-1">
+        <label className={label}>ვისთვის</label>
+        <select name="gender" defaultValue={c?.gender ?? ""} className={`${input} mt-1`}>
+          <option value="">ყველა</option>
+          <option value="FEMALE">მხოლოდ გოგონები</option>
+          <option value="MALE">მხოლოდ ბიჭები</option>
+        </select>
+      </div>
+      <div className="col-span-2 md:col-span-3">
         <label className={label}>ცეკვები</label>
         <input name="dances" defaultValue={c?.dances} placeholder="W T V F Q" className={`${input} mt-1`} />
       </div>
@@ -159,7 +167,7 @@ export default async function TournamentRegistration({
                       <input type="checkbox" name="tpl" value={t.id} defaultChecked={!have.has(t.name)} disabled={have.has(t.name)} className="mt-0.5 h-4 w-4 shrink-0" />
                       <span className="min-w-0">
                         <span className="block text-neutral-900">{t.name}</span>
-                        <span className="block text-xs text-neutral-500">{yearsLabel(t.minAge, t.maxAge, year)}{t.dances ? ` · ${t.dances}` : ""}{t.fee != null ? ` · ${t.fee}${cur}` : ""}</span>
+                        <span className="block text-xs text-neutral-500">{t.gender ? `${GENDER_LABEL[t.gender]} · ` : ""}{yearsLabel(t.minAge, t.maxAge, year)}{t.dances ? ` · ${t.dances}` : ""}{t.fee != null ? ` · ${t.fee}${cur}` : ""}</span>
                       </span>
                     </label>
                   ))}
@@ -197,7 +205,7 @@ export default async function TournamentRegistration({
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-medium text-neutral-900">{c.name}</span>
                       <span className="mt-0.5 block text-xs text-neutral-500">
-                        {FORMAT_LABEL[c.format]} · {yearsLabel(c.minAge, c.maxAge, year)}{c.dances ? ` · ${c.dances}` : ""}
+                        {FORMAT_LABEL[c.format]}{c.gender ? ` · ${GENDER_LABEL[c.gender]}` : ""} · {yearsLabel(c.minAge, c.maxAge, year)}{c.dances ? ` · ${c.dances}` : ""}
                         {c.day ? ` · ${dayLabel(c.day)}` : ""}{c.startTime ? ` ${c.startTime}` : ""}
                       </span>
                     </span>

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/rbac";
-import { eligible, registrationIsOpen } from "@/lib/tournament";
+import { eligible, genderOk, registrationIsOpen } from "@/lib/tournament";
 
 const back = (id: string, q = "") => `/portal/tournaments/${id}${q}`;
 
@@ -45,6 +45,7 @@ export async function registerEntries(formData: FormData) {
   let partnerId: string | null = null;
   let olderBirthYear: number;
   let isCouple = false;
+  let soloGender: string | null = null;
   const [kind, id] = who.split(":");
   if (kind === "P") {
     const p = await db.partnership.findUnique({ where: { id }, include: { leader: true, follower: true } });
@@ -56,7 +57,8 @@ export async function registerEntries(formData: FormData) {
     isCouple = true;
   } else {
     if (!mine.has(id)) redirect(back(competitionId, "?error=who"));
-    const a = await db.athlete.findUniqueOrThrow({ where: { id }, select: { birthDate: true } });
+    const a = await db.athlete.findUniqueOrThrow({ where: { id }, select: { birthDate: true, gender: true } });
+    soloGender = a.gender;
     athleteId = id;
     olderBirthYear = a.birthDate.getUTCFullYear();
   }
@@ -79,6 +81,7 @@ export async function registerEntries(formData: FormData) {
       older = Math.min(older, d.birthDate.getUTCFullYear());
     }
     if (!eligible(older, c, year)) continue;
+    if (c.format === "SOLO" && !genderOk(soloGender, c)) continue;
     rows.push({ competitionId, categoryId: c.id, clubId, athleteId, partnerId: pId, proName: pro, fee: c.fee, registeredById: user.id });
   }
   if (!rows.length) redirect(back(competitionId, `${q}&error=age`));

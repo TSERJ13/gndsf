@@ -249,6 +249,7 @@ model CategoryTemplate {
   maxAge    Int?
   dances    String         @default("")
   fee       Int?
+  gender    Gender?
   sortOrder Int            @default(0)
 }
 
@@ -266,6 +267,7 @@ model CompCategory {
   fee           Int?
   day           DateTime?      @db.Date
   startTime     String?
+  gender        Gender? // null = everyone; FEMALE for "Solo Ladies"
   createdAt     DateTime       @default(now())
 
   competition   Competition        @relation(fields: [competitionId], references: [id], onDelete: Cascade)
