@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { registrationIsOpen } from "@/lib/tournament";
 import { db } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
 import { eventKind } from "@/lib/eventColors";
@@ -45,7 +44,7 @@ export default async function CalendarPage({
   try {
     [manualEvents, comps] = await Promise.all([
       db.calendarEvent.findMany({ where: filter }),
-      db.competition.findMany({ include: { _count: { select: { categories: true } } } }),
+      db.competition.findMany(),
     ]);
   } catch (err) {
     console.error("CalendarPage DB error:", err);
@@ -60,7 +59,6 @@ export default async function CalendarPage({
     date: c.startDate,
     isIntl: c.type === "INTERNATIONAL",
     link: `/competitions/${c.id}`,
-    regOpen: c._count.categories > 0 && registrationIsOpen(c),
   }));
 
   const compTitles = new Set(compEvents.map(c => c.title.toLowerCase()));
@@ -82,7 +80,6 @@ export default async function CalendarPage({
       date: e.date,
       isIntl: e.isIntl,
       link: e.link || (matchingCompId ? `/competitions/${matchingCompId}` : `/competitions?q=${encodeURIComponent(e.title)}`),
-      regOpen: false,
     };
   });
 
@@ -157,7 +154,7 @@ export default async function CalendarPage({
                       <Link
                         href={actualLink}
                         target={actualLink.startsWith('http') ? "_blank" : undefined}
-                        className="relative z-[1] flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm transition hover:border-gray-300 active:scale-[0.99] md:gap-5"
+                        className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm transition hover:border-gray-300 active:scale-[0.99] md:gap-5"
                       >
                         <span className="flex h-16 w-14 shrink-0 flex-col items-center justify-center rounded-xl text-white" style={{ backgroundColor: color }}>
                           <span className="text-[22px] font-black leading-none tabular-nums">{e.date.getDate()}</span>
@@ -174,15 +171,6 @@ export default async function CalendarPage({
                         </span>
                         <span aria-hidden className="shrink-0 text-[20px] text-gray-300">›</span>
                       </Link>
-                      {e.regOpen && (
-                        <Link
-                          href={`/portal/tournaments/${e.id}`}
-                          className="-mt-3 flex items-center justify-between gap-3 rounded-b-2xl border border-t-0 border-[#8B1E0F]/20 bg-[#8B1E0F] px-4 pb-2.5 pt-5 text-[13px] font-semibold text-white transition hover:bg-[#741909]"
-                        >
-                          <span className="inline-flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-green-300" />{t("რეგისტრაცია ღიაა")}</span>
-                          <span>{t("რეგისტრაცია →")}</span>
-                        </Link>
-                      )}
                     </li>
                   );
                 })}

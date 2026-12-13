@@ -1,4 +1,5 @@
 import { eventKind } from "@/lib/eventColors";
+import { STUDIO_APPLY_OPEN } from "@/lib/flags";
 import { getEventColors } from "@/lib/eventColorsDb";
 import Link from "next/link";
 import Image from "next/image";
@@ -127,6 +128,7 @@ export default async function Home() {
       </section>
 
       {/* ══ Premium Join Section ══ */}
+      {STUDIO_APPLY_OPEN && (
       <section className="bg-white py-24">
         <div className="mx-auto max-w-[1000px] px-6 text-center motion-fade-up">
           <Image src="/brand/logo.png" alt="" width={64} height={64} className="mx-auto mb-8 grayscale opacity-80" />
@@ -144,6 +146,7 @@ export default async function Home() {
           </Link>
         </div>
       </section>
+      )}
     </div>
   );
 }

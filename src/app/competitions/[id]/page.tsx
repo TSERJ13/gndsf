@@ -77,6 +77,12 @@ export default async function CompetitionPage(props: {
   const totalCouples = comp.events.reduce((acc, ev) => acc + (ev.format === 'COUPLE' ? ev.entries.length : 0), 0);
 
   const regOpen = comp.categories.length > 0 && registrationIsOpen(comp);
+  const compName = t.lang === "en" && comp.nameEn ? comp.nameEn : comp.name;
+  const fmtDeadline = (d: Date) => new Intl.DateTimeFormat(t.lang === "en" ? "en-GB" : "ka-GE", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tbilisi" }).format(d);
+  const fmtDayShort = (d: Date) => new Intl.DateTimeFormat(t.lang === "en" ? "en-GB" : "ka-GE", { day: "numeric", month: "long", timeZone: "UTC" }).format(d);
+  const daysLeft = comp.registrationDeadline ? Math.floor((comp.registrationDeadline.getTime() - Date.now()) / 86400000) : null;
+  const regTotal = comp.categories.reduce((n, c) => n + c._count.registrations, 0);
+  const catGroups = [...new Set(comp.categories.map((c) => c.group))].map((group) => ({ group, items: comp.categories.filter((c) => c.group === group) }));
   const compYear = comp.startDate.getUTCFullYear();
   const activeEvent = eventId ? displayEvents.find(ev => ev.id === eventId) : null;
 
@@ -99,7 +105,7 @@ export default async function CompetitionPage(props: {
         {/* Main Content Area */}
         <div className="flex-1 w-full min-w-0">
           <h1 className="text-[28px] md:text-[34px] font-light uppercase text-gray-800 mb-10 leading-snug">
-            {comp.city} - GEORGIA FROM {fmtWDSFDate(comp.startDate)}
+            {t(comp.city)} - GEORGIA FROM {fmtWDSFDate(comp.startDate)}
             {comp.endDate && comp.endDate.getTime() !== comp.startDate.getTime() && ` TO ${fmtWDSFDate(comp.endDate)}`}
           </h1>
 
@@ -107,11 +113,14 @@ export default async function CompetitionPage(props: {
             <div className="mb-8 flex flex-col gap-4 rounded-2xl bg-gradient-to-br from-[#8B1E0F] to-[#4a0f07] p-5 text-white shadow-md sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <div className="inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-wider text-green-200"><span className="h-2 w-2 rounded-full bg-green-300" />{t("რეგისტრაცია ღიაა")}</div>
-                <div className="mt-1 text-[18px] font-bold leading-snug">{comp.name}</div>
-                <div className="mt-0.5 text-[13px] text-white/75">
-                  {comp.categories.length} {t("კატეგორია")}
-                  {comp.registrationDeadline ? ` · ${t("ვადა:")} ${fmtDate(comp.registrationDeadline)}` : ""}
-                  {" · "}{t("რეგისტრაციას აკეთებს კლუბი")}
+                <div className="mt-1 text-[18px] font-bold leading-snug">{compName}</div>
+                <div className="mt-2 inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-white/10 px-3 py-1.5 text-[13px]">
+                  <span className="text-white/70">{t("რეგისტრაციის ბოლო ვადა:")}</span>
+                  <b>{comp.registrationDeadline ? fmtDeadline(comp.registrationDeadline) : t("დაზუსტდება")}</b>
+                  {daysLeft != null && daysLeft >= 0 && <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-semibold">{daysLeft === 0 ? t("დღეს") : `${daysLeft} ${t("დღე დარჩა")}`}</span>}
+                </div>
+                <div className="mt-1.5 text-[12.5px] text-white/70">
+                  {comp.categories.length} {t("კატეგორია")}{" · "}{t("რეგისტრაციას აკეთებს კლუბი")}
                 </div>
               </div>
               <Link href={`/portal/tournaments/${comp.id}`} className="inline-flex shrink-0 items-center justify-center rounded-xl bg-white px-5 py-3 text-[15px] font-bold text-[#8B1E0F] shadow-sm transition hover:scale-[1.02]">
@@ -142,10 +151,11 @@ export default async function CompetitionPage(props: {
             <section className="mb-16">
               <div className="text-[14px] text-black space-y-4 max-w-3xl">
                 <p>
-                  <strong>{t("ტურნირის სახელი:")}</strong> {comp.name} {comp.nameEn ? `(${comp.nameEn})` : ''}<br/>
+                  <strong>{t("ტურნირის სახელი:")}</strong> {compName}<br/>
                   <strong>{t("თარიღი:")}</strong> {fmtDate(comp.startDate)}{comp.endDate ? ` - ${fmtDate(comp.endDate)}` : ''}<br/>
-                  <strong>{t("ადგილმდებარეობა:")}</strong> {comp.city}{comp.venue ? `, ${comp.venue}` : ''}<br/>
+                  <strong>{t("ადგილმდებარეობა:")}</strong> {t(comp.city)}{comp.venue ? `, ${comp.venue}` : ''}<br/>
                   <strong>{t("ტიპი:")}</strong> {t(TYPE_LABELS[comp.type])}<br/>
+                  {comp.categories.length > 0 && <><strong>{t("რეგისტრაციის ბოლო ვადა:")}</strong> {comp.registrationDeadline ? fmtDeadline(comp.registrationDeadline) : t("დაზუსტდება")}<br/></>}
                   <strong>{t("ორგანიზატორი:")}</strong>{" "}{t("საქართველოს სპორტცეკვების ეროვნული ფედერაცია (სსცეფ)")}
                 </p>
                 <p className="mt-6 text-black">
@@ -158,13 +168,16 @@ export default async function CompetitionPage(props: {
           {/* Competitions Tab (List of Events) */}
           {!activeEvent && tab === 'competitions' && (
             <section className="mb-16">
-              <p className="text-[14px] text-black mb-6">
-                {t("ჯამში მონაწილეობს")}{" "}<strong>{totalSolos}{" "}{t("სოლო სპორტსმენი")}</strong>{" "}{t("და")}{" "}<strong>{totalCouples}{" "}{t("წყვილი")}</strong>.
-              </p>
-              
-              <h2 className="text-[20px] font-bold text-black mb-4">
-                {comp.startDate.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-              </h2>
+              {(displayEvents.length > 0 || comp.categories.length === 0) && (
+                <>
+                  <p className="text-[14px] text-black mb-6">
+                    {t("ჯამში მონაწილეობს")}{" "}<strong>{totalSolos}{" "}{t("სოლო სპორტსმენი")}</strong>{" "}{t("და")}{" "}<strong>{totalCouples}{" "}{t("წყვილი")}</strong>.
+                  </p>
+                  <h2 className="text-[20px] font-bold text-black mb-4">
+                    {comp.startDate.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                  </h2>
+                </>
+              )}
               
               <div className="flex flex-col gap-[2px]">
                 {displayEvents.map(ev => {
@@ -187,21 +200,40 @@ export default async function CompetitionPage(props: {
                 })}
                 
                 {displayEvents.length === 0 && comp.categories.length > 0 && (
-                  <div className="overflow-hidden border border-gray-200">
-                    {comp.categories.map((c, i) => (
-                      <div key={c.id}>
-                        {(i === 0 || comp.categories[i - 1].group !== c.group) && (
-                          <div className="bg-[#eef3fb] px-4 py-2 text-[13px] font-bold text-black">{c.group}</div>
-                        )}
-                        <div className="flex items-center gap-3 border-t border-gray-100 px-4 py-2.5 text-[14px]">
-                          <span className="w-7 shrink-0 text-right tabular-nums text-gray-400">{c.number}</span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block font-medium text-black">{c.name}</span>
-                            <span className="block text-[12px] text-gray-500">{[yearsLabel(c.minAge, c.maxAge, compYear), c.dances].filter(Boolean).join(" · ")}</span>
-                          </span>
-                          {c._count.registrations > 0 && <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-[12px] font-semibold text-gray-700">{c._count.registrations}</span>}
-                          {c.fee != null && <span className="w-14 shrink-0 text-right font-semibold tabular-nums">{c.fee}{currencySign(comp.currency)}</span>}
+                  <div className="space-y-6">
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-gray-600">
+                      <span><b className="text-black">{comp.categories.length}</b> {t("კატეგორია")}</span>
+                      <span><b className="text-black">{regTotal}</b> {t("რეგისტრაცია")}</span>
+                      <span>{t("დაბადების წლები")} {compYear} {t("წლის მიხედვით (WDSF)")}</span>
+                    </div>
+                    {catGroups.map(({ group, items }) => (
+                      <div key={group} className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+                        <div className="flex items-center justify-between gap-3 border-b border-gray-200 bg-[#f7f3f1] px-4 py-3">
+                          <h3 className="text-[14px] font-bold uppercase tracking-wide text-[#7a1620]">{group}</h3>
+                          <span className="shrink-0 text-[12px] font-semibold text-gray-500">{items.length}</span>
                         </div>
+                        <ul className="divide-y divide-gray-100">
+                          {items.map((c) => (
+                            <li key={c.id} className="flex items-start gap-3 px-4 py-3">
+                              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gray-100 text-[12px] font-bold tabular-nums text-gray-600">{c.number}</span>
+                              <div className="min-w-0 flex-1">
+                                <div className="text-[15px] font-semibold leading-snug text-black">{c.name}</div>
+                                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                  <span className="rounded-md bg-[#7a1620]/[0.08] px-2 py-0.5 text-[12px] font-semibold text-[#7a1620]">{yearsLabel(c.minAge, c.maxAge, compYear, t.lang)}</span>
+                                  {c.gender === "FEMALE" && <span className="rounded-md bg-pink-50 px-2 py-0.5 text-[12px] font-medium text-pink-700">{t("გოგონები")}</span>}
+                                  {c.dances.split(/\s+/).filter(Boolean).map((d, j) => (
+                                    <span key={j} className="rounded border border-gray-200 px-1.5 py-px text-[11px] font-semibold text-gray-600">{d}</span>
+                                  ))}
+                                  {(c.day || c.startTime) && <span className="text-[12px] text-gray-500">{c.day ? fmtDayShort(c.day) : ""}{c.startTime ? ` ${c.startTime}` : ""}</span>}
+                                </div>
+                              </div>
+                              <div className="shrink-0 text-right">
+                                {c.fee != null && <div className="text-[16px] font-bold tabular-nums text-black">{c.fee}{currencySign(comp.currency)}</div>}
+                                {c._count.registrations > 0 && <div className="text-[11px] text-gray-500">{c._count.registrations} {t("რეგ.")}</div>}
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
                       </div>
                     ))}
                   </div>

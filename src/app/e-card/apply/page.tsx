@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { STUDIO_APPLY_OPEN } from "@/lib/flags";
 import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "E-CARD — GNDSF" };
@@ -20,9 +21,9 @@ export default async function ECardInfoPage() {
         <p>{t("თუ თქვენი სტუდია ჯერ არ არის ფედერაციის წევრი, ჯერ დაარეგისტრირეთ სტუდია.")}</p>
       </div>
       <div className="mt-10 flex flex-wrap gap-3">
-        <Link href="/studio/apply" className="btn-red rounded-full px-6 py-3 text-sm font-bold text-white">
+        {STUDIO_APPLY_OPEN && <Link href="/studio/apply" className="btn-red rounded-full px-6 py-3 text-sm font-bold text-white">
           {t("სტუდიის რეგისტრაცია")}
-        </Link>
+        </Link>}
         <Link href="/login" className="rounded-full border border-gray-300 px-6 py-3 text-sm font-bold text-black hover:border-black">
           {t("კაბინეტში შესვლა")}
         </Link>
