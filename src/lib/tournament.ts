@@ -7,12 +7,12 @@ export function birthYears(minAge: number | null, maxAge: number | null, year: n
   return { from: maxAge != null ? year - maxAge : null, to: minAge != null ? year - minAge : null };
 }
 
-export function yearsLabel(minAge: number | null, maxAge: number | null, year: number) {
+export function yearsLabel(minAge: number | null, maxAge: number | null, year: number, lang: "ka" | "en" = "ka") {
   const { from, to } = birthYears(minAge, maxAge, year);
   if (from != null && to != null) return from === to ? `${from}` : `${from}–${to}`;
-  if (to != null) return `${to} და უფროსი`;
-  if (from != null) return `${from} და უმცროსი`;
-  return "ნებისმიერი ასაკი";
+  if (to != null) return lang === "en" ? `${to} and older` : `${to} და უფროსი`;
+  if (from != null) return lang === "en" ? `${from} and younger` : `${from} და უმცროსი`;
+  return lang === "en" ? "any age" : "ნებისმიერი ასაკი";
 }
 
 // Birth years typed by an admin ("2015", "2020") → ages for that competition year.

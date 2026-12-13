@@ -1,6 +1,7 @@
 "use server";
 
 import bcrypt from "bcryptjs";
+import { STUDIO_APPLY_OPEN } from "@/lib/flags";
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
 import { clubApplicationReceived, federationNewApplication } from "@/lib/notify";
@@ -38,6 +39,7 @@ export async function checkCode(id: string, rawCode: string): Promise<{ ok: true
 }
 
 export async function submitApplication(formData: FormData): Promise<{ ok: true } | { error: ApplyError }> {
+  if (!STUDIO_APPLY_OPEN) return { error: "failed" };
   // Hidden field only bots fill in.
   if (String(formData.get("website") ?? "")) return { error: "failed" };
 

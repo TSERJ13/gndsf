@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { STUDIO_APPLY_OPEN } from "@/lib/flags";
 import { redirect } from "next/navigation";
 import { AuthError } from "next-auth";
 import { signIn, auth } from "@/auth";
@@ -99,14 +100,14 @@ export default async function LoginPage({
             <LoginSubmit label={t("შესვლა")} waiting={t("შესვლა…")} />
           </form>
         </div>
-        <div className="auth-foot border-t border-neutral-100 px-6 py-3.5 text-center sm:px-9">
+        {STUDIO_APPLY_OPEN && <div className="auth-foot border-t border-neutral-100 px-6 py-3.5 text-center sm:px-9">
           <p className="text-[13px] leading-relaxed text-smoke">
             {t("ჯერ არ ხართ დარეგისტრირებული სტუდია?")}{" "}
             <Link href="/studio/apply" className="whitespace-nowrap font-bold text-[#8B1E0F] underline-offset-2 hover:underline">
               {t("სტუდიის რეგისტრაცია")} →
             </Link>
           </p>
-        </div>
+        </div>}
       </div>
     </div>
   );

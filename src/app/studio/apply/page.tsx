@@ -1,4 +1,6 @@
+import { redirect } from "next/navigation";
 import ApplyForm from "./ApplyForm";
+import { STUDIO_APPLY_OPEN } from "@/lib/flags";
 import { getT } from "@/lib/i18n/server";
 
 export async function generateMetadata() {
@@ -9,6 +11,7 @@ export async function generateMetadata() {
 // Short form: only what the federation needs to decide. English name and
 // address the studio adds later in its panel settings.
 export default async function StudioApplyPage() {
+  if (!STUDIO_APPLY_OPEN) redirect("/");
   const t = await getT();
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 md:py-8">
