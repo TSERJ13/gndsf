@@ -8,9 +8,12 @@ test("a different form of the name is not a match (Elene ≠ Eleniko)", () => {
   assert.equal(compareNames({ docFirstName: "ელენიკო", docLastName: "აფშილავა", docFirstNameLatin: "ELENIKO", docLastNameLatin: "APSHILAVA" }, a), false);
 });
 
-test("same name in Georgian and Latin matches; ph/p spelling folded", () => {
+test("exact name matches; one letter different is a mismatch", () => {
+  assert.equal(compareNames({ docFirstName: "ელენე", docLastName: "აფშილავა", docFirstNameLatin: "ELENE", docLastNameLatin: "APSHILAVA" }, a), true);
   assert.equal(compareNames({ docFirstName: "ელენე", docLastName: "აფშილავა" }, a), true);
-  assert.equal(compareNames({ docFirstNameLatin: "ELENE", docLastNameLatin: "APHSHILAVA" }, { ...a, firstNameEn: null, lastNameEn: null }), true);
+  assert.equal(compareNames({ docFirstName: "ელენე", docLastName: "აფშილოვა" }, a), false);
+  assert.equal(compareNames({ docFirstNameLatin: "ELENE", docLastNameLatin: "APHSHILAVA" }, a), false);
+  assert.equal(compareNames({ docFirstNameLatin: "ELENE", docLastNameLatin: "APSHILAVA" }, a), true);
 });
 
 test("names not read → null (fall back to the model)", () => {
