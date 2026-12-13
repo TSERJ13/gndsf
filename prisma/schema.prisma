@@ -123,16 +123,16 @@ model Athlete {
   parentEmail String?
   parentPhone String?
 
-  user                User?
-  clubMemberships     ClubMembership[]
-  asLeader            Partnership[]         @relation("leader")
-  asFollower          Partnership[]         @relation("follower")
-  soloEntries         Entry[]
-  rankingPoints       RankingPoint[]
-  rankingEntries      RankingEntry[]
-  documents           AthleteDocument[]
-  transferRequests    ClubTransferRequest[]
-  athleteEditRequests AthleteEditRequest[]
+  user                 User?
+  clubMemberships      ClubMembership[]
+  asLeader             Partnership[]              @relation("leader")
+  asFollower           Partnership[]              @relation("follower")
+  soloEntries          Entry[]
+  rankingPoints        RankingPoint[]
+  rankingEntries       RankingEntry[]
+  documents            AthleteDocument[]
+  transferRequests     ClubTransferRequest[]
+  athleteEditRequests  AthleteEditRequest[]
   seminarRegistrations SeminarRegistration[]
   seminarRequests      SeminarIndividualRequest[]
 
@@ -206,20 +206,67 @@ model Partnership {
 // ─────────────────────── Competitions ───────────────────────
 
 model Competition {
-  id                String          @id @default(uuid())
-  name              String
-  nameEn            String?
-  type              CompetitionType
-  city              String
-  venue             String?
-  startDate         DateTime
-  endDate           DateTime?
+  id                   String          @id @default(uuid())
+  name                 String
+  nameEn               String?
+  type                 CompetitionType
+  city                 String
+  venue                String?
+  startDate            DateTime
+  endDate              DateTime?
   // points multiplier by competition tier (e.g. NATIONAL 1.0, INTERNATIONAL 1.5)
-  pointsCoefficient Float           @default(1.0)
-  isPublished       Boolean         @default(false)
-  createdAt         DateTime        @default(now())
+  pointsCoefficient    Float           @default(1.0)
+  isPublished          Boolean         @default(false)
+  createdAt            DateTime        @default(now())
+  // Tournament registration (entries by clubs)
+  registrationOpen     Boolean         @default(false)
+  registrationDeadline DateTime?
+  currency             String          @default("GEL")
 
-  events CompEvent[]
+  events     CompEvent[]
+  categories CompCategory[]
+}
+
+enum CategoryFormat {
+  SOLO
+  COUPLE
+  DUO
+  PROAM
+}
+
+// Library of the federation's standard tournament categories. Ages are WDSF
+// ages (competition year − birth year), so birth years move on every year.
+model CategoryTemplate {
+  id        String         @id @default(uuid())
+  group     String
+  name      String
+  format    CategoryFormat
+  minAge    Int?
+  maxAge    Int?
+  dances    String         @default("")
+  fee       Int?
+  sortOrder Int            @default(0)
+}
+
+// A category offered at one tournament (copied from the library, editable).
+model CompCategory {
+  id            String         @id @default(uuid())
+  competitionId String
+  number        Int
+  group         String
+  name          String
+  format        CategoryFormat
+  minAge        Int?
+  maxAge        Int?
+  dances        String         @default("")
+  fee           Int?
+  day           DateTime?      @db.Date
+  startTime     String?
+  createdAt     DateTime       @default(now())
+
+  competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+
+  @@index([competitionId])
 }
 
 // One judged category inside a competition: "Junior II · Latin · Couples"
@@ -537,7 +584,6 @@ model AuthToken {
   @@index([userId])
 }
 
-
 // ───────────────────── Seminars & masterclasses ─────────────────────
 // A seminar is a multi-day event (e.g. "GNDSF Congress · Dancesport
 // Masterclass", 22–24 Jan 2027) made of scheduled sessions (group
@@ -593,7 +639,7 @@ model Seminar {
   // SEMINAR_ORGANIZER account that runs this seminar and sees all its data.
   organizerId          String?
   // prices in GEL (null = free); used for the finance overview
-  currency             String   @default("EUR") // GEL | EUR | USD
+  currency             String    @default("EUR") // GEL | EUR | USD
   priceAthlete         Int?
   priceCoach           Int?
   priceJudge           Int? // SEMINAR_JUDGE registration
@@ -607,34 +653,34 @@ model Seminar {
   currencyIndividual   String?
   createdAt            DateTime  @default(now())
 
-  organizer      User?          @relation("SeminarOrganizer", fields: [organizerId], references: [id], onDelete: SetNull)
-  coaches        SeminarCoach[]
-  sessions       SeminarSession[]
-  registrations  SeminarRegistration[]
-  requests       SeminarIndividualRequest[]
-  halls          SeminarHall[]
-  slots          SeminarSlot[]
+  organizer     User?                      @relation("SeminarOrganizer", fields: [organizerId], references: [id], onDelete: SetNull)
+  coaches       SeminarCoach[]
+  sessions      SeminarSession[]
+  registrations SeminarRegistration[]
+  requests      SeminarIndividualRequest[]
+  halls         SeminarHall[]
+  slots         SeminarSlot[]
 
   @@index([organizerId])
 }
 
 model SeminarCoach {
-  id         String      @id @default(uuid())
-  seminarId  String
-  name       String
-  nameEn     String?
-  country    String?
-  photoUrl   String?
+  id              String      @id @default(uuid())
+  seminarId       String
+  name            String
+  nameEn          String?
+  country         String?
+  photoUrl        String?
   // null = both disciplines (e.g. a judges' seminar lecturer)
-  discipline Discipline?
-  bio        String?
-  sortOrder  Int         @default(0)
+  discipline      Discipline?
+  bio             String?
+  sortOrder       Int         @default(0)
   // GEL per individual lesson with this lecturer (null = seminar default)
   priceIndividual Int?
 
   seminar   Seminar                    @relation(fields: [seminarId], references: [id], onDelete: Cascade)
-  sessions  SeminarSession[]            @relation("SessionCoach")
-  sessions2 SeminarSession[]            @relation("SessionCoach2")
+  sessions  SeminarSession[]           @relation("SessionCoach")
+  sessions2 SeminarSession[]           @relation("SessionCoach2")
   requests  SeminarIndividualRequest[]
   slots     SeminarSlot[]
   lessons   SeminarRequestLesson[]
@@ -644,11 +690,11 @@ model SeminarCoach {
 
 // A room where individual lessons take place (optional; the calendar can group by it).
 model SeminarHall {
-  id        String @id @default(uuid())
+  id        String  @id @default(uuid())
   seminarId String
   name      String
   note      String?
-  sortOrder Int    @default(0)
+  sortOrder Int     @default(0)
 
   seminar Seminar                @relation(fields: [seminarId], references: [id], onDelete: Cascade)
   lessons SeminarRequestLesson[]
@@ -683,30 +729,30 @@ model SeminarSession {
 // A person signed up for a session. Athletes link to the registry; judges
 // and other non-athletes are stored as plain contact details (athleteId null).
 model SeminarRegistration {
-  id           String           @id @default(uuid())
-  seminarId    String
-  sessionId    String?
-  athleteId    String?
-  role         SeminarParticipantRole @default(ATHLETE)
+  id             String                   @id @default(uuid())
+  seminarId      String
+  sessionId      String?
+  athleteId      String?
+  role           SeminarParticipantRole   @default(ATHLETE)
   // further roles of the same person (e.g. coach who is also a judge);
   // the price follows the main `role`
-  extraRoles   SeminarParticipantRole[] @default([])
-  fullName     String
-  email        String?
-  phone        String?
-  clubName     String?
-  status       SeminarRegStatus @default(PENDING)
-  note         String?
+  extraRoles     SeminarParticipantRole[] @default([])
+  fullName       String
+  email          String?
+  phone          String?
+  clubName       String?
+  status         SeminarRegStatus         @default(PENDING)
+  note           String?
   // Judges' qualification exam: which category they sit (1, 2 or 3)
-  examCategory Int?
+  examCategory   Int?
   // How many times the same name signed up again after the first registration (capped, see registerParticipant)
-  repeatCount  Int              @default(0)
+  repeatCount    Int                      @default(0)
   registeredById String?
-  createdAt    DateTime         @default(now())
+  createdAt      DateTime                 @default(now())
 
-  seminar Seminar        @relation(fields: [seminarId], references: [id], onDelete: Cascade)
+  seminar Seminar         @relation(fields: [seminarId], references: [id], onDelete: Cascade)
   session SeminarSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  athlete Athlete?       @relation(fields: [athleteId], references: [id], onDelete: SetNull)
+  athlete Athlete?        @relation(fields: [athleteId], references: [id], onDelete: SetNull)
 
   @@unique([sessionId, athleteId])
   @@index([seminarId])
@@ -717,34 +763,34 @@ model SeminarRegistration {
 // possible, assigns an actual slot (scheduledStart/End) — which then shows
 // up in the requester's calendar.
 model SeminarIndividualRequest {
-  id             String               @id @default(uuid())
-  seminarId      String
+  id               String               @id @default(uuid())
+  seminarId        String
   // optional: the organizer assigns the coach/time after the request
-  coachId        String?
-  athleteId      String?
-  fullName       String?
-  clubName       String?
-  partnerName    String?
+  coachId          String?
+  athleteId        String?
+  fullName         String?
+  clubName         String?
+  partnerName      String?
   partnerAthleteId String?
-  discipline     Discipline?
-  lessons        Int                  @default(1)
-  preferredDay   DateTime?
-  preferredTime  String?
-  note           String?
-  contactPhone   String?
-  email          String?
-  status         SeminarRequestStatus @default(PENDING)
-  scheduledStart DateTime?
-  scheduledEnd   DateTime?
-  adminNote      String?
-  requestedById  String?
-  scheduleSentAt DateTime?            // when the schedule e-mail last went out
-  scheduleSig    String?              // fingerprint of what that e-mail contained
-  createdAt      DateTime             @default(now())
+  discipline       Discipline?
+  lessons          Int                  @default(1)
+  preferredDay     DateTime?
+  preferredTime    String?
+  note             String?
+  contactPhone     String?
+  email            String?
+  status           SeminarRequestStatus @default(PENDING)
+  scheduledStart   DateTime?
+  scheduledEnd     DateTime?
+  adminNote        String?
+  requestedById    String?
+  scheduleSentAt   DateTime? // when the schedule e-mail last went out
+  scheduleSig      String? // fingerprint of what that e-mail contained
+  createdAt        DateTime             @default(now())
 
-  seminar     Seminar               @relation(fields: [seminarId], references: [id], onDelete: Cascade)
-  coach       SeminarCoach?         @relation(fields: [coachId], references: [id], onDelete: SetNull)
-  athlete     Athlete?              @relation(fields: [athleteId], references: [id], onDelete: SetNull)
+  seminar     Seminar                @relation(fields: [seminarId], references: [id], onDelete: Cascade)
+  coach       SeminarCoach?          @relation(fields: [coachId], references: [id], onDelete: SetNull)
+  athlete     Athlete?               @relation(fields: [athleteId], references: [id], onDelete: SetNull)
   lessonSlots SeminarRequestLesson[]
 
   @@index([seminarId, status])

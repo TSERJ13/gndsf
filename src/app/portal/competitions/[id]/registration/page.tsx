@@ -1,0 +1,234 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import { requireRole, RESULT_ADMINS } from "@/lib/rbac";
+import { fmtDate } from "@/lib/labels";
+import { FORMAT_LABEL, birthYears, competitionDays, yearsLabel } from "@/lib/tournament";
+import { addCategory, addFromLibrary, deleteCategory, renumber, saveRegSettings, updateCategory } from "./actions";
+
+export const dynamic = "force-dynamic";
+
+const input = "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]";
+const label = "block text-xs font-medium text-neutral-500";
+const dayKey = (d: Date) => d.toISOString().slice(0, 10);
+const dayLabel = (d: Date) => new Intl.DateTimeFormat("ka-GE", { day: "numeric", month: "long", timeZone: "UTC" }).format(d);
+const toLocal = (d: Date) => new Date(d.getTime() + 4 * 3600_000).toISOString().slice(0, 16);
+
+function CategoryFields({
+  year,
+  days,
+  c,
+}: {
+  year: number;
+  days: Date[];
+  c?: { group: string; name: string; format: string; minAge: number | null; maxAge: number | null; dances: string; fee: number | null; day: Date | null; startTime: string | null };
+}) {
+  const y = c ? birthYears(c.minAge, c.maxAge, year) : { from: null, to: null };
+  return (
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="col-span-2">
+        <label className={label}>სახელი *</label>
+        <input name="name" required defaultValue={c?.name} className={`${input} mt-1`} />
+      </div>
+      <div className="col-span-2">
+        <label className={label}>ჯგუფი</label>
+        <input name="group" defaultValue={c?.group} placeholder="მაგ. Solo Ladies Latin" className={`${input} mt-1`} />
+      </div>
+      <div>
+        <label className={label}>ფორმატი</label>
+        <select name="format" defaultValue={c?.format ?? "SOLO"} className={`${input} mt-1`}>
+          {Object.entries(FORMAT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+      </div>
+      <div>
+        <label className={label}>ფასი</label>
+        <input name="fee" type="number" min={0} defaultValue={c?.fee ?? ""} className={`${input} mt-1`} />
+      </div>
+      <div>
+        <label className={label}>დაბ. წელი — დან</label>
+        <input name="yearFrom" type="number" defaultValue={y.from ?? ""} placeholder="ცარიელი = უფროსი" className={`${input} mt-1`} />
+      </div>
+      <div>
+        <label className={label}>დაბ. წელი — მდე</label>
+        <input name="yearTo" type="number" defaultValue={y.to ?? ""} placeholder="ცარიელი = უმცროსი" className={`${input} mt-1`} />
+      </div>
+      <div className="col-span-2">
+        <label className={label}>ცეკვები</label>
+        <input name="dances" defaultValue={c?.dances} placeholder="W T V F Q" className={`${input} mt-1`} />
+      </div>
+      <div>
+        <label className={label}>დღე</label>
+        <select name="day" defaultValue={c?.day ? dayKey(c.day) : ""} className={`${input} mt-1`}>
+          <option value="">—</option>
+          {days.map((d) => <option key={dayKey(d)} value={dayKey(d)}>{dayLabel(d)}</option>)}
+        </select>
+      </div>
+      <div>
+        <label className={label}>დრო</label>
+        <input name="startTime" type="time" defaultValue={c?.startTime ?? ""} className={`${input} mt-1`} />
+      </div>
+    </div>
+  );
+}
+
+export default async function TournamentRegistration({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; n?: string }>;
+}) {
+  await requireRole(RESULT_ADMINS);
+  const { id } = await params;
+  const { ok, error, n } = await searchParams;
+
+  const comp = await db.competition.findUnique({
+    where: { id },
+    include: { categories: { orderBy: [{ number: "asc" }, { createdAt: "asc" }] } },
+  });
+  if (!comp) notFound();
+  const templates = await db.categoryTemplate.findMany({ orderBy: { sortOrder: "asc" } });
+
+  const year = comp.startDate.getUTCFullYear();
+  const days = competitionDays(comp.startDate, comp.endDate);
+  const have = new Set(comp.categories.map((c) => c.name));
+  const tplGroups = [...new Set(templates.map((t) => t.group))].map((g) => ({ g, items: templates.filter((t) => t.group === g) }));
+  const cur = comp.currency === "EUR" ? "€" : comp.currency === "USD" ? "$" : "₾";
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <Link href={`/portal/competitions/${comp.id}`} className="text-sm text-neutral-500 hover:text-neutral-900">← {comp.name}</Link>
+        <h1 className="mt-2 text-[24px] font-bold leading-tight text-neutral-900">ტურნირის კატეგორიები</h1>
+        <p className="mt-1 text-sm text-neutral-500">
+          {comp.city} · {fmtDate(comp.startDate)}{comp.endDate && dayKey(comp.endDate) !== dayKey(comp.startDate) ? ` – ${fmtDate(comp.endDate)}` : ""} · დაბადების წლები ითვლება {year} წლის მიხედვით (WDSF)
+        </p>
+      </div>
+
+      {ok && <p className="rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">{ok === "added" ? `დაემატა ${n ?? 0} კატეგორია.` : ok === "deleted" ? "წაიშალა." : "შენახულია."}</p>}
+      {error && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">{error === "pick" ? "მონიშნეთ მინიმუმ ერთი კატეგორია." : "შეავსეთ სახელი."}</p>}
+
+      {/* Registration settings */}
+      <form action={saveRegSettings} className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm md:p-5">
+        <input type="hidden" name="id" value={comp.id} />
+        <h2 className="font-semibold text-neutral-900">რეგისტრაცია</h2>
+        <div className="mt-3 grid gap-3 md:grid-cols-3 md:items-end">
+          <label className="flex items-center gap-2 text-sm text-neutral-800">
+            <input type="checkbox" name="registrationOpen" defaultChecked={comp.registrationOpen} className="h-4 w-4" />
+            რეგისტრაცია ღიაა
+          </label>
+          <div>
+            <label className={label}>ბოლო ვადა (თბილისის დრო)</label>
+            <input type="datetime-local" name="registrationDeadline" defaultValue={comp.registrationDeadline ? toLocal(comp.registrationDeadline) : ""} className={`${input} mt-1`} />
+          </div>
+          <div>
+            <label className={label}>ვალუტა</label>
+            <select name="currency" defaultValue={comp.currency} className={`${input} mt-1`}>
+              <option value="GEL">₾ ლარი</option>
+              <option value="EUR">€ ევრო</option>
+              <option value="USD">$ დოლარი</option>
+            </select>
+          </div>
+        </div>
+        <button className="mt-4 rounded-xl bg-neutral-900 px-4 py-2 text-sm font-semibold text-white">შენახვა</button>
+      </form>
+
+      {/* Library */}
+      <details open={comp.categories.length === 0} className="group rounded-2xl border border-neutral-200 bg-white shadow-sm">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 md:p-5">
+          <span>
+            <span className="block font-semibold text-neutral-900">სტანდარტული კატეგორიებიდან დამატება</span>
+            <span className="block text-xs text-neutral-500">{templates.length} კატეგორია · უკვე დამატებული გამოტოვდება</span>
+          </span>
+          <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-neutral-400 transition group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 9l6 6 6-6" /></svg>
+        </summary>
+        <form action={addFromLibrary} className="border-t border-neutral-100 p-4 md:p-5">
+          <input type="hidden" name="id" value={comp.id} />
+          <div className="space-y-5">
+            {tplGroups.map(({ g, items }) => (
+              <fieldset key={g}>
+                <legend className="text-xs font-semibold uppercase tracking-wider text-[#8B1E0F]">{g}</legend>
+                <div className="mt-2 grid gap-1 md:grid-cols-2">
+                  {items.map((t) => (
+                    <label key={t.id} className={`flex items-start gap-2 rounded-lg px-2 py-1.5 text-sm ${have.has(t.name) ? "opacity-40" : "hover:bg-neutral-50"}`}>
+                      <input type="checkbox" name="tpl" value={t.id} defaultChecked={!have.has(t.name)} disabled={have.has(t.name)} className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span className="min-w-0">
+                        <span className="block text-neutral-900">{t.name}</span>
+                        <span className="block text-xs text-neutral-500">{yearsLabel(t.minAge, t.maxAge, year)}{t.dances ? ` · ${t.dances}` : ""}{t.fee != null ? ` · ${t.fee}${cur}` : ""}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ))}
+          </div>
+          <button className="mt-5 w-full rounded-xl bg-[#8B1E0F] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#741909] md:w-auto">მონიშნულების დამატება</button>
+        </form>
+      </details>
+
+      {/* Categories of this tournament */}
+      <section>
+        <div className="flex items-end justify-between gap-3">
+          <h2 className="text-lg font-bold text-neutral-900">კატეგორიები <span className="text-neutral-400">({comp.categories.length})</span></h2>
+          {comp.categories.length > 0 && (
+            <form action={renumber}>
+              <input type="hidden" name="id" value={comp.id} />
+              <button className="text-xs text-neutral-500 underline">ნომრების გასწორება 1-დან</button>
+            </form>
+          )}
+        </div>
+        {comp.categories.length === 0 ? (
+          <p className="mt-3 rounded-2xl border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500">ჯერ კატეგორია არ არის — დაამატეთ სტანდარტულებიდან ან ხელით.</p>
+        ) : (
+          <div className="mt-3 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+            {comp.categories.map((c, i) => (
+              <div key={c.id} id={`c-${c.id}`}>
+                {(i === 0 || comp.categories[i - 1].group !== c.group) && (
+                  <div className="border-b border-neutral-200 bg-[#f3e9e7] px-4 py-2 text-xs font-semibold uppercase tracking-wider text-[#8B1E0F]">{c.group}</div>
+                )}
+                <details className="group border-b border-neutral-100 last:border-0">
+                  <summary className="flex cursor-pointer list-none items-start gap-3 px-4 py-3 hover:bg-neutral-50">
+                    <span className="w-7 shrink-0 pt-0.5 text-right text-sm font-semibold tabular-nums text-neutral-400">{c.number}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium text-neutral-900">{c.name}</span>
+                      <span className="mt-0.5 block text-xs text-neutral-500">
+                        {FORMAT_LABEL[c.format]} · {yearsLabel(c.minAge, c.maxAge, year)}{c.dances ? ` · ${c.dances}` : ""}
+                        {c.day ? ` · ${dayLabel(c.day)}` : ""}{c.startTime ? ` ${c.startTime}` : ""}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-sm font-semibold tabular-nums text-neutral-900">{c.fee != null ? `${c.fee}${cur}` : "—"}</span>
+                  </summary>
+                  <div className="bg-neutral-50 px-4 pb-4 pt-2">
+                    <form action={updateCategory}>
+                      <input type="hidden" name="catId" value={c.id} />
+                      <div className="mb-3 w-24">
+                        <label className={label}>ნომერი</label>
+                        <input name="number" type="number" min={1} defaultValue={c.number} className={`${input} mt-1`} />
+                      </div>
+                      <CategoryFields year={year} days={days} c={c} />
+                      <button className="mt-3 rounded-xl bg-neutral-900 px-4 py-2 text-sm font-semibold text-white">შენახვა</button>
+                    </form>
+                    <form action={deleteCategory} className="mt-2">
+                      <input type="hidden" name="catId" value={c.id} />
+                      <button className="text-xs text-red-700 underline">კატეგორიის წაშლა</button>
+                    </form>
+                  </div>
+                </details>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Custom category */}
+      <details className="group rounded-2xl border border-neutral-200 bg-white shadow-sm">
+        <summary className="cursor-pointer list-none p-4 font-semibold text-neutral-900 md:p-5">+ კატეგორიის ხელით დამატება</summary>
+        <form action={addCategory} className="border-t border-neutral-100 p-4 md:p-5">
+          <input type="hidden" name="id" value={comp.id} />
+          <CategoryFields year={year} days={days} />
+          <button className="mt-4 rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white">დამატება</button>
+        </form>
+      </details>
+    </div>
+  );
+}
