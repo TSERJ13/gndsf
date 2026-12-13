@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireRole, RESULT_ADMINS } from "@/lib/rbac";
 import { currencySign, entryName, yearsLabel } from "@/lib/tournament";
-import { addGuestEntry, adminDeleteEntry, setClubPaid, togglePaid } from "./actions";
+import { FileSpreadsheet, FileText, Hash } from "lucide-react";
+import { addGuestEntry, adminDeleteEntry, assignStartNumbers, setClubPaid, togglePaid } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,7 @@ export default async function TournamentEntries({
   const cur = currencySign(comp.currency);
   const year = comp.startDate.getUTCFullYear();
   const q = `?by=${by}`;
+  const rep = `/portal/competitions/${comp.id}/report`;
 
   const total = regs.reduce((s, r) => s + (r.fee ?? 0), 0);
   const paid = regs.filter((r) => r.paid).reduce((s, r) => s + (r.fee ?? 0), 0);
@@ -67,7 +69,7 @@ export default async function TournamentEntries({
   const Row = ({ r, showClub, showCat }: { r: Reg; showClub?: boolean; showCat?: boolean }) => (
     <div id={`r-${r.id}`} className="flex items-start gap-3 px-4 py-2.5">
       <div className="min-w-0 flex-1">
-        <div className="text-sm font-medium text-neutral-900">{entryName(r)}{r.guestBirthYear ? <span className="font-normal text-neutral-400"> · {r.guestBirthYear}</span> : null}</div>
+        <div className="text-sm font-medium text-neutral-900">{r.startNumber ? <span className="mr-1.5 rounded bg-neutral-900 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-white">{r.startNumber}</span> : null}{entryName(r)}{r.guestBirthYear ? <span className="font-normal text-neutral-400"> · {r.guestBirthYear}</span> : null}</div>
         <div className="text-xs text-neutral-500">
           {showCat && <><span className="text-neutral-400">{r.category.number}.</span> {r.category.name}</>}
           {showCat && showClub && " · "}
@@ -98,7 +100,7 @@ export default async function TournamentEntries({
         <p className="mt-1 text-sm text-neutral-500">{comp.name}</p>
       </div>
 
-      {ok && <p className="rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">{ok === "guest" ? "სტუმარი დაემატა." : "შენახულია."}</p>}
+      {ok && <p className="rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">{ok === "guest" ? "სტუმარი დაემატა." : ok === "numbers" ? "სასტარტო ნომრები მიენიჭა." : "შენახულია."}</p>}
       {error && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">აირჩიეთ კატეგორია და ჩაწერეთ სახელი.</p>}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -114,6 +116,29 @@ export default async function TournamentEntries({
           </div>
         ))}
       </div>
+
+      <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
+        <h2 className="text-sm font-semibold text-neutral-900">ანგარიშები</h2>
+        <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
+          {[
+            ["startlist", "სასტარტო სია"],
+            ["clubs", "კლუბების ანგარიში"],
+            ["summary", "შემაჯამებელი"],
+          ].map(([k, l]) => (
+            <a key={k} href={`${rep}?type=${k}&inline=1`} target="_blank" rel="noopener" className="flex items-center gap-2 rounded-xl border border-neutral-200 px-3 py-2.5 text-sm font-medium text-neutral-800 hover:border-[#8B1E0F]/40 hover:bg-neutral-50">
+              <FileText size={18} className="shrink-0 text-[#8B1E0F]" />{l}
+            </a>
+          ))}
+          <a href={`${rep}?format=xlsx`} className="flex items-center gap-2 rounded-xl bg-green-700 px-3 py-2.5 text-sm font-medium text-white hover:bg-green-800">
+            <FileSpreadsheet size={18} className="shrink-0" />Excel (ყველაფერი)
+          </a>
+        </div>
+        <form action={assignStartNumbers} className="mt-3 flex flex-wrap items-center gap-2 border-t border-neutral-100 pt-3">
+          <input type="hidden" name="competitionId" value={comp.id} />
+          <button className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"><Hash size={14} />სასტარტო ნომრების მინიჭება</button>
+          <span className="text-[11px] text-neutral-400">ერთი ნომერი თითო მონაწილეს მთელ ტურნირზე (კლუბით, მერე სახელით). ხელახლა დაჭერა თავიდან დანომრავს.</span>
+        </form>
+      </section>
 
       <nav className="flex gap-1 rounded-xl bg-neutral-200/70 p-1 md:inline-flex">
         {tab("club", "კლუბებით")}
@@ -150,6 +175,10 @@ export default async function TournamentEntries({
                   <div className="font-semibold text-neutral-900">{c.name}</div>
                   <div className="text-xs text-neutral-500">{c.list.length} რეგისტრაცია · {c.sum}{cur}{c.paid ? ` · გადახდილი ${c.paid}${cur}` : ""}</div>
                 </div>
+                <div className="flex items-center gap-2">
+                {c.clubId && (
+                  <a href={`${rep}?type=clubs&club=${c.clubId}&inline=1`} target="_blank" rel="noopener" aria-label="კლუბის PDF" className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-200 text-[#8B1E0F] hover:bg-white"><FileText size={16} /></a>
+                )}
                 <form action={setClubPaid}>
                   <input type="hidden" name="competitionId" value={comp.id} />
                   <input type="hidden" name="clubId" value={c.clubId ?? ""} />
@@ -157,6 +186,7 @@ export default async function TournamentEntries({
                   <input type="hidden" name="paid" value={c.allPaid ? "0" : "1"} />
                   <button className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${c.allPaid ? "border border-neutral-300 text-neutral-600" : "bg-green-700 text-white"}`}>{c.allPaid ? "გადაუხდელად მონიშვნა" : "ყველა გადახდილია"}</button>
                 </form>
+                </div>
               </div>
               <div className="divide-y divide-neutral-100">{c.list.map((r) => <Row key={r.id} r={r} showCat />)}</div>
             </section>
