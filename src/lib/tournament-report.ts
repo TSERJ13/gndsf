@@ -12,6 +12,10 @@ export async function loadTournamentReport(id: string, clubId?: string | null) {
     include: { athlete: true, partner: true, club: true, category: true },
     orderBy: [{ category: { number: "asc" } }, { startNumber: "asc" }, { createdAt: "asc" }],
   });
+  const payments = await db.compPayment.findMany({
+    where: { competitionId: id, ...(clubId ? { clubId } : {}) },
+    orderBy: { paidAt: "asc" },
+  });
   const year = comp.startDate.getUTCFullYear();
   const cur = currencySign(comp.currency);
 
@@ -47,14 +51,19 @@ export async function loadTournamentReport(id: string, clubId?: string | null) {
         entries: list,
         people: new Set(list.map((r) => r.name)).size,
         total: list.reduce((s, r) => s + r.fee, 0),
-        paid: list.filter((r) => r.paid).reduce((s, r) => s + r.fee, 0),
+        // brought to the club by athletes
+        collected: list.filter((r) => r.paid).reduce((s, r) => s + r.fee, 0),
+        // handed over to the organizer
+        received: payments.filter((p) => (p.clubId ?? `g:${p.guestClub ?? ""}`) === k).reduce((s, p) => s + p.amount, 0),
       };
     })
+    .map((c) => ({ ...c, due: c.total - c.received }))
     .sort((a, b) => a.name.localeCompare(b.name, "ka"));
 
   const total = rows.reduce((s, r) => s + r.fee, 0);
-  const paid = rows.filter((r) => r.paid).reduce((s, r) => s + r.fee, 0);
-  return { comp, year, cur, rows, categories, clubs, total, paid, people: new Set(rows.map((r) => r.name)).size };
+  const collected = rows.filter((r) => r.paid).reduce((s, r) => s + r.fee, 0);
+  const received = payments.reduce((s, p) => s + p.amount, 0);
+  return { comp, year, cur, rows, categories, clubs, payments, total, collected, received, people: new Set(rows.map((r) => r.name)).size };
 }
 
 export type TournamentReport = NonNullable<Awaited<ReturnType<typeof loadTournamentReport>>>;

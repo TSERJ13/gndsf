@@ -8,27 +8,31 @@ import { requireRole, RESULT_ADMINS } from "@/lib/rbac";
 const back = (id: string, q = "") => `/portal/competitions/${id}/entries${q}`;
 const str = (v: FormDataEntryValue | null) => String(v ?? "").trim();
 
-export async function togglePaid(formData: FormData) {
-  await requireRole(RESULT_ADMINS);
-  const r = await db.compRegistration.findUniqueOrThrow({ where: { id: str(formData.get("regId")) } });
-  await db.compRegistration.update({ where: { id: r.id }, data: { paid: !r.paid } });
-  revalidatePath(back(r.competitionId));
-  redirect(back(r.competitionId, `${str(formData.get("q"))}#r-${r.id}`));
-}
-
-// Mark every entry of one club (or one guest studio) paid / unpaid.
-export async function setClubPaid(formData: FormData) {
-  await requireRole(RESULT_ADMINS);
+export async function addPayment(formData: FormData) {
+  const user = await requireRole(RESULT_ADMINS);
   const competitionId = str(formData.get("competitionId"));
-  const clubId = str(formData.get("clubId"));
-  const guestClub = str(formData.get("guestClub"));
-  const paid = formData.get("paid") === "1";
-  await db.compRegistration.updateMany({
-    where: clubId ? { competitionId, clubId } : { competitionId, clubId: null, guestClub: guestClub || null },
-    data: { paid },
+  const amount = Math.round(Number(str(formData.get("amount"))));
+  if (!Number.isFinite(amount) || amount <= 0) redirect(back(competitionId, "?error=amount"));
+  await db.compPayment.create({
+    data: {
+      competitionId,
+      clubId: str(formData.get("clubId")) || null,
+      guestClub: str(formData.get("guestClub")) || null,
+      amount,
+      method: str(formData.get("method")) === "TRANSFER" ? "TRANSFER" : "CASH",
+      note: str(formData.get("note")) || null,
+      createdById: user.id,
+    },
   });
   revalidatePath(back(competitionId));
-  redirect(back(competitionId, "?ok=1"));
+  redirect(back(competitionId, "?ok=pay"));
+}
+
+export async function deletePayment(formData: FormData) {
+  await requireRole(RESULT_ADMINS);
+  const p = await db.compPayment.delete({ where: { id: str(formData.get("payId")) }, select: { competitionId: true } });
+  revalidatePath(back(p.competitionId));
+  redirect(back(p.competitionId, "?ok=1"));
 }
 
 export async function adminDeleteEntry(formData: FormData) {

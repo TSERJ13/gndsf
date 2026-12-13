@@ -69,7 +69,7 @@ async function xlsx(r: NonNullable<Awaited<ReturnType<typeof loadTournamentRepor
     [
       { header: "კატ. №", width: 8 }, { header: "კატეგორია", width: 34 }, { header: "სასტ. №", width: 9 }, { header: "მონაწილე", width: 36 },
       { header: "GID", width: 16 }, { header: "დაბ. წელი", width: 12 }, { header: "კლუბი", width: 28 }, { header: `ფასი (${r.cur})`, width: 10 },
-      { header: "გადახდილი", width: 11 }, { header: "რეგისტრაციის დრო", width: 18 },
+      { header: "კლუბს მოუტანა", width: 14 }, { header: "რეგისტრაციის დრო", width: 18 },
     ],
     r.rows.map((e) => [e.catNo, e.catName, e.start, e.name, e.gid, e.birth, e.club, e.fee, e.paid ? "კი" : "არა", e.createdAt.toISOString().slice(0, 16).replace("T", " ")]),
   );
@@ -86,8 +86,13 @@ async function xlsx(r: NonNullable<Awaited<ReturnType<typeof loadTournamentRepor
   }
   sheet(
     "კლუბები",
-    [{ header: "კლუბი", width: 30 }, { header: "მონაწილე", width: 10 }, { header: "რეგისტრაცია", width: 12 }, { header: "ჯამი", width: 10 }, { header: "გადახდილი", width: 11 }, { header: "დარჩა", width: 10 }],
-    r.clubs.map((c) => [c.name, c.people, c.entries.length, c.total, c.paid, c.total - c.paid]),
+    [{ header: "კლუბი", width: 30 }, { header: "მონაწილე", width: 10 }, { header: "რეგისტრაცია", width: 12 }, { header: "ჯამი", width: 10 }, { header: "კლუბმა შეაგროვა", width: 16 }, { header: "ორგანიზატორმა მიიღო", width: 20 }, { header: "დარჩა", width: 10 }],
+    r.clubs.map((c) => [c.name, c.people, c.entries.length, c.total, c.collected, c.received, c.due]),
+  );
+  sheet(
+    "გადახდები",
+    [{ header: "თარიღი", width: 12 }, { header: "კლუბი", width: 30 }, { header: "თანხა", width: 10 }, { header: "როგორ", width: 12 }, { header: "შენიშვნა", width: 30 }],
+    r.payments.map((p) => [p.paidAt.toISOString().slice(0, 10), r.clubs.find((c) => c.key === (p.clubId ?? `g:${p.guestClub ?? ""}`))?.name ?? p.guestClub ?? "", p.amount, p.method === "TRANSFER" ? "გადარიცხვა" : "ნაღდი", p.note ?? ""]),
   );
   return Buffer.from(await wb.xlsx.writeBuffer());
 }

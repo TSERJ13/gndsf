@@ -4,8 +4,8 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/rbac";
 import { fmtDate } from "@/lib/labels";
 import { currencySign, eligible, genderOk, entryName, registrationIsOpen } from "@/lib/tournament";
-import { registerEntries, removeEntry } from "../actions";
-import { CalendarDays, Check, FileSpreadsheet, FileText, ChevronLeft, CircleAlert, CircleCheck, ClipboardList, Clock, ListChecks, MapPin, Trash2, UsersRound } from "lucide-react";
+import { registerEntries, removeEntry, toggleCollected } from "../actions";
+import { Banknote, CalendarDays, Check, Wallet, FileSpreadsheet, FileText, ChevronLeft, CircleAlert, CircleCheck, ClipboardList, Clock, ListChecks, MapPin, Trash2, UsersRound } from "lucide-react";
 import { PeoplePicker, type Person } from "./PeoplePicker";
 import { CategoryPicker } from "./CategoryPicker";
 
@@ -131,11 +131,14 @@ export default async function ClubTournament({
 
   const byPerson = [...new Map(mine.map((r) => [`${r.athleteId}|${r.partnerId ?? ""}`, r])).keys()].map((key) => {
     const list = mine.filter((r) => `${r.athleteId}|${r.partnerId ?? ""}` === key);
-    return { key, name: entryName({ athlete: list[0].athlete, partner: list[0].partner }), list };
+    return { key, athleteId: list[0].athleteId ?? "", partnerId: list[0].partnerId ?? "", name: entryName({ athlete: list[0].athlete, partner: list[0].partner }), list };
   });
 
   const total = mine.reduce((s, r) => s + (r.fee ?? 0), 0);
-  const paid = mine.filter((r) => r.paid).reduce((s, r) => s + (r.fee ?? 0), 0);
+  const collected = mine.filter((r) => r.paid).reduce((s, r) => s + (r.fee ?? 0), 0);
+  const payments = await db.compPayment.findMany({ where: { competitionId: id, clubId }, orderBy: { paidAt: "asc" } });
+  const handed = payments.reduce((s, p) => s + p.amount, 0);
+  const fmtShort = (d: Date) => new Intl.DateTimeFormat("ka-GE", { day: "numeric", month: "short", timeZone: "Asia/Tbilisi" }).format(d);
 
   return (
     <div className="space-y-6">
@@ -159,7 +162,7 @@ export default async function ClubTournament({
             {[
               ["რეგისტრაცია", String(mine.length)],
               ["ჯამი", `${total}${cur}`],
-              ["გადახდილი", `${paid}${cur}`],
+              ["შეგროვებული", `${collected}${cur}`],
             ].map(([l, v]) => (
               <div key={l} className="rounded-xl bg-white/10 px-3 py-2.5 backdrop-blur-sm">
                 <div className="text-[18px] font-bold leading-none tabular-nums">{v}</div>
@@ -219,6 +222,45 @@ export default async function ClubTournament({
         </>
       )}
 
+      {mine.length > 0 && (
+        <section id="money" className="scroll-mt-24 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm md:p-5">
+          <h2 className="flex items-center gap-2 text-[16px] font-bold text-neutral-900"><Wallet size={19} className="text-[#8B1E0F]" />თანხები</h2>
+          <div className="mt-3">
+            <div className="flex justify-between text-xs text-neutral-500">
+              <span>შეგროვებული ათლეტებისგან</span>
+              <span className="tabular-nums"><b className="text-neutral-900">{collected}</b> / {total}{cur}</span>
+            </div>
+            <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-neutral-100">
+              <div className="h-full rounded-full bg-green-600 transition-all" style={{ width: `${total ? Math.round((collected / total) * 100) : 0}%` }} />
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+            {[
+              ["ჯამი", total, "text-neutral-900"],
+              ["ორგანიზატორს გადაეცა", handed, "text-green-700"],
+              ["გადასაცემი", total - handed, total - handed > 0 ? "text-[#8B1E0F]" : "text-neutral-400"],
+            ].map(([l, v, cls]) => (
+              <div key={String(l)} className="rounded-xl bg-neutral-50 px-2 py-2.5">
+                <div className={`text-[17px] font-bold tabular-nums ${cls}`}>{v}{cur}</div>
+                <div className="mt-0.5 text-[11px] leading-tight text-neutral-500">{l}</div>
+              </div>
+            ))}
+          </div>
+          {payments.length > 0 && (
+            <div className="mt-3 divide-y divide-neutral-100 rounded-xl border border-neutral-100">
+              {payments.map((p) => (
+                <div key={p.id} className="flex items-center gap-3 px-3 py-2 text-sm">
+                  <Banknote size={16} className="shrink-0 text-green-700" />
+                  <span className="flex-1 text-neutral-700">{fmtShort(p.paidAt)} · {p.method === "TRANSFER" ? "გადარიცხვა" : "ნაღდი"}{p.note ? ` · ${p.note}` : ""}</span>
+                  <b className="tabular-nums">{p.amount}{cur}</b>
+                </div>
+              ))}
+            </div>
+          )}
+          <p className="mt-3 text-[11px] text-neutral-400">ქვემოთ თითოეულ ათლეტზე მონიშნეთ „მოიტანა“, როცა თანხას მოგიტანენ. ორგანიზატორისთვის გადაცემულ თანხას ორგანიზატორი ჩაწერს.</p>
+        </section>
+      )}
+
       <section>
         <div className="flex flex-wrap items-end justify-between gap-2">
           <h2 className="flex items-center gap-2 text-lg font-bold text-neutral-900"><ClipboardList size={20} className="text-[#8B1E0F]" />კლუბის რეგისტრაციები <span className="text-neutral-400">({mine.length})</span></h2>
@@ -236,15 +278,25 @@ export default async function ClubTournament({
           </div>
         ) : (
           <div className="mt-3 space-y-3">
-            {byPerson.map(({ key, name, list }) => (
-              <div key={key} className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+            {byPerson.map(({ key, athleteId, partnerId, name, list }) => {
+              const all = list.every((r) => r.paid);
+              return (
+              <div key={key} className={`overflow-hidden rounded-2xl border bg-white shadow-sm ${all ? "border-green-200" : "border-neutral-200"}`}>
                 <div className="flex items-center gap-3 border-b border-neutral-100 px-4 py-3">
                   <Avatar name={name} />
                   <span className="min-w-0 flex-1">
                     <span className="block text-[14px] font-semibold leading-snug text-neutral-900">{name}</span>
-                    <span className="block text-xs text-neutral-500">{list.length} კატეგორია</span>
+                    <span className="block text-xs text-neutral-500">{list.length} კატეგორია · <b className="tabular-nums text-neutral-800">{list.reduce((s, r) => s + (r.fee ?? 0), 0)}{cur}</b></span>
                   </span>
-                  <span className="shrink-0 text-[15px] font-bold tabular-nums text-neutral-900">{list.reduce((s, r) => s + (r.fee ?? 0), 0)}{cur}</span>
+                  <form action={toggleCollected} className="shrink-0">
+                    <input type="hidden" name="competitionId" value={comp.id} />
+                    <input type="hidden" name="athleteId" value={athleteId} />
+                    <input type="hidden" name="partnerId" value={partnerId} />
+                    <input type="hidden" name="paid" value={all ? "0" : "1"} />
+                    <button className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-semibold transition active:scale-95 ${all ? "bg-green-600 text-white" : "border border-neutral-300 bg-white text-neutral-700"}`}>
+                      {all ? <Check size={15} strokeWidth={3} /> : <Banknote size={15} />}{all ? "მოიტანა" : "მოიტანა?"}
+                    </button>
+                  </form>
                 </div>
                 <div className="divide-y divide-neutral-100">
                   {list.map((r) => (
@@ -254,9 +306,7 @@ export default async function ClubTournament({
                         {r.proName && <span className="text-neutral-500"> · {r.proName}</span>}
                       </div>
                       <span className="shrink-0 text-sm tabular-nums text-neutral-600">{r.fee != null ? `${r.fee}${cur}` : ""}</span>
-                      {r.paid ? (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-800"><Check size={12} />გადახდილი</span>
-                      ) : open ? (
+                      {open ? (
                         <form action={removeEntry} className="shrink-0">
                           <input type="hidden" name="regId" value={r.id} />
                           <button aria-label="წაშლა" className="flex h-8 w-8 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-red-50 hover:text-red-700"><Trash2 size={16} /></button>
@@ -266,7 +316,8 @@ export default async function ClubTournament({
                   ))}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>

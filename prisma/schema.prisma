@@ -162,6 +162,7 @@ model Club {
   transferRequestsTo   ClubTransferRequest[] @relation("TransferTo")
   signupRegistrations  ClubRegistration[]
   compRegistrations    CompRegistration[]
+  compPayments         CompPayment[]
   partnerships         Partnership[]         @relation("partnershipClub")
   secondPartnerships   Partnership[]         @relation("partnershipSecondClub")
 }
@@ -225,10 +226,34 @@ model Competition {
   registrationOpen     Boolean         @default(false)
   registrationDeadline DateTime?
   currency             String          @default("GEL")
+  // Organizer account (SEMINAR_ORGANIZER role) that runs this tournament
+  organizerId          String?
 
   events        CompEvent[]
   categories    CompCategory[]
   registrations CompRegistration[]
+  payments      CompPayment[]
+  organizer     User?              @relation("CompetitionOrganizer", fields: [organizerId], references: [id], onDelete: SetNull)
+}
+
+// Money a club handed over to the organizer (cash / transfer), possibly in parts.
+model CompPayment {
+  id            String   @id @default(uuid())
+  competitionId String
+  clubId        String?
+  guestClub     String?
+  amount        Int
+  method        String   @default("CASH") // CASH | TRANSFER
+  note          String?
+  paidAt        DateTime @default(now())
+  createdById   String?
+  createdAt     DateTime @default(now())
+
+  competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  club        Club?       @relation(fields: [clubId], references: [id], onDelete: SetNull)
+
+  @@index([competitionId])
+  @@index([clubId])
 }
 
 enum CategoryFormat {
@@ -291,6 +316,7 @@ model CompRegistration {
   guestClub      String?
   guestBirthYear Int?
   fee            Int?
+  // the athlete / parent brought the fee to the club (marked by the club)
   paid           Boolean  @default(false)
   startNumber    Int?
   registeredById String?
@@ -419,6 +445,7 @@ model User {
   authTokens          AuthToken[]
   deviceTokens        DeviceToken[]
   organizedSeminars   Seminar[]             @relation("SeminarOrganizer")
+  organizedComps      Competition[]         @relation("CompetitionOrganizer")
 }
 
 model News {

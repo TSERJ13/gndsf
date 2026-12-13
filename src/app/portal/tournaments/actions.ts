@@ -98,8 +98,20 @@ export async function removeEntry(formData: FormData) {
     include: { competition: { select: { registrationOpen: true, registrationDeadline: true } } },
   });
   if (!r || r.clubId !== clubId) redirect("/portal/tournaments");
-  if (!registrationIsOpen(r.competition) || r.paid) redirect(back(r.competitionId, "?error=locked"));
+  if (!registrationIsOpen(r.competition)) redirect(back(r.competitionId, "?error=locked"));
   await db.compRegistration.delete({ where: { id: regId } });
   revalidatePath(back(r.competitionId));
   redirect(back(r.competitionId, "?ok=removed"));
+}
+
+// Club marks that an athlete / couple brought the fee (all their entries at once).
+export async function toggleCollected(formData: FormData) {
+  const { clubId } = await clubManager();
+  const competitionId = String(formData.get("competitionId"));
+  const athleteId = String(formData.get("athleteId"));
+  const partnerId = String(formData.get("partnerId") ?? "") || null;
+  const paid = formData.get("paid") === "1";
+  await db.compRegistration.updateMany({ where: { competitionId, clubId, athleteId, partnerId }, data: { paid } });
+  revalidatePath(back(competitionId));
+  redirect(back(competitionId, "#money"));
 }
