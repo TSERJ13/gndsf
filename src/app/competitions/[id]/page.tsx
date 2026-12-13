@@ -76,6 +76,7 @@ export default async function CompetitionPage(props: {
   const totalSolos = comp.events.reduce((acc, ev) => acc + (ev.format === 'SOLO' ? ev.entries.length : 0), 0);
   const totalCouples = comp.events.reduce((acc, ev) => acc + (ev.format === 'COUPLE' ? ev.entries.length : 0), 0);
 
+  const FORMAT_EN: Record<string, string> = { SOLO: "Solo", COUPLE: "Couple", DUO: "Duo", PROAM: "Pro-Am" };
   const regOpen = comp.categories.length > 0 && registrationIsOpen(comp);
   const compName = t.lang === "en" && comp.nameEn ? comp.nameEn : comp.name;
   const fmtDeadline = (d: Date) => new Intl.DateTimeFormat(t.lang === "en" ? "en-GB" : "ka-GE", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tbilisi" }).format(d);
@@ -99,7 +100,6 @@ export default async function CompetitionPage(props: {
           isInformationActive={!eventId && tab === 'information'}
           isCategoriesActive={!eventId && tab === 'competitions' && comp.categories.length > 0}
           categoriesCount={comp.categories.length}
-          regOpen={regOpen}
         />
 
         {/* Main Content Area */}
@@ -138,11 +138,6 @@ export default async function CompetitionPage(props: {
               <Link href={`/competitions/${id}?tab=competitions`} className={`px-6 py-2.5 text-[15px] transition-colors cursor-pointer ${tab === 'competitions' ? 'font-bold text-black border-t-2 border-t-gray-300 border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black'}`}>
                 {t("კატეგორიები")}
               </Link>
-              {regOpen && (
-                <Link href={`/portal/tournaments/${id}`} className="ml-auto hidden self-center rounded-lg bg-[#7a1620] px-4 py-2 sm:inline-block text-[14px] font-bold text-white hover:opacity-90">
-                  {t("რეგისტრაცია →")}
-                </Link>
-              )}
             </div>
           )}
 
@@ -220,7 +215,7 @@ export default async function CompetitionPage(props: {
                                 <div className="text-[15px] font-semibold leading-snug text-black">{c.name}</div>
                                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                                   <span className="rounded-md bg-[#7a1620]/[0.08] px-2 py-0.5 text-[12px] font-semibold text-[#7a1620]">{yearsLabel(c.minAge, c.maxAge, compYear, t.lang)}</span>
-                                  {c.gender === "FEMALE" && <span className="rounded-md bg-pink-50 px-2 py-0.5 text-[12px] font-medium text-pink-700">{t("გოგონები")}</span>}
+                                  <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-[12px] font-semibold text-neutral-700">{FORMAT_EN[c.format]}</span>
                                   {c.dances.split(/\s+/).filter(Boolean).map((d, j) => (
                                     <span key={j} className="rounded border border-gray-200 px-1.5 py-px text-[11px] font-semibold text-gray-600">{d}</span>
                                   ))}
