@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireRole, REGISTRY_ADMINS, RESULT_ADMINS } from "@/lib/rbac";
@@ -66,6 +67,14 @@ export default async function CompetitionAdmin({
             {comp.city} · {fmtDate(comp.startDate)} · კოეფიციენტი ×{comp.pointsCoefficient}
           </p>
         </div>
+        {canManage && (
+          <Link
+            href={`/portal/competitions/${comp.id}/registration`}
+            className="rounded-xl border border-[#8B1E0F]/30 bg-white px-4 py-2 text-sm font-semibold text-[#8B1E0F] hover:bg-[#8B1E0F] hover:text-white"
+          >
+            კატეგორიები და რეგისტრაცია
+          </Link>
+        )}
         {canManage && !comp.isPublished && (
           <form action={publishCompetition}>
             <input type="hidden" name="id" value={comp.id} />
