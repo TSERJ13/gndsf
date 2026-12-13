@@ -76,7 +76,7 @@ export function CompetitionSidebar({
           href={`/competitions/${competitionId}?tab=competitions`}
           className={`flex items-center justify-between px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${isCategoriesActive ? "bg-black" : "bg-[#B83A14]"}`}
         >
-          {t("კატეგორიები და ფასები")}
+          {t("კატეგორიები")}
           <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px]">{categoriesCount}</span>
         </Link>
       )}
