@@ -135,7 +135,7 @@ export default async function ClubTournament({
         key: `X:${a.id}`,
         kind: "couple" as const,
         name: `${a.firstName} ${a.lastName}`,
-        sub: `${a.birthDate.getUTCFullYear()} · პარტნიორი არ ჰყავს — ჯერ დააწყვილეთ`,
+        sub: `${a.birthDate.getUTCFullYear()} · დასაწყვილებელი`,
         photos: [a.photoUrl],
         count: 0,
         disabled: true,
