@@ -134,6 +134,8 @@ model Athlete {
   transferRequests     ClubTransferRequest[]
   athleteEditRequests  AthleteEditRequest[]
   seminarRegistrations SeminarRegistration[]
+  compRegistrations    CompRegistration[]         @relation("compRegAthlete")
+  compPartnerRegs      CompRegistration[]         @relation("compRegPartner")
   seminarRequests      SeminarIndividualRequest[]
 
   @@index([lastName, firstName])
@@ -159,6 +161,7 @@ model Club {
   transferRequestsFrom ClubTransferRequest[] @relation("TransferFrom")
   transferRequestsTo   ClubTransferRequest[] @relation("TransferTo")
   signupRegistrations  ClubRegistration[]
+  compRegistrations    CompRegistration[]
   partnerships         Partnership[]         @relation("partnershipClub")
   secondPartnerships   Partnership[]         @relation("partnershipSecondClub")
 }
@@ -223,8 +226,9 @@ model Competition {
   registrationDeadline DateTime?
   currency             String          @default("GEL")
 
-  events     CompEvent[]
-  categories CompCategory[]
+  events        CompEvent[]
+  categories    CompCategory[]
+  registrations CompRegistration[]
 }
 
 enum CategoryFormat {
@@ -264,9 +268,41 @@ model CompCategory {
   startTime     String?
   createdAt     DateTime       @default(now())
 
-  competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  competition   Competition        @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  registrations CompRegistration[]
 
   @@index([competitionId])
+}
+
+// One entry of a soloist / couple / duo / Pro-Am pair in a tournament category.
+// Clubs register their own athletes; guests (foreign or non-member studios)
+// are typed in by an admin with guest* fields instead of athlete links.
+model CompRegistration {
+  id             String   @id @default(uuid())
+  competitionId  String
+  categoryId     String
+  clubId         String?
+  athleteId      String?
+  partnerId      String?
+  proName        String?
+  guestName      String?
+  guestClub      String?
+  guestBirthYear Int?
+  fee            Int?
+  paid           Boolean  @default(false)
+  startNumber    Int?
+  registeredById String?
+  createdAt      DateTime @default(now())
+
+  competition Competition  @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  category    CompCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  club        Club?        @relation(fields: [clubId], references: [id], onDelete: SetNull)
+  athlete     Athlete?     @relation("compRegAthlete", fields: [athleteId], references: [id], onDelete: Cascade)
+  partner     Athlete?     @relation("compRegPartner", fields: [partnerId], references: [id], onDelete: Cascade)
+
+  @@unique([categoryId, athleteId])
+  @@index([competitionId])
+  @@index([clubId])
 }
 
 // One judged category inside a competition: "Junior II · Latin · Couples"
