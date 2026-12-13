@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/rbac";
 import { fmtDate } from "@/lib/labels";
 import { currencySign, eligible, genderOk, entryName, registrationIsOpen } from "@/lib/tournament";
 import { registerEntries, removeEntry } from "../actions";
-import { CalendarDays, Check, ChevronLeft, CircleAlert, CircleCheck, ClipboardList, Clock, ListChecks, MapPin, Trash2, UsersRound } from "lucide-react";
+import { CalendarDays, Check, FileSpreadsheet, FileText, ChevronLeft, CircleAlert, CircleCheck, ClipboardList, Clock, ListChecks, MapPin, Trash2, UsersRound } from "lucide-react";
 import { PeoplePicker, type Person } from "./PeoplePicker";
 import { CategoryPicker } from "./CategoryPicker";
 
@@ -222,6 +222,12 @@ export default async function ClubTournament({
       <section>
         <div className="flex flex-wrap items-end justify-between gap-2">
           <h2 className="flex items-center gap-2 text-lg font-bold text-neutral-900"><ClipboardList size={20} className="text-[#8B1E0F]" />კლუბის რეგისტრაციები <span className="text-neutral-400">({mine.length})</span></h2>
+          {mine.length > 0 && (
+            <div className="flex gap-2">
+              <a href={`/portal/competitions/${comp.id}/report?inline=1`} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#8B1E0F] shadow-sm"><FileText size={15} />PDF</a>
+              <a href={`/portal/competitions/${comp.id}/report?format=xlsx`} className="inline-flex items-center gap-1.5 rounded-lg bg-green-700 px-3 py-1.5 text-xs font-semibold text-white shadow-sm"><FileSpreadsheet size={15} />Excel</a>
+            </div>
+          )}
         </div>
         {mine.length === 0 ? (
           <div className="mt-3 rounded-2xl border border-dashed border-neutral-300 bg-white/60 px-6 py-8 text-center">

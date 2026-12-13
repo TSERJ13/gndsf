@@ -61,3 +61,21 @@ export async function addGuestEntry(formData: FormData) {
   revalidatePath(back(competitionId));
   redirect(back(competitionId, "?ok=guest"));
 }
+
+// Give every participant (athlete / couple / guest) one start number for the
+// whole tournament, ordered by club then name. Re-running renumbers.
+export async function assignStartNumbers(formData: FormData) {
+  await requireRole(RESULT_ADMINS);
+  const competitionId = str(formData.get("competitionId"));
+  const regs = await db.compRegistration.findMany({
+    where: { competitionId },
+    include: { athlete: true, partner: true, club: true },
+  });
+  const keyOf = (r: (typeof regs)[number]) => (r.athleteId ? `${r.athleteId}|${r.partnerId ?? ""}|${r.proName ?? ""}` : `g:${r.guestName}|${r.guestClub ?? ""}`);
+  const label = (r: (typeof regs)[number]) => `${r.club?.name ?? r.guestClub ?? "~"}|${r.athlete ? `${r.athlete.lastName} ${r.athlete.firstName}` : r.guestName}`;
+  const keys = [...new Map(regs.map((r) => [keyOf(r), label(r)])).entries()].sort((a, b) => a[1].localeCompare(b[1], "ka"));
+  const num = new Map(keys.map(([k], i) => [k, i + 1]));
+  await db.$transaction(regs.map((r) => db.compRegistration.update({ where: { id: r.id }, data: { startNumber: num.get(keyOf(r)) } })));
+  revalidatePath(back(competitionId));
+  redirect(back(competitionId, "?ok=numbers"));
+}
