@@ -9,6 +9,8 @@ import {
 } from "@/lib/labels";
 import { CompetitionSidebar } from "./CompetitionSidebar";
 import { currencySign, registrationIsOpen, yearsLabel } from "@/lib/tournament";
+import { auth } from "@/auth";
+import { RESULT_ADMINS } from "@/lib/rbac";
 import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
@@ -77,6 +79,9 @@ export default async function CompetitionPage(props: {
   const totalCouples = comp.events.reduce((acc, ev) => acc + (ev.format === 'COUPLE' ? ev.entries.length : 0), 0);
 
   const FORMAT_EN: Record<string, string> = { SOLO: "Solo", COUPLE: "Couple", DUO: "Duo", PROAM: "Pro-Am" };
+  // Entry fees are shown only to signed-in clubs (and federation staff).
+  const viewer = (await auth())?.user as { role?: string } | undefined;
+  const showFees = !!viewer?.role && (viewer.role === "CLUB_MANAGER" || (RESULT_ADMINS as string[]).includes(viewer.role));
   const regOpen = comp.categories.length > 0 && registrationIsOpen(comp);
   const compName = t.lang === "en" && comp.nameEn ? comp.nameEn : comp.name;
   const fmtDeadline = (d: Date) => new Intl.DateTimeFormat(t.lang === "en" ? "en-GB" : "ka-GE", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tbilisi" }).format(d);
@@ -223,7 +228,7 @@ export default async function CompetitionPage(props: {
                                 </div>
                               </div>
                               <div className="shrink-0 text-right">
-                                {c.fee != null && <div className="text-[16px] font-bold tabular-nums text-black">{c.fee}{currencySign(comp.currency)}</div>}
+                                {showFees && c.fee != null && <div className="text-[16px] font-bold tabular-nums text-black">{c.fee}{currencySign(comp.currency)}</div>}
                                 {c._count.registrations > 0 && <div className="text-[11px] text-gray-500">{c._count.registrations} {t("რეგ.")}</div>}
                               </div>
                             </li>
