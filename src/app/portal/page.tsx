@@ -45,7 +45,7 @@ export default async function Dashboard() {
       scope
         ? safe(
             db.athlete.count({
-              where: { isActive: true, status: "APPROVED", asLeader: { none: { endDate: null } }, asFollower: { none: { endDate: null } }, ...inClub },
+              where: { isActive: true, status: "APPROVED", gender: "FEMALE", asLeader: { none: { endDate: null } }, asFollower: { none: { endDate: null } }, ...inClub },
             }),
             0,
           )
