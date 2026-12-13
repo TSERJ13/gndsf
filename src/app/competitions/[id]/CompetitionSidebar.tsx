@@ -16,12 +16,18 @@ export function CompetitionSidebar({
   events,
   activeEventId,
   competitionId,
-  isInformationActive
+  isInformationActive,
+  isCategoriesActive = false,
+  categoriesCount = 0,
+  regOpen = false,
 }: {
   events: SidebarEvent[];
   activeEventId: string | null;
   competitionId: string;
   isInformationActive: boolean;
+  isCategoriesActive?: boolean;
+  categoriesCount?: number;
+  regOpen?: boolean;
 }) {
   const t = useT();
   // Group events by age category
@@ -66,6 +72,26 @@ export function CompetitionSidebar({
       >
         {t("ინფორმაცია")}
       </Link>
+
+      {categoriesCount > 0 && (
+        <Link
+          href={`/competitions/${competitionId}?tab=competitions`}
+          className={`flex items-center justify-between px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${isCategoriesActive ? "bg-black" : "bg-[#B83A14]"}`}
+        >
+          {t("კატეგორიები და ფასები")}
+          <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px]">{categoriesCount}</span>
+        </Link>
+      )}
+
+      {regOpen && (
+        <Link
+          href={`/portal/tournaments/${competitionId}`}
+          className="flex items-center justify-between bg-[#1f7a3a] px-4 py-3.5 text-[12px] font-bold uppercase tracking-wider text-white transition-opacity hover:opacity-90"
+        >
+          {t("რეგისტრაცია")}
+          <span aria-hidden>→</span>
+        </Link>
+      )}
 
       {ageCategories.map((ageCategory) => {
         const isOpen = openGroup === ageCategory;

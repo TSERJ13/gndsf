@@ -91,6 +91,9 @@ export default async function CompetitionPage(props: {
           activeEventId={eventId || null}
           competitionId={id}
           isInformationActive={!eventId && tab === 'information'}
+          isCategoriesActive={!eventId && tab === 'competitions' && comp.categories.length > 0}
+          categoriesCount={comp.categories.length}
+          regOpen={regOpen}
         />
 
         {/* Main Content Area */}
@@ -126,6 +129,11 @@ export default async function CompetitionPage(props: {
               <Link href={`/competitions/${id}?tab=competitions`} className={`px-6 py-2.5 text-[15px] transition-colors cursor-pointer ${tab === 'competitions' ? 'font-bold text-black border-t-2 border-t-gray-300 border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black'}`}>
                 {t("კატეგორიები")}
               </Link>
+              {regOpen && (
+                <Link href={`/portal/tournaments/${id}`} className="ml-auto hidden self-center rounded-lg bg-[#1f7a3a] px-4 py-2 sm:inline-block text-[14px] font-bold text-white hover:opacity-90">
+                  {t("რეგისტრაცია →")}
+                </Link>
+              )}
             </div>
           )}
 
@@ -141,7 +149,7 @@ export default async function CompetitionPage(props: {
                   <strong>{t("ორგანიზატორი:")}</strong>{" "}{t("საქართველოს სპორტცეკვების ეროვნული ფედერაცია (სსცეფ)")}
                 </p>
                 <p className="mt-6 text-black">
-                  {t("ჯამში მონაწილეობს")}{" "}<strong>{totalSolos}{" "}{t("სოლო სპორტსმენი")}</strong>{" "}{t("და")}<strong>{totalCouples}{" "}{t("წყვილი")}</strong>.
+                  {t("ჯამში მონაწილეობს")}{" "}<strong>{totalSolos}{" "}{t("სოლო სპორტსმენი")}</strong>{" "}{t("და")}{" "}<strong>{totalCouples}{" "}{t("წყვილი")}</strong>.
                 </p>
               </div>
             </section>
@@ -151,7 +159,7 @@ export default async function CompetitionPage(props: {
           {!activeEvent && tab === 'competitions' && (
             <section className="mb-16">
               <p className="text-[14px] text-black mb-6">
-                {t("ჯამში მონაწილეობს")}{" "}<strong>{totalSolos}{" "}{t("სოლო სპორტსმენი")}</strong>{" "}{t("და")}<strong>{totalCouples}{" "}{t("წყვილი")}</strong>.
+                {t("ჯამში მონაწილეობს")}{" "}<strong>{totalSolos}{" "}{t("სოლო სპორტსმენი")}</strong>{" "}{t("და")}{" "}<strong>{totalCouples}{" "}{t("წყვილი")}</strong>.
               </p>
               
               <h2 className="text-[20px] font-bold text-black mb-4">
