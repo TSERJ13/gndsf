@@ -1,0 +1,98 @@
+"use client";
+
+import { useState } from "react";
+import { useFormStatus } from "react-dom";
+
+export type Option = { id: string; number: number; name: string; group: string; meta: string; fee: number | null; format: string; done: boolean };
+
+function Submit({ count, sum, cur }: { count: number; sum: number; cur: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      disabled={count === 0 || pending}
+      className="flex w-full items-center justify-between gap-3 rounded-xl bg-[#8B1E0F] px-5 py-3.5 text-white shadow-lg transition active:scale-[0.99] disabled:bg-neutral-300 disabled:shadow-none"
+    >
+      <span className="text-left text-sm leading-tight">
+        {count === 0 ? "მონიშნეთ კატეგორია" : <>{count} კატეგორია<br /><b className="text-base tabular-nums">{sum}{cur}</b></>}
+      </span>
+      <span className="text-[15px] font-semibold">{pending ? "იგზავნება…" : "რეგისტრაცია →"}</span>
+    </button>
+  );
+}
+
+// Step 2: tap categories; a sticky bar shows how many and the total.
+export function CategoryPicker({
+  options,
+  cur,
+  duoPartners,
+}: {
+  options: Option[];
+  cur: string;
+  duoPartners: { id: string; name: string }[];
+}) {
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const toggle = (id: string) => setPicked((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const chosen = options.filter((o) => picked.has(o.id));
+  const sum = chosen.reduce((s, o) => s + (o.fee ?? 0), 0);
+  const needPro = chosen.some((o) => o.format === "PROAM");
+  const needDuo = chosen.some((o) => o.format === "DUO");
+  const groups = [...new Set(options.map((o) => o.group))];
+  const input = "mt-1 w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-[16px] outline-none focus:border-[#8B1E0F]";
+
+  return (
+    <div>
+      <div className="space-y-4">
+        {groups.map((g) => (
+          <div key={g}>
+            <div className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-wider text-[#8B1E0F]">{g}</div>
+            <div className="space-y-2">
+              {options.filter((o) => o.group === g).map((o) => {
+                const on = picked.has(o.id);
+                return (
+                  <label
+                    key={o.id}
+                    className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 transition ${
+                      o.done ? "cursor-default border-green-200 bg-green-50" : on ? "border-[#8B1E0F] bg-[#8B1E0F]/[0.06] ring-1 ring-[#8B1E0F]" : "border-neutral-200 bg-white active:bg-neutral-50"
+                    }`}
+                  >
+                    <input type="checkbox" name="cat" value={o.id} checked={on} disabled={o.done} onChange={() => toggle(o.id)} className="sr-only" />
+                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 text-sm font-bold ${o.done ? "border-green-600 bg-green-600 text-white" : on ? "border-[#8B1E0F] bg-[#8B1E0F] text-white" : "border-neutral-300 text-transparent"}`}>✓</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[15px] font-medium leading-snug text-neutral-900">{o.name}</span>
+                      <span className="block text-xs text-neutral-500">{o.done ? "უკვე დარეგისტრირებულია" : o.meta}</span>
+                    </span>
+                    <span className="shrink-0 text-[15px] font-semibold tabular-nums text-neutral-900">{o.fee != null ? `${o.fee}${cur}` : ""}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {needPro && (
+        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3">
+          <label className="block text-sm font-medium text-neutral-800">Pro-Am: პროფესიონალი პარტნიორი</label>
+          <input name="proName" required placeholder="სახელი გვარი" className={input} />
+        </div>
+      )}
+      {needDuo && (
+        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3">
+          <label className="block text-sm font-medium text-neutral-800">დუეტი: მეორე ათლეტი</label>
+          <select name="duoPartner" required defaultValue="" className={input}>
+            <option value="">— აირჩიეთ —</option>
+            {duoPartners.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </select>
+        </div>
+      )}
+
+      {chosen.length > 0 ? (
+        <div className="sticky bottom-[calc(70px+env(safe-area-inset-bottom))] z-10 mt-5 md:bottom-4">
+          <Submit count={chosen.length} sum={sum} cur={cur} />
+        </div>
+      ) : (
+        <p className="mt-4 text-center text-xs text-neutral-400">შეეხეთ კატეგორიას მოსანიშნად</p>
+      )}
+    </div>
+  );
+}
