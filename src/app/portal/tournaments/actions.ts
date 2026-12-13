@@ -58,6 +58,8 @@ export async function registerEntries(formData: FormData) {
   } else {
     if (!mine.has(id)) redirect(back(competitionId, "?error=who"));
     const a = await db.athlete.findUniqueOrThrow({ where: { id }, select: { birthDate: true, gender: true } });
+    // boys dance in couples only
+    if (a.gender !== "FEMALE") redirect(back(competitionId, "?error=who"));
     soloGender = a.gender;
     athleteId = id;
     olderBirthYear = a.birthDate.getUTCFullYear();
