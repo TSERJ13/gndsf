@@ -27,6 +27,8 @@ export type DocFacts = {
   birthDate?: string; // YYYY-MM-DD
   expiryDate?: string; // YYYY-MM-DD
   docNumber?: string;
+  // personal / national ID number of the holder (Georgian: 11 digits)
+  personalNumber?: string;
   nameMatches?: boolean | null;
   // names exactly as printed on the document (native script and Latin line)
   docFirstName?: string;
@@ -89,11 +91,11 @@ export async function analyzeDocument(
       (athlete.citizenshipName ? `, citizenship: ${athlete.citizenshipName}` : "") +
       ".\nNames must match EXACTLY, letter by letter (only a different alphabet on the same document line may differ); any different letter or a different form of the name (e.g. ELENE vs ELENIKO) is NOT a match." +
       "\nRead the document and answer with ONLY this JSON (use null when not visible/not applicable):\n" +
-      '{"found": true|false, "birthDate": "YYYY-MM-DD"|null, "expiryDate": "YYYY-MM-DD"|null, "docNumber": string|null, ' +
+      '{"found": true|false, "birthDate": "YYYY-MM-DD"|null, "expiryDate": "YYYY-MM-DD"|null, "docNumber": string|null, "personalNumber": string|null, ' +
       '"firstName": string|null, "lastName": string|null, "firstNameLatin": string|null, "lastNameLatin": string|null, ' +
       '"nameMatches": true|false|null, "nationalityMatches": true|false|null, "photoMatches": true|false|null}\n' +
       "firstName/lastName = given name and surname copied EXACTLY as printed in the document's native script (e.g. Georgian); firstNameLatin/lastNameLatin = as printed in Latin letters, if the document has them; " +
-      "birthDate = date of birth; expiryDate = date the document expires (null if it has none); docNumber = passport/ID document number; " +
+      "birthDate = date of birth; expiryDate = date the document expires (null if it has none); docNumber = passport/ID document (card) number; personalNumber = the holder's personal/national identification number (Georgian documents: the 11-digit პირადი ნომერი / Personal No; foreign documents: personal/national ID number if printed, else null) — copy digits exactly; " +
       "nameMatches = whether the person's name on the document is the registered athlete; nationalityMatches = whether citizenship on the document equals the registered citizenship; " +
       "photoMatches = be STRICT: true only if face shape, eyes, nose, mouth, ears and hairline clearly belong to the same person; false if they look like different people or you are not confident; null only if there is no profile photo or no face on the document. Dates are often DD.MM.YYYY or like 12 AUG 2013.";
     parts.push({ text: promptText });
@@ -132,6 +134,7 @@ export async function analyzeDocument(
         birthDate: iso(parsed.birthDate),
         expiryDate: iso(parsed.expiryDate),
         docNumber: typeof parsed.docNumber === "string" ? parsed.docNumber : undefined,
+        personalNumber: str(p.personalNumber),
         nameMatches: typeof parsed.nameMatches === "boolean" ? parsed.nameMatches : null,
         docFirstName: str(p.firstName),
         docLastName: str(p.lastName),
@@ -225,13 +228,22 @@ export function decideVerification(
     } else lines.push(`✓ ვადა მოქმედია: ${fmt(exp)}-მდე`);
   }
 
-  if (f.docNumber) {
-    const pn = athlete.personalNumber;
-    if (pn && norm(pn) === norm(f.docNumber)) lines.push(`✓ ნომერი ემთხვევა: ${f.docNumber}`);
-    else if (pn && athlete.citizenshipName && !/^\d{11}$/.test(pn)) {
-      lines.push(`– დოკუმენტის ნომერი: ${f.docNumber} (ბაზაში: ${pn})`);
-    } else lines.push(`– დოკუმენტის ნომერი: ${f.docNumber}`);
+  // Personal number: compared exactly with the registry. Georgians are checked
+  // against the 11-digit personal number; foreigners may be registered with a
+  // personal ID or a passport number, so either one on the document counts.
+  const pn = athlete.personalNumber?.trim();
+  const onDoc = [f.personalNumber, f.docNumber].filter(Boolean) as string[];
+  if (pn) {
+    const hit = onDoc.find((v) => norm(v) === norm(pn));
+    if (hit) lines.push(`✓ პირადი ნომერი ემთხვევა: ${hit}`);
+    else if (onDoc.length) {
+      bad = true;
+      lines.push(`⚠ პირადი ნომერი არ ემთხვევა — დოკუმენტში: ${f.personalNumber ?? f.docNumber} · ბაზაში: ${pn}`);
+    } else lines.push("– პირადი ნომერი დოკუმენტში ვერ მოიძებნა");
+  } else if (onDoc.length) {
+    lines.push(`– ბაზაში პირადი ნომერი არ არის · დოკუმენტში: ${f.personalNumber ?? f.docNumber}`);
   }
+  if (f.docNumber && f.docNumber !== f.personalNumber) lines.push(`– დოკუმენტის ნომერი: ${f.docNumber}`);
 
   return {
     status: bad ? "MISMATCH" : "MATCH",
