@@ -228,6 +228,8 @@ model Competition {
   currency             String          @default("GEL")
   // Organizer account (SEMINAR_ORGANIZER role) that runs this tournament
   organizerId          String?
+  supporters           String?
+  supportersEn         String?
 
   events        CompEvent[]
   categories    CompCategory[]

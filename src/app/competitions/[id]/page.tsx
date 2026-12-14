@@ -27,9 +27,9 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
 }
 
 const TYPE_LABELS: Record<string, string> = {
-  REGIONAL: "Regional",
-  NATIONAL: "National",
-  INTERNATIONAL: "International",
+  REGIONAL: "რეგიონული",
+  NATIONAL: "ეროვნული",
+  INTERNATIONAL: "საერთაშორისო",
 };
 
 // e.g. "08/07/2026"
@@ -216,6 +216,9 @@ export default async function CompetitionPage(props: {
                   <strong>{t("ტიპი:")}</strong> {t(TYPE_LABELS[comp.type])}<br/>
                   {comp.categories.length > 0 && <><strong>{t("რეგისტრაციის ბოლო ვადა:")}</strong> {comp.registrationDeadline ? fmtDeadline(comp.registrationDeadline) : t("დაზუსტდება")}<br/></>}
                   <strong>{t("ორგანიზატორი:")}</strong>{" "}{t("საქართველოს სპორტცეკვების ეროვნული ფედერაცია (სსცეფ)")}
+                  {(t.lang === "en" && comp.supportersEn ? comp.supportersEn : comp.supporters) && (
+                    <><br /><strong>{t("მხარდამჭერი:")}</strong> {t.lang === "en" && comp.supportersEn ? comp.supportersEn : comp.supporters}</>
+                  )}
                 </p>
                 <p className="mt-6 text-black">
                   {t("ჯამში მონაწილეობს")}{" "}<strong>{totalSolos}{" "}{t("სოლო სპორტსმენი")}</strong>{" "}{t("და")}{" "}<strong>{totalCouples}{" "}{t("წყვილი")}</strong>.
