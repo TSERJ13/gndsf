@@ -12,6 +12,17 @@ type SidebarEvent = {
   format: string;
 };
 
+// Each age section opens in its own shade so the levels read apart.
+const SUB_SHADES = [
+  ["bg-[#7a1620]", "bg-[#8a2430]"],
+  ["bg-[#5b2a5e]", "bg-[#6a356d]"],
+  ["bg-[#1f4e6e]", "bg-[#285c7f]"],
+  ["bg-[#2f5d44]", "bg-[#386b4f]"],
+  ["bg-[#8a5a1c]", "bg-[#9a6826]"],
+  ["bg-[#4a4a4a]", "bg-[#585858]"],
+  ["bg-[#6b3b23]", "bg-[#7a462b]"],
+];
+
 export function CompetitionSidebar({
   events,
   activeEventId,
@@ -77,7 +88,7 @@ export function CompetitionSidebar({
           isInformationActive ? "bg-black" : "bg-[#B83A14]"
         }`}
       >
-        {t("ინფორმაცია")}
+        Information
       </Link>
 
       {categoriesCount > 0 && (
@@ -85,11 +96,20 @@ export function CompetitionSidebar({
           href={`/competitions/${competitionId}?tab=competitions`}
           className={`flex items-center justify-between px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${isCategoriesActive ? "bg-black" : "bg-[#B83A14]"}`}
         >
-          {t("კატეგორიები")}
+          All categories
           <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px]">{categoriesCount}</span>
         </Link>
       )}
-      {ageGroups.map((g) => {
+      {hasResults && (
+        <Link
+          href={`/competitions/${competitionId}?tab=standings`}
+          className={`block px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${isResultsActive ? "bg-black" : "bg-[#B83A14]"}`}
+        >
+          Results
+        </Link>
+      )}
+
+      {ageGroups.map((g, gi) => {
         const isOpen = openAge === g.key;
         return (
           <div key={g.key} className="flex flex-col gap-[2px]">
@@ -108,7 +128,7 @@ export function CompetitionSidebar({
                   <Link
                     key={c.id}
                     href={`/competitions/${competitionId}?tab=competitions&cat=${c.id}`}
-                    className={`block px-6 py-3 text-[11px] font-bold uppercase tracking-wider text-white transition-colors hover:opacity-90 ${activeCat === c.id ? "bg-[#3d3d3d]" : i % 2 === 0 ? "bg-[#cda25f]" : "bg-[#ba904c]"}`}
+                    className={`block border-l-4 px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-white transition-colors hover:brightness-110 ${activeCat === c.id ? "border-[#e8b04a] bg-[#2b2b2b]" : `border-transparent ${SUB_SHADES[gi % SUB_SHADES.length][i % 2]}`}`}
                   >
                     {c.name}
                     <span className="mt-0.5 block text-[10px] font-semibold normal-case tracking-normal text-white/75">{c.group}</span>
@@ -120,14 +140,6 @@ export function CompetitionSidebar({
         );
       })}
 
-      {hasResults && (
-        <Link
-          href={`/competitions/${competitionId}?tab=standings`}
-          className={`block px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${isResultsActive ? "bg-black" : "bg-[#B83A14]"}`}
-        >
-          {t("შედეგები")}
-        </Link>
-      )}
 
 
       {ageCategories.map((ageCategory) => {

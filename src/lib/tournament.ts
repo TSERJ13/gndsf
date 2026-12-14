@@ -64,13 +64,13 @@ export function entryName(r: { athlete?: P; partner?: P; proName?: string | null
 // (Basic) groups are entry-level warm-ups, not real competitions, so they
 // are left out of these sections (they stay in the full list).
 export const AGE_BUCKETS = [
-  { key: "juvenile", label: "იუვენალები" },
-  { key: "junior", label: "იუნიორები" },
-  { key: "youth", label: "ახალგაზრდები (Youth)" },
-  { key: "rising", label: "Rising Stars" },
-  { key: "adult", label: "ზრდასრულები (Adults)" },
-  { key: "proam", label: "Pro-Am" },
-  { key: "stage", label: "Stage Dance" },
+  { key: "juvenile", label: "იუვენალები", en: "Juveniles" },
+  { key: "junior", label: "იუნიორები", en: "Juniors" },
+  { key: "youth", label: "ახალგაზრდები (Youth)", en: "Youth" },
+  { key: "rising", label: "Rising Stars", en: "Rising Stars" },
+  { key: "adult", label: "ზრდასრულები (Adults)", en: "Adults" },
+  { key: "proam", label: "Pro-Am", en: "Pro-Am" },
+  { key: "stage", label: "Stage Dance", en: "Stage Dance" },
 ] as const;
 export type AgeBucket = (typeof AGE_BUCKETS)[number]["key"];
 

@@ -100,7 +100,8 @@ export default async function CompetitionPage(props: {
   const fmtDayShort = (d: Date) => new Intl.DateTimeFormat(t.lang === "en" ? "en-GB" : "ka-GE", { day: "numeric", month: "long", timeZone: "UTC" }).format(d);
   const daysLeft = comp.registrationDeadline ? Math.floor((comp.registrationDeadline.getTime() - Date.now()) / 86400000) : null;
   const regTotal = comp.categories.reduce((n, c) => n + c._count.registrations, 0);
-  const ageGroups = AGE_BUCKETS.map((b) => ({ key: b.key, label: t(b.label), items: comp.categories.filter((c) => ageBucket(c) === b.key).map((c) => ({ id: c.id, name: c.name, group: c.group })) })).filter((b) => b.items.length > 0);
+  // The side menu is the results navigation and stays in English (as on WDSF pages).
+  const ageGroups = AGE_BUCKETS.map((b) => ({ key: b.key, label: b.en, items: comp.categories.filter((c) => ageBucket(c) === b.key).map((c) => ({ id: c.id, name: c.name, group: c.group })) })).filter((b) => b.items.length > 0);
   const oneCat = comp.categories.find((c) => c.id === searchParams.cat) ?? null;
   const ageKey = oneCat ? ageBucket(oneCat) : null;
   const shownCats = oneCat ? [oneCat] : comp.categories;
@@ -307,6 +308,26 @@ export default async function CompetitionPage(props: {
                         </ul>
                       </details>
                     ))}
+                    {oneCat && oneCat.resultsPublished && oneCat.registrations.length > 0 && (
+                      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+                        <div className="border-b border-gray-200 bg-[#2b2b2b] px-4 py-3 text-[13px] font-bold uppercase tracking-wider text-white">Results</div>
+                        <ol className="divide-y divide-gray-100">
+                          {oneCat.registrations.map((r) => {
+                            const medal = r.place === 1 ? "bg-[#d4a017] text-white" : r.place === 2 ? "bg-[#a7a9ac] text-white" : r.place === 3 ? "bg-[#b0703c] text-white" : "bg-gray-100 text-gray-700";
+                            return (
+                              <li key={r.id} className="flex items-center gap-3 px-4 py-2.5">
+                                <span className={`flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full px-1.5 text-[13px] font-bold tabular-nums ${medal}`}>{r.placeTo ? `${r.place}-${r.placeTo}` : r.place}</span>
+                                <span className="min-w-0 flex-1">
+                                  <span className="block text-[15px] font-semibold leading-snug text-black">{entryName(r)}</span>
+                                  <span className="block text-[12px] text-gray-500">{r.club?.name ?? r.guestClub ?? ""}</span>
+                                </span>
+                                {r.startNumber ? <span className="shrink-0 text-[12px] tabular-nums text-gray-400">#{r.startNumber}</span> : null}
+                              </li>
+                            );
+                          })}
+                        </ol>
+                      </div>
+                    )}
                   </div>
                 )}
                 {displayEvents.length === 0 && comp.categories.length === 0 && (
