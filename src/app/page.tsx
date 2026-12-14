@@ -26,11 +26,22 @@ export default async function Home() {
         orderBy: { publishedAt: "desc" },
         take: 8,
       }),
-      db.calendarEvent.findMany({
-        where: { date: { gte: new Date(Date.now() - 864e5) } },
-        orderBy: { date: "asc" },
-        take: 5,
-      }),
+      (async () => {
+        // Calendar entries + competitions, the same way /calendar merges them
+        // (an entry on the same day and in the same city as a competition is that competition).
+        const since = new Date(Date.now() - 864e5);
+        const [manual, comps] = await Promise.all([
+          db.calendarEvent.findMany({ where: { date: { gte: since } }, orderBy: { date: "asc" } }),
+          db.competition.findMany({ where: { startDate: { gte: since } }, orderBy: { startDate: "asc" } }),
+        ]);
+        const fromComps = comps.map((c) => ({ id: c.id, title: c.name, titleEn: c.nameEn, city: c.city, date: c.startDate, isIntl: c.type === "INTERNATIONAL", link: `/competitions/${c.id}` }));
+        const key = (d: Date, city: string | null) => `${d.toISOString().slice(0, 10)}|${(city ?? "").trim()}`;
+        const taken = new Set(fromComps.map((c) => key(c.date, c.city)));
+        const titles = new Set(fromComps.map((c) => c.title.toLowerCase()));
+        return [...fromComps, ...manual.filter((e) => !taken.has(key(e.date, e.city)) && !titles.has(e.title.toLowerCase()))]
+          .sort((x, y) => x.date.getTime() - y.date.getTime())
+          .slice(0, 5);
+      })(),
     ]);
   } catch (err) {
     console.error("Failed to load news/events for home page:", err);
@@ -90,7 +101,7 @@ export default async function Home() {
                   style={{ backgroundColor: colors[eventKind(e)] }}
                 >
                   <span className="text-[12.5px] font-semibold leading-snug tracking-wide md:text-[14px]">
-                    {e.title} {e.city && `- ${e.city}`}
+                    {t.lang === "en" && e.titleEn ? e.titleEn : e.title} {e.city && `- ${t(e.city)}`}
                   </span>
 
                   {eventKind(e) !== "congress" && (
