@@ -44,7 +44,9 @@ export async function loadUpcoming(): Promise<{ competitions: AppEvent[]; federa
   ]);
   const fromComps: AppEvent[] = comps.map((c) => ({ id: c.id, title: c.name, titleEn: c.nameEn, city: c.city, date: c.startDate, isIntl: c.type === "INTERNATIONAL" }));
   const seen = new Set(fromComps.map((c) => c.title.toLowerCase()));
-  const all = [...fromComps, ...manual.filter((e) => !seen.has(e.title.toLowerCase())).map((e) => ({ id: e.id, title: e.title, titleEn: e.titleEn, city: e.city, date: e.date, isIntl: e.isIntl }))]
+  // same day + same city as a competition = the same tournament
+  const dayCity = new Set(fromComps.map((c) => `${c.date.toISOString().slice(0, 10)}|${(c.city ?? "").trim()}`));
+  const all = [...fromComps, ...manual.filter((e) => !seen.has(e.title.toLowerCase()) && !dayCity.has(`${e.date.toISOString().slice(0, 10)}|${(e.city ?? "").trim()}`)).map((e) => ({ id: e.id, title: e.title, titleEn: e.titleEn, city: e.city, date: e.date, isIntl: e.isIntl }))]
     .sort((a, b) => a.date.getTime() - b.date.getTime());
   return { competitions: all.filter((e) => !isFederationEvent(e.title)), federation: all.filter((e) => isFederationEvent(e.title)) };
 }
