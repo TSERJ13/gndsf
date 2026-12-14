@@ -3,14 +3,14 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireRole, RESULT_ADMINS } from "@/lib/rbac";
+import { requireCompAccess } from "@/lib/compAccess";
 
 const back = (id: string, q = "") => `/portal/competitions/${id}/entries${q}`;
 const str = (v: FormDataEntryValue | null) => String(v ?? "").trim();
 
 export async function addPayment(formData: FormData) {
-  const user = await requireRole(RESULT_ADMINS);
   const competitionId = str(formData.get("competitionId"));
+  const { user } = await requireCompAccess(competitionId);
   const amount = Math.round(Number(str(formData.get("amount"))));
   if (!Number.isFinite(amount) || amount <= 0) redirect(back(competitionId, "?error=amount"));
   await db.compPayment.create({
@@ -29,22 +29,26 @@ export async function addPayment(formData: FormData) {
 }
 
 export async function deletePayment(formData: FormData) {
-  await requireRole(RESULT_ADMINS);
-  const p = await db.compPayment.delete({ where: { id: str(formData.get("payId")) }, select: { competitionId: true } });
+  const payId = str(formData.get("payId"));
+  const p = await db.compPayment.findUniqueOrThrow({ where: { id: payId }, select: { competitionId: true } });
+  await requireCompAccess(p.competitionId);
+  await db.compPayment.delete({ where: { id: payId } });
   revalidatePath(back(p.competitionId));
   redirect(back(p.competitionId, "?ok=1"));
 }
 
 export async function adminDeleteEntry(formData: FormData) {
-  await requireRole(RESULT_ADMINS);
-  const r = await db.compRegistration.delete({ where: { id: str(formData.get("regId")) }, select: { competitionId: true } });
+  const regId = str(formData.get("regId"));
+  const r = await db.compRegistration.findUniqueOrThrow({ where: { id: regId }, select: { competitionId: true } });
+  await requireCompAccess(r.competitionId);
+  await db.compRegistration.delete({ where: { id: regId } });
   revalidatePath(back(r.competitionId));
   redirect(back(r.competitionId, `${str(formData.get("q"))}`));
 }
 
 export async function addGuestEntry(formData: FormData) {
-  const user = await requireRole(RESULT_ADMINS);
   const competitionId = str(formData.get("competitionId"));
+  const { user } = await requireCompAccess(competitionId);
   const categoryId = str(formData.get("categoryId"));
   const guestName = str(formData.get("guestName"));
   if (!categoryId || !guestName) redirect(back(competitionId, "?error=guest"));
@@ -69,8 +73,8 @@ export async function addGuestEntry(formData: FormData) {
 // Give every participant (athlete / couple / guest) one start number for the
 // whole tournament, ordered by club then name. Re-running renumbers.
 export async function assignStartNumbers(formData: FormData) {
-  await requireRole(RESULT_ADMINS);
   const competitionId = str(formData.get("competitionId"));
+  await requireCompAccess(competitionId);
   const regs = await db.compRegistration.findMany({
     where: { competitionId },
     include: { athlete: true, partner: true, club: true },

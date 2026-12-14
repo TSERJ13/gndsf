@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireRole, RESULT_ADMINS } from "@/lib/rbac";
+import { requireCompAccess } from "@/lib/compAccess";
 import { fmtDate } from "@/lib/labels";
 import { FORMAT_LABEL, GENDER_LABEL, birthYears, competitionDays, yearsLabel } from "@/lib/tournament";
 import { addCategory, addFromLibrary, deleteCategory, renumber, saveRegSettings, updateCategory } from "./actions";
@@ -86,8 +86,8 @@ export default async function TournamentRegistration({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ ok?: string; error?: string; n?: string }>;
 }) {
-  await requireRole(RESULT_ADMINS);
   const { id } = await params;
+  const { access } = await requireCompAccess(id);
   const { ok, error, n } = await searchParams;
 
   const comp = await db.competition.findUnique({
@@ -96,6 +96,9 @@ export default async function TournamentRegistration({
   });
   if (!comp) notFound();
   const templates = await db.categoryTemplate.findMany({ orderBy: { sortOrder: "asc" } });
+  const organizers = access === "manage"
+    ? await db.user.findMany({ where: { role: "SEMINAR_ORGANIZER", isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true, email: true } })
+    : [];
 
   const year = comp.startDate.getUTCFullYear();
   const days = competitionDays(comp.startDate, comp.endDate);
@@ -106,7 +109,7 @@ export default async function TournamentRegistration({
   return (
     <div className="space-y-6">
       <div>
-        <Link href={`/portal/competitions/${comp.id}`} className="text-sm text-neutral-500 hover:text-neutral-900">← {comp.name}</Link>
+        <Link href={access === "manage" ? `/portal/competitions/${comp.id}` : "/portal/tournaments"} className="text-sm text-neutral-500 hover:text-neutral-900">← {access === "manage" ? comp.name : "ტურნირები"}</Link>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-[24px] font-bold leading-tight text-neutral-900">ტურნირის კატეგორიები</h1>
           <Link href={`/portal/competitions/${comp.id}/entries`} className="rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
@@ -142,6 +145,16 @@ export default async function TournamentRegistration({
               <option value="USD">$ დოლარი</option>
             </select>
           </div>
+          {access === "manage" && (
+            <div className="md:col-span-3">
+              <label className={label}>ორგანიზატორი (ხედავს და მართავს მხოლოდ ამ ტურნირს)</label>
+              <select name="organizerId" defaultValue={comp.organizerId ?? ""} className={`${input} mt-1`}>
+                <option value="">— არ არის მიბმული —</option>
+                {organizers.map((o) => <option key={o.id} value={o.id}>{o.name}{o.email ? ` · ${o.email}` : ""}</option>)}
+              </select>
+              <p className="mt-1 text-[11px] text-neutral-400">ანგარიში ჯერ შექმენით: მომხმარებლები → ახალი → როლი „ორგანიზატორი“. ერთი ორგანიზატორი შეიძლება რამდენიმე ტურნირს და სემინარს მართავდეს.</p>
+            </div>
+          )}
         </div>
         <button className="mt-4 rounded-xl bg-neutral-900 px-4 py-2 text-sm font-semibold text-white">შენახვა</button>
       </form>
