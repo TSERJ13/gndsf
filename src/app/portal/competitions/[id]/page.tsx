@@ -163,7 +163,7 @@ export default async function CompetitionAdmin({
                     {ev.format === "COUPLE"
                       ? couples.map((p) => (
                           <option key={p.id} value={`P:${p.id}`}>
-                            {p.leader.lastName} · {p.follower.lastName}
+                            {p.leader.firstName} {p.leader.lastName} · {p.follower.firstName} {p.follower.lastName}
                           </option>
                         ))
                       : soloists.filter((a) => a.gender === "FEMALE").map((a) => (
@@ -203,7 +203,7 @@ export default async function CompetitionAdmin({
                       <tr key={e.id}>
                         <td className="px-4 py-2.5 font-medium">
                           {e.partnership
-                            ? `${e.partnership.leader.lastName} · ${e.partnership.follower.lastName}`
+                            ? `${e.partnership.leader.firstName} ${e.partnership.leader.lastName} · ${e.partnership.follower.firstName} ${e.partnership.follower.lastName}`
                             : `${e.athlete?.firstName} ${e.athlete?.lastName}`}
                         </td>
                         <td className="px-4 py-2.5 text-neutral-600">

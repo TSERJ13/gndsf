@@ -121,7 +121,7 @@ export default async function AdminPartnerships({
                 </div>
                 <div className="p-5 flex-1 flex flex-col">
                   <div className="font-bold text-[16px] text-black mb-1">
-                    {p.leader.lastName} & {p.follower.lastName}
+                    {p.leader.firstName} {p.leader.lastName} & {p.follower.firstName} {p.follower.lastName}
                   </div>
                   <div className="text-[13px] text-gray-500 mb-4 tabular-nums">
                     {[p.club?.name, p.secondClub?.name].filter(Boolean).join(" · ") || "—"} · {fmtDate(p.startDate)}-დან
@@ -176,7 +176,7 @@ export default async function AdminPartnerships({
                 </div>
                 <div className="p-5 flex-1 flex flex-col">
                   <div className="font-bold text-[16px] text-gray-600 mb-1">
-                    {p.leader.lastName} & {p.follower.lastName}
+                    {p.leader.firstName} {p.leader.lastName} & {p.follower.firstName} {p.follower.lastName}
                   </div>
                   <div className="text-[13px] text-gray-400 mb-4 tabular-nums">
                     {fmtDate(p.startDate)} – {p.endDate ? fmtDate(p.endDate) : ""}
