@@ -44,6 +44,7 @@ export const ICONS: Record<string, React.ElementType> = {
   "/portal/transfers": ArrowRightLeft,
   "/portal/clubs": Building2,
   "/portal/competitions": Trophy,
+  "/portal/tournaments": Trophy,
   "/portal/news": Newspaper,
   "/portal/calendar": CalendarDays,
   "/portal/seminars": GraduationCap,

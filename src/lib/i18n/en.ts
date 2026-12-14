@@ -529,4 +529,6 @@ export const EN: Record<string, string> = {
   "ზუგდიდი": "Zugdidi",
   "გორი": "Gori",
   "თელავი": "Telavi",
+  "ათლეტის დამატება": "Add athlete",
+  "საიტი": "Website",
 };
