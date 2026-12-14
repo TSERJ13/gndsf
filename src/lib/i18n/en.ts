@@ -536,4 +536,7 @@ export const EN: Record<string, string> = {
   "ახალგაზრდები (Youth)": "Youth",
   "ზრდასრულები (Adults)": "Adults",
   "ყველა კატეგორია": "All categories",
+  "ეროვნული": "National",
+  "რეგიონული": "Regional",
+  "მხარდამჭერი:": "Supported by:",
 };

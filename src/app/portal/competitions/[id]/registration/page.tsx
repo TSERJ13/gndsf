@@ -145,6 +145,16 @@ export default async function TournamentRegistration({
               <option value="USD">$ დოლარი</option>
             </select>
           </div>
+          <div className="md:col-span-3 grid gap-3 md:grid-cols-2">
+            <div>
+              <label className={label}>მხარდამჭერი (საჯარო გვერდზე)</label>
+              <input name="supporters" defaultValue={comp.supporters ?? ""} placeholder="მაგ. საქართველოს სპორტის სამინისტრო" className={`${input} mt-1`} />
+            </div>
+            <div>
+              <label className={label}>მხარდამჭერი (ინგლისურად)</label>
+              <input name="supportersEn" defaultValue={comp.supportersEn ?? ""} placeholder="e.g. Ministry of Sport of Georgia" className={`${input} mt-1`} />
+            </div>
+          </div>
           {access === "manage" && (
             <div className="md:col-span-3">
               <label className={label}>ორგანიზატორი (ხედავს და მართავს მხოლოდ ამ ტურნირს)</label>

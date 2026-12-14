@@ -34,6 +34,7 @@ export async function saveRegSettings(formData: FormData) {
       // typed as Tbilisi time (UTC+4)
       registrationDeadline: deadline ? new Date(`${deadline}:00+04:00`) : null,
       currency: ["GEL", "EUR", "USD"].includes(currency) ? currency : "GEL",
+      ...(formData.has("supporters") ? { supporters: str(formData.get("supporters")) || null, supportersEn: str(formData.get("supportersEn")) || null } : {}),
       // only federation admins choose the organizer
       ...(access === "manage" && formData.has("organizerId")
         ? { organizerId: str(formData.get("organizerId")) || null }
