@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import type { CategoryFormat } from "@prisma/client";
 import { db } from "@/lib/db";
-import { requireRole, RESULT_ADMINS } from "@/lib/rbac";
+import { requireCompAccess } from "@/lib/compAccess";
 import { agesFromYears } from "@/lib/tournament";
 
 const FORMATS: CategoryFormat[] = ["SOLO", "COUPLE", "DUO", "PROAM"];
@@ -23,8 +23,8 @@ async function compYear(id: string) {
 }
 
 export async function saveRegSettings(formData: FormData) {
-  await requireRole(RESULT_ADMINS);
   const id = str(formData.get("id"));
+  const { access } = await requireCompAccess(id);
   const deadline = str(formData.get("registrationDeadline"));
   const currency = str(formData.get("currency"));
   await db.competition.update({
@@ -34,6 +34,10 @@ export async function saveRegSettings(formData: FormData) {
       // typed as Tbilisi time (UTC+4)
       registrationDeadline: deadline ? new Date(`${deadline}:00+04:00`) : null,
       currency: ["GEL", "EUR", "USD"].includes(currency) ? currency : "GEL",
+      // only federation admins choose the organizer
+      ...(access === "manage" && formData.has("organizerId")
+        ? { organizerId: str(formData.get("organizerId")) || null }
+        : {}),
     },
   });
   revalidatePath(back(id));
@@ -41,8 +45,8 @@ export async function saveRegSettings(formData: FormData) {
 }
 
 export async function addFromLibrary(formData: FormData) {
-  await requireRole(RESULT_ADMINS);
   const id = str(formData.get("id"));
+  await requireCompAccess(id);
   const ids = formData.getAll("tpl").map(String);
   if (!ids.length) redirect(back(id, "?error=pick"));
   const [tpls, existing] = await Promise.all([
@@ -89,8 +93,8 @@ function fields(formData: FormData, year: number) {
 }
 
 export async function addCategory(formData: FormData) {
-  await requireRole(RESULT_ADMINS);
   const id = str(formData.get("id"));
+  await requireCompAccess(id);
   const data = fields(formData, await compYear(id));
   if (!data.name) redirect(back(id, "?error=name"));
   const last = await db.compCategory.aggregate({ where: { competitionId: id }, _max: { number: true } });
@@ -100,9 +104,9 @@ export async function addCategory(formData: FormData) {
 }
 
 export async function updateCategory(formData: FormData) {
-  await requireRole(RESULT_ADMINS);
   const catId = str(formData.get("catId"));
   const cat = await db.compCategory.findUniqueOrThrow({ where: { id: catId }, select: { competitionId: true } });
+  await requireCompAccess(cat.competitionId);
   const data = fields(formData, await compYear(cat.competitionId));
   if (!data.name) redirect(back(cat.competitionId, "?error=name"));
   const number = int(formData.get("number"));
@@ -112,17 +116,18 @@ export async function updateCategory(formData: FormData) {
 }
 
 export async function deleteCategory(formData: FormData) {
-  await requireRole(RESULT_ADMINS);
   const catId = str(formData.get("catId"));
-  const cat = await db.compCategory.delete({ where: { id: catId }, select: { competitionId: true } });
+  const cat = await db.compCategory.findUniqueOrThrow({ where: { id: catId }, select: { competitionId: true } });
+  await requireCompAccess(cat.competitionId);
+  await db.compCategory.delete({ where: { id: catId } });
   revalidatePath(back(cat.competitionId));
   redirect(back(cat.competitionId, "?ok=deleted"));
 }
 
 // Number the categories 1..n in the current order (group, then number).
 export async function renumber(formData: FormData) {
-  await requireRole(RESULT_ADMINS);
   const id = str(formData.get("id"));
+  await requireCompAccess(id);
   const cats = await db.compCategory.findMany({ where: { competitionId: id }, orderBy: [{ number: "asc" }, { createdAt: "asc" }], select: { id: true } });
   await db.$transaction(cats.map((c, i) => db.compCategory.update({ where: { id: c.id }, data: { number: i + 1 } })));
   revalidatePath(back(id));

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronRight, Clock, MapPin, Trophy } from "lucide-react";
 import { db } from "@/lib/db";
-import { requireUser } from "@/lib/rbac";
+import { requireAnyUser } from "@/lib/rbac";
 import { registrationIsOpen } from "@/lib/tournament";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,8 @@ export const metadata = { title: "ტურნირები · პანელ
 const fmt = (d: Date, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("ka-GE", { ...o, timeZone: "Asia/Tbilisi" }).format(d);
 
 export default async function ClubTournaments() {
-  const user = await requireUser();
+  const user = await requireAnyUser();
+  if (user.role === "SEMINAR_ORGANIZER") return <OrganizerTournaments userId={user.id} />;
   if (user.role !== "CLUB_MANAGER" || !user.clubId) redirect("/portal/competitions");
   const since = new Date(Date.now() - 2 * 86400_000);
   const comps = await db.competition.findMany({
@@ -68,6 +69,52 @@ export default async function ClubTournaments() {
               </Link>
             );
           })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Organizer: only the tournaments assigned to them.
+async function OrganizerTournaments({ userId }: { userId: string }) {
+  const comps = await db.competition.findMany({
+    where: { organizerId: userId },
+    orderBy: { startDate: "desc" },
+    include: { _count: { select: { registrations: true, categories: true } } },
+  });
+  return (
+    <div className="space-y-5">
+      <header className="flex items-center gap-3.5">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#8B1E0F] text-white shadow-sm">
+          <Trophy size={22} />
+        </span>
+        <div>
+          <h1 className="text-[24px] font-bold leading-tight text-neutral-900">ჩემი ტურნირები</h1>
+          <p className="text-[13px] text-neutral-500">ტურნირები, რომლებიც თქვენ გაქვთ მიბმული</p>
+        </div>
+      </header>
+      {comps.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500">ჯერ ტურნირი არ გაქვთ მიბმული.</p>
+      ) : (
+        <div className="grid gap-3 md:grid-cols-2">
+          {comps.map((c) => (
+            <div key={c.id} className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-semibold text-neutral-900">{c.name}</div>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-[12.5px] text-neutral-500">
+                    <span className="inline-flex items-center gap-1"><MapPin size={13} />{c.city}</span>
+                    <span>{fmt(c.startDate, { day: "numeric", month: "long", year: "numeric" })}</span>
+                  </div>
+                </div>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${registrationIsOpen(c) ? "bg-green-100 text-green-800" : "bg-neutral-100 text-neutral-500"}`}>{registrationIsOpen(c) ? "ღიაა" : "დახურულია"}</span>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <Link href={`/portal/competitions/${c.id}/entries`} className="rounded-xl bg-[#8B1E0F] px-3 py-2.5 text-center text-sm font-semibold text-white">რეგისტრაციები ({c._count.registrations})</Link>
+                <Link href={`/portal/competitions/${c.id}/registration`} className="rounded-xl border border-neutral-300 px-3 py-2.5 text-center text-sm font-semibold text-neutral-800">კატეგორიები ({c._count.categories})</Link>
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </div>

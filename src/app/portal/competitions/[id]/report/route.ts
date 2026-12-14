@@ -1,6 +1,6 @@
 import ExcelJS from "exceljs";
 import { auth } from "@/auth";
-import { RESULT_ADMINS } from "@/lib/rbac";
+import { compAccess } from "@/lib/compAccess";
 import { loadTournamentReport } from "@/lib/tournament-report";
 import { buildTournamentPdf, type TournamentPdfKind } from "@/lib/pdf/tournament-pdf";
 
@@ -16,7 +16,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const session = await auth();
   const user = session?.user as { role: string; clubId?: string | null } | undefined;
   const { id } = await params;
-  const admin = !!user && (RESULT_ADMINS as string[]).includes(user.role);
+  const { id: compId } = await params;
+  const admin = !!user && !!(await compAccess(user as never, compId));
   const club = user?.role === "CLUB_MANAGER" && user.clubId ? user.clubId : null;
   if (!admin && !club) return new Response("Forbidden", { status: 403 });
 

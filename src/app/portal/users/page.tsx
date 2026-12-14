@@ -15,7 +15,7 @@ const ROLE_LABELS: Record<string, string> = {
   GENERAL_SECRETARY: "გენ. მდივანი",
   REGIONAL_REP: "რეგიონული წარმ.",
   CLUB_MANAGER: "კლუბის მენეჯერი",
-  SEMINAR_ORGANIZER: "სემინარის ორგანიზატორი",
+  SEMINAR_ORGANIZER: "ორგანიზატორი",
   ATHLETE: "სპორტსმენი",
 };
 
@@ -405,7 +405,7 @@ export default async function AdminUsers({
                 <option value="VICE_PRESIDENT">ვიცე-პრეზიდენტი</option>
                 <option value="REGIONAL_REP">რეგიონული წარმომადგენელი</option>
                 <option value="CLUB_MANAGER">კლუბის მენეჯერი</option>
-                <option value="SEMINAR_ORGANIZER">სემინარის ორგანიზატორი (მხოლოდ თავისი სემინარი)</option>
+                <option value="SEMINAR_ORGANIZER">ორგანიზატორი (მხოლოდ თავისი სემინარი / ტურნირი)</option>
               </select>
             </div>
             <div>

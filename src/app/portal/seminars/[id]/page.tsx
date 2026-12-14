@@ -795,7 +795,7 @@ export default async function AdminSeminar({
         <label className={`${label} md:col-span-2`}>აღწერა<textarea name="description" rows={3} defaultValue={s.description ?? ""} className={input} /></label>
         <label className={`${label} md:col-span-2`}>ორგანიზატორი (ხედავს მხოლოდ ამ სემინარს)
           <FormSelect name="organizerId" defaultValue={s.organizerId ?? ""} options={[{ value: "", label: "— არ არის მიბმული —" }, ...organizers.map((o) => ({ value: o.id, label: `${o.name} · ${o.email}` }))]} />
-          <span className="mt-1 block normal-case tracking-normal text-neutral-400">ანგარიში ჯერ შექმენით: მომხმარებლები → ახალი თანამშრომელი → როლი „სემინარის ორგანიზატორი“.</span>
+          <span className="mt-1 block normal-case tracking-normal text-neutral-400">ანგარიში ჯერ შექმენით: მომხმარებლები → ახალი თანამშრომელი → როლი „ორგანიზატორი“.</span>
         </label>
         <div className="flex flex-wrap gap-6 text-sm md:col-span-2">
           <label className="flex items-center gap-2"><input type="checkbox" name="isPublished" defaultChecked={s.isPublished} /> გამოქვეყნებული (საჯაროდ ჩანს)</label>

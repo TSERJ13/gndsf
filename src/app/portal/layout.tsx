@@ -11,7 +11,7 @@ const ROLE_LABELS: Record<string, string> = {
   GENERAL_SECRETARY: "გენერალური მდივანი",
   REGIONAL_REP: "რეგიონული წარმომადგენელი",
   CLUB_MANAGER: "კლუბის მენეჯერი",
-  SEMINAR_ORGANIZER: "სემინარის ორგანიზატორი",
+  SEMINAR_ORGANIZER: "ორგანიზატორი",
 };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -95,11 +95,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <div className="flex min-w-0 items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/brand/logo-header@2x.png" alt="GNDSF" className="h-8 w-auto" />
-              <div className="min-w-0 leading-tight">
+              <div className="hidden min-w-0 leading-tight sm:block">
                 <div className="text-sm font-semibold">GNDSF</div>
-                <div className="truncate text-[11px] text-neutral-500">სემინარის ორგანიზატორი</div>
+                <div className="truncate text-[11px] text-neutral-500">ორგანიზატორი</div>
               </div>
             </div>
+            <nav className="flex items-center gap-1 text-sm font-medium">
+              <a href="/portal/seminars" className="rounded-lg px-2.5 py-1.5 text-neutral-700 hover:bg-neutral-100">სემინარები</a>
+              <a href="/portal/tournaments" className="rounded-lg px-2.5 py-1.5 text-neutral-700 hover:bg-neutral-100">ტურნირები</a>
+            </nav>
             <div className="flex items-center gap-3">
               <span className="hidden max-w-[220px] truncate text-xs text-neutral-500 sm:block">{user.email}</span>
               <form action="/api/logout" method="post">

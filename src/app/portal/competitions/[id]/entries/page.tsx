@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireRole, RESULT_ADMINS } from "@/lib/rbac";
+import { requireCompAccess } from "@/lib/compAccess";
 import { currencySign, entryName, yearsLabel } from "@/lib/tournament";
 import { Banknote, FileSpreadsheet, FileText, Hash, Trash2 } from "lucide-react";
 import { addGuestEntry, addPayment, adminDeleteEntry, assignStartNumbers, deletePayment } from "./actions";
@@ -31,8 +31,8 @@ export default async function TournamentEntries({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ by?: string; ok?: string; error?: string }>;
 }) {
-  await requireRole(RESULT_ADMINS);
   const { id } = await params;
+  await requireCompAccess(id);
   const { by = "club", ok, error } = await searchParams;
   const { comp, regs, payments } = await load(id);
   if (!comp) notFound();
