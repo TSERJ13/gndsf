@@ -109,9 +109,10 @@ async function OrganizerTournaments({ userId }: { userId: string }) {
                 </div>
                 <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${registrationIsOpen(c) ? "bg-green-100 text-green-800" : "bg-neutral-100 text-neutral-500"}`}>{registrationIsOpen(c) ? "ღიაა" : "დახურულია"}</span>
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-2">
+              <div className="mt-3 grid grid-cols-3 gap-2">
                 <Link href={`/portal/competitions/${c.id}/entries`} className="rounded-xl bg-[#8B1E0F] px-3 py-2.5 text-center text-sm font-semibold text-white">რეგისტრაციები ({c._count.registrations})</Link>
                 <Link href={`/portal/competitions/${c.id}/registration`} className="rounded-xl border border-neutral-300 px-3 py-2.5 text-center text-sm font-semibold text-neutral-800">კატეგორიები ({c._count.categories})</Link>
+                <Link href={`/portal/competitions/${c.id}/results`} className="rounded-xl border border-neutral-300 px-3 py-2.5 text-center text-sm font-semibold text-neutral-800">შედეგები</Link>
               </div>
             </div>
           ))}

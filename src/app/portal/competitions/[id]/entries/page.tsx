@@ -96,7 +96,10 @@ export default async function TournamentEntries({
     <div className="space-y-6">
       <div>
         <Link href={`/portal/competitions/${comp.id}/registration`} className="text-sm text-neutral-500 hover:text-neutral-900">← კატეგორიები</Link>
-        <h1 className="mt-2 text-[24px] font-bold leading-tight text-neutral-900">რეგისტრაციები</h1>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-[24px] font-bold leading-tight text-neutral-900">რეგისტრაციები</h1>
+          <Link href={`/portal/competitions/${comp.id}/results`} className="rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">შედეგები →</Link>
+        </div>
         <p className="mt-1 text-sm text-neutral-500">{comp.name}</p>
       </div>
 

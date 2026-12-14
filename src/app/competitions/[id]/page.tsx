@@ -8,7 +8,7 @@ import {
   fmtDate as fmtDateBase,
 } from "@/lib/labels";
 import { CompetitionSidebar } from "./CompetitionSidebar";
-import { currencySign, registrationIsOpen, yearsLabel } from "@/lib/tournament";
+import { currencySign, entryName, registrationIsOpen, yearsLabel } from "@/lib/tournament";
 import { auth } from "@/auth";
 import { RESULT_ADMINS } from "@/lib/rbac";
 import { getT } from "@/lib/i18n/server";
@@ -47,12 +47,22 @@ export default async function CompetitionPage(props: {
   const searchParams = await props.searchParams;
   const { id } = params;
   const { eventId } = searchParams;
-  const tab = searchParams.tab || (eventId ? 'results' : 'competitions');
+  const tabParam = searchParams.tab;
 
   const comp = await db.competition.findUnique({
     where: { id },
     include: {
-      categories: { orderBy: [{ number: "asc" }, { createdAt: "asc" }], include: { _count: { select: { registrations: true } } } },
+      categories: {
+        orderBy: [{ number: "asc" }, { createdAt: "asc" }],
+        include: {
+          _count: { select: { registrations: true } },
+          registrations: {
+            where: { place: { not: null } },
+            orderBy: [{ place: "asc" }, { startNumber: "asc" }],
+            include: { athlete: true, partner: true, club: true },
+          },
+        },
+      },
       events: {
         orderBy: [{ ageCategory: "asc" }, { discipline: "asc" }, { format: "asc" }],
         include: {
@@ -82,6 +92,8 @@ export default async function CompetitionPage(props: {
   // Entry fees are shown only to signed-in clubs (and federation staff).
   const viewer = (await auth())?.user as { role?: string } | undefined;
   const showFees = !!viewer?.role && (viewer.role === "CLUB_MANAGER" || (RESULT_ADMINS as string[]).includes(viewer.role));
+  const published = comp.categories.filter((c) => c.resultsPublished && c.registrations.length > 0);
+  const tab = tabParam || (eventId ? 'results' : published.length > 0 && comp.events.length === 0 ? 'standings' : 'competitions');
   const regOpen = comp.categories.length > 0 && registrationIsOpen(comp);
   const compName = t.lang === "en" && comp.nameEn ? comp.nameEn : comp.name;
   const fmtDeadline = (d: Date) => new Intl.DateTimeFormat(t.lang === "en" ? "en-GB" : "ka-GE", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tbilisi" }).format(d);
@@ -103,6 +115,8 @@ export default async function CompetitionPage(props: {
           activeEventId={eventId || null}
           competitionId={id}
           isInformationActive={!eventId && tab === 'information'}
+          hasResults={published.length > 0}
+          isResultsActive={!eventId && tab === 'standings'}
           isCategoriesActive={!eventId && tab === 'competitions' && comp.categories.length > 0}
           categoriesCount={comp.categories.length}
         />
@@ -136,14 +150,53 @@ export default async function CompetitionPage(props: {
 
           {/* Top Tabs */}
           {!activeEvent && (
-            <div className="flex border-b border-gray-300 mb-8">
-              <Link href={`/competitions/${id}?tab=information`} className={`px-6 py-2.5 text-[15px] transition-colors cursor-pointer ${tab === 'information' ? 'font-bold text-black border-t-2 border-t-gray-300 border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black'}`}>
+            <div className="flex overflow-x-auto border-b border-gray-300 mb-8">
+              <Link href={`/competitions/${id}?tab=information`} className={`shrink-0 whitespace-nowrap px-4 py-2.5 text-[15px] transition-colors cursor-pointer md:px-6 ${tab === 'information' ? 'font-bold text-black border-t-2 border-t-gray-300 border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black'}`}>
                 {t("ინფორმაცია")}
               </Link>
-              <Link href={`/competitions/${id}?tab=competitions`} className={`px-6 py-2.5 text-[15px] transition-colors cursor-pointer ${tab === 'competitions' ? 'font-bold text-black border-t-2 border-t-gray-300 border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black'}`}>
+              <Link href={`/competitions/${id}?tab=competitions`} className={`shrink-0 whitespace-nowrap px-4 py-2.5 text-[15px] transition-colors cursor-pointer md:px-6 ${tab === 'competitions' ? 'font-bold text-black border-t-2 border-t-gray-300 border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black'}`}>
                 {t("კატეგორიები")}
               </Link>
+              {published.length > 0 && (
+                <Link href={`/competitions/${id}?tab=standings`} className={`shrink-0 whitespace-nowrap px-4 py-2.5 text-[15px] transition-colors cursor-pointer md:px-6 ${tab === 'standings' ? 'font-bold text-black border-t-2 border-t-gray-300 border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black'}`}>
+                  {t("შედეგები")}
+                </Link>
+              )}
             </div>
+          )}
+
+          {/* Tournament results per category (published ones only) */}
+          {!activeEvent && tab === 'standings' && (
+            <section className="mb-16 space-y-6">
+              {published.map((c) => (
+                <div key={c.id} className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+                  <div className="flex items-center justify-between gap-3 border-b border-gray-200 bg-[#f7f3f1] px-4 py-3">
+                    <div className="min-w-0">
+                      <h3 className="text-[15px] font-bold text-black">{c.number}. {c.name}</h3>
+                      <div className="text-[12px] text-gray-500">{c.group} · {yearsLabel(c.minAge, c.maxAge, compYear, t.lang)}</div>
+                    </div>
+                    <span className="shrink-0 text-[12px] font-semibold text-gray-500">{c.registrations.length}</span>
+                  </div>
+                  <ol className="divide-y divide-gray-100">
+                    {c.registrations.map((r) => {
+                      const medal = r.place === 1 ? "bg-[#d4a017] text-white" : r.place === 2 ? "bg-[#a7a9ac] text-white" : r.place === 3 ? "bg-[#b0703c] text-white" : "bg-gray-100 text-gray-700";
+                      return (
+                        <li key={r.id} className="flex items-center gap-3 px-4 py-2.5">
+                          <span className={`flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full px-1.5 text-[13px] font-bold tabular-nums ${medal}`}>
+                            {r.placeTo ? `${r.place}-${r.placeTo}` : r.place}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-[15px] font-semibold leading-snug text-black">{entryName(r)}</span>
+                            <span className="block text-[12px] text-gray-500">{r.club?.name ?? r.guestClub ?? ""}</span>
+                          </span>
+                          {r.startNumber ? <span className="shrink-0 text-[12px] tabular-nums text-gray-400">#{r.startNumber}</span> : null}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </div>
+              ))}
+            </section>
           )}
 
           {/* Contact and Information Tab */}

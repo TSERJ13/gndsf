@@ -280,20 +280,21 @@ model CategoryTemplate {
 
 // A category offered at one tournament (copied from the library, editable).
 model CompCategory {
-  id            String         @id @default(uuid())
-  competitionId String
-  number        Int
-  group         String
-  name          String
-  format        CategoryFormat
-  minAge        Int?
-  maxAge        Int?
-  dances        String         @default("")
-  fee           Int?
-  day           DateTime?      @db.Date
-  startTime     String?
-  gender        Gender? // null = everyone; FEMALE for "Solo Ladies"
-  createdAt     DateTime       @default(now())
+  id               String         @id @default(uuid())
+  competitionId    String
+  number           Int
+  group            String
+  name             String
+  format           CategoryFormat
+  minAge           Int?
+  maxAge           Int?
+  dances           String         @default("")
+  fee              Int?
+  day              DateTime?      @db.Date
+  startTime        String?
+  gender           Gender? // null = everyone; FEMALE for "Solo Ladies"
+  resultsPublished Boolean        @default(false)
+  createdAt        DateTime       @default(now())
 
   competition   Competition        @relation(fields: [competitionId], references: [id], onDelete: Cascade)
   registrations CompRegistration[]
@@ -319,6 +320,10 @@ model CompRegistration {
   // the athlete / parent brought the fee to the club (marked by the club)
   paid           Boolean  @default(false)
   startNumber    Int?
+  // result in this category (ties: place..placeTo), round reached
+  place          Int?
+  placeTo        Int?
+  round          String?
   registeredById String?
   createdAt      DateTime @default(now())
 

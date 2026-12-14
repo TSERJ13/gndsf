@@ -19,6 +19,8 @@ export function CompetitionSidebar({
   isInformationActive,
   isCategoriesActive = false,
   categoriesCount = 0,
+  hasResults = false,
+  isResultsActive = false,
 }: {
   events: SidebarEvent[];
   activeEventId: string | null;
@@ -26,6 +28,8 @@ export function CompetitionSidebar({
   isInformationActive: boolean;
   isCategoriesActive?: boolean;
   categoriesCount?: number;
+  hasResults?: boolean;
+  isResultsActive?: boolean;
 }) {
   const t = useT();
   // Group events by age category
@@ -78,6 +82,15 @@ export function CompetitionSidebar({
         >
           {t("კატეგორიები")}
           <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px]">{categoriesCount}</span>
+        </Link>
+      )}
+
+      {hasResults && (
+        <Link
+          href={`/competitions/${competitionId}?tab=standings`}
+          className={`block px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${isResultsActive ? "bg-black" : "bg-[#B83A14]"}`}
+        >
+          {t("შედეგები")}
         </Link>
       )}
 
