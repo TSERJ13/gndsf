@@ -531,4 +531,9 @@ export const EN: Record<string, string> = {
   "თელავი": "Telavi",
   "ათლეტის დამატება": "Add athlete",
   "საიტი": "Website",
+  "იუვენალები": "Juveniles",
+  "იუნიორები": "Juniors",
+  "ახალგაზრდები (Youth)": "Youth",
+  "ზრდასრულები (Adults)": "Adults",
+  "ყველა კატეგორია": "All categories",
 };

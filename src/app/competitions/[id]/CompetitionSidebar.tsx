@@ -20,6 +20,8 @@ export function CompetitionSidebar({
   isCategoriesActive = false,
   categoriesCount = 0,
   hasResults = false,
+  ageGroups = [],
+  activeCat = null,
   isResultsActive = false,
 }: {
   events: SidebarEvent[];
@@ -29,6 +31,8 @@ export function CompetitionSidebar({
   isCategoriesActive?: boolean;
   categoriesCount?: number;
   hasResults?: boolean;
+  ageGroups?: { key: string; label: string; items: { id: string; name: string; group: string }[] }[];
+  activeCat?: string | null;
   isResultsActive?: boolean;
 }) {
   const t = useT();
@@ -49,6 +53,7 @@ export function CompetitionSidebar({
     : null;
 
   const [openGroup, setOpenGroup] = useState<string | null>(initialOpenGroup);
+  const [openAge, setOpenAge] = useState<string | null>(ageGroups.find((g) => g.items.some((c) => c.id === activeCat))?.key ?? null);
 
   // Sync open group if activeEventId changes from outside
   useEffect(() => {
@@ -84,6 +89,36 @@ export function CompetitionSidebar({
           <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px]">{categoriesCount}</span>
         </Link>
       )}
+      {ageGroups.map((g) => {
+        const isOpen = openAge === g.key;
+        return (
+          <div key={g.key} className="flex flex-col gap-[2px]">
+            <div
+              onClick={() => setOpenAge(isOpen ? null : g.key)}
+              className={`flex cursor-pointer items-center justify-between px-4 py-3.5 text-[12px] font-bold uppercase tracking-wider text-white transition-opacity hover:opacity-90 ${isOpen ? "bg-black" : "bg-[#B83A14]"}`}
+            >
+              <span>{g.label}</span>
+              <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                {isOpen ? <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /> : <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M19 9l-7 7-7-7" />}
+              </svg>
+            </div>
+            {isOpen && (
+              <div className="flex flex-col gap-[2px]">
+                {g.items.map((c, i) => (
+                  <Link
+                    key={c.id}
+                    href={`/competitions/${competitionId}?tab=competitions&cat=${c.id}`}
+                    className={`block px-6 py-3 text-[11px] font-bold uppercase tracking-wider text-white transition-colors hover:opacity-90 ${activeCat === c.id ? "bg-[#3d3d3d]" : i % 2 === 0 ? "bg-[#cda25f]" : "bg-[#ba904c]"}`}
+                  >
+                    {c.name}
+                    <span className="mt-0.5 block text-[10px] font-semibold normal-case tracking-normal text-white/75">{c.group}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
 
       {hasResults && (
         <Link
