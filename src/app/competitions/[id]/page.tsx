@@ -8,7 +8,7 @@ import {
   fmtDate as fmtDateBase,
 } from "@/lib/labels";
 import { CompetitionSidebar } from "./CompetitionSidebar";
-import { currencySign, entryName, registrationIsOpen, yearsLabel } from "@/lib/tournament";
+import { AGE_BUCKETS, ageBucket, currencySign, entryName, registrationIsOpen, yearsLabel } from "@/lib/tournament";
 import { auth } from "@/auth";
 import { RESULT_ADMINS } from "@/lib/rbac";
 import { getT } from "@/lib/i18n/server";
@@ -39,7 +39,7 @@ function fmtWDSFDate(d: Date) {
 
 export default async function CompetitionPage(props: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ eventId?: string; tab?: string }>;
+  searchParams: Promise<{ eventId?: string; tab?: string; cat?: string }>;
 }) {
   const t = await getT();
   const fmtDate = (d: Date) => fmtDateBase(d, t.lang);
@@ -100,7 +100,11 @@ export default async function CompetitionPage(props: {
   const fmtDayShort = (d: Date) => new Intl.DateTimeFormat(t.lang === "en" ? "en-GB" : "ka-GE", { day: "numeric", month: "long", timeZone: "UTC" }).format(d);
   const daysLeft = comp.registrationDeadline ? Math.floor((comp.registrationDeadline.getTime() - Date.now()) / 86400000) : null;
   const regTotal = comp.categories.reduce((n, c) => n + c._count.registrations, 0);
-  const catGroups = [...new Set(comp.categories.map((c) => c.group))].map((group) => ({ group, items: comp.categories.filter((c) => c.group === group) }));
+  const ageGroups = AGE_BUCKETS.map((b) => ({ key: b.key, label: t(b.label), items: comp.categories.filter((c) => ageBucket(c) === b.key).map((c) => ({ id: c.id, name: c.name, group: c.group })) })).filter((b) => b.items.length > 0);
+  const oneCat = comp.categories.find((c) => c.id === searchParams.cat) ?? null;
+  const ageKey = oneCat ? ageBucket(oneCat) : null;
+  const shownCats = oneCat ? [oneCat] : comp.categories;
+  const catGroups = [...new Set(shownCats.map((c) => c.group))].map((group) => ({ group, items: shownCats.filter((c) => c.group === group) }));
   const compYear = comp.startDate.getUTCFullYear();
   const activeEvent = eventId ? displayEvents.find(ev => ev.id === eventId) : null;
 
@@ -117,8 +121,10 @@ export default async function CompetitionPage(props: {
           isInformationActive={!eventId && tab === 'information'}
           hasResults={published.length > 0}
           isResultsActive={!eventId && tab === 'standings'}
-          isCategoriesActive={!eventId && tab === 'competitions' && comp.categories.length > 0}
+          isCategoriesActive={!eventId && tab === "competitions" && comp.categories.length > 0 && !oneCat}
           categoriesCount={comp.categories.length}
+          ageGroups={ageGroups}
+          activeCat={!eventId && tab === 'competitions' ? oneCat?.id ?? null : null}
         />
 
         {/* Main Content Area */}
@@ -259,12 +265,21 @@ export default async function CompetitionPage(props: {
                       <span><b className="text-black">{regTotal}</b> {t("რეგისტრაცია")}</span>
                       <span>{t("დაბადების წლები")} {compYear} {t("წლის მიხედვით (WDSF)")}</span>
                     </div>
+                    {oneCat && (
+                      <div className="flex items-center justify-between gap-3">
+                        <h2 className="text-[20px] font-bold text-black">{ageKey ? t(AGE_BUCKETS.find((b) => b.key === ageKey)!.label) : oneCat.group}</h2>
+                        <Link href={`/competitions/${id}?tab=competitions`} className="text-[13px] text-gray-500 underline">{t("ყველა კატეგორია")}</Link>
+                      </div>
+                    )}
                     {catGroups.map(({ group, items }) => (
-                      <div key={group} className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-                        <div className="flex items-center justify-between gap-3 border-b border-gray-200 bg-[#f7f3f1] px-4 py-3">
+                      <details key={group} open={!!oneCat} className="group overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+                        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-[#f7f3f1] px-4 py-3 [&::-webkit-details-marker]:hidden">
                           <h3 className="text-[14px] font-bold uppercase tracking-wide text-[#7a1620]">{group}</h3>
-                          <span className="shrink-0 text-[12px] font-semibold text-gray-500">{items.length}</span>
-                        </div>
+                          <span className="flex shrink-0 items-center gap-2 text-[12px] font-semibold text-gray-500">
+                            {items.length}
+                            <svg viewBox="0 0 24 24" className="h-4 w-4 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M6 9l6 6 6-6" /></svg>
+                          </span>
+                        </summary>
                         <ul className="divide-y divide-gray-100">
                           {items.map((c) => (
                             <li key={c.id} className="flex items-start gap-3 px-4 py-3">
@@ -287,7 +302,7 @@ export default async function CompetitionPage(props: {
                             </li>
                           ))}
                         </ul>
-                      </div>
+                      </details>
                     ))}
                   </div>
                 )}

@@ -59,3 +59,29 @@ export function entryName(r: { athlete?: P; partner?: P; proName?: string | null
   const parts = [nm(r.athlete), nm(r.partner), r.proName ?? ""].filter(Boolean);
   return parts.join(" & ");
 }
+
+// Age sections for browsing a tournament's categories. Qualification
+// (Basic) groups are entry-level warm-ups, not real competitions, so they
+// are left out of these sections (they stay in the full list).
+export const AGE_BUCKETS = [
+  { key: "juvenile", label: "იუვენალები" },
+  { key: "junior", label: "იუნიორები" },
+  { key: "youth", label: "ახალგაზრდები (Youth)" },
+  { key: "rising", label: "Rising Stars" },
+  { key: "adult", label: "ზრდასრულები (Adults)" },
+  { key: "proam", label: "Pro-Am" },
+  { key: "stage", label: "Stage Dance" },
+] as const;
+export type AgeBucket = (typeof AGE_BUCKETS)[number]["key"];
+
+export function ageBucket(c: { group: string; name: string }): AgeBucket | null {
+  if (/\(basic\)/i.test(c.group)) return null;
+  if (/pro-?am/i.test(c.group)) return "proam";
+  if (/stage/i.test(c.group)) return "stage";
+  if (/rising/i.test(c.name)) return "rising";
+  if (/juvenile/i.test(c.name)) return "juvenile";
+  if (/junior/i.test(c.name)) return "junior";
+  if (/youth/i.test(c.name)) return "youth";
+  if (/adult/i.test(c.name)) return "adult";
+  return null;
+}
