@@ -63,7 +63,7 @@ export default async function AthleteRating({ searchParams }: { searchParams: Pr
                       <div className="font-semibold">{CATEGORY_LABELS[r.ageCategory]} · {DISCIPLINE_LABELS[r.discipline]}</div>
                       <div className="truncate text-[12px] text-neutral-500">
                         {r.format === "COUPLE" ? t("წყვილები") : t("სოლო")}
-                        {r.partnership && <> · {r.partnership.leader.lastName} / {r.partnership.follower.lastName}</>}
+                        {r.partnership && <> · {r.partnership.leader.firstName} {r.partnership.leader.lastName} / {r.partnership.follower.firstName} {r.partnership.follower.lastName}</>}
                       </div>
                     </div>
                     <div className="text-right">

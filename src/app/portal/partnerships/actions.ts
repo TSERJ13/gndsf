@@ -75,7 +75,7 @@ export async function formPartnership(formData: FormData) {
       action: "PARTNERSHIP_FORM",
       entity: "Partnership",
       entityId: p.id,
-      detail: `${p.leader.lastName} · ${p.follower.lastName}`,
+      detail: `${p.leader.firstName} ${p.leader.lastName} · ${p.follower.firstName} ${p.follower.lastName}`,
     },
   });
 
@@ -123,7 +123,7 @@ export async function splitPartnership(formData: FormData) {
       action: "PARTNERSHIP_SPLIT",
       entity: "Partnership",
       entityId: p.id,
-      detail: `${p.leader.lastName} · ${p.follower.lastName}`,
+      detail: `${p.leader.firstName} ${p.leader.lastName} · ${p.follower.firstName} ${p.follower.lastName}`,
     },
   });
 

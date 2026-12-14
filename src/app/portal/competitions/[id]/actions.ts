@@ -178,7 +178,7 @@ function entryDisplayLabel(e: {
   partnership: { leader: { firstName: string; lastName: string }; follower: { firstName: string; lastName: string } } | null;
 }): string {
   if (e.athlete) return `${e.athlete.firstName} ${e.athlete.lastName}`;
-  if (e.partnership) return `${e.partnership.leader.lastName} · ${e.partnership.follower.lastName}`;
+  if (e.partnership) return `${e.partnership.leader.firstName} ${e.partnership.leader.lastName} · ${e.partnership.follower.firstName} ${e.partnership.follower.lastName}`;
   return "—";
 }
 
