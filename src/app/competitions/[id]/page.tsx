@@ -264,17 +264,12 @@ export default async function CompetitionPage(props: {
                 
                 {displayEvents.length === 0 && comp.categories.length > 0 && (
                   <div className="space-y-6">
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-gray-600">
+                    <div className={`flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-gray-600 ${oneCat ? "hidden" : ""}`}>
                       <span><b className="text-black">{comp.categories.length}</b> {t("კატეგორია")}</span>
                       <span><b className="text-black">{regTotal}</b> {t("რეგისტრაცია")}</span>
                       <span>{t("დაბადების წლები")} {compYear} {t("წლის მიხედვით (WDSF)")}</span>
                     </div>
-                    {oneCat && (
-                      <div className="flex items-center justify-between gap-3">
-                        <h2 className="text-[20px] font-bold text-black">{ageKey ? t(AGE_BUCKETS.find((b) => b.key === ageKey)!.label) : oneCat.group}</h2>
-                        <Link href={`/competitions/${id}?tab=competitions`} className="text-[13px] text-gray-500 underline">{t("ყველა კატეგორია")}</Link>
-                      </div>
-                    )}
+                    {!oneCat && (<>
                     {catGroups.map(({ group, items }) => (
                       <details key={group} open={!!oneCat} className="group overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
                         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-[#f7f3f1] px-4 py-3 [&::-webkit-details-marker]:hidden">
@@ -308,26 +303,55 @@ export default async function CompetitionPage(props: {
                         </ul>
                       </details>
                     ))}
-                    {oneCat && oneCat.resultsPublished && oneCat.registrations.length > 0 && (
-                      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-                        <div className="border-b border-gray-200 bg-[#2b2b2b] px-4 py-3 text-[13px] font-bold uppercase tracking-wider text-white">Results</div>
-                        <ol className="divide-y divide-gray-100">
-                          {oneCat.registrations.map((r) => {
-                            const medal = r.place === 1 ? "bg-[#d4a017] text-white" : r.place === 2 ? "bg-[#a7a9ac] text-white" : r.place === 3 ? "bg-[#b0703c] text-white" : "bg-gray-100 text-gray-700";
-                            return (
-                              <li key={r.id} className="flex items-center gap-3 px-4 py-2.5">
-                                <span className={`flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full px-1.5 text-[13px] font-bold tabular-nums ${medal}`}>{r.placeTo ? `${r.place}-${r.placeTo}` : r.place}</span>
-                                <span className="min-w-0 flex-1">
-                                  <span className="block text-[15px] font-semibold leading-snug text-black">{entryName(r)}</span>
-                                  <span className="block text-[12px] text-gray-500">{r.club?.name ?? r.guestClub ?? ""}</span>
-                                </span>
-                                {r.startNumber ? <span className="shrink-0 text-[12px] tabular-nums text-gray-400">#{r.startNumber}</span> : null}
-                              </li>
-                            );
-                          })}
-                        </ol>
-                      </div>
-                    )}
+                    </>)}
+                    {oneCat && (() => {
+                      const c = oneCat;
+                      const has = c.resultsPublished && c.registrations.length > 0;
+                      return (
+                        <div className="space-y-4">
+                          <Link href={`/competitions/${id}?tab=competitions`} className="inline-flex items-center gap-1 text-[13px] font-semibold text-gray-500 hover:text-[#8b1520]">← All categories</Link>
+                          <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+                            <div className="bg-gradient-to-br from-[#8b1520] to-[#5e0e16] px-5 py-4 text-white">
+                              <div className="text-[11px] font-bold uppercase tracking-[0.15em] text-white/60">{ageKey ? AGE_BUCKETS.find((b) => b.key === ageKey)!.en : ""}{ageKey ? " · " : ""}#{c.number}</div>
+                              <h2 className="mt-1 text-[22px] font-bold leading-tight">{c.name}</h2>
+                              <div className="mt-0.5 text-[13px] text-white/75">{c.group}</div>
+                              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                                <span className="rounded-md bg-white/15 px-2 py-0.5 text-[12px] font-semibold">{yearsLabel(c.minAge, c.maxAge, compYear, t.lang)}</span>
+                                <span className="rounded-md bg-white/15 px-2 py-0.5 text-[12px] font-semibold">{FORMAT_EN[c.format]}</span>
+                                {c.dances.split(/\s+/).filter(Boolean).map((d, j) => (
+                                  <span key={j} className="rounded border border-white/25 px-1.5 py-px text-[11px] font-semibold">{d}</span>
+                                ))}
+                                {(c.day || c.startTime) && <span className="text-[12px] text-white/75">{c.day ? fmtDayShort(c.day) : ""}{c.startTime ? ` ${c.startTime}` : ""}</span>}
+                                <span className="ml-auto text-[12px] text-white/75">{c._count.registrations} {t("რეგ.")}</span>
+                              </div>
+                            </div>
+                            <div className="border-b border-gray-200 bg-[#f7f3f1] px-5 py-2.5 text-[12px] font-bold uppercase tracking-wider text-[#8b1520]">Results</div>
+                            {has ? (
+                              <ol className="divide-y divide-gray-100">
+                                {c.registrations.map((r) => {
+                                  const medal = r.place === 1 ? "bg-[#d4a017] text-white" : r.place === 2 ? "bg-[#a7a9ac] text-white" : r.place === 3 ? "bg-[#b0703c] text-white" : "bg-gray-100 text-gray-700";
+                                  return (
+                                    <li key={r.id} className="flex items-center gap-3 px-5 py-2.5">
+                                      <span className={`flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full px-1.5 text-[13px] font-bold tabular-nums ${medal}`}>{r.placeTo ? `${r.place}-${r.placeTo}` : r.place}</span>
+                                      <span className="min-w-0 flex-1">
+                                        <span className="block text-[15px] font-semibold leading-snug text-black">{entryName(r)}</span>
+                                        <span className="block text-[12px] text-gray-500">{r.club?.name ?? r.guestClub ?? ""}</span>
+                                      </span>
+                                      {r.startNumber ? <span className="shrink-0 text-[12px] tabular-nums text-gray-400">#{r.startNumber}</span> : null}
+                                    </li>
+                                  );
+                                })}
+                              </ol>
+                            ) : (
+                              <div className="px-5 py-10 text-center">
+                                <div className="text-[15px] font-semibold text-gray-700">{t("შედეგები ჯერ არ გამოქვეყნებულა")}</div>
+                                <div className="mt-1 text-[13px] text-gray-500">{t("შედეგები გამოჩნდება ტურნირის შემდეგ.")}</div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 )}
                 {displayEvents.length === 0 && comp.categories.length === 0 && (
