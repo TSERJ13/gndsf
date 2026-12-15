@@ -267,7 +267,6 @@ export default async function CompetitionPage(props: {
                     <div className={`flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-gray-600 ${oneCat ? "hidden" : ""}`}>
                       <span><b className="text-black">{comp.categories.length}</b> {t("კატეგორია")}</span>
                       <span><b className="text-black">{regTotal}</b> {t("რეგისტრაცია")}</span>
-                      <span>{t("დაბადების წლები")} {compYear} {t("წლის მიხედვით (WDSF)")}</span>
                     </div>
                     {!oneCat && (<>
                     {catGroups.map(({ group, items }) => (
