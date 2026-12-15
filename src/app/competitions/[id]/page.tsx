@@ -158,18 +158,24 @@ export default async function CompetitionPage(props: {
 
           {/* Top Tabs */}
           {!activeEvent && (
-            <div className="flex overflow-x-auto border-b border-gray-300 mb-8">
-              <Link href={`/competitions/${id}?tab=information`} className={`shrink-0 whitespace-nowrap px-4 py-2.5 text-[15px] transition-colors cursor-pointer md:px-6 ${tab === 'information' ? 'font-bold text-black border-t-2 border-t-gray-300 border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black'}`}>
-                {t("ინფორმაცია")}
-              </Link>
-              <Link href={`/competitions/${id}?tab=competitions`} className={`shrink-0 whitespace-nowrap px-4 py-2.5 text-[15px] transition-colors cursor-pointer md:px-6 ${tab === 'competitions' ? 'font-bold text-black border-t-2 border-t-gray-300 border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black'}`}>
-                {t("კატეგორიები")}
-              </Link>
-              {published.length > 0 && (
-                <Link href={`/competitions/${id}?tab=standings`} className={`shrink-0 whitespace-nowrap px-4 py-2.5 text-[15px] transition-colors cursor-pointer md:px-6 ${tab === 'standings' ? 'font-bold text-black border-t-2 border-t-gray-300 border-l border-r border-gray-300 bg-white -mb-px' : 'font-medium text-gray-500 hover:text-black'}`}>
-                  {t("შედეგები")}
+            <div className="mb-8 flex gap-1 rounded-xl bg-neutral-100 p-1 md:gap-0 md:rounded-none md:border-b md:border-gray-300 md:bg-transparent md:p-0">
+              {[
+                { key: "information", label: t("ინფორმაცია") },
+                { key: "competitions", label: t("კატეგორიები") },
+                ...(published.length > 0 ? [{ key: "standings", label: t("შედეგები") }] : []),
+              ].map(({ key, label }) => (
+                <Link
+                  key={key}
+                  href={`/competitions/${id}?tab=${key}`}
+                  className={`min-w-0 flex-1 truncate rounded-lg px-1 py-2 text-center text-[12px] transition-colors min-[375px]:text-[13.5px] md:flex-none md:rounded-none md:px-6 md:py-2.5 md:text-[15px] ${
+                    tab === key
+                      ? "bg-white font-bold text-black shadow-sm md:-mb-px md:border md:border-b-0 md:border-t-2 md:border-gray-300 md:border-t-gray-300 md:shadow-none"
+                      : "font-medium text-gray-500 hover:text-black"
+                  }`}
+                >
+                  {label}
                 </Link>
-              )}
+              ))}
             </div>
           )}
 
