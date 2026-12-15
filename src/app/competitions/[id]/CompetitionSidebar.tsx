@@ -87,7 +87,7 @@ export function CompetitionSidebar({
       <Link
         href={`/competitions/${competitionId}?tab=information`}
         className={`block px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${
-          isInformationActive ? "bg-[#111] shadow-[inset_5px_0_0_#c41e2c]" : "bg-[#3A302D]"
+          isInformationActive ? "!bg-white !text-[#8b1520] shadow-[inset_5px_0_0_#8b1520] ring-1 ring-inset ring-[#8b1520]/20" : "bg-[#3A302D]"
         }`}
       >
         Information
@@ -96,16 +96,16 @@ export function CompetitionSidebar({
       {categoriesCount > 0 && (
         <Link
           href={`/competitions/${competitionId}?tab=competitions`}
-          className={`flex items-center justify-between px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${isCategoriesActive ? "bg-[#111] shadow-[inset_5px_0_0_#c41e2c]" : "bg-[#3A302D]"}`}
+          className={`flex items-center justify-between px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${isCategoriesActive ? "!bg-white !text-[#8b1520] shadow-[inset_5px_0_0_#8b1520] ring-1 ring-inset ring-[#8b1520]/20" : "bg-[#3A302D]"}`}
         >
           All categories
-          <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px]">{categoriesCount}</span>
+          <span className={`rounded-full px-2 py-0.5 text-[11px] ${isCategoriesActive ? "bg-[#8b1520] text-white" : "bg-white/20"}`}>{categoriesCount}</span>
         </Link>
       )}
       {hasResults && (
         <Link
           href={`/competitions/${competitionId}?tab=standings`}
-          className={`block px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${isResultsActive ? "bg-[#111] shadow-[inset_5px_0_0_#c41e2c]" : "bg-[#3A302D]"}`}
+          className={`block px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${isResultsActive ? "!bg-white !text-[#8b1520] shadow-[inset_5px_0_0_#8b1520] ring-1 ring-inset ring-[#8b1520]/20" : "bg-[#3A302D]"}`}
         >
           Results
         </Link>
@@ -136,15 +136,15 @@ export function CompetitionSidebar({
                       href={`/competitions/${competitionId}?tab=competitions&cat=${c.id}`}
                       className="group/sub flex select-none items-center gap-3 border-l-4 py-2.5 pl-4 pr-3 transition-colors"
                       style={{
-                        borderColor: on ? "#c41e2c" : color.head,
-                        backgroundColor: on ? "#111" : `color-mix(in srgb, ${color.head} ${i % 2 ? 14 : 9}%, white)`,
+                        borderColor: on ? "#8b1520" : color.head, boxShadow: on ? "0 2px 10px rgba(139,21,32,.18)" : undefined,
+                        backgroundColor: on ? "#fff" : `color-mix(in srgb, ${color.head} ${i % 2 ? 18 : 12}%, white)`,
                       }}
                     >
                       <span className="min-w-0 flex-1">
-                        <span className={`block font-bold leading-snug ${on ? "text-[13px]" : "text-[12px]"}`} style={{ color: on ? "#fff" : color.head }}>{c.name}</span>
-                        <span className={`mt-0.5 block text-[10.5px] font-medium ${on ? "text-white/75" : "text-neutral-500"}`}>{c.group}</span>
+                        <span className={`block font-bold leading-snug ${on ? "text-[13px]" : "text-[12px]"}`} style={{ color: on ? "#8b1520" : color.head }}>{c.name}</span>
+                        <span className={`mt-0.5 block text-[10.5px] font-medium ${on ? "text-[#8b1520]/70" : "text-neutral-500"}`}>{c.group}</span>
                       </span>
-                      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 opacity-60 transition-transform group-hover/sub:translate-x-0.5" fill="none" stroke={on ? "#fff" : color.head} strokeWidth="3"><path d="m9 18 6-6-6-6" /></svg>
+                      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 opacity-60 transition-transform group-hover/sub:translate-x-0.5" fill="none" stroke={on ? "#8b1520" : color.head} strokeWidth="3"><path d="m9 18 6-6-6-6" /></svg>
                     </Link>
                   );
                 })}
