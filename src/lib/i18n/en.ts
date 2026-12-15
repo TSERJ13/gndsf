@@ -539,4 +539,6 @@ export const EN: Record<string, string> = {
   "ეროვნული": "National",
   "რეგიონული": "Regional",
   "მხარდამჭერი:": "Supported by:",
+  "შედეგები ჯერ არ გამოქვეყნებულა": "Results not published yet",
+  "შედეგები გამოჩნდება ტურნირის შემდეგ.": "Results will appear after the competition.",
 };

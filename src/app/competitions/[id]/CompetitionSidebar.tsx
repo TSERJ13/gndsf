@@ -87,7 +87,7 @@ export function CompetitionSidebar({
       <Link
         href={`/competitions/${competitionId}?tab=information`}
         className={`block px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${
-          isInformationActive ? "bg-black" : "bg-[#3A302D]"
+          isInformationActive ? "bg-[#c41e2c] shadow-[inset_5px_0_0_#fff]" : "bg-[#3A302D]"
         }`}
       >
         Information
@@ -96,7 +96,7 @@ export function CompetitionSidebar({
       {categoriesCount > 0 && (
         <Link
           href={`/competitions/${competitionId}?tab=competitions`}
-          className={`flex items-center justify-between px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${isCategoriesActive ? "bg-black" : "bg-[#3A302D]"}`}
+          className={`flex items-center justify-between px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${isCategoriesActive ? "bg-[#c41e2c] shadow-[inset_5px_0_0_#fff]" : "bg-[#3A302D]"}`}
         >
           All categories
           <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px]">{categoriesCount}</span>
@@ -105,7 +105,7 @@ export function CompetitionSidebar({
       {hasResults && (
         <Link
           href={`/competitions/${competitionId}?tab=standings`}
-          className={`block px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${isResultsActive ? "bg-black" : "bg-[#3A302D]"}`}
+          className={`block px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${isResultsActive ? "bg-[#c41e2c] shadow-[inset_5px_0_0_#fff]" : "bg-[#3A302D]"}`}
         >
           Results
         </Link>
@@ -136,12 +136,12 @@ export function CompetitionSidebar({
                       href={`/competitions/${competitionId}?tab=competitions&cat=${c.id}`}
                       className="group/sub flex select-none items-center gap-3 border-l-4 py-2.5 pl-4 pr-3 transition-colors"
                       style={{
-                        borderColor: color.head,
-                        backgroundColor: on ? color.head : `color-mix(in srgb, ${color.head} ${i % 2 ? 14 : 9}%, white)`,
+                        borderColor: on ? "#fff" : color.head,
+                        backgroundColor: on ? "#c41e2c" : `color-mix(in srgb, ${color.head} ${i % 2 ? 14 : 9}%, white)`,
                       }}
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[12px] font-bold leading-snug" style={{ color: on ? "#fff" : color.head }}>{c.name}</span>
+                        <span className={`block font-bold leading-snug ${on ? "text-[13px]" : "text-[12px]"}`} style={{ color: on ? "#fff" : color.head }}>{c.name}</span>
                         <span className={`mt-0.5 block text-[10.5px] font-medium ${on ? "text-white/75" : "text-neutral-500"}`}>{c.group}</span>
                       </span>
                       <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 opacity-60 transition-transform group-hover/sub:translate-x-0.5" fill="none" stroke={on ? "#fff" : color.head} strokeWidth="3"><path d="m9 18 6-6-6-6" /></svg>
