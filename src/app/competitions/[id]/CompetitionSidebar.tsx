@@ -12,16 +12,18 @@ type SidebarEvent = {
   format: string;
 };
 
-// Each age section opens in its own shade so the levels read apart.
-const SUB_SHADES = [
-  ["bg-[#7a1620]", "bg-[#8a2430]"],
-  ["bg-[#5b2a5e]", "bg-[#6a356d]"],
-  ["bg-[#1f4e6e]", "bg-[#285c7f]"],
-  ["bg-[#2f5d44]", "bg-[#386b4f]"],
-  ["bg-[#8a5a1c]", "bg-[#9a6826]"],
-  ["bg-[#4a4a4a]", "bg-[#585858]"],
-  ["bg-[#6b3b23]", "bg-[#7a462b]"],
-];
+// Fixed colour per age section (close to the site's reds/browns); its
+// categories open in lighter shades of the same colour.
+const AGE_COLORS: Record<string, { head: string; sub: [string, string] }> = {
+  juvenile: { head: "#C2551F", sub: ["#D46F3D", "#DB7C4B"] },
+  junior: { head: "#A8321A", sub: ["#BF4D35", "#C65A42"] },
+  youth: { head: "#8B1E0F", sub: ["#A5392A", "#AD4536"] },
+  rising: { head: "#9C5B1E", sub: ["#B47533", "#BB803F"] },
+  adult: { head: "#6E1420", sub: ["#8B2E3A", "#943945"] },
+  proam: { head: "#8A6A2E", sub: ["#A5864A", "#AC8F55"] },
+  stage: { head: "#5A2A1E", sub: ["#774539", "#7F4E42"] },
+};
+const DEFAULT_COLOR = { head: "#B83A14", sub: ["#C9583A", "#CF6446"] as [string, string] };
 
 export function CompetitionSidebar({
   events,
@@ -109,13 +111,15 @@ export function CompetitionSidebar({
         </Link>
       )}
 
-      {ageGroups.map((g, gi) => {
+      {ageGroups.map((g) => {
         const isOpen = openAge === g.key;
+        const color = AGE_COLORS[g.key] ?? DEFAULT_COLOR;
         return (
           <div key={g.key} className="flex flex-col gap-[2px]">
             <div
               onClick={() => setOpenAge(isOpen ? null : g.key)}
-              className={`flex cursor-pointer items-center justify-between px-4 py-3.5 text-[12px] font-bold uppercase tracking-wider text-white transition-opacity hover:opacity-90 ${isOpen ? "bg-black" : "bg-[#B83A14]"}`}
+              className={`flex cursor-pointer items-center justify-between px-4 py-3.5 text-[12px] font-bold uppercase tracking-wider text-white transition hover:brightness-110 ${isOpen ? "brightness-90" : ""}`}
+              style={{ backgroundColor: color.head }}
             >
               <span>{g.label}</span>
               <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -128,7 +132,8 @@ export function CompetitionSidebar({
                   <Link
                     key={c.id}
                     href={`/competitions/${competitionId}?tab=competitions&cat=${c.id}`}
-                    className={`block border-l-4 px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-white transition-colors hover:brightness-110 ${activeCat === c.id ? "border-[#e8b04a] bg-[#2b2b2b]" : `border-transparent ${SUB_SHADES[gi % SUB_SHADES.length][i % 2]}`}`}
+                    className={`block border-l-4 px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-white transition hover:brightness-110 ${activeCat === c.id ? "border-white" : "border-transparent"}`}
+                    style={{ backgroundColor: activeCat === c.id ? color.head : color.sub[i % 2] }}
                   >
                     {c.name}
                     <span className="mt-0.5 block text-[10px] font-semibold normal-case tracking-normal text-white/75">{c.group}</span>
