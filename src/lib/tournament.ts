@@ -57,7 +57,7 @@ const nm = (a: P) => (a ? `${a.firstName} ${a.lastName}` : "");
 export function entryName(r: { athlete?: P; partner?: P; proName?: string | null; guestName?: string | null }) {
   if (r.guestName) return r.guestName;
   const parts = [nm(r.athlete), nm(r.partner), r.proName ?? ""].filter(Boolean);
-  return parts.join(" & ");
+  return parts.join(" - ");
 }
 
 // Age sections for browsing a tournament's categories. Qualification

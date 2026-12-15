@@ -368,7 +368,7 @@ export default async function CompetitionPage(props: {
                             <td className="px-4 py-4 font-bold">
                               {activeEvent.format === "COUPLE" && e.partnership ? (
                                 <Link href={`/couples/${e.partnershipId}`} className="text-[#c8923a] hover:underline transition-colors">
-                                  {e.partnership.leader.firstName} {e.partnership.leader.lastName} & {e.partnership.follower.firstName} {e.partnership.follower.lastName}
+                                  {e.partnership.leader.firstName} {e.partnership.leader.lastName} - {e.partnership.follower.firstName} {e.partnership.follower.lastName}
                                 </Link>
                               ) : e.athlete ? (
                                 <Link href={`/athletes/${e.athleteId}`} className="text-[#c8923a] hover:underline transition-colors">
