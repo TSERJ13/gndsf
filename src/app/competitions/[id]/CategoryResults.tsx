@@ -36,57 +36,65 @@ export function CategoryResults({
   labels: { who: string; club: string; start: string };
 }) {
   const n = rows.length;
-  let lastRound = "";
+  const rounds: { name: string; rows: Row[] }[] = [];
+  for (const r of rows) {
+    const name = roundLabel(r.place ?? 0, r.round);
+    const last = rounds[rounds.length - 1];
+    if (last && last.name === name) last.rows.push(r);
+    else rounds.push({ name, rows: [r] });
+  }
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-[14px]">
-        <thead className="border-b border-gray-200 bg-gray-50">
-          <tr>
-            <th className="w-14 px-3 py-3 text-center font-bold text-black"></th>
-            <th className="px-3 py-3 font-bold text-black">{labels.who}</th>
-            <th className="px-3 py-3 font-bold text-black">{labels.club}</th>
-            <th className="px-3 py-3 text-center font-bold text-black">{labels.start}</th>
-            <th className="px-3 py-3 text-center font-bold text-black">Base</th>
-            <th className="px-3 py-3 text-center font-bold text-black">Points</th>
-          </tr>
-        </thead>
-        <tbody className="bg-white">
-          {rows.map((r) => {
-            const place = r.place ?? 0;
-            const round = roundLabel(place, r.round);
-            const header = round !== lastRound;
-            lastRound = round;
-            const pts = place ? categoryPoints(category, place, n) : null;
-            return [
-              header && (
-                <tr key={`${r.id}-h`} className="border-y border-gray-200 bg-[#f7f3f1]">
-                  <td colSpan={6} className="px-3 py-2 text-[12px] font-bold uppercase tracking-wider text-[#8b1520]">{round}</td>
+    <div className="space-y-10">
+      {rounds.map((rd) => (
+        <section key={rd.name}>
+          <h3 className="mb-3 flex items-baseline gap-3 text-[22px] font-extrabold uppercase tracking-tight text-black md:text-[26px]">
+            {rd.name}
+            <span className="text-[12px] font-semibold normal-case tracking-normal text-gray-400">{rd.rows.length}</span>
+          </h3>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[560px] text-left text-[15px]">
+              <thead>
+                <tr className="border-b-2 border-[#c8923a]/60 text-[13px] text-black">
+                  <th className="w-14 px-3 py-2.5"></th>
+                  <th className="px-3 py-2.5 font-bold">{labels.who}</th>
+                  <th className="px-3 py-2.5 font-bold">{labels.club}</th>
+                  <th className="w-24 whitespace-nowrap px-3 py-2.5 text-center font-bold">{labels.start}</th>
+                  <th className="w-16 px-3 py-2.5 text-center font-bold">Base</th>
+                  <th className="w-16 px-3 py-2.5 text-center font-bold">Points</th>
                 </tr>
-              ),
-              <tr key={r.id} className="border-b border-gray-100 transition-colors hover:bg-gray-50">
-                <td className="px-3 py-3 text-center">
-                  {MEDAL[place] && !r.placeTo ? (
-                    <span className={`inline-flex h-8 w-8 items-center justify-center rounded-full text-[13px] font-bold ${MEDAL[place]}`}>{place}</span>
-                  ) : (
-                    <span className="font-medium tabular-nums text-[#c8923a]">{r.placeTo ? `${place}-${r.placeTo}` : place}.</span>
-                  )}
-                </td>
-                <td className="px-3 py-3 font-bold">
-                  {r.athleteId && !r.partner ? (
-                    <Link href={`/athletes/${r.athleteId}`} className="text-[#c8923a] hover:underline">{entryName(r)}</Link>
-                  ) : (
-                    <span className="text-[#c8923a]">{entryName(r)}</span>
-                  )}
-                </td>
-                <td className="px-3 py-3 text-gray-600">{r.club?.name ?? r.guestClub ?? "—"}</td>
-                <td className="px-3 py-3 text-center tabular-nums text-gray-800">{r.startNumber ?? "—"}</td>
-                <td className="px-3 py-3 text-center tabular-nums text-gray-800">{base.toFixed(1)}</td>
-                <td className="px-3 py-3 text-center font-bold tabular-nums text-black">{pts ?? "—"}</td>
-              </tr>,
-            ];
-          })}
-        </tbody>
-      </table>
+              </thead>
+              <tbody>
+                {rd.rows.map((r, i) => {
+                  const place = r.place ?? 0;
+                  const pts = place ? categoryPoints(category, place, n) : null;
+                  return (
+                    <tr key={r.id} className={`border-b border-[#c8923a]/30 transition-colors hover:bg-[#c8923a]/10 ${i % 2 ? "bg-white" : "bg-[#f6f4f1]"}`}>
+                      <td className="px-3 py-3">
+                        {MEDAL[place] && !r.placeTo ? (
+                          <span className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-[12px] font-bold ${MEDAL[place]}`}>{place}</span>
+                        ) : (
+                          <span className="tabular-nums text-[#c8923a]">{r.placeTo ? `${place}-${r.placeTo}` : place}.</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3">
+                        {r.athleteId && !r.partner ? (
+                          <Link href={`/athletes/${r.athleteId}`} className="text-[#c8923a] hover:underline">{entryName(r)}</Link>
+                        ) : (
+                          <span className="text-[#c8923a]">{entryName(r)}</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-gray-700">{r.club?.name ?? r.guestClub ?? "—"}</td>
+                      <td className="px-3 py-3 text-center tabular-nums text-gray-800">{r.startNumber ?? "—"}</td>
+                      <td className="px-3 py-3 text-center tabular-nums text-gray-500">{base.toFixed(1)}</td>
+                      <td className="px-3 py-3 text-center font-bold tabular-nums text-black">{pts ?? "—"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

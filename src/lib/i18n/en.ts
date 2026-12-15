@@ -541,4 +541,5 @@ export const EN: Record<string, string> = {
   "მხარდამჭერი:": "Supported by:",
   "შედეგები ჯერ არ გამოქვეყნებულა": "Results not published yet",
   "შედეგები გამოჩნდება ტურნირის შემდეგ.": "Results will appear after the competition.",
+  "შედეგები ტურნირიდან": "The following results are from",
 };
