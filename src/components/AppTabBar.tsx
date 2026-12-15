@@ -28,7 +28,7 @@ const P: Record<string, React.ReactNode> = {
   info: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-10v5m0-8.5v.01" />,
   logout: <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />,
 };
-const Icon = ({ name, size = 24, bold = false }: { name: string; size?: number; bold?: boolean }) => (
+export const Icon = ({ name, size = 24, bold = false }: { name: string; size?: number; bold?: boolean }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={bold ? 2.2 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     {P[name]}
   </svg>
@@ -134,16 +134,17 @@ export default function AppTabBar({ isLoggedIn, dashboardHref, role }: { isLogge
         <div className="mx-auto flex max-w-lg items-end">
           {tab("/", "მთავარი", "home")}
           {tab("/calendar", "კალენდარი", "calendar")}
-          <div className="flex flex-1 justify-center">
+          <div className="flex flex-1 flex-col items-center">
             <Link
               href={cabinetHref}
               onClick={() => setOpen(false)}
               aria-label={t(isLoggedIn ? "კაბინეტი" : "შესვლა")}
               aria-current={cabinetOn ? "page" : undefined}
-              className={`-mt-5 mb-1.5 flex h-[54px] w-[54px] items-center justify-center rounded-full bg-[#8B1E0F] text-white ring-[5px] ring-white shadow-[0_2px_8px_rgba(0,0,0,0.12)] transition-transform active:scale-95 ${cabinetOn ? "bg-[#6f1709]" : ""}`}
+              className={`-mt-5 flex h-[54px] w-[54px] items-center justify-center rounded-full bg-[#8B1E0F] text-white ring-[5px] ring-white shadow-[0_2px_8px_rgba(0,0,0,0.12)] transition-transform active:scale-95 ${cabinetOn ? "bg-[#6f1709]" : ""}`}
             >
               <Icon name="user" size={24} bold />
             </Link>
+            <span className="pb-1 pt-0.5 text-[10.5px] font-bold text-[#8B1E0F]">{t(isLoggedIn ? "კაბინეტი" : "შესვლა")}</span>
           </div>
           {tab("/rankings", "რეიტინგი", "rating")}
           <button

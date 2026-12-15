@@ -8,9 +8,10 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Building2, CalendarDays, FileText, GraduationCap, Home, LayoutGrid, LogOut, Menu, Newspaper, Plus, Settings, Trophy, Users, X } from "lucide-react";
+import { Building2, FileText, GraduationCap, LayoutGrid, LogOut, Newspaper, Plus, Settings, Trophy, Users, X } from "lucide-react";
 import { ICONS, type NavItem } from "./AdminSidebar";
 import { useT } from "@/lib/i18n/client";
+import { Icon as TabIcon } from "@/components/AppTabBar";
 
 const baseHref = (href: string) => href.split("?")[0];
 
@@ -66,9 +67,9 @@ export default function PortalMobileNav({ nav, userRole, addHref }: { nav: NavIt
     );
   };
 
-  const bar = (href: string, label: string, Icon: React.ElementType) => (
+  const bar = (href: string, label: string, icon: string) => (
     <Link href={href} className="flex flex-1 flex-col items-center gap-1 pb-1 pt-2 text-[10.5px] font-bold text-neutral-500">
-      <Icon size={22} strokeWidth={1.8} />
+      <TabIcon name={icon} />
       <span>{t(label)}</span>
     </Link>
   );
@@ -120,8 +121,8 @@ export default function PortalMobileNav({ nav, userRole, addHref }: { nav: NavIt
 
       <div className="fixed inset-x-0 bottom-0 z-[110] border-t border-black/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
         <div className="mx-auto flex max-w-lg items-end">
-          {bar("/", "მთავარი", Home)}
-          {bar("/calendar", "კალენდარი", CalendarDays)}
+          {bar("/", "მთავარი", "home")}
+          {bar("/calendar", "კალენდარი", "calendar")}
           <div className="flex flex-1 flex-col items-center">
             <button
               type="button"
@@ -137,14 +138,14 @@ export default function PortalMobileNav({ nav, userRole, addHref }: { nav: NavIt
             </button>
             <span className={`pb-1 pt-0.5 text-[10.5px] font-bold ${sheet === "cabinet" ? "text-neutral-900" : "text-[#8B1E0F]"}`}>{t(sheet === "cabinet" ? "დახურვა" : "მენიუ")}</span>
           </div>
-          {bar("/rankings", "რეიტინგი", BarChart3)}
+          {bar("/rankings", "რეიტინგი", "rating")}
           <button
             type="button"
             onClick={() => setSheet(sheet === "site" ? null : "site")}
             aria-expanded={sheet === "site"}
             className={`flex flex-1 flex-col items-center gap-1 pb-1 pt-2 text-[10.5px] font-bold ${sheet === "site" ? "text-[#8B1E0F]" : "text-neutral-500"}`}
           >
-            {sheet === "site" ? <X size={22} strokeWidth={2.4} /> : <Menu size={22} strokeWidth={1.8} />}
+            <TabIcon name={sheet === "site" ? "close" : "more"} bold={sheet === "site"} />
             <span>{t(sheet === "site" ? "დახურვა" : "მეტი")}</span>
           </button>
         </div>
