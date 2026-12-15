@@ -118,7 +118,7 @@ export function CompetitionSidebar({
           <div key={g.key} className="flex flex-col gap-[2px]">
             <div
               onClick={() => setOpenAge(isOpen ? null : g.key)}
-              className={`flex cursor-pointer items-center justify-between px-4 py-3.5 text-[12px] font-bold uppercase tracking-wider text-white transition hover:brightness-110 ${isOpen ? "brightness-90" : ""}`}
+              className={`flex cursor-pointer select-none items-center justify-between px-4 py-3.5 text-[12px] font-bold uppercase tracking-wider text-white transition hover:brightness-110 ${isOpen ? "brightness-90" : ""}`}
               style={{ backgroundColor: color.head }}
             >
               <span>{g.label}</span>
@@ -128,17 +128,26 @@ export function CompetitionSidebar({
             </div>
             {isOpen && (
               <div className="flex flex-col gap-[2px]">
-                {g.items.map((c, i) => (
-                  <Link
-                    key={c.id}
-                    href={`/competitions/${competitionId}?tab=competitions&cat=${c.id}`}
-                    className={`block border-l-4 px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-white transition hover:brightness-110 ${activeCat === c.id ? "border-white" : "border-transparent"}`}
-                    style={{ backgroundColor: activeCat === c.id ? color.head : color.sub[i % 2] }}
-                  >
-                    {c.name}
-                    <span className="mt-0.5 block text-[10px] font-semibold normal-case tracking-normal text-white/75">{c.group}</span>
-                  </Link>
-                ))}
+                {g.items.map((c, i) => {
+                  const on = activeCat === c.id;
+                  return (
+                    <Link
+                      key={c.id}
+                      href={`/competitions/${competitionId}?tab=competitions&cat=${c.id}`}
+                      className="group/sub flex select-none items-center gap-3 border-l-4 py-2.5 pl-4 pr-3 transition-colors"
+                      style={{
+                        borderColor: color.head,
+                        backgroundColor: on ? color.head : `color-mix(in srgb, ${color.head} ${i % 2 ? 14 : 9}%, white)`,
+                      }}
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[12px] font-bold leading-snug" style={{ color: on ? "#fff" : color.head }}>{c.name}</span>
+                        <span className={`mt-0.5 block text-[10.5px] font-medium ${on ? "text-white/75" : "text-neutral-500"}`}>{c.group}</span>
+                      </span>
+                      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 opacity-60 transition-transform group-hover/sub:translate-x-0.5" fill="none" stroke={on ? "#fff" : color.head} strokeWidth="3"><path d="m9 18 6-6-6-6" /></svg>
+                    </Link>
+                  );
+                })}
               </div>
             )}
           </div>
