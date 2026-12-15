@@ -15,13 +15,13 @@ type SidebarEvent = {
 // Fixed colour per age section (close to the site's reds/browns); its
 // categories open in lighter shades of the same colour.
 const AGE_COLORS: Record<string, { head: string; sub: [string, string] }> = {
-  juvenile: { head: "#C2551F", sub: ["#D46F3D", "#DB7C4B"] },
-  junior: { head: "#A8321A", sub: ["#BF4D35", "#C65A42"] },
-  youth: { head: "#8B1E0F", sub: ["#A5392A", "#AD4536"] },
-  rising: { head: "#9C5B1E", sub: ["#B47533", "#BB803F"] },
-  adult: { head: "#6E1420", sub: ["#8B2E3A", "#943945"] },
-  proam: { head: "#8A6A2E", sub: ["#A5864A", "#AC8F55"] },
-  stage: { head: "#5A2A1E", sub: ["#774539", "#7F4E42"] },
+  juvenile: { head: "#E08A2E", sub: ["#D46F3D", "#DB7C4B"] },
+  junior: { head: "#D46A26", sub: ["#BF4D35", "#C65A42"] },
+  youth: { head: "#C24B21", sub: ["#A5392A", "#AD4536"] },
+  rising: { head: "#A8321D", sub: ["#B47533", "#BB803F"] },
+  adult: { head: "#8C2220", sub: ["#8B2E3A", "#943945"] },
+  proam: { head: "#711A24", sub: ["#A5864A", "#AC8F55"] },
+  stage: { head: "#561525", sub: ["#774539", "#7F4E42"] },
 };
 const DEFAULT_COLOR = { head: "#B83A14", sub: ["#C9583A", "#CF6446"] as [string, string] };
 
