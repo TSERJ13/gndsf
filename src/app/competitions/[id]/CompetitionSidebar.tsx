@@ -87,7 +87,7 @@ export function CompetitionSidebar({
       <Link
         href={`/competitions/${competitionId}?tab=information`}
         className={`block px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${
-          isInformationActive ? "bg-[#1f1715] shadow-[inset_5px_0_0_#e3242b]" : "bg-[#3A302D]"
+          isInformationActive ? "bg-black" : "bg-[#3A302D]"
         }`}
       >
         Information
@@ -96,7 +96,7 @@ export function CompetitionSidebar({
       {categoriesCount > 0 && (
         <Link
           href={`/competitions/${competitionId}?tab=competitions`}
-          className={`flex items-center justify-between px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${isCategoriesActive ? "bg-[#1f1715] shadow-[inset_5px_0_0_#e3242b]" : "bg-[#3A302D]"}`}
+          className={`flex items-center justify-between px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${isCategoriesActive ? "bg-black" : "bg-[#3A302D]"}`}
         >
           All categories
           <span className={`rounded-full px-2 py-0.5 text-[11px] ${"bg-white/20"}`}>{categoriesCount}</span>
@@ -105,7 +105,7 @@ export function CompetitionSidebar({
       {hasResults && (
         <Link
           href={`/competitions/${competitionId}?tab=standings`}
-          className={`block px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${isResultsActive ? "bg-[#1f1715] shadow-[inset_5px_0_0_#e3242b]" : "bg-[#3A302D]"}`}
+          className={`block px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${isResultsActive ? "bg-black" : "bg-[#3A302D]"}`}
         >
           Results
         </Link>
