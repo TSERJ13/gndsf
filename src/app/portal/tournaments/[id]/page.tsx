@@ -22,7 +22,7 @@ function StepTitle({ n, icon, title }: { n: number; icon: React.ReactNode; title
 }
 
 function Avatar({ name, photos = [] }: { name: string; photos?: (string | null | undefined)[] }) {
-  const parts = name.split(" & ").slice(0, 2);
+  const parts = name.split(" - ").slice(0, 2);
   return (
     <span className="flex shrink-0 -space-x-2">
       {parts.map((p, i) =>

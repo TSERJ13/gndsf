@@ -95,7 +95,7 @@ export default async function AthleteCompetitions({ searchParams }: { searchPara
                       <div className="truncate font-semibold">{t.lang === "en" && comp.nameEn ? comp.nameEn : comp.name}</div>
                       <div className="text-[12px] text-neutral-500">
                         {CATEGORY_LABELS[e.event.ageCategory]} · {DISCIPLINE_LABELS[e.event.discipline]}
-                        {e.partnership && <> · {e.partnership.leader.firstName} {e.partnership.leader.lastName} / {e.partnership.follower.firstName} {e.partnership.follower.lastName}</>}
+                        {e.partnership && <> · {e.partnership.leader.firstName} {e.partnership.leader.lastName} - {e.partnership.follower.firstName} {e.partnership.follower.lastName}</>}
                       </div>
                       <div className="text-[11px] text-neutral-400">{comp.city} · {fmtDate(comp.startDate)}</div>
                     </div>
