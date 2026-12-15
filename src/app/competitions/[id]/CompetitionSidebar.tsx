@@ -87,7 +87,7 @@ export function CompetitionSidebar({
       <Link
         href={`/competitions/${competitionId}?tab=information`}
         className={`block px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${
-          isInformationActive ? "bg-[#c41e2c] shadow-[inset_5px_0_0_#fff]" : "bg-[#3A302D]"
+          isInformationActive ? "bg-[#111] shadow-[inset_5px_0_0_#c41e2c]" : "bg-[#3A302D]"
         }`}
       >
         Information
@@ -96,7 +96,7 @@ export function CompetitionSidebar({
       {categoriesCount > 0 && (
         <Link
           href={`/competitions/${competitionId}?tab=competitions`}
-          className={`flex items-center justify-between px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${isCategoriesActive ? "bg-[#c41e2c] shadow-[inset_5px_0_0_#fff]" : "bg-[#3A302D]"}`}
+          className={`flex items-center justify-between px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${isCategoriesActive ? "bg-[#111] shadow-[inset_5px_0_0_#c41e2c]" : "bg-[#3A302D]"}`}
         >
           All categories
           <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px]">{categoriesCount}</span>
@@ -105,7 +105,7 @@ export function CompetitionSidebar({
       {hasResults && (
         <Link
           href={`/competitions/${competitionId}?tab=standings`}
-          className={`block px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${isResultsActive ? "bg-[#c41e2c] shadow-[inset_5px_0_0_#fff]" : "bg-[#3A302D]"}`}
+          className={`block px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${isResultsActive ? "bg-[#111] shadow-[inset_5px_0_0_#c41e2c]" : "bg-[#3A302D]"}`}
         >
           Results
         </Link>
@@ -136,8 +136,8 @@ export function CompetitionSidebar({
                       href={`/competitions/${competitionId}?tab=competitions&cat=${c.id}`}
                       className="group/sub flex select-none items-center gap-3 border-l-4 py-2.5 pl-4 pr-3 transition-colors"
                       style={{
-                        borderColor: on ? "#fff" : color.head,
-                        backgroundColor: on ? "#c41e2c" : `color-mix(in srgb, ${color.head} ${i % 2 ? 14 : 9}%, white)`,
+                        borderColor: on ? "#c41e2c" : color.head,
+                        backgroundColor: on ? "#111" : `color-mix(in srgb, ${color.head} ${i % 2 ? 14 : 9}%, white)`,
                       }}
                     >
                       <span className="min-w-0 flex-1">
