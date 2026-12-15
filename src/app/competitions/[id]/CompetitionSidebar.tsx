@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { CATEGORY_LABELS, DISCIPLINE_LABELS, FORMAT_LABELS } from "@/lib/labels";
 import { useT } from "@/lib/i18n/client";
+import { TabLink, useCompTab } from "./tabs";
 
 type SidebarEvent = {
   id: string;
@@ -36,6 +37,7 @@ export function CompetitionSidebar({
   ageGroups = [],
   activeCat = null,
   isResultsActive = false,
+  defaultTab = "competitions",
 }: {
   events: SidebarEvent[];
   activeEventId: string | null;
@@ -47,6 +49,7 @@ export function CompetitionSidebar({
   ageGroups?: { key: string; label: string; items: { id: string; name: string; group: string }[] }[];
   activeCat?: string | null;
   isResultsActive?: boolean;
+  defaultTab?: string;
 }) {
   const t = useT();
   // Group events by age category
@@ -61,6 +64,15 @@ export function CompetitionSidebar({
   const ageCategories = Object.keys(groups).sort(); // Basic sort, could be custom ordered if needed
 
   // Find which group contains the active event
+  // Active state follows the address bar, so instant tab switches update it.
+  const live = useCompTab(defaultTab);
+  const liveCat = !live.eventId && live.tab === "competitions" ? live.cat : null;
+  isInformationActive = !live.eventId && live.tab === "information";
+  isResultsActive = !live.eventId && live.tab === "standings";
+  isCategoriesActive = !live.eventId && live.tab === "competitions" && categoriesCount > 0 && !liveCat;
+  const renderedCat = activeCat;
+  activeCat = liveCat;
+
   const initialOpenGroup = activeEventId
     ? events.find((ev) => ev.id === activeEventId)?.ageCategory || null
     : null;
@@ -84,31 +96,28 @@ export function CompetitionSidebar({
 
   return (
     <div className="w-full md:w-[260px] shrink-0 md:sticky md:top-6 flex flex-col gap-[2px]">
-      <Link
-        href={`/competitions/${competitionId}?tab=information`}
+      <TabLink competitionId={competitionId} tab="information" renderedCat={renderedCat}
         className={`block px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${
           isInformationActive ? "bg-black" : "bg-[#3A302D]"
         }`}
       >
         Information
-      </Link>
+      </TabLink>
 
       {categoriesCount > 0 && (
-        <Link
-          href={`/competitions/${competitionId}?tab=competitions`}
+        <TabLink competitionId={competitionId} tab="competitions" renderedCat={renderedCat}
           className={`flex items-center justify-between px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${isCategoriesActive ? "bg-black" : "bg-[#3A302D]"}`}
         >
           All categories
           <span className={`rounded-full px-2 py-0.5 text-[11px] ${"bg-white/20"}`}>{categoriesCount}</span>
-        </Link>
+        </TabLink>
       )}
       {hasResults && (
-        <Link
-          href={`/competitions/${competitionId}?tab=standings`}
+        <TabLink competitionId={competitionId} tab="standings" renderedCat={renderedCat}
           className={`block px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${isResultsActive ? "bg-black" : "bg-[#3A302D]"}`}
         >
           Results
-        </Link>
+        </TabLink>
       )}
 
       {ageGroups.map((g) => {
