@@ -291,33 +291,31 @@ export default async function CompetitionPage(props: {
                       const c = oneCat;
                       const has = c.resultsPublished && c.registrations.length > 0;
                       return (
-                        <div className="space-y-4">
+                        <div>
                           <Link href={`/competitions/${id}?tab=competitions`} className="inline-flex items-center gap-1 text-[13px] font-semibold text-gray-500 hover:text-[#8b1520]">← All categories</Link>
-                          <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-                            <div className="bg-gradient-to-br from-[#8b1520] to-[#5e0e16] px-5 py-4 text-white">
-                              <div className="text-[11px] font-bold uppercase tracking-[0.15em] text-white/60">{ageKey ? AGE_BUCKETS.find((b) => b.key === ageKey)!.en : ""}{ageKey ? " · " : ""}#{c.number}</div>
-                              <h2 className="mt-1 text-[22px] font-bold leading-tight">{c.name}</h2>
-                              <div className="mt-0.5 text-[13px] text-white/75">{c.group}</div>
-                              <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                                <span className="rounded-md bg-white/15 px-2 py-0.5 text-[12px] font-semibold">{yearsLabel(c.minAge, c.maxAge, compYear, t.lang)}</span>
-                                <span className="rounded-md bg-white/15 px-2 py-0.5 text-[12px] font-semibold">{FORMAT_EN[c.format]}</span>
-                                {c.dances.split(/\s+/).filter(Boolean).map((d, j) => (
-                                  <span key={j} className="rounded border border-white/25 px-1.5 py-px text-[11px] font-semibold">{d}</span>
-                                ))}
-                                {(c.day || c.startTime) && <span className="text-[12px] text-white/75">{c.day ? fmtDayShort(c.day) : ""}{c.startTime ? ` ${c.startTime}` : ""}</span>}
-                                <span className="ml-auto text-[12px] text-white/75">{c._count.registrations} {t("რეგ.")}</span>
-                              </div>
-                            </div>
-                            <div className="border-b border-gray-200 bg-[#f7f3f1] px-5 py-2.5 text-[12px] font-bold uppercase tracking-wider text-[#8b1520]">Results</div>
-                            {has ? (
-                              <CategoryResults category={c} rows={c.registrations} base={comp.pointsCoefficient} labels={{ who: c.format === "SOLO" ? t("სპორტსმენი") : t("წყვილი"), club: t("კლუბი"), start: t("სტარტ #") }} />
-                            ) : (
-                              <div className="px-5 py-10 text-center">
-                                <div className="text-[15px] font-semibold text-gray-700">{t("შედეგები ჯერ არ გამოქვეყნებულა")}</div>
-                                <div className="mt-1 text-[13px] text-gray-500">{t("შედეგები გამოჩნდება ტურნირის შემდეგ.")}</div>
-                              </div>
-                            )}
+                          <div className="mt-5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#8b1520]">{ageKey ? AGE_BUCKETS.find((b) => b.key === ageKey)!.en : c.group} · #{c.number}</div>
+                          <h2 className="mt-1 text-[26px] font-light uppercase leading-tight text-gray-800 md:text-[32px]">Ranking for {c.name}</h2>
+                          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                            <span className="rounded-md bg-[#8b1520]/[0.08] px-2 py-0.5 text-[12px] font-semibold text-[#8b1520]">{yearsLabel(c.minAge, c.maxAge, compYear, t.lang)}</span>
+                            <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-[12px] font-semibold text-neutral-700">{FORMAT_EN[c.format]}</span>
+                            {c.dances.split(/\s+/).filter(Boolean).map((d, j) => (
+                              <span key={j} className="rounded border border-gray-200 px-1.5 py-px text-[11px] font-semibold text-gray-600">{d}</span>
+                            ))}
+                            <span className="text-[12px] text-gray-500">· {c.group}</span>
                           </div>
+                          <p className="mt-5 text-[15px] leading-relaxed text-gray-700">
+                            {t("შედეგები ტურნირიდან")} <b className="font-semibold text-black">{compName}</b>, {comp.city ?? ""}{comp.city ? ", " : ""}{fmtDayShort(c.day ?? comp.startDate)} {compYear}.
+                          </p>
+                          {has ? (
+                            <div className="mt-8">
+                              <CategoryResults category={c} rows={c.registrations} base={comp.pointsCoefficient} labels={{ who: c.format === "SOLO" ? t("სპორტსმენი") : t("წყვილი"), club: t("კლუბი"), start: t("სტარტ #") }} />
+                            </div>
+                          ) : (
+                            <div className="mt-8 rounded-2xl border border-dashed border-gray-300 px-5 py-12 text-center">
+                              <div className="text-[15px] font-semibold text-gray-700">{t("შედეგები ჯერ არ გამოქვეყნებულა")}</div>
+                              <div className="mt-1 text-[13px] text-gray-500">{t("შედეგები გამოჩნდება ტურნირის შემდეგ.")}</div>
+                            </div>
+                          )}
                         </div>
                       );
                     })()}
