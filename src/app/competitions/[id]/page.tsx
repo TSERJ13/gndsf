@@ -175,19 +175,18 @@ export default async function CompetitionPage(props: {
 
           {/* Tournament results per category (published ones only) */}
           {!activeEvent && tab === 'standings' && (
-            <section className="mb-16 space-y-6">
-              {published.map((c) => (
-                <div key={c.id} className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-                  <div className="flex items-center justify-between gap-3 border-b border-gray-200 bg-[#f7f3f1] px-4 py-3">
-                    <div className="min-w-0">
-                      <h3 className="text-[15px] font-bold text-black">{c.number}. {c.name}</h3>
-                      <div className="text-[12px] text-gray-500">{c.group} · {yearsLabel(c.minAge, c.maxAge, compYear, t.lang)}</div>
-                    </div>
-                    <span className="shrink-0 text-[12px] font-semibold text-gray-500">{c.registrations.length}</span>
-                  </div>
-                  <CategoryResults category={c} rows={c.registrations} base={comp.pointsCoefficient} labels={{ who: c.format === "SOLO" ? t("სპორტსმენი") : t("წყვილი"), club: t("კლუბი"), start: t("სტარტ #") }} />
-                </div>
-              ))}
+            <section className="mb-16">
+              <div className="flex flex-col gap-[2px]">
+                {published.map((c) => (
+                  <Link key={c.id} href={`/competitions/${id}?tab=competitions&cat=${c.id}`} className="flex flex-col justify-between border border-b-0 border-gray-200 p-4 transition-colors last:border-b hover:bg-gray-50 sm:flex-row sm:items-center">
+                    <span className="mb-2 text-[14px] font-medium uppercase text-black sm:mb-0">
+                      {c.name}
+                      <span className="ml-2 text-[12px] normal-case text-gray-500">{c.group} · {c.registrations.length}</span>
+                    </span>
+                    <span className="text-[12px] font-bold text-[#c8923a]">{t("დადასტურებული შედეგები")}</span>
+                  </Link>
+                ))}
+              </div>
             </section>
           )}
 
