@@ -9,6 +9,7 @@ import {
 } from "@/lib/labels";
 import { CompetitionSidebar } from "./CompetitionSidebar";
 import { CategoryResults } from "./CategoryResults";
+import { TabBar, TabPanel } from "./tabs";
 import { AGE_BUCKETS, ageBucket, currencySign, entryName, registrationIsOpen, yearsLabel } from "@/lib/tournament";
 import { auth } from "@/auth";
 import { RESULT_ADMINS } from "@/lib/rbac";
@@ -94,7 +95,8 @@ export default async function CompetitionPage(props: {
   const viewer = (await auth())?.user as { role?: string } | undefined;
   const showFees = !!viewer?.role && (viewer.role === "CLUB_MANAGER" || (RESULT_ADMINS as string[]).includes(viewer.role));
   const published = comp.categories.filter((c) => c.resultsPublished && c.registrations.length > 0);
-  const tab = tabParam || (eventId ? 'results' : published.length > 0 && comp.events.length === 0 ? 'standings' : 'competitions');
+  const defaultTab = eventId ? 'results' : published.length > 0 && comp.events.length === 0 ? 'standings' : 'competitions';
+  const tab = tabParam || defaultTab;
   const regOpen = comp.categories.length > 0 && registrationIsOpen(comp);
   const compName = t.lang === "en" && comp.nameEn ? comp.nameEn : comp.name;
   const fmtDeadline = (d: Date) => new Intl.DateTimeFormat(t.lang === "en" ? "en-GB" : "ka-GE", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tbilisi" }).format(d);
@@ -126,7 +128,8 @@ export default async function CompetitionPage(props: {
           isCategoriesActive={!eventId && tab === "competitions" && comp.categories.length > 0 && !oneCat}
           categoriesCount={comp.categories.length}
           ageGroups={ageGroups}
-          activeCat={!eventId && tab === 'competitions' ? oneCat?.id ?? null : null}
+          activeCat={oneCat?.id ?? null}
+          defaultTab={defaultTab}
         />
 
         {/* Main Content Area */}
@@ -157,30 +160,19 @@ export default async function CompetitionPage(props: {
           )}
 
           {/* Top Tabs */}
-          {!activeEvent && (
-            <div className="mb-8 flex gap-1 rounded-xl bg-neutral-100 p-1 md:gap-0 md:rounded-none md:border-b md:border-gray-300 md:bg-transparent md:p-0">
-              {[
-                { key: "information", label: t("ინფორმაცია") },
-                { key: "competitions", label: t("კატეგორიები") },
-                ...(published.length > 0 ? [{ key: "standings", label: t("შედეგები") }] : []),
-              ].map(({ key, label }) => (
-                <Link
-                  key={key}
-                  href={`/competitions/${id}?tab=${key}`}
-                  className={`min-w-0 flex-1 truncate rounded-lg px-1 py-2 text-center text-[12px] transition-colors min-[375px]:text-[13.5px] md:flex-none md:rounded-none md:px-6 md:py-2.5 md:text-[15px] ${
-                    tab === key
-                      ? "bg-white font-bold text-black shadow-sm md:-mb-px md:border md:border-b-0 md:border-t-2 md:border-gray-300 md:border-t-gray-300 md:shadow-none"
-                      : "font-medium text-gray-500 hover:text-black"
-                  }`}
-                >
-                  {label}
-                </Link>
-              ))}
-            </div>
-          )}
+          <TabBar
+            competitionId={id}
+            defaultTab={defaultTab}
+            renderedCat={oneCat?.id ?? null}
+            items={[
+              { key: "information", label: t("ინფორმაცია") },
+              { key: "competitions", label: t("კატეგორიები") },
+              ...(published.length > 0 ? [{ key: "standings", label: t("შედეგები") }] : []),
+            ]}
+          />
 
           {/* Tournament results per category (published ones only) */}
-          {!activeEvent && tab === 'standings' && (
+          <TabPanel name="standings" defaultTab={defaultTab}>
             <section className="mb-16">
               <div className="flex flex-col gap-[2px]">
                 {published.map((c) => (
@@ -194,10 +186,10 @@ export default async function CompetitionPage(props: {
                 ))}
               </div>
             </section>
-          )}
+          </TabPanel>
 
           {/* Contact and Information Tab */}
-          {!activeEvent && tab === 'information' && (
+          <TabPanel name="information" defaultTab={defaultTab}>
             <section className="mb-16">
               <div className="text-[14px] text-black space-y-4 max-w-3xl">
                 <p>
@@ -216,10 +208,10 @@ export default async function CompetitionPage(props: {
                 </p>
               </div>
             </section>
-          )}
+          </TabPanel>
 
           {/* Competitions Tab (List of Events) */}
-          {!activeEvent && tab === 'competitions' && (
+          <TabPanel name="competitions" defaultTab={defaultTab}>
             <section className="mb-16">
               {(displayEvents.length > 0 || comp.categories.length === 0) && (
                 <>
@@ -334,7 +326,7 @@ export default async function CompetitionPage(props: {
                 )}
               </div>
             </section>
-          )}
+          </TabPanel>
 
           {/* Active Event Results View */}
           {activeEvent && (
