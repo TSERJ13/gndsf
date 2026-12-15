@@ -83,7 +83,7 @@ export function CompetitionSidebar({
   };
 
   return (
-    <div className="w-full md:w-[260px] shrink-0 sticky top-6 flex flex-col gap-[2px]">
+    <div className="w-full md:w-[260px] shrink-0 md:sticky md:top-6 flex flex-col gap-[2px]">
       <Link
         href={`/competitions/${competitionId}?tab=information`}
         className={`block px-4 py-3.5 text-white text-[12px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity ${
