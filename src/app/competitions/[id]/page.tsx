@@ -8,6 +8,7 @@ import {
   fmtDate as fmtDateBase,
 } from "@/lib/labels";
 import { CompetitionSidebar } from "./CompetitionSidebar";
+import { CategoryResults } from "./CategoryResults";
 import { AGE_BUCKETS, ageBucket, currencySign, entryName, registrationIsOpen, yearsLabel } from "@/lib/tournament";
 import { auth } from "@/auth";
 import { RESULT_ADMINS } from "@/lib/rbac";
@@ -184,23 +185,7 @@ export default async function CompetitionPage(props: {
                     </div>
                     <span className="shrink-0 text-[12px] font-semibold text-gray-500">{c.registrations.length}</span>
                   </div>
-                  <ol className="divide-y divide-gray-100">
-                    {c.registrations.map((r) => {
-                      const medal = r.place === 1 ? "bg-[#d4a017] text-white" : r.place === 2 ? "bg-[#a7a9ac] text-white" : r.place === 3 ? "bg-[#b0703c] text-white" : "bg-gray-100 text-gray-700";
-                      return (
-                        <li key={r.id} className="flex items-center gap-3 px-4 py-2.5">
-                          <span className={`flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full px-1.5 text-[13px] font-bold tabular-nums ${medal}`}>
-                            {r.placeTo ? `${r.place}-${r.placeTo}` : r.place}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-[15px] font-semibold leading-snug text-black">{entryName(r)}</span>
-                            <span className="block text-[12px] text-gray-500">{r.club?.name ?? r.guestClub ?? ""}</span>
-                          </span>
-                          {r.startNumber ? <span className="shrink-0 text-[12px] tabular-nums text-gray-400">#{r.startNumber}</span> : null}
-                        </li>
-                      );
-                    })}
-                  </ol>
+                  <CategoryResults category={c} rows={c.registrations} base={comp.pointsCoefficient} labels={{ who: c.format === "SOLO" ? t("სპორტსმენი") : t("წყვილი"), club: t("კლუბი"), start: t("სტარტ #") }} />
                 </div>
               ))}
             </section>
@@ -326,21 +311,7 @@ export default async function CompetitionPage(props: {
                             </div>
                             <div className="border-b border-gray-200 bg-[#f7f3f1] px-5 py-2.5 text-[12px] font-bold uppercase tracking-wider text-[#8b1520]">Results</div>
                             {has ? (
-                              <ol className="divide-y divide-gray-100">
-                                {c.registrations.map((r) => {
-                                  const medal = r.place === 1 ? "bg-[#d4a017] text-white" : r.place === 2 ? "bg-[#a7a9ac] text-white" : r.place === 3 ? "bg-[#b0703c] text-white" : "bg-gray-100 text-gray-700";
-                                  return (
-                                    <li key={r.id} className="flex items-center gap-3 px-5 py-2.5">
-                                      <span className={`flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full px-1.5 text-[13px] font-bold tabular-nums ${medal}`}>{r.placeTo ? `${r.place}-${r.placeTo}` : r.place}</span>
-                                      <span className="min-w-0 flex-1">
-                                        <span className="block text-[15px] font-semibold leading-snug text-black">{entryName(r)}</span>
-                                        <span className="block text-[12px] text-gray-500">{r.club?.name ?? r.guestClub ?? ""}</span>
-                                      </span>
-                                      {r.startNumber ? <span className="shrink-0 text-[12px] tabular-nums text-gray-400">#{r.startNumber}</span> : null}
-                                    </li>
-                                  );
-                                })}
-                              </ol>
+                              <CategoryResults category={c} rows={c.registrations} base={comp.pointsCoefficient} labels={{ who: c.format === "SOLO" ? t("სპორტსმენი") : t("წყვილი"), club: t("კლუბი"), start: t("სტარტ #") }} />
                             ) : (
                               <div className="px-5 py-10 text-center">
                                 <div className="text-[15px] font-semibold text-gray-700">{t("შედეგები ჯერ არ გამოქვეყნებულა")}</div>

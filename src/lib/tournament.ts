@@ -83,5 +83,6 @@ export function ageBucket(c: { group: string; name: string }): AgeBucket | null 
   if (/junior/i.test(c.name)) return "junior";
   if (/youth/i.test(c.name)) return "youth";
   if (/adult/i.test(c.name)) return "adult";
+  if (/adult/i.test(c.group)) return "adult";
   return null;
 }
