@@ -4,28 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { 
-  LayoutDashboard, 
-  Users, 
-  HeartHandshake, 
-  Building2, 
-  Trophy, 
-  Newspaper, 
-  CalendarDays, 
-  FileText, 
-  Mail, 
-  Settings,
-  Menu,
-  ChevronLeft,
-  LogOut,
-  Briefcase,
-  CreditCard,
-  ArrowRightLeft,
-  User,
-  Bell,
-  UserCog,
-  GraduationCap
-} from "lucide-react";
+import { LayoutDashboard, Users, HeartHandshake, Building2, Trophy, Newspaper, CalendarDays, FileText, Mail, Settings, Menu, ChevronLeft, LogOut, Briefcase, CreditCard, ArrowRightLeft, User, Bell, UserCog, GraduationCap, Wallet } from "lucide-react";
 import { useT } from "@/lib/i18n/client";
 
 export type NavItem = {
@@ -36,6 +15,7 @@ export type NavItem = {
 };
 
 export const ICONS: Record<string, React.ElementType> = {
+  "/portal/payments": Wallet,
   "/portal": LayoutDashboard,
   "/portal/workspace": Briefcase,
   "/portal/athletes": Users,

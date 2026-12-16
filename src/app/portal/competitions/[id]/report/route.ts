@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-const KINDS: TournamentPdfKind[] = ["startlist", "clubs", "summary"];
+const KINDS: TournamentPdfKind[] = ["startlist", "clubs", "summary", "schedule"];
 
 // ?type=startlist|clubs|summary (PDF) or ?format=xlsx.
 // Club managers get only their own club (registrations + amount due).
@@ -37,7 +37,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     });
   }
 
-  const kind = (admin ? sp.get("type") ?? "startlist" : "clubs") as TournamentPdfKind;
+  const kind = (admin ? sp.get("type") ?? "startlist" : sp.get("type") === "schedule" ? "schedule" : "clubs") as TournamentPdfKind;
   if (!KINDS.includes(kind)) return new Response("Bad type", { status: 400 });
   const pdf = await buildTournamentPdf(r, kind, { singleClub: !admin || !!sp.get("club") });
   return new Response(new Uint8Array(pdf), {

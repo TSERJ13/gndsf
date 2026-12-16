@@ -4,6 +4,9 @@ import { Building2, ChevronRight, HeartHandshake, Trophy, Users, Newspaper, Chec
 import { db } from "@/lib/db";
 import { requireUser, clubScope, can } from "@/lib/rbac";
 import { auditLabel, timeAgo } from "@/lib/auditLabels";
+import { dayLong, dayShort, loadClubLedger, loadClubTournaments } from "@/lib/clubTournament";
+import ClubTournamentCard, { type CardData } from "@/components/portal/ClubTournamentCard";
+import { Camera, UserPlus, Plus, Minus, CalendarDays } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "დაფა · პანელი" };
@@ -67,6 +70,60 @@ export default async function Dashboard() {
         [],
       )
     : [];
+  // Club extras: its tournaments (schedule, money, results), things to fix,
+  // the payments journal and what is coming up.
+  const SITE = "https://gndsf.ge";
+  const [clubComps, ledger, noPhoto, unpairedBoys, upcoming] = scope
+    ? await Promise.all([
+        safe(loadClubTournaments(scope.clubId, SITE), []),
+        safe(loadClubLedger(scope.clubId, 5), []),
+        safe(db.athlete.findMany({ where: { isActive: true, status: "APPROVED", photoUrl: null, ...inClub }, select: { id: true, firstName: true, lastName: true }, take: 20 }), []),
+        safe(
+          db.athlete.findMany({
+            where: { isActive: true, status: "APPROVED", gender: "MALE", asLeader: { none: { endDate: null } }, asFollower: { none: { endDate: null } }, ...inClub },
+            select: { id: true, firstName: true, lastName: true },
+            take: 20,
+          }),
+          [],
+        ),
+        safe(db.calendarEvent.findMany({ where: { date: { gte: new Date(Date.now() - 86400000) } }, orderBy: { date: "asc" }, take: 3 }), []),
+      ])
+    : [[], [], [], [], []];
+  const cards: CardData[] = clubComps.map((x) => {
+    const row = (r: (typeof x.rows)[number]) => ({
+      id: r.id,
+      day: r.day ? r.day.toISOString() : null,
+      dayLabel: r.day ? dayLong(r.day) : "დღე ჯერ არ არის",
+      time: r.time,
+      catName: r.catName,
+      start: r.start,
+      personKey: r.personKey,
+      name: r.name,
+      place: r.place ? (r.placeTo ? `${r.place}-${r.placeTo}` : String(r.place)) : null,
+    });
+    const e = x.comp.endDate && x.comp.endDate.getTime() !== x.comp.startDate.getTime() ? x.comp.endDate : null;
+    const sameMonth = e && e.getUTCMonth() === x.comp.startDate.getUTCMonth();
+    return {
+      id: x.comp.id,
+      name: x.comp.name,
+      when: e ? (sameMonth ? `${x.comp.startDate.getUTCDate()}–${dayShort(e)}` : `${dayShort(x.comp.startDate)} – ${dayShort(e)}`) : dayShort(x.comp.startDate),
+      where: [x.comp.city, x.comp.venue].filter(Boolean).join(", "),
+      daysLeft: x.daysLeft,
+      finished: x.finished,
+      cur: x.cur,
+      total: x.total,
+      collected: x.collected,
+      due: x.due,
+      regCount: x.rows.length,
+      rows: x.rows.map(row),
+      people: x.people.map((p) => ({ key: p.key, name: p.name, count: p.count, fee: p.fee, paid: p.paid, text: p.text })),
+      results: x.results.map(row),
+      allText: x.allText,
+    };
+  });
+  const openOnly = openComps.filter((c) => !cards.some((d) => d.id === c.id));
+  const fixCount = noPhoto.length + unpairedBoys.length;
+  const names = (l: { firstName: string; lastName: string }[]) => l.slice(0, 3).map((a) => `${a.firstName} ${a.lastName}`).join(", ") + (l.length > 3 ? ` და კიდევ ${l.length - 3}` : "");
   const ddmm = (d: Date) => new Intl.DateTimeFormat("ka-GE", { day: "numeric", month: "long", timeZone: "Asia/Tbilisi" }).format(d);
 
   // What needs a decision now, most urgent first.
@@ -129,9 +186,9 @@ export default async function Dashboard() {
         </header>
       )}
 
-      {openComps.length > 0 && (
+      {openOnly.length > 0 && (
         <section className="space-y-2.5">
-          {openComps.map((c) => (
+          {openOnly.map((c) => (
             <Link
               key={c.id}
               href={`/portal/tournaments/${c.id}`}
@@ -199,6 +256,74 @@ export default async function Dashboard() {
                 <div className="mt-1.5 text-[13px] font-medium text-neutral-500 md:text-[14px]">{x.l}</div>
               </div>
             </Link>
+          ))}
+        </section>
+      )}
+      {cards.map((d) => <ClubTournamentCard key={d.id} d={d} />)}
+      {scope && fixCount > 0 && (
+        <section className={card + " overflow-hidden"}>
+          <div className="flex items-center justify-between px-4 py-3.5">
+            <h2 className="text-[15px] font-bold text-neutral-900">გასასწორებელი</h2>
+            <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#8B1E0F] px-1.5 text-[12px] font-bold text-white">{fixCount}</span>
+          </div>
+          {noPhoto.length > 0 && (
+            <Link href="/portal/athletes" className="flex items-center gap-3 border-t border-neutral-100 px-4 py-3 active:bg-neutral-50">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#8B1E0F]/10 text-[#8B1E0F]"><Camera size={18} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px] font-semibold text-neutral-900">{noPhoto.length} ათლეტს ფოტო აკლია</span>
+                <span className="block truncate text-[12px] text-neutral-500">{names(noPhoto)}</span>
+              </span>
+              <ChevronRight size={18} className="shrink-0 text-neutral-400" />
+            </Link>
+          )}
+          {unpairedBoys.length > 0 && (
+            <Link href="/portal/solo" className="flex items-center gap-3 border-t border-neutral-100 px-4 py-3 active:bg-neutral-50">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#8B1E0F]/10 text-[#8B1E0F]"><UserPlus size={18} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px] font-semibold text-neutral-900">{unpairedBoys.length} ბიჭი დასაწყვილებელია</span>
+                <span className="block truncate text-[12px] text-neutral-500">{names(unpairedBoys)}</span>
+              </span>
+              <ChevronRight size={18} className="shrink-0 text-neutral-400" />
+            </Link>
+          )}
+        </section>
+      )}
+      {scope && ledger.length > 0 && (
+        <section className={card + " overflow-hidden"}>
+          <div className="flex items-center justify-between px-4 py-3.5">
+            <h2 className="text-[15px] font-bold text-neutral-900">გადახდების ჟურნალი</h2>
+          </div>
+          {ledger.map((it) => (
+            <div key={it.key} className="flex items-center gap-3 border-t border-neutral-100 px-4 py-2.5">
+              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${it.dir === "in" ? "bg-green-50 text-green-700" : "bg-[#8B1E0F]/10 text-[#8B1E0F]"}`}>
+                {it.dir === "in" ? <Plus size={17} /> : <Minus size={17} />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13.5px] font-semibold text-neutral-900">{it.label}</span>
+                <span className="block truncate text-[11.5px] text-neutral-500">{ddmm(it.at)} · {it.comp}</span>
+              </span>
+              <span className={`shrink-0 text-[14px] font-bold tabular-nums ${it.dir === "in" ? "text-green-700" : "text-[#8B1E0F]"}`}>{it.dir === "in" ? "+" : "−"}{it.amount}{it.cur}</span>
+            </div>
+          ))}
+          <Link href="/portal/payments" className="flex items-center justify-between border-t border-neutral-100 px-4 py-3 text-[13px] font-semibold text-[#8B1E0F]">
+            ყველა გადახდა <ChevronRight size={16} />
+          </Link>
+        </section>
+      )}
+      {scope && upcoming.length > 0 && (
+        <section className={card + " overflow-hidden"}>
+          <div className="flex items-center justify-between px-4 py-3.5">
+            <h2 className="text-[15px] font-bold text-neutral-900">მომავალი ღონისძიებები</h2>
+            <Link href="/calendar" className="text-[12.5px] font-semibold text-[#8B1E0F]">კალენდარი</Link>
+          </div>
+          {upcoming.map((e) => (
+            <div key={e.id} className="flex items-center gap-3 border-t border-neutral-100 px-4 py-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#8B1E0F]/10 text-[#8B1E0F]"><CalendarDays size={18} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13.5px] font-semibold text-neutral-900">{e.title}</span>
+                <span className="block text-[11.5px] text-neutral-500">{ddmm(e.date)} · {e.city}</span>
+              </span>
+            </div>
           ))}
         </section>
       )}
