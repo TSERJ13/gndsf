@@ -5,15 +5,20 @@ import TodoList from "./TodoList";
 import WorkspaceCalendar from "./WorkspaceCalendar";
 import BackLink from "@/components/portal/BackLink";
 import { CalendarDays } from "lucide-react";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "სამუშაო სივრცე" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("სამუშაო სივრცე") };
+}
 
 export default async function WorkspacePage({
   searchParams,
 }: {
   searchParams: Promise<{ notify?: string }>;
 }) {
+  const t = await getT();
   const user = await requireUser();
   const scope = clubScope(user);
   const { notify } = await searchParams;
@@ -31,17 +36,17 @@ export default async function WorkspacePage({
   return (
     <div>
       <BackLink />
-      <h1 className="text-[26px] font-bold leading-tight text-neutral-900">სამუშაო სივრცე</h1>
-      <p className="mt-1 text-[12.5px] text-neutral-500">ჩანაწერები, კალენდარი და მნიშვნელოვანი ცვლილებები.</p>
+      <h1 className="text-[26px] font-bold leading-tight text-neutral-900">{t("სამუშაო სივრცე")}</h1>
+      <p className="mt-1 text-[12.5px] text-neutral-500">{t("ჩანაწერები, კალენდარი და მნიშვნელოვანი ცვლილებები.")}</p>
 
       {notify === "failed" && (
         <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
-          შეტყობინების გაგზავნა ვერ მოხერხდა — სცადეთ ხელახლა.
+          {t("შეტყობინების გაგზავნა ვერ მოხერხდა — სცადეთ ხელახლა.")}
         </p>
       )}
       {notify === "config" && (
         <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
-          ფოსტის გაგზავნა არ არის კონფიგურირებული (SMTP).
+          {t("ფოსტის გაგზავნა არ არის კონფიგურირებული (SMTP).")}
         </p>
       )}
 
@@ -60,7 +65,7 @@ export default async function WorkspacePage({
         <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm md:p-5">
           <h2 className="mb-4 flex items-center gap-2 text-[16px] font-bold text-neutral-900">
             <CalendarDays size={19} className="text-[#8B1E0F]" />
-            კალენდარი
+            {t("კალენდარი")}
           </h2>
           <WorkspaceCalendar competitions={competitions} />
         </section>

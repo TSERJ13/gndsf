@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import { ArrowRight, Check, LoaderCircle } from "lucide-react";
+import { useT } from "@/lib/i18n/client";
 
 export type Option = { id: string; number: number; name: string; group: string; meta: string; fee: number | null; format: string; done: boolean };
 
 function Submit({ count, sum, cur }: { count: number; sum: number; cur: string }) {
+  const t = useT();
   const { pending } = useFormStatus();
   return (
     <button
@@ -14,9 +16,9 @@ function Submit({ count, sum, cur }: { count: number; sum: number; cur: string }
       className="flex w-full items-center justify-between gap-3 rounded-xl bg-[#8B1E0F] px-5 py-3.5 text-white shadow-lg transition active:scale-[0.99] disabled:bg-neutral-300 disabled:shadow-none"
     >
       <span className="text-left text-sm leading-tight">
-        {count === 0 ? "მონიშნეთ კატეგორია" : <>{count} კატეგორია<br /><b className="text-base tabular-nums">{sum}{cur}</b></>}
+        {count === 0 ? t("მონიშნეთ კატეგორია") : <>{count} {t("კატეგორია")}<br /><b className="text-base tabular-nums">{sum}{cur}</b></>}
       </span>
-      <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold">{pending ? <><LoaderCircle size={18} className="animate-spin" />იგზავნება…</> : <>რეგისტრაცია<ArrowRight size={18} /></>}</span>
+      <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold">{pending ? <><LoaderCircle size={18} className="animate-spin" />{t("იგზავნება…")}</> : <>{t("რეგისტრაცია")}<ArrowRight size={18} /></>}</span>
     </button>
   );
 }
@@ -31,6 +33,7 @@ export function CategoryPicker({
   cur: string;
   duoPartners: { id: string; name: string }[];
 }) {
+  const t = useT();
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const toggle = (id: string) => setPicked((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const chosen = options.filter((o) => picked.has(o.id));
@@ -62,7 +65,7 @@ export function CategoryPicker({
                     <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 transition ${o.done ? "border-green-600 bg-green-600 text-white" : on ? "border-[#8B1E0F] bg-[#8B1E0F] text-white" : "border-neutral-300 text-transparent"}`}><Check size={15} strokeWidth={3} /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-[15px] font-medium leading-snug text-neutral-900">{o.name}</span>
-                      <span className="block text-xs text-neutral-500">{o.done ? "უკვე დარეგისტრირებულია" : o.meta}</span>
+                      <span className="block text-xs text-neutral-500">{o.done ? t("უკვე დარეგისტრირებულია") : o.meta}</span>
                     </span>
                     <span className="shrink-0 text-right tabular-nums">
                       <span className="block text-[15px] font-semibold text-neutral-900">{o.fee != null ? `${o.fee * heads(o)}${cur}` : ""}</span>
@@ -78,15 +81,15 @@ export function CategoryPicker({
 
       {needPro && (
         <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3">
-          <label className="block text-sm font-medium text-neutral-800">Pro-Am: პროფესიონალი პარტნიორი</label>
-          <input name="proName" required placeholder="სახელი გვარი" className={input} />
+          <label className="block text-sm font-medium text-neutral-800">{t("Pro-Am: პროფესიონალი პარტნიორი")}</label>
+          <input name="proName" required placeholder={t("სახელი გვარი")} className={input} />
         </div>
       )}
       {needDuo && (
         <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3">
-          <label className="block text-sm font-medium text-neutral-800">დუეტი: მეორე ათლეტი</label>
+          <label className="block text-sm font-medium text-neutral-800">{t("დუეტი: მეორე ათლეტი")}</label>
           <select name="duoPartner" required defaultValue="" className={input}>
-            <option value="">— აირჩიეთ —</option>
+            <option value="">{t("— აირჩიეთ —")}</option>
             {duoPartners.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </div>
@@ -97,7 +100,7 @@ export function CategoryPicker({
           <Submit count={chosen.length} sum={sum} cur={cur} />
         </div>
       ) : (
-        <p className="mt-4 text-center text-xs text-neutral-400">შეეხეთ კატეგორიას მოსანიშნად</p>
+        <p className="mt-4 text-center text-xs text-neutral-400">{t("შეეხეთ კატეგორიას მოსანიშნად")}</p>
       )}
     </div>
   );

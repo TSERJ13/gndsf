@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { HeartHandshake, Search, User } from "lucide-react";
+import { useT } from "@/lib/i18n/client";
 
 export type Person = { key: string; name: string; sub: string; kind: "solo" | "couple"; count: number; photos: (string | null)[]; disabled?: boolean };
 
 // Step 1: tap the athlete or couple to register (searchable, two tabs).
 export function PeoplePicker({ people, selected }: { people: Person[]; selected: string }) {
+  const t = useT();
   const sel = people.find((p) => p.key === selected);
   const hasCouples = people.some((p) => p.kind === "couple");
   const [kind, setKind] = useState<"solo" | "couple">(sel?.kind ?? (hasCouples ? "couple" : "solo"));
@@ -33,20 +35,20 @@ export function PeoplePicker({ people, selected }: { people: Person[]; selected:
   return (
     <div>
       <div className="flex gap-1 rounded-xl bg-neutral-200/70 p-1">
-        {tab("couple", "წყვილები", HeartHandshake)}
-        {tab("solo", "სოლო", User)}
+        {tab("couple", t("წყვილები"), HeartHandshake)}
+        {tab("solo", t("სოლო"), User)}
       </div>
       <div className="relative mt-3">
         <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="ძებნა სახელით…"
+          placeholder={t("ძებნა სახელით…")}
           className="w-full rounded-xl border border-neutral-300 bg-white py-3 pl-11 pr-4 text-[16px] outline-none focus:border-[#8B1E0F]"
         />
       </div>
       <div className="mt-3 max-h-[46vh] divide-y divide-neutral-100 overflow-y-auto rounded-xl border border-neutral-200 bg-white">
-        {list.length === 0 && <p className="p-4 text-center text-sm text-neutral-500">{n(kind) ? "ვერ მოიძებნა" : kind === "couple" ? "კლუბს აქტიური წყვილი არ ჰყავს" : "კლუბს ათლეტი არ ჰყავს"}</p>}
+        {list.length === 0 && <p className="p-4 text-center text-sm text-neutral-500">{n(kind) ? t("ვერ მოიძებნა") : kind === "couple" ? t("კლუბს აქტიური წყვილი არ ჰყავს") : t("კლუბს ათლეტი არ ჰყავს")}</p>}
         {list.map((p) => {
           const on = p.key === selected;
           const names = p.name.split(" & ");
@@ -72,7 +74,7 @@ export function PeoplePicker({ people, selected }: { people: Person[]; selected:
                   <span className="block text-[15px] font-medium leading-snug text-neutral-600">{p.name}</span>
                   <span className="block text-xs text-amber-700">{p.sub}</span>
                 </span>
-                <Link href="/portal/partnerships" className="shrink-0 rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-neutral-700">დაწყვილება</Link>
+                <Link href="/portal/partnerships" className="shrink-0 rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-neutral-700">{t("დაწყვილება")}</Link>
               </div>
             );
           }

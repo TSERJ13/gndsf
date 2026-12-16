@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
+import { getT } from "@/lib/i18n/server";
 
 export type ECardRow = {
   id: string;
@@ -15,8 +16,8 @@ export type ECardRow = {
   athleteId: string | null;
 };
 
-const fmt = (iso: string) =>
-  new Date(iso).toLocaleDateString("ka-GE", { day: "numeric", month: "long", year: "numeric" });
+const fmt = (iso: string, lang: "ka" | "en" = "ka") =>
+  new Date(iso).toLocaleDateString((lang === "en" ? "en-GB" : "ka-GE"), { day: "numeric", month: "long", year: "numeric" });
 
 const EMPTY: Record<string, string> = {
   PENDING: "ახალი განაცხადი არ არის — ყველაფერი განხილულია.",
@@ -24,11 +25,12 @@ const EMPTY: Record<string, string> = {
   REJECTED: "უარყოფილი განაცხადი არ არის.",
 };
 
-export default function ECardList({ rows, tab }: { rows: ECardRow[]; tab: string }) {
+export default async function ECardList({ rows, tab }: { rows: ECardRow[]; tab: string }) {
+  const t = await getT();
   if (rows.length === 0) {
     return (
       <div className="rounded-2xl border border-neutral-200 bg-white px-6 py-12 text-center text-[14px] text-neutral-500 shadow-sm">
-        {EMPTY[tab]}
+        {t(EMPTY[tab])}
       </div>
     );
   }
@@ -49,7 +51,7 @@ export default function ECardList({ rows, tab }: { rows: ECardRow[]; tab: string
               <span className="flex flex-wrap items-center gap-2">
                 <span className="truncate text-[15px] font-semibold text-neutral-900">{r.name}</span>
                 {r.minor && (
-                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">არასრულწლოვანი</span>
+                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">{t("არასრულწლოვანი")}</span>
                 )}
                 {r.gid && (
                   <span className="rounded-full bg-green-50 px-2 py-0.5 font-mono text-[11px] font-bold text-green-800">{r.gid}</span>
@@ -59,7 +61,7 @@ export default function ECardList({ rows, tab }: { rows: ECardRow[]; tab: string
                 {[r.club, r.personalNumber, r.email].filter(Boolean).join(" · ")}
               </span>
             </span>
-            <span className="hidden shrink-0 text-[12px] text-neutral-400 sm:block">{fmt(r.createdAt)}</span>
+            <span className="hidden shrink-0 text-[12px] text-neutral-400 sm:block">{fmt(r.createdAt, t.lang)}</span>
             <ChevronRight size={18} className="shrink-0 text-neutral-300" />
           </Link>
         </li>

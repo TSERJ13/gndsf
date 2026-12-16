@@ -2,37 +2,42 @@ import { redirect } from "next/navigation";
 import { Minus, Plus } from "lucide-react";
 import { requireUser, clubScope } from "@/lib/rbac";
 import { loadClubLedger } from "@/lib/clubTournament";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "გადახდების ჟურნალი · პანელი" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("გადახდების ჟურნალი · პანელი") };
+}
 
 // The club's payments journal: fees athletes brought in, money handed to
 // tournament organizers, grouped by month.
 export default async function PaymentsPage() {
+  const t = await getT();
   const user = await requireUser();
   const scope = clubScope(user);
   if (!scope) redirect("/portal");
-  const items = await loadClubLedger(scope.clubId);
-  const month = (d: Date) => new Intl.DateTimeFormat("ka-GE", { month: "long", year: "numeric", timeZone: "Asia/Tbilisi" }).format(d);
-  const day = (d: Date) => new Intl.DateTimeFormat("ka-GE", { day: "numeric", month: "long", timeZone: "Asia/Tbilisi" }).format(d);
+  const items = await loadClubLedger(scope.clubId, undefined, t.lang);
+  const month = (d: Date) => new Intl.DateTimeFormat((t.lang === "en" ? "en-GB" : "ka-GE"), { month: "long", year: "numeric", timeZone: "Asia/Tbilisi" }).format(d);
+  const day = (d: Date) => new Intl.DateTimeFormat((t.lang === "en" ? "en-GB" : "ka-GE"), { day: "numeric", month: "long", timeZone: "Asia/Tbilisi" }).format(d);
   const months = [...new Set(items.map((i) => month(i.at)))];
   const sum = (dir: "in" | "out") => items.filter((i) => i.dir === dir).reduce((s, i) => s + i.amount, 0);
   const cur = items[0]?.cur ?? "₾";
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <h1 className="text-[24px] font-bold text-neutral-900">გადახდების ჟურნალი</h1>
+      <h1 className="text-[24px] font-bold text-neutral-900">{t("გადახდების ჟურნალი")}</h1>
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-2xl border border-neutral-200 bg-white p-4">
           <div className="text-[22px] font-black tabular-nums text-green-700">+{sum("in")}{cur}</div>
-          <div className="text-[12.5px] text-neutral-500">ათლეტებისგან მიღებული</div>
+          <div className="text-[12.5px] text-neutral-500">{t("ათლეტებისგან მიღებული")}</div>
         </div>
         <div className="rounded-2xl border border-neutral-200 bg-white p-4">
           <div className="text-[22px] font-black tabular-nums text-[#8B1E0F]">−{sum("out")}{cur}</div>
-          <div className="text-[12.5px] text-neutral-500">ორგანიზატორებს გადახდილი</div>
+          <div className="text-[12.5px] text-neutral-500">{t("ორგანიზატორებს გადახდილი")}</div>
         </div>
       </div>
-      {items.length === 0 && <p className="rounded-2xl border border-dashed border-neutral-300 p-8 text-center text-neutral-500">ჯერ გადახდა არ არის.</p>}
+      {items.length === 0 && <p className="rounded-2xl border border-dashed border-neutral-300 p-8 text-center text-neutral-500">{t("ჯერ გადახდა არ არის.")}</p>}
       {months.map((m) => (
         <section key={m} className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
           <div className="bg-neutral-50 px-4 py-2 text-[12px] font-bold uppercase tracking-wider text-neutral-500">{m}</div>

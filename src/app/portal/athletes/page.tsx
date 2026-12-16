@@ -7,9 +7,13 @@ import DeleteAthleteCardButton from "./DeleteAthleteCardButton";
 import FilterBar, { type Filters } from "./FilterBar";
 import BackLink from "@/components/portal/BackLink";
 import { Plus } from "lucide-react";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "ათლეტები · ადმინი" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("ათლეტები · ადმინი") };
+}
 
 const STATUS_TABS = [
   { key: "", label: "ყველა" },
@@ -35,6 +39,7 @@ export default async function AdminAthletes({
 }: {
   searchParams: Promise<{ error?: string; gid?: string; status?: string; q?: string; club?: string; city?: string; cat?: string; pair?: string; docs?: string }>;
 }) {
+  const t = await getT();
   const user = await requireUser();
   const scope = clubScope(user);
   const sp = await searchParams;
@@ -100,10 +105,10 @@ export default async function AdminAthletes({
   });
   const cities = Array.from(new Set(clubs.map((c: { city: string }) => c.city).filter(Boolean))).sort() as string[];
   const DOC_BADGE: Record<string, { text: string; cls: string }> = {
-    none: { text: "დოკუმენტი არ აქვს", cls: "bg-red-50 text-red-700" },
-    unchecked: { text: "არაა შემოწმებული", cls: "bg-amber-50 text-amber-800" },
-    verified: { text: "შემოწმებულია", cls: "bg-green-50 text-green-800" },
-    mismatch: { text: "არ ემთხვევა", cls: "bg-red-100 text-red-800" },
+    none: { text: t("დოკუმენტი არ აქვს"), cls: "bg-red-50 text-red-700" },
+    unchecked: { text: t("არაა შემოწმებული"), cls: "bg-amber-50 text-amber-800" },
+    verified: { text: t("შემოწმებულია"), cls: "bg-green-50 text-green-800" },
+    mismatch: { text: t("არ ემთხვევა"), cls: "bg-red-100 text-red-800" },
   };
 
   const input =
@@ -115,34 +120,34 @@ export default async function AdminAthletes({
       <BackLink />
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-[26px] font-bold leading-tight text-neutral-900">
-          ათლეტები <span className="text-[18px] font-semibold text-neutral-400 tabular-nums">{athletes.length}</span>
+          {t("ათლეტები")} <span className="text-[18px] font-semibold text-neutral-400 tabular-nums">{athletes.length}</span>
         </h1>
         {canCreate && (
           <Link href="/portal/athletes/new" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#8B1E0F] px-4 text-[14px] font-bold text-white hover:bg-[#741909]">
             <Plus size={18} strokeWidth={2.6} />
-            ახალი
+            {t("ახალი")}
           </Link>
         )}
       </div>
-      {scope && <p className="mt-1 text-[12.5px] text-neutral-500">ახალი ათლეტი ფედერაციის დამტკიცებას გადის.</p>}
+      {scope && <p className="mt-1 text-[12.5px] text-neutral-500">{t("ახალი ათლეტი ფედერაციის დამტკიცებას გადის.")}</p>}
       {error && (
         <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
-          {ERRORS[error] ?? ERRORS.fields}
-          {error === "exists" && existingGid ? ` (${existingGid}). თუ სხვა კლუბშია, გამოიყენეთ ტრანსფერი.` : ""}
+          {t(ERRORS[error] ?? ERRORS.fields)}
+          {error === "exists" && existingGid ? ` (${existingGid}). ${t("თუ სხვა კლუბშია, გამოიყენეთ ტრანსფერი")}.` : ""}
         </p>
       )}
 
       <nav className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:px-0">
-        {STATUS_TABS.map((t) => (
+        {STATUS_TABS.map((tx) => (
           <Link
-            key={t.key}
-            href={t.key ? `/portal/athletes?status=${t.key}` : "/portal/athletes"}
+            key={tx.key}
+            href={tx.key ? `/portal/athletes?status=${tx.key}` : "/portal/athletes"}
             className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-              status === t.key ? "bg-[#8B1E0F] text-white" : "border border-neutral-300 bg-white text-neutral-600 hover:border-[#8B1E0F] hover:text-[#8B1E0F]"
+              status === tx.key ? "bg-[#8B1E0F] text-white" : "border border-neutral-300 bg-white text-neutral-600 hover:border-[#8B1E0F] hover:text-[#8B1E0F]"
             }`}
           >
-            {t.label}
-            {counts[t.key] ? <span className={`ml-1.5 tabular-nums ${status === t.key ? "text-white/80" : "text-neutral-400"}`}>{counts[t.key]}</span> : null}
+            {t(tx.label)}
+            {counts[tx.key] ? <span className={`ml-1.5 tabular-nums ${status === tx.key ? "text-white/80" : "text-neutral-400"}`}>{counts[tx.key]}</span> : null}
           </Link>
         ))}
       </nav>
@@ -171,18 +176,18 @@ export default async function AdminAthletes({
             <div className="min-w-0 flex-1">
               <div className="truncate text-[15px] font-bold text-neutral-900">{a.firstName} {a.lastName}</div>
               <div className="truncate text-[13px] text-neutral-500">
-                {CATEGORY_LABELS[categoryFor(a.birthDate)]} · {scope ? a.gid : `${a.clubMemberships[0]?.club.name ?? "—"}${a.clubMemberships[0]?.club.city ? `, ${a.clubMemberships[0].club.city}` : ""}`}
+                {t(CATEGORY_LABELS[categoryFor(a.birthDate)])} · {scope ? a.gid : `${a.clubMemberships[0]?.club.name ?? "—"}${a.clubMemberships[0]?.club.city ? `, ${a.clubMemberships[0].club.city}` : ""}`}
               </div>
             </div>
             <div className="hidden shrink-0 flex-wrap justify-end gap-1.5 md:flex">
               <span className={`rounded-full px-2.5 py-1 text-[11.5px] font-bold ${DOC_BADGE[docState(a)].cls}`}>{DOC_BADGE[docState(a)].text}</span>
               <span className={`rounded-full px-2.5 py-1 text-[11.5px] font-bold ${a.asLeader.length + a.asFollower.length > 0 ? "bg-sky-50 text-sky-800" : "bg-neutral-100 text-neutral-600"}`}>
-                {a.asLeader.length + a.asFollower.length > 0 ? "წყვილშია" : "სოლო"}
+                {a.asLeader.length + a.asFollower.length > 0 ? t("წყვილშია") : t("სოლო")}
               </span>
             </div>
             {STATUS_BADGE[a.status] && (
               <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${STATUS_BADGE[a.status].cls}`}>
-                {STATUS_BADGE[a.status].text}
+                {t(STATUS_BADGE[a.status].text)}
               </span>
             )}
             <span className="hidden shrink-0 rounded bg-neutral-100 px-2 py-1 font-mono text-[11px] font-bold tracking-wider text-neutral-600 sm:inline">{a.gid}</span>
@@ -194,12 +199,12 @@ export default async function AdminAthletes({
           </li>
         ))}
         {list.length === 0 && (
-          <li className="py-12 text-center text-neutral-500">ათლეტები არ მოიძებნა.</li>
+          <li className="py-12 text-center text-neutral-500">{t("ათლეტები არ მოიძებნა.")}</li>
         )}
       </ul>
       <p className="mt-4 text-xs text-neutral-400">
-        სულ: <span className="tabular-nums">{list.length}</span>{list.length !== athletes.length && <> / {athletes.length}</>} ·{" "}
-        {fmtDate(new Date())}
+        {t("სულ:")} <span className="tabular-nums">{list.length}</span>{list.length !== athletes.length && <> / {athletes.length}</>} ·{" "}
+        {fmtDate(new Date(), t.lang)}
       </p>
     </div>
   );

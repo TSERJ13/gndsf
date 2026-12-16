@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { sendParticipantSms } from "../actions";
+import { useT } from "@/lib/i18n/client";
 
 // Small chat icon next to a phone number → dialog to text that participant.
 export default function SmsButton({ id, name, phone }: { id: string; name: string; phone: string }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -30,8 +32,8 @@ export default function SmsButton({ id, name, phone }: { id: string; name: strin
       const r = await sendParticipantSms(id, text);
       if (r.ok) {
         setText("");
-        setMsg({ ok: true, text: "SMS გაიგზავნა." });
-      } else setMsg({ ok: false, text: r.error ?? "შეცდომა." });
+        setMsg({ ok: true, text: t("SMS გაიგზავნა.") });
+      } else setMsg({ ok: false, text: t(r.error ?? "შეცდომა.") });
     });
   }
 
@@ -40,7 +42,7 @@ export default function SmsButton({ id, name, phone }: { id: string; name: strin
       <button
         type="button"
         onClick={() => setOpen(true)}
-        title="SMS-ის გაგზავნა"
+        title={t("SMS-ის გაგზავნა")}
         aria-label={`SMS — ${name}`}
         className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-neutral-300 text-neutral-600 transition hover:border-[#7a1620] hover:text-[#7a1620]"
       >
@@ -53,32 +55,32 @@ export default function SmsButton({ id, name, phone }: { id: string; name: strin
           <div className="w-full max-w-md rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="font-semibold">SMS-ის გაგზავნა</h3>
+                <h3 className="font-semibold">{t("SMS-ის გაგზავნა")}</h3>
                 <p className="mt-0.5 truncate text-sm text-neutral-600">{name} · <span className="tabular-nums">{phone}</span></p>
               </div>
-              <button type="button" onClick={close} aria-label="დახურვა" className="text-2xl leading-none text-neutral-400 hover:text-neutral-700">×</button>
+              <button type="button" onClick={close} aria-label={t("დახურვა")} className="text-2xl leading-none text-neutral-400 hover:text-neutral-700">×</button>
             </div>
             <textarea
               ref={area}
               value={text}
               onChange={(e) => setText(e.target.value.slice(0, 500))}
               rows={5}
-              placeholder="შეტყობინების ტექსტი…"
+              placeholder={t("შეტყობინების ტექსტი…")}
               className="mt-4 w-full rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-[#8B1E0F] sm:text-sm"
             />
-            <div className="mt-1 text-right text-xs text-neutral-400">{text.length}/500 · ქართული SMS: 70 სიმბოლო = 1 ნაწილი</div>
+            <div className="mt-1 text-right text-xs text-neutral-400">{text.length}{t("/500 · ქართული SMS: 70 სიმბოლო = 1 ნაწილი")}</div>
             {msg && (
               <p className={`mt-2 rounded px-3 py-2 text-sm ${msg.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"}`}>{msg.text}</p>
             )}
             <div className="mt-4 flex justify-end gap-2">
-              <button type="button" onClick={close} className="rounded-lg border border-neutral-300 px-4 py-2 text-sm">დახურვა</button>
+              <button type="button" onClick={close} className="rounded-lg border border-neutral-300 px-4 py-2 text-sm">{t("დახურვა")}</button>
               <button
                 type="button"
                 onClick={send}
                 disabled={pending || !text.trim()}
                 className="rounded bg-[#7a1620] px-5 py-2 text-sm font-semibold text-white hover:bg-[#5e1019] disabled:opacity-50"
               >
-                {pending ? "იგზავნება…" : "გაგზავნა"}
+                {pending ? t("იგზავნება…") : t("გაგზავნა")}
               </button>
             </div>
           </div>

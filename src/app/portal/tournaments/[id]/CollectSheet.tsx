@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { Banknote, Check, Search, X } from "lucide-react";
 import { setCollected } from "../actions";
+import { useT } from "@/lib/i18n/client";
 
 export type Payer = {
   key: string; // athleteId|partnerId|side
@@ -20,6 +21,7 @@ export type Payer = {
 // (each partner of a couple separately). Tap a row to mark it; saves in the
 // background without reloading.
 export default function CollectSheet({ competitionId, payers, cur }: { competitionId: string; payers: Payer[]; cur: string }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [only, setOnly] = useState<"todo" | "all" | "done">("todo");
@@ -70,10 +72,10 @@ export default function CollectSheet({ competitionId, payers, cur }: { competiti
       >
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15"><Banknote size={20} /></span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-bold">ვინ მოიტანა თანხა</span>
-          <span className="block text-[12.5px] text-white/75">{doneCount} / {payers.length} მოიტანა · {sum} / {total}{cur}</span>
+          <span className="block text-[15px] font-bold">{t("ვინ მოიტანა თანხა")}</span>
+          <span className="block text-[12.5px] text-white/75">{doneCount} / {payers.length} {t("მოიტანა ·")} {sum} / {total}{cur}</span>
         </span>
-        <span className="shrink-0 rounded-lg bg-white px-3 py-1.5 text-[13px] font-bold text-[#8B1E0F]">მონიშვნა</span>
+        <span className="shrink-0 rounded-lg bg-white px-3 py-1.5 text-[13px] font-bold text-[#8B1E0F]">{t("მონიშვნა")}</span>
       </button>
 
       {open &&
@@ -84,10 +86,10 @@ export default function CollectSheet({ competitionId, payers, cur }: { competiti
               <div className="px-4 pt-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="text-[18px] font-bold text-neutral-900">ვინ მოიტანა თანხა</div>
+                    <div className="text-[18px] font-bold text-neutral-900">{t("ვინ მოიტანა თანხა")}</div>
                     <div className="text-[12.5px] text-neutral-500">{doneCount} / {payers.length} · {sum} / {total}{cur}</div>
                   </div>
-                  <button type="button" onClick={() => setOpen(false)} aria-label="დახურვა" className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-100 text-neutral-600">
+                  <button type="button" onClick={() => setOpen(false)} aria-label={t("დახურვა")} className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-100 text-neutral-600">
                     <X size={20} />
                   </button>
                 </div>
@@ -96,12 +98,12 @@ export default function CollectSheet({ competitionId, payers, cur }: { competiti
                 </div>
                 <label className="mt-3 flex items-center gap-2 rounded-xl border border-neutral-200 px-3 py-2.5 text-neutral-400">
                   <Search size={17} />
-                  <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ძებნა სახელით…" className="min-w-0 flex-1 bg-transparent text-[15px] text-neutral-900 outline-none" />
+                  <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("ძებნა სახელით…")} className="min-w-0 flex-1 bg-transparent text-[15px] text-neutral-900 outline-none" />
                 </label>
                 <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none]">
-                  {chip("todo", "არ მოუტანია", payers.length - doneCount)}
-                  {chip("done", "მოიტანა", doneCount)}
-                  {chip("all", "ყველა", payers.length)}
+                  {chip("todo", t("არ მოუტანია"), payers.length - doneCount)}
+                  {chip("done", t("მოიტანა"), doneCount)}
+                  {chip("all", t("ყველა"), payers.length)}
                 </div>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto border-t border-neutral-100 pb-[env(safe-area-inset-bottom)]">
@@ -121,7 +123,7 @@ export default function CollectSheet({ competitionId, payers, cur }: { competiti
                   );
                 })}
                 {list.length === 0 && (
-                  <div className="px-4 py-12 text-center text-[14px] text-neutral-500">{only === "todo" && !q ? "ყველამ მოიტანა." : "ვერ მოიძებნა."}</div>
+                  <div className="px-4 py-12 text-center text-[14px] text-neutral-500">{only === "todo" && !q ? t("ყველამ მოიტანა.") : t("ვერ მოიძებნა.")}</div>
                 )}
               </div>
             </div>

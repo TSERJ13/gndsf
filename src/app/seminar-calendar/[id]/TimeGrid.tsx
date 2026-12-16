@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type MutableRefObject } from "react";
+import { useT } from "@/lib/i18n/client";
 
 export type GCol = { key: string; name: string; sub?: string; color: string };
 export type GItem = {
@@ -43,6 +44,7 @@ type Props = {
 };
 
 export default function TimeGrid(p: Props) {
+  const t = useT();
   const ppm = p.ppm ?? 1.8;
   const H = (p.endMin - p.startMin) * ppm;
   const [ghost, setGhost] = useState<{ x: number; y: number; label: string } | null>(null);
@@ -75,7 +77,7 @@ export default function TimeGrid(p: Props) {
       setGhost({ x: e.clientX, y: e.clientY, label });
       listen(
         (ev) => { setGhost({ x: ev.clientX, y: ev.clientY, label }); setP(target(ev.clientX, ev.clientY, 12, dur, null, payload)); },
-        () => { const t = prevRef.current; setGhost(null); setP(null); if (t) pr.current.onDropNew(payload, t.colKey, t.start); },
+        () => { const tx = prevRef.current; setGhost(null); setP(null); if (tx) pr.current.onDropNew(payload, tx.colKey, tx.start); },
       );
     },
   };
@@ -91,9 +93,9 @@ export default function TimeGrid(p: Props) {
       if (moved) { setGhost({ x: ev.clientX, y: ev.clientY, label: it.lines[0] ?? "" }); setP(target(ev.clientX, ev.clientY, grab, it.dur, it.id)); }
     };
     listen(mv, (ev) => {
-      const t = prevRef.current; setGhost(null); setP(null); setLift(null);
+      const tx = prevRef.current; setGhost(null); setP(null); setLift(null);
       if (!moved) pr.current.onOpen(it.id, ev.clientX, ev.clientY);
-      else if (t) pr.current.onMove(it.id, t.colKey, t.start);
+      else if (tx) pr.current.onMove(it.id, tx.colKey, tx.start);
     });
   };
 
@@ -120,14 +122,14 @@ export default function TimeGrid(p: Props) {
         const b = at(ev.clientY), s = Math.min(a, b), d = Math.max(15, Math.abs(b - a));
         setP({ colKey, start: s, dur: d, bad: false });
       },
-      () => { const t = prevRef.current; setP(null); if (moved && t) pr.current.onCreate(colKey, t.start, t.dur); else pr.current.onCreate(colKey, Math.min(q.endMin - 15, a), 0); },
+      () => { const tx = prevRef.current; setP(null); if (moved && tx) pr.current.onCreate(colKey, tx.start, tx.dur); else pr.current.onCreate(colKey, Math.min(q.endMin - 15, a), 0); },
     );
   };
 
   const hours: number[] = []; for (let m = p.startMin; m <= p.endMin; m += 60) hours.push(m);
   const grid = `56px repeat(${Math.max(p.cols.length, 1)}, minmax(170px, 1fr))`;
 
-  if (p.cols.length === 0) return <div className="cal-empty">{p.empty ?? "სვეტები არ არის"}</div>;
+  if (p.cols.length === 0) return <div className="cal-empty">{p.empty ?? t("სვეტები არ არის")}</div>;
   return (
     <div className="cal-scroll">
       <div className="cal-grid">
@@ -158,14 +160,14 @@ export default function TimeGrid(p: Props) {
                       {it.sub && dur * ppm > 96 && <div className="cal-s">{it.sub}</div>}
                       {it.meta && <div className="cal-m">{it.meta}</div>}
                       {it.bad && it.why && <div className="cal-w">⚠ {it.why}</div>}
-                      <button type="button" className="cal-x" data-x="1" title="წაშლა" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); pr.current.onRemove(it.id); }}>×</button>
+                      <button type="button" className="cal-x" data-x="1" title={t("წაშლა")} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); pr.current.onRemove(it.id); }}>×</button>
                       <div className="cal-rz" data-rz="1" onPointerDown={(e) => startResize(e, it)} />
                     </div>
                   );
                 })}
                 {prev && prev.colKey === c.key && (
                   <div className={`cal-prev${prev.bad ? " bad" : ""}`} style={{ top: (prev.start - p.startMin) * ppm, height: prev.dur * ppm - 2 }}>
-                    {hhmm(prev.start)}–{hhmm(prev.start + prev.dur)}{prev.bad ? " · გადაფარვა" : ""}
+                    {hhmm(prev.start)}–{hhmm(prev.start + prev.dur)}{prev.bad ? t(" · გადაფარვა") : ""}
                   </div>
                 )}
               </div>

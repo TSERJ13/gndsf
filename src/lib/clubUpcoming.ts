@@ -4,7 +4,7 @@ import { registrationIsOpen } from "@/lib/tournament";
 // Next events for a club's dashboard: tournaments in the system (with a link
 // to their page, registration state and whether the club is in) plus the
 // federation calendar, without the same event twice.
-export async function loadClubUpcoming(clubId: string, take = 4) {
+export async function loadClubUpcoming(clubId: string, take = 4, lang: "ka" | "en" = "ka") {
   const since = new Date(Date.now() - 86400000);
   const [comps, cal] = await Promise.all([
     db.competition.findMany({
@@ -22,7 +22,7 @@ export async function loadClubUpcoming(clubId: string, take = 4) {
     ...comps.map((c) => ({
       key: c.id,
       date: c.startDate,
-      title: c.name,
+      title: (lang === "en" && c.nameEn) || c.name,
       city: c.city,
       href: c._count.registrations > 0 || registrationIsOpen(c) ? `/portal/tournaments/${c.id}` : `/competitions/${c.id}`,
       mine: c._count.registrations > 0,
@@ -30,11 +30,11 @@ export async function loadClubUpcoming(clubId: string, take = 4) {
     })),
     ...cal
       .filter((e) => !taken.has(`${ymd(e.date)}|${e.city.trim()}`) && !titles.has(e.title.toLowerCase()))
-      .map((e) => ({ key: e.id, date: e.date, title: e.title.replace(/\s*\([^)]*\)\s*$/, ""), city: e.city, href: e.link || "/calendar", mine: false, open: false })),
+      .map((e) => ({ key: e.id, date: e.date, title: ((lang === "en" && e.titleEn) || e.title).replace(/\s*\([^)]*\)\s*$/, ""), city: e.city, href: e.link || "/calendar", mine: false, open: false })),
   ].sort((a, b) => a.date.getTime() - b.date.getTime());
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const fmt = new Intl.DateTimeFormat("ka-GE", { month: "short", timeZone: "UTC" });
+  const fmt = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "ka-GE", { month: "short", timeZone: "UTC" });
   return items.slice(0, take).map((e) => ({
     ...e,
     day: e.date.getUTCDate(),

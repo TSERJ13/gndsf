@@ -96,25 +96,25 @@ export default async function AdminSettings({
 
       {canEditTerms(user.role) && (
         <form action={saveStream} className="mt-6 space-y-3 rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
-          <h2 className="text-[16px] font-bold text-neutral-900">საქართველოს თასი 2026 — ტრანსლაცია</h2>
+          <h2 className="text-[16px] font-bold text-neutral-900">{t("საქართველოს თასი 2026 — ტრანსლაცია")}</h2>
           <p className="text-sm text-neutral-500">
-            ჩასვით YouTube-ის ეთერის ბმული — გამოჩნდება გვერდზე <a href="/georgia-cup-2026" target="_blank" className="text-[#8B1E0F] underline">gndsf.ge/georgia-cup-2026</a>. ცარიელი = „ტრანსლაცია დაიწყება 19 დეკემბერს“.
+            {t("ჩასვით YouTube-ის ეთერის ბმული — გამოჩნდება გვერდზე")} <a href="/georgia-cup-2026" target="_blank" className="text-[#8B1E0F] underline">gndsf.ge/georgia-cup-2026</a>{t(". ცარიელი = „ტრანსლაცია დაიწყება 19 დეკემბერს“.")}
           </p>
-          {streamMsg === "ok" && <p className="rounded-lg border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">შენახულია.</p>}
+          {streamMsg === "ok" && <p className="rounded-lg border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">{t("შენახულია.")}</p>}
           <input name="stream" defaultValue={streamUrl} placeholder="https://www.youtube.com/live/…" className={input} />
-          <button className="rounded-xl bg-[#8B1E0F] px-5 py-2 text-sm font-semibold text-white hover:bg-[#741909]">შენახვა</button>
+          <button className="rounded-xl bg-[#8B1E0F] px-5 py-2 text-sm font-semibold text-white hover:bg-[#741909]">{t("შენახვა")}</button>
         </form>
       )}
 
       {canEditTerms(user.role) && (
         <form action={saveTerms} className="mt-6 space-y-3 rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
-          <h2 className="text-[16px] font-bold text-neutral-900">წესები და პირობები</h2>
+          <h2 className="text-[16px] font-bold text-neutral-900">{t("წესები და პირობები")}</h2>
           <p className="text-sm text-neutral-500">
-            ჩანს გვერდზე <a href="/terms" target="_blank" className="text-[#8B1E0F] underline">gndsf.ge/terms</a> (ტელეფონზე „მეტი“ → „წესები და პირობები“). ცარიელი სტრიქონი ახალ აბზაცს იწყებს. ცარიელს თუ დატოვებთ, ეწერება „მალე დაემატება“.
+            {t("ჩანს გვერდზე")} <a href="/terms" target="_blank" className="text-[#8B1E0F] underline">gndsf.ge/terms</a> {t("(ტელეფონზე „მეტი“ → „წესები და პირობები“). ცარიელი სტრიქონი ახალ აბზაცს იწყებს. ცარიელს თუ დატოვებთ, ეწერება „მალე დაემატება“.")}
           </p>
-          {termsMsg === "ok" && <p className="rounded-lg border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">შენახულია.</p>}
-          <textarea name="terms" defaultValue={termsText} rows={12} className={`${input} font-[inherit] leading-relaxed`} placeholder="ჩასვით წესებისა და პირობების ტექსტი…" />
-          <button className="rounded-xl bg-[#8B1E0F] px-5 py-2 text-sm font-semibold text-white hover:bg-[#741909]">შენახვა</button>
+          {termsMsg === "ok" && <p className="rounded-lg border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">{t("შენახულია.")}</p>}
+          <textarea name="terms" defaultValue={termsText} rows={12} className={`${input} font-[inherit] leading-relaxed`} placeholder={t("ჩასვით წესებისა და პირობების ტექსტი…")} />
+          <button className="rounded-xl bg-[#8B1E0F] px-5 py-2 text-sm font-semibold text-white hover:bg-[#741909]">{t("შენახვა")}</button>
         </form>
       )}
 

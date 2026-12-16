@@ -4,15 +4,20 @@ import { db } from "@/lib/db";
 import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
 import { fmtDate } from "@/lib/labels";
 import { uploadDocument, deleteDocument } from "./actions";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "დოკუმენტები · ადმინი" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("დოკუმენტები · ადმინი") };
+}
 
 export default async function AdminDocuments({
   searchParams,
 }: {
   searchParams: Promise<{ ok?: string; error?: string }>;
 }) {
+  const t = await getT();
   await requireRole(REGISTRY_ADMINS);
   const { ok, error } = await searchParams;
   const docs = await db.document.findMany({ orderBy: { createdAt: "desc" } });
@@ -23,24 +28,24 @@ export default async function AdminDocuments({
 
   return (
     <div>
-      <PageTitle icon={FileText}>დოკუმენტები</PageTitle>
+      <PageTitle icon={FileText}>{t("დოკუმენტები")}</PageTitle>
       <p className="mt-1 text-sm text-neutral-500">
-        წესდება, რეგლამენტები, ფორმები — PDF ფაილები საჯარო გვერდისთვის.
+        {t("წესდება, რეგლამენტები, ფორმები — PDF ფაილები საჯარო გვერდისთვის.")}
       </p>
       {ok && (
         <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
-          {ok === "uploaded" ? "დოკუმენტი აიტვირთა — უკვე ჩანს საიტზე." : "დოკუმენტი წაიშალა."}
+          {ok === "uploaded" ? t("დოკუმენტი აიტვირთა — უკვე ჩანს საიტზე.") : t("დოკუმენტი წაიშალა.")}
         </p>
       )}
       {error && (
         <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
           {error === "type"
-            ? "მხოლოდ PDF ფაილია დაშვებული."
+            ? t("მხოლოდ PDF ფაილია დაშვებული.")
             : error === "size"
-              ? "ფაილი 15 MB-ზე დიდია."
+              ? t("ფაილი 15 MB-ზე დიდია.")
               : error === "storage"
-                ? "ფაილების საცავი არ არის კონფიგურირებული — Vercel-ში შექმენით Blob store (Storage → Create)."
-                : "სათაური და ფაილი სავალდებულოა."}
+                ? t("ფაილების საცავი არ არის კონფიგურირებული — Vercel-ში შექმენით Blob store (Storage → Create).")
+                : t("სათაური და ფაილი სავალდებულოა.")}
         </p>
       )}
 
@@ -53,42 +58,42 @@ export default async function AdminDocuments({
                   {d.title}
                 </a>
                 <div className="mt-0.5 text-xs text-neutral-500">
-                  {d.category} · {fmtDate(d.createdAt)}
+                  {d.category} · {fmtDate(d.createdAt, t.lang)}
                 </div>
               </div>
               <form action={deleteDocument}>
                 <input type="hidden" name="id" value={d.id} />
                 <button className="rounded border border-red-200 px-3 py-1 text-xs text-red-700 hover:bg-red-50">
-                  წაშლა
+                  {t("წაშლა")}
                 </button>
               </form>
             </li>
           ))}
-          {docs.length === 0 && <li className="px-4 py-6 text-sm text-neutral-500">დოკუმენტები არ არის.</li>}
+          {docs.length === 0 && <li className="px-4 py-6 text-sm text-neutral-500">{t("დოკუმენტები არ არის.")}</li>}
         </ul>
 
         <form action={uploadDocument} className="h-fit rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
-          <h2 className="text-[16px] font-bold text-neutral-900">ატვირთვა</h2>
+          <h2 className="text-[16px] font-bold text-neutral-900">{t("ატვირთვა")}</h2>
           <div className="mt-4 space-y-3">
             <div>
-              <label className={label} htmlFor="title">სათაური</label>
+              <label className={label} htmlFor="title">{t("სათაური")}</label>
               <input id="title" name="title" required className={input} />
             </div>
             <div>
-              <label className={label} htmlFor="category">კატეგორია</label>
+              <label className={label} htmlFor="category">{t("კატეგორია")}</label>
               <select id="category" name="category" className={input}>
-                <option value="წესდება">წესდება</option>
-                <option value="რეგლამენტი">რეგლამენტი</option>
-                <option value="ფორმები">ფორმები</option>
-                <option value="სხვა">სხვა</option>
+                <option value="წესდება">{t("წესდება")}</option>
+                <option value="რეგლამენტი">{t("რეგლამენტი")}</option>
+                <option value="ფორმები">{t("ფორმები")}</option>
+                <option value="სხვა">{t("სხვა")}</option>
               </select>
             </div>
             <div>
-              <label className={label} htmlFor="file">PDF ფაილი (მაქს. 15 MB)</label>
+              <label className={label} htmlFor="file">{t("PDF ფაილი (მაქს. 15 MB)")}</label>
               <input id="file" name="file" type="file" accept="application/pdf" required className={`${input} file:mr-3 file:rounded file:border-0 file:bg-neutral-100 file:px-3 file:py-1`} />
             </div>
             <button className="w-full rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
-              ატვირთვა
+              {t("ატვირთვა")}
             </button>
           </div>
         </form>

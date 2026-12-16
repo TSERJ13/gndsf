@@ -3,12 +3,13 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { KIND_LABELS, dayKey, fmtDay, fmtTime } from "@/lib/seminars";
 import Toolbar from "./Toolbar";
+import { getT } from "@/lib/i18n/server";
 
 
 const WD = ["კვი", "ორშ", "სამ", "ოთხ", "ხუთ", "პარ", "შაბ"];
 const MON = ["იან", "თებ", "მარ", "აპრ", "მაი", "ივნ", "ივლ", "აგვ", "სექ", "ოქტ", "ნოე", "დეკ"];
 // "YYYY-MM-DD" → "პარ 22 იან"
-const shortDay = (k: string) => { const d = new Date(`${k}T12:00:00Z`); return `${WD[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]}`; };
+const shortDay = (k: string, tr: (s: string) => string = (s) => s) => { const d = new Date(`${k}T12:00:00Z`); return `${tr(WD[d.getUTCDay()])} ${d.getUTCDate()} ${tr(MON[d.getUTCMonth()])}`; };
 const TABS = [["program", "სემინარები"], ["individual", "ინდივიდუალურები"], ["exams", "გამოცდები"]] as const;
 type Item = { id: string; start: Date; end: Date; title: string; sub: string; lecturer: string; place: string; lects: string[]; type: "sem" | "ind" | "exam" };
 const mins = (d: Date) => { const [h, m] = fmtTime(d).split(":").map(Number); return h * 60 + m; };
@@ -36,6 +37,7 @@ export default async function ScheduleView({
   sp: { tab?: string; day?: string; view?: string };
   showNames: boolean;
 }) {
+  const t = await getT();
   const s = await db.seminar.findUnique({
     where,
     include: {
@@ -47,10 +49,10 @@ export default async function ScheduleView({
   const tab = TABS.some(([k]) => k === sp.tab) ? sp.tab! : "program";
   const view = sp.view === "cal" ? "cal" : "list";
   
-  const program: Item[] = s.sessions.filter((x) => x.kind !== "QUALIFICATION_EXAM").map((x) => ({ id: x.id, start: x.startsAt, end: x.endsAt, title: x.title, sub: KIND_LABELS[x.kind], lecturer: [x.coach?.name, x.coach2?.name].filter(Boolean).join(" · "), place: x.room ?? "", lects: [x.coach?.name, x.coach2?.name].filter(Boolean) as string[], type: "sem" as const }));
-  const exams: Item[] = s.sessions.filter((x) => x.kind === "QUALIFICATION_EXAM").map((x) => ({ id: x.id, start: x.startsAt, end: x.endsAt, title: x.title, sub: KIND_LABELS[x.kind], lecturer: [x.coach?.name, x.coach2?.name].filter(Boolean).join(" · "), place: x.room ?? "", lects: [x.room || "გამოცდა"], type: "exam" as const }));
+  const program: Item[] = s.sessions.filter((x) => x.kind !== "QUALIFICATION_EXAM").map((x) => ({ id: x.id, start: x.startsAt, end: x.endsAt, title: x.title, sub: t(KIND_LABELS[x.kind]), lecturer: [x.coach?.name, x.coach2?.name].filter(Boolean).join(" · "), place: x.room ?? "", lects: [x.coach?.name, x.coach2?.name].filter(Boolean) as string[], type: "sem" as const }));
+  const exams: Item[] = s.sessions.filter((x) => x.kind === "QUALIFICATION_EXAM").map((x) => ({ id: x.id, start: x.startsAt, end: x.endsAt, title: x.title, sub: t(KIND_LABELS[x.kind]), lecturer: [x.coach?.name, x.coach2?.name].filter(Boolean).join(" · "), place: x.room ?? "", lects: [x.room || t("გამოცდა")], type: "exam" as const }));
   const individual: Item[] = s.requests.flatMap((r) =>
-    r.lessonSlots.map((l) => ({ id: l.id, start: l.startsAt, end: l.endsAt, title: showNames ? [r.fullName, r.partnerName].filter(Boolean).join(" / ") : "ინდივიდუალური გაკვეთილი", sub: showNames ? (r.clubName ?? "") : "", lecturer: (l.coach ?? r.coach)?.name ?? "", place: l.hall?.name ?? "", lects: [(l.coach ?? r.coach)?.name ?? ""].filter(Boolean), type: "ind" as const })),
+    r.lessonSlots.map((l) => ({ id: l.id, start: l.startsAt, end: l.endsAt, title: showNames ? [r.fullName, r.partnerName].filter(Boolean).join(" / ") : t("ინდივიდუალური გაკვეთილი"), sub: showNames ? (r.clubName ?? "") : "", lecturer: (l.coach ?? r.coach)?.name ?? "", place: l.hall?.name ?? "", lects: [(l.coach ?? r.coach)?.name ?? ""].filter(Boolean), type: "ind" as const })),
   ).sort((a, b) => a.start.getTime() - b.start.getTime());
 
   const everything = [...program, ...individual, ...exams].sort((a, b) => a.start.getTime() - b.start.getTime());
@@ -65,17 +67,17 @@ export default async function ScheduleView({
   return (
     <main className="mx-auto max-w-5xl space-y-4 px-4 py-5 md:space-y-5 md:py-10">
       <div className="rounded-2xl bg-gradient-to-br from-[#8a1a26] via-[#5e0f18] to-[#2a0709] p-5 text-white shadow-lg md:p-7">
-        <p className="text-xs uppercase tracking-widest text-white/60">GNDSF · განრიგი</p>
+        <p className="text-xs uppercase tracking-widest text-white/60">{t("GNDSF · განრიგი")}</p>
         <h1 className="mt-1 text-xl font-bold leading-tight md:text-2xl">{s.title}</h1>
         <p className="mt-1 text-sm text-white/75">{s.city} · {fmtDay(s.startDate)} – {fmtDay(s.endDate)}</p>
       </div>
 
-      <Toolbar tab={tab} view={view} day={day} tabs={TABS.map(([k, l]) => ({ k, l, n: { program, individual, exams }[k].length }))} days={allDays.map((k) => ({ k, label: shortDay(k) }))} />
+      <Toolbar tab={tab} view={view} day={day} tabs={TABS.map(([k, l]) => ({ k, l, n: { program, individual, exams }[k].length }))} days={allDays.map((k) => ({ k, label: shortDay(k, t) }))} />
 
             {view === "cal" && (() => {
         const list = shown;
-        if (!list.length) return <p className="rounded-xl border border-neutral-200 bg-white p-6 text-center text-sm text-neutral-500">ამ დღეს განრიგი ჯერ არ არის გამოქვეყნებული.</p>;
-        const cols = [...new Set(list.flatMap((x) => (x.lects.length ? x.lects : ["საერთო"])))];
+        if (!list.length) return <p className="rounded-xl border border-neutral-200 bg-white p-6 text-center text-sm text-neutral-500">{t("ამ დღეს განრიგი ჯერ არ არის გამოქვეყნებული.")}</p>;
+        const cols = [...new Set(list.flatMap((x) => (x.lects.length ? x.lects : [t("საერთო")])))];
         const lo = Math.min(9 * 60, Math.floor(Math.min(...list.map((x) => mins(x.start))) / 60) * 60);
         const hi = Math.max(24 * 60, Math.ceil(Math.max(...list.map((x) => mins(x.end))) / 60) * 60);
         const ppm = 1.1, W = 170;
@@ -94,7 +96,7 @@ export default async function ScheduleView({
                 {cols.map((c, ci) => (
                   <div key={c} style={{ minWidth: W }} className="relative flex-1 border-l border-neutral-200">
                     {hours.map((h) => <div key={h} className="absolute inset-x-0 border-t border-neutral-100" style={{ top: (h - lo) * ppm }} />)}
-                    {lanes(list.filter((x) => (x.lects.length ? x.lects : ["საერთო"]).includes(c))).map(({ x, lane, n }) => {
+                    {lanes(list.filter((x) => (x.lects.length ? x.lects : [t("საერთო")]).includes(c))).map(({ x, lane, n }) => {
                       const col = x.type === "exam" ? "#444" : COLORS[ci % COLORS.length];
                       return (
                         <div key={x.id + c} className="absolute overflow-hidden rounded-md border px-2 py-1 text-xs leading-tight shadow-sm" style={{ left: `calc(${(lane / n) * 100}% + 4px)`, width: `calc(${100 / n}% - 8px)`, top: (mins(x.start) - lo) * ppm + 1, height: (mins(x.end) - mins(x.start)) * ppm - 2, background: `${col}1a`, borderColor: col, borderLeftWidth: 4 }}>
@@ -114,7 +116,7 @@ export default async function ScheduleView({
         );
       })()}
 
-      {view !== "cal" && days.length === 0 && <p className="rounded-xl border border-neutral-200 bg-white p-6 text-center text-sm text-neutral-500">განრიგი ჯერ არ არის გამოქვეყნებული.</p>}
+      {view !== "cal" && days.length === 0 && <p className="rounded-xl border border-neutral-200 bg-white p-6 text-center text-sm text-neutral-500">{t("განრიგი ჯერ არ არის გამოქვეყნებული.")}</p>}
       {view !== "cal" && days.map((d) => {
         const list = items.filter((x) => dayKey(x.start) === d);
         return (

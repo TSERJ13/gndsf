@@ -121,8 +121,8 @@ export default function PortalMobileNav({ nav, userRole, addHref }: { nav: NavIt
 
       <div className="fixed inset-x-0 bottom-0 z-[110] border-t border-black/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
         <div className="mx-auto flex max-w-lg items-end">
-          {bar("/", "მთავარი", "home")}
-          {bar("/calendar", "კალენდარი", "calendar")}
+          {bar("/", t("მთავარი"), "home")}
+          {bar("/calendar", t("კალენდარი"), "calendar")}
           <div className="flex flex-1 flex-col items-center">
             <button
               type="button"
@@ -138,7 +138,7 @@ export default function PortalMobileNav({ nav, userRole, addHref }: { nav: NavIt
             </button>
             <span className={`pb-1 pt-0.5 text-[10.5px] font-bold ${sheet === "cabinet" ? "text-neutral-900" : "text-[#8B1E0F]"}`}>{t(sheet === "cabinet" ? "დახურვა" : "მენიუ")}</span>
           </div>
-          {bar("/rankings", "რეიტინგი", "rating")}
+          {bar("/rankings", t("რეიტინგი"), "rating")}
           <button
             type="button"
             onClick={() => setSheet(sheet === "site" ? null : "site")}

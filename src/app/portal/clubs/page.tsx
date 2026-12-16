@@ -4,9 +4,13 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
 import { createClub, transferAthlete, bulkCreateClubs } from "./actions";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "კლუბები · ადმინი" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("კლუბები · ადმინი") };
+}
 
 const MSG: Record<string, string> = {
   created: "კლუბი დაემატა.",
@@ -25,6 +29,7 @@ export default async function AdminClubs({
 }: {
   searchParams: Promise<{ ok?: string; error?: string; created?: string; sent?: string; bad?: string }>;
 }) {
+  const t = await getT();
   await requireRole(REGISTRY_ADMINS);
   const { ok, error, created, sent, bad } = await searchParams;
 
@@ -48,18 +53,18 @@ export default async function AdminClubs({
 
   return (
     <div>
-      <PageTitle icon={Building2}>კლუბები</PageTitle>
+      <PageTitle icon={Building2}>{t("კლუბები")}</PageTitle>
       {ok && MSG[ok] && (
-        <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">{MSG[ok]}</p>
+        <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">{t(MSG[ok])}</p>
       )}
       {ok === "bulk" && (
         <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
-          ახალი სტუდია: {created ?? 0} · მოსაწვევი გაიგზავნა: {sent ?? 0}
-          {bad && <span className="block text-red-700">ვერ დამუშავდა სტრიქონ(ებ)ი: {bad} — შეამოწმეთ ფორმატი ან ელფოსტა.</span>}
+          {t("ახალი სტუდია:")} {created ?? 0} {t("· მოსაწვევი გაიგზავნა:")} {sent ?? 0}
+          {bad && <span className="block text-red-700">{t("ვერ დამუშავდა სტრიქონ(ებ)ი:")} {bad} {t("— შეამოწმეთ ფორმატი ან ელფოსტა.")}</span>}
         </p>
       )}
       {error && ERR[error] && (
-        <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">{ERR[error]}</p>
+        <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">{t(ERR[error])}</p>
       )}
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_320px]">
@@ -67,10 +72,10 @@ export default async function AdminClubs({
           <table className="w-full text-sm">
             <thead className="border-b border-neutral-200 text-left text-xs uppercase tracking-wider text-neutral-500">
               <tr>
-                <th className="px-4 py-3">კლუბი</th>
-                <th className="px-4 py-3">ქალაქი</th>
-                <th className="px-4 py-3 text-right">სპორტსმენი</th>
-                <th className="px-4 py-3 text-right">მენეჯერი</th>
+                <th className="px-4 py-3">{t("კლუბი")}</th>
+                <th className="px-4 py-3">{t("ქალაქი")}</th>
+                <th className="px-4 py-3 text-right">{t("სპორტსმენი")}</th>
+                <th className="px-4 py-3 text-right">{t("მენეჯერი")}</th>
                 <th className="px-4 py-3"></th>
               </tr>
             </thead>
@@ -80,10 +85,10 @@ export default async function AdminClubs({
                   <td className="px-4 py-3 font-medium">
                     {c.name}
                     {!c.isActive && (
-                      <span className="ml-2 rounded bg-neutral-100 px-1.5 py-0.5 text-xs">გათიშული</span>
+                      <span className="ml-2 rounded bg-neutral-100 px-1.5 py-0.5 text-xs">{t("გათიშული")}</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-neutral-600">{c.city}</td>
+                  <td className="px-4 py-3 text-neutral-600">{t(c.city)}</td>
                   <td className="px-4 py-3 text-right tabular-nums">{c._count.memberships}</td>
                   <td className="px-4 py-3 text-right tabular-nums">{c._count.managers}</td>
                   <td className="px-4 py-3 text-right">
@@ -91,7 +96,7 @@ export default async function AdminClubs({
                       href={`/portal/clubs/${c.id}`}
                       className="rounded-lg border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-50"
                     >
-                      რედაქტირება
+                      {t("რედაქტირება")}
                     </Link>
                   </td>
                 </tr>
@@ -102,67 +107,66 @@ export default async function AdminClubs({
 
         <div className="space-y-6">
           <form action={createClub} className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
-            <h2 className="text-[16px] font-bold text-neutral-900">ახალი კლუბი</h2>
+            <h2 className="text-[16px] font-bold text-neutral-900">{t("ახალი კლუბი")}</h2>
             <div className="mt-4 space-y-3">
               <div>
-                <label className={label} htmlFor="c-name">დასახელება</label>
+                <label className={label} htmlFor="c-name">{t("დასახელება")}</label>
                 <input id="c-name" name="name" required className={input} />
               </div>
               <div>
-                <label className={label} htmlFor="c-city">ქალაქი</label>
+                <label className={label} htmlFor="c-city">{t("ქალაქი")}</label>
                 <input id="c-city" name="city" required className={input} />
               </div>
               <div>
-                <label className={label} htmlFor="c-mname">მენეჯერის სახელი</label>
+                <label className={label} htmlFor="c-mname">{t("მენეჯერის სახელი")}</label>
                 <input id="c-mname" name="managerName" className={input} />
               </div>
               <div>
-                <label className={label} htmlFor="c-memail">მენეჯერის ელფოსტა</label>
+                <label className={label} htmlFor="c-memail">{t("მენეჯერის ელფოსტა")}</label>
                 <input id="c-memail" name="managerEmail" type="email" className={input} />
-                <p className="mt-1 text-xs text-neutral-500">შეიქმნება კლუბის პანელი და გაიგზავნება პაროლის დასაყენებელი ბმული.</p>
+                <p className="mt-1 text-xs text-neutral-500">{t("შეიქმნება კლუბის პანელი და გაიგზავნება პაროლის დასაყენებელი ბმული.")}</p>
               </div>
               <button className="w-full rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
-                დამატება
+                {t("დამატება")}
               </button>
             </div>
           </form>
 
           <form action={bulkCreateClubs} className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
-            <h2 className="text-[16px] font-bold text-neutral-900">რამდენიმე სტუდია ერთად</h2>
+            <h2 className="text-[16px] font-bold text-neutral-900">{t("რამდენიმე სტუდია ერთად")}</h2>
             <p className="mt-1 text-xs text-neutral-500">
-              ერთი სტრიქონი = ერთი სტუდია: <b>სახელი; ქალაქი; ელფოსტა; მენეჯერი</b>. შეიძლება Excel-იდან ჩასმა.
-              თითოეულს მიუვა წერილი პაროლის დასაყენებლად.
+              {t("ერთი სტრიქონი = ერთი სტუდია:")} <b>{t("სახელი; ქალაქი; ელფოსტა; მენეჯერი")}</b>{t(". შეიძლება Excel-იდან ჩასმა. თითოეულს მიუვა წერილი პაროლის დასაყენებლად.")}
             </p>
             <textarea
               name="list"
               required
               rows={6}
-              placeholder={"სტუდია ელეგანსი; თბილისი; info@elegance.ge; ნინო ბერიძე\nდანს არტი; ბათუმი; danceart@gmail.com"}
+              placeholder={`${t("სტუდია ელეგანსი; თბილისი; info@elegance.ge; ნინო ბერიძე")}\n${t("დანს არტი; ბათუმი; danceart@gmail.com")}`}
               className={`${input} font-mono text-xs`}
             />
             <button className="mt-3 w-full rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
-              რეგისტრაცია და მოსაწვევები
+              {t("რეგისტრაცია და მოსაწვევები")}
             </button>
           </form>
 
           <form action={transferAthlete} className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
-            <h2 className="text-[16px] font-bold text-neutral-900">სპორტსმენის ტრანსფერი</h2>
+            <h2 className="text-[16px] font-bold text-neutral-900">{t("სპორტსმენის ტრანსფერი")}</h2>
             <p className="mt-1 text-xs text-neutral-500">
-              ძველი კლუბის ისტორია და შედეგები უცვლელი რჩება.
+              {t("ძველი კლუბის ისტორია და შედეგები უცვლელი რჩება.")}
             </p>
             <div className="mt-4 space-y-3">
               <div>
-                <label className={label} htmlFor="t-athlete">სპორტსმენი</label>
+                <label className={label} htmlFor="t-athlete">{t("სპორტსმენი")}</label>
                 <select id="t-athlete" name="athleteId" required className={input}>
                   {athletes.map((a) => (
                     <option key={a.id} value={a.id}>
-                      {a.firstName} {a.lastName} ({a.clubMemberships[0]?.club.name ?? "უკლუბო"})
+                      {a.firstName} {a.lastName} ({a.clubMemberships[0]?.club.name ?? t("უკლუბო")})
                     </option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className={label} htmlFor="t-club">ახალი კლუბი</label>
+                <label className={label} htmlFor="t-club">{t("ახალი კლუბი")}</label>
                 <select id="t-club" name="clubId" required className={input}>
                   {clubs.filter((c) => c.isActive).map((c) => (
                     <option key={c.id} value={c.id}>{c.name}</option>
@@ -170,7 +174,7 @@ export default async function AdminClubs({
                 </select>
               </div>
               <button className="w-full rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
-                ტრანსფერი
+                {t("ტრანსფერი")}
               </button>
             </div>
           </form>

@@ -11,6 +11,7 @@ import { englishName } from "@/lib/translit";
 import { CATEGORY_LABELS, categoryForYear } from "@/lib/labels";
 import { createAthlete, type CreateAthleteError } from "./actions";
 import { checkAthleteCode, sendAthleteCode } from "./verify";
+import { useT } from "@/lib/i18n/client";
 
 // 16px on phones keeps iPhone from zooming into the field.
 const input =
@@ -95,6 +96,7 @@ export default function AthleteForm({
   clubName?: string;
   autoApprove: boolean;
 }) {
+  const t = useT();
   const formEl = useRef<HTMLFormElement>(null);
   const alertEl = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState(0);
@@ -147,8 +149,8 @@ export default function AthleteForm({
 
   const emailKey = minor ? "parentEmail" : "email";
   const phoneKey = minor ? "parentPhone" : "phone";
-  const names = ["ათლეტი", "საკონტაქტო", "დადასტურება"];
-  const genderLabel = gender === "MALE" ? "მამრობითი" : gender === "FEMALE" ? "მდედრობითი" : "—";
+  const names = [t("ათლეტი"), t("საკონტაქტო"), t("დადასტურება")];
+  const genderLabel = gender === "MALE" ? t("მამრობითი") : gender === "FEMALE" ? t("მდედრობითი") : "—";
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -177,7 +179,7 @@ export default function AthleteForm({
           });
         }}
       >
-        <Card hidden={step !== 0} title="ათლეტი" >
+        <Card hidden={step !== 0} title={t("ათლეტი")} >
           <div className="grid gap-4 md:grid-cols-[130px_1fr] md:gap-6">
             <div className="flex justify-center md:items-start">
               <label className="group flex cursor-pointer flex-col items-center gap-1.5 text-center">
@@ -188,8 +190,8 @@ export default function AthleteForm({
                   </span>
                   {photo && <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-green-600 text-[12px] font-bold text-white">✓</span>}
                 </span>
-                <span className={`text-[12px] font-medium ${photo ? "text-green-700" : "text-gray-700"}`}>{photo ? "ფოტო არჩეულია" : "ფოტოს ატვირთვა"}</span>
-                {!photo && <span className="text-[11px] text-gray-400">არასავალდებულო</span>}
+                <span className={`text-[12px] font-medium ${photo ? "text-green-700" : "text-gray-700"}`}>{photo ? t("ფოტო არჩეულია") : t("ფოტოს ატვირთვა")}</span>
+                {!photo && <span className="text-[11px] text-gray-400">{t("არასავალდებულო")}</span>}
                 <PhotoInput id="photo" className="sr-only" hidePreview onPreview={setPhoto} />
               </label>
             </div>
@@ -197,7 +199,7 @@ export default function AthleteForm({
             <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className={label} htmlFor="firstName">სახელი</label>
+                <label className={label} htmlFor="firstName">{t("სახელი")}</label>
                 <input
                   id="firstName" name="firstName" required maxLength={60} autoComplete="off" value={first} className={input}
                   onChange={(e) => {
@@ -207,7 +209,7 @@ export default function AthleteForm({
                 />
               </div>
               <div>
-                <label className={label} htmlFor="lastName">გვარი</label>
+                <label className={label} htmlFor="lastName">{t("გვარი")}</label>
                 <input
                   id="lastName" name="lastName" required maxLength={60} autoComplete="off" value={last} className={input}
                   onChange={(e) => {
@@ -217,20 +219,20 @@ export default function AthleteForm({
                 />
               </div>
               <div>
-                <label className={label} htmlFor="firstNameEn">სახელი ინგლისურად</label>
+                <label className={label} htmlFor="firstNameEn">{t("სახელი ინგლისურად")}</label>
                 <input id="firstNameEn" name="firstNameEn" maxLength={60} value={firstEn} className={input} onChange={(e) => (setFirstEn(e.target.value), setEnEdited((s) => ({ ...s, first: true })))} />
               </div>
               <div>
-                <label className={label} htmlFor="lastNameEn">გვარი ინგლისურად</label>
+                <label className={label} htmlFor="lastNameEn">{t("გვარი ინგლისურად")}</label>
                 <input id="lastNameEn" name="lastNameEn" maxLength={60} value={lastEn} className={input} onChange={(e) => (setLastEn(e.target.value), setEnEdited((s) => ({ ...s, last: true })))} />
               </div>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <span className={label}>სქესი</span>
+                <span className={label}>{t("სქესი")}</span>
                 <div className="mt-1 inline-flex h-[42px] w-full overflow-hidden rounded-md border border-gray-300 sm:w-auto">
-                  {([["MALE", "მამრობითი"], ["FEMALE", "მდედრობითი"]] as const).map(([v, text]) => (
+                  {([["MALE", t("მამრობითი")], ["FEMALE", t("მდედრობითი")]] as const).map(([v, text]) => (
                     <button
                       key={v}
                       type="button"
@@ -245,25 +247,25 @@ export default function AthleteForm({
                 <input type="hidden" name="gender" value={gender} />
               </div>
               <div>
-                <label className={label} htmlFor="citizenship">მოქალაქეობა</label>
+                <label className={label} htmlFor="citizenship">{t("მოქალაქეობა")}</label>
                 <CountryPicker id="citizenship" name="citizenship" value={citizenship} onChange={setCitizenship} top={countries.top} rest={countries.rest} />
               </div>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className={label} htmlFor="birthDate">დაბადების თარიღი</label>
+                <label className={label} htmlFor="birthDate">{t("დაბადების თარიღი")}</label>
                 <input id="birthDate" name="birthDate" type="date" required value={birth} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setBirth(e.target.value)} className={input} />
-                {age !== null && <p className="mt-1 text-[12px] text-gray-500">{age} წლის{minor ? " · არასრულწლოვანი" : ""}</p>}
+                {age !== null && <p className="mt-1 text-[12px] text-gray-500">{age} {t("წლის")}{minor ? t(" · არასრულწლოვანი") : ""}</p>}
                 {group && (
                   <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#8B1E0F]/10 px-3 py-1 text-[13px] font-bold text-[#8B1E0F]">
-                    WDSF: {group}
+                    WDSF: {t(group)}
                   </p>
                 )}
               </div>
               <div>
-                <label className={label} htmlFor="personalNumber">{citizenship === "GE" ? "პირადი ნომერი" : "პირადობის ან პასპორტის ნომერი"}</label>
-                <input id="personalNumber" name="personalNumber" required inputMode={citizenship === "GE" ? "numeric" : "text"} maxLength={citizenship === "GE" ? 11 : 20} pattern={citizenship === "GE" ? "[0-9]{11}" : undefined} title={citizenship === "GE" ? "პირადი ნომერი: 11 ციფრი" : undefined} autoComplete="off" className={`${input} ${citizenship === "GE" ? "" : "uppercase"}`} />
+                <label className={label} htmlFor="personalNumber">{citizenship === "GE" ? t("პირადი ნომერი") : t("პირადობის ან პასპორტის ნომერი")}</label>
+                <input id="personalNumber" name="personalNumber" required inputMode={citizenship === "GE" ? "numeric" : "text"} maxLength={citizenship === "GE" ? 11 : 20} pattern={citizenship === "GE" ? "[0-9]{11}" : undefined} title={citizenship === "GE" ? t("პირადი ნომერი: 11 ციფრი") : undefined} autoComplete="off" className={`${input} ${citizenship === "GE" ? "" : "uppercase"}`} />
               </div>
             </div>
             </div>
@@ -272,40 +274,40 @@ export default function AthleteForm({
 
         <Card
           hidden={step !== 1}
-          title={minor ? "მშობლის / მეურვის კონტაქტი" : "ათლეტის კონტაქტი"}
-          hint={minor ? "ათლეტი 18 წლამდეა, ამიტომ კონტაქტი მშობლის უნდა იყოს. ტელეფონსა და ელფოსტას კოდით დავამოწმებთ." : "ტელეფონსა და ელფოსტას კოდით დავამოწმებთ. ათლეტი ამ ელფოსტაზე მიიღებს კაბინეტის მოსაწვევს."}
+          title={minor ? t("მშობლის / მეურვის კონტაქტი") : t("ათლეტის კონტაქტი")}
+          hint={minor ? t("ათლეტი 18 წლამდეა, ამიტომ კონტაქტი მშობლის უნდა იყოს. ტელეფონსა და ელფოსტას კოდით დავამოწმებთ.") : t("ტელეფონსა და ელფოსტას კოდით დავამოწმებთ. ათლეტი ამ ელფოსტაზე მიიღებს კაბინეტის მოსაწვევს.")}
         >
           <div className="space-y-5">
             {minor && (
               <div>
-                <label className={label} htmlFor="parentName">მშობლის სახელი და გვარი</label>
+                <label className={label} htmlFor="parentName">{t("მშობლის სახელი და გვარი")}</label>
                 <input id="parentName" name="parentName" maxLength={120} autoComplete="off" className={input} />
               </div>
             )}
             <VerifiedField
-              key={`${minor}-phone`} channel="phone" fieldName={phoneKey} label="ტელეფონი" inputClass={input}
+              key={`${minor}-phone`} channel="phone" fieldName={phoneKey} label={t("ტელეფონი")} inputClass={input}
               onVerified={setPhoneId} send={sendAthleteCode} check={checkAthleteCode}
               type="tel" inputMode="tel" autoComplete="off" maxLength={40} placeholder="5XX XX XX XX"
             />
             <VerifiedField
-              key={`${minor}-email`} channel="email" fieldName={emailKey} label="ელფოსტა" inputClass={input}
+              key={`${minor}-email`} channel="email" fieldName={emailKey} label={t("ელფოსტა")} inputClass={input}
               onVerified={setEmailId} send={sendAthleteCode} check={checkAthleteCode}
               type="email" autoComplete="off" autoCapitalize="none" maxLength={160}
             />
           </div>
         </Card>
 
-        <Card hidden={step !== 2} title="დადასტურება" hint={autoApprove ? "ათლეტი დაუყოვნებლივ დამტკიცდება და მიიღებს GID-ს." : "განაცხადი გაეგზავნება ფედერაციას. დამტკიცების შემდეგ ათლეტი მიიღებს GID-ს და E-CARD-ს."}>
+        <Card hidden={step !== 2} title={t("დადასტურება")} hint={autoApprove ? t("ათლეტი დაუყოვნებლივ დამტკიცდება და მიიღებს GID-ს.") : t("განაცხადი გაეგზავნება ფედერაციას. დამტკიცების შემდეგ ათლეტი მიიღებს GID-ს და E-CARD-ს.")}>
           <div className="space-y-5">
             <dl className="divide-y divide-gray-100 rounded-xl border border-gray-200 text-[14px]">
               {[
-                ["ათლეტი", `${first} ${last}`.trim() || "—"],
-                ["ინგლისურად", `${firstEn} ${lastEn}`.trim() || "—"],
-                ["სქესი", genderLabel],
-                ["მოქალაქეობა", countries.name(citizenship)],
-                ["WDSF კატეგორია", group ?? "—"],
-                ["დაბადება", birth ? `${birth.split("-").reverse().join(".")}${age !== null ? ` (${age} წ.)` : ""}` : "—"],
-                [minor ? "მშობელი" : "კონტაქტი", step === 2 ? [minor ? field("parentName") : "", field(phoneKey), field(emailKey)].filter(Boolean).join(" · ") : ""],
+                [t("ათლეტი"), `${first} ${last}`.trim() || "—"],
+                [t("ინგლისურად"), `${firstEn} ${lastEn}`.trim() || "—"],
+                [t("სქესი"), genderLabel],
+                [t("მოქალაქეობა"), countries.name(citizenship)],
+                [t("WDSF კატეგორია"), group ?? "—"],
+                [t("დაბადება"), birth ? `${birth.split("-").reverse().join(".")}${age !== null ? ` (${age} ${t("წ")}.)` : ""}` : "—"],
+                [minor ? t("მშობელი") : t("კონტაქტი"), step === 2 ? [minor ? field("parentName") : "", field(phoneKey), field(emailKey)].filter(Boolean).join(" · ") : ""],
               ].map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-4 px-4 py-2.5">
                   <dt className="text-gray-500">{k}</dt>
@@ -313,17 +315,17 @@ export default function AthleteForm({
                 </div>
               ))}
               <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                <dt className="text-gray-500">ტელეფონი და ელფოსტა</dt>
+                <dt className="text-gray-500">{t("ტელეფონი და ელფოსტა")}</dt>
                 <dd className="flex items-center gap-1.5 font-medium text-green-700">
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-green-600 text-[12px] font-bold text-white">✓</span>
-                  დადასტურებულია
+                  {t("დადასტურებულია")}
                 </dd>
               </div>
             </dl>
 
             {clubs ? (
               <div>
-                <label className={label} htmlFor="clubId">კლუბი</label>
+                <label className={label} htmlFor="clubId">{t("კლუბი")}</label>
                 <select id="clubId" name="clubId" required className={input}>
                   {clubs.map((c) => (
                     <option key={c.id} value={c.id}>{c.name}</option>
@@ -332,32 +334,32 @@ export default function AthleteForm({
               </div>
             ) : (
               <div>
-                <span className={label}>კლუბი</span>
+                <span className={label}>{t("კლუბი")}</span>
                 <div className={`${input} bg-gray-50 text-gray-700`}>{clubName ?? "—"}</div>
               </div>
             )}
-            <p className="text-[12px] text-gray-500">შემდეგ ნაბიჯზე ატვირთავთ დაბადების მოწმობას ან პირადობას.</p>
+            <p className="text-[12px] text-gray-500">{t("შემდეგ ნაბიჯზე ატვირთავთ დაბადების მოწმობას ან პირადობას.")}</p>
           </div>
         </Card>
 
         {error && (
           <div ref={alertEl} role="alert" className="rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-[14px] text-red-800">
-            {MESSAGES[error.code]}
-            {error.code === "exists" && error.gid ? ` (${error.gid}). თუ სხვა კლუბშია, გამოიყენეთ ტრანსფერი.` : ""}
+            {t(MESSAGES[error.code])}
+            {error.code === "exists" && error.gid ? ` (${error.gid}). ${t("თუ სხვა კლუბშია, გამოიყენეთ ტრანსფერი")}.` : ""}
           </div>
         )}
 
         <div className="flex items-center justify-between gap-3">
           {step > 0 ? (
-            <button type="button" onClick={() => go(step - 1)} className="rounded-lg px-4 py-2.5 text-[14px] font-semibold text-gray-600 hover:bg-gray-100">← უკან</button>
+            <button type="button" onClick={() => go(step - 1)} className="rounded-lg px-4 py-2.5 text-[14px] font-semibold text-gray-600 hover:bg-gray-100">{t("← უკან")}</button>
           ) : (
-            <Link href="/portal/athletes" className="rounded-lg px-4 py-2.5 text-[14px] font-semibold text-gray-600 hover:bg-gray-100">გაუქმება</Link>
+            <Link href="/portal/athletes" className="rounded-lg px-4 py-2.5 text-[14px] font-semibold text-gray-600 hover:bg-gray-100">{t("გაუქმება")}</Link>
           )}
           {step < 2 ? (
-            <button type="button" onClick={next} className="rounded-lg bg-[#8B1E0F] px-7 py-2.5 text-[15px] font-bold text-white hover:bg-[#741909]">შემდეგი →</button>
+            <button type="button" onClick={next} className="rounded-lg bg-[#8B1E0F] px-7 py-2.5 text-[15px] font-bold text-white hover:bg-[#741909]">{t("შემდეგი →")}</button>
           ) : (
             <button disabled={pending} className="rounded-lg bg-[#8B1E0F] px-7 py-2.5 text-[15px] font-bold text-white transition-opacity hover:bg-[#741909] disabled:opacity-60">
-              {pending ? "იგზავნება…" : autoApprove ? "რეგისტრაცია" : "განაცხადის გაგზავნა"}
+              {pending ? t("იგზავნება…") : autoApprove ? t("რეგისტრაცია") : t("განაცხადის გაგზავნა")}
             </button>
           )}
         </div>

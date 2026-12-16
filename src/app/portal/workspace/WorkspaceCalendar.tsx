@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { fmtDate } from "@/lib/labels";
+import { useT } from "@/lib/i18n/client";
 
 type CompDates = { id: string; name: string; startDate: Date };
 
 export default function WorkspaceCalendar({ competitions }: { competitions: CompDates[] }) {
+  const t = useT();
   const [currentDate, setCurrentDate] = useState(new Date());
 
   const year = currentDate.getFullYear();
@@ -19,11 +21,11 @@ export default function WorkspaceCalendar({ competitions }: { competitions: Comp
   const startOffset = firstDayOfMonth === 0 ? 6 : firstDayOfMonth - 1;
 
   const monthNames = [
-    "იანვარი", "თებერვალი", "მარტი", "აპრილი", "მაისი", "ივნისი",
-    "ივლისი", "აგვისტო", "სექტემბერი", "ოქტომბერი", "ნოემბერი", "დეკემბერი"
+    t("იანვარი"), t("თებერვალი"), t("მარტი"), t("აპრილი"), t("მაისი"), t("ივნისი"),
+    t("ივლისი"), t("აგვისტო"), t("სექტემბერი"), t("ოქტომბერი"), t("ნოემბერი"), t("დეკემბერი")
   ];
   
-  const dayNames = ["ორშ", "სამ", "ოთხ", "ხუთ", "პარ", "შაბ", "კვი"];
+  const dayNames = [t("ორშ"), t("სამ"), t("ოთხ"), t("ხუთ"), t("პარ"), t("შაბ"), t("კვი")];
 
   const prevMonth = () => setCurrentDate(new Date(year, month - 1, 1));
   const nextMonth = () => setCurrentDate(new Date(year, month + 1, 1));
@@ -104,7 +106,7 @@ export default function WorkspaceCalendar({ competitions }: { competitions: Comp
           </div>
         ))}
         {Array.from(compMap.entries()).filter(([key]) => key.startsWith(`${year}-${String(month + 1).padStart(2, '0')}`)).length === 0 && (
-          <p className="text-xs text-neutral-400 italic text-center py-2">ამ თვეში ტურნირები არ არის</p>
+          <p className="text-xs text-neutral-400 italic text-center py-2">{t("ამ თვეში ტურნირები არ არის")}</p>
         )}
       </div>
     </div>

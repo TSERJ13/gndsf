@@ -8,9 +8,13 @@ import { fmtDate, CATEGORY_LABELS, categoryFor } from "@/lib/labels";
 import { deleteAthleteDoc, verifyAthleteDoc } from "./actions";
 import { aiConfigured } from "@/lib/docai";
 import DocUploader from "./DocUploader";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "სპორტსმენის დოკუმენტები" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("სპორტსმენის დოკუმენტები") };
+}
 
 const REGISTRY = ["SUPER_ADMIN", "PRESIDENT", "GENERAL_SECRETARY"];
 
@@ -29,6 +33,7 @@ export default async function AthleteDocuments({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ ok?: string; ai?: string }>;
 }) {
+  const t = await getT();
   const user = await requireStaff();
   const { id } = await params;
   const { ok, ai } = await searchParams;
@@ -54,9 +59,9 @@ export default async function AthleteDocuments({
   const aiReady = aiConfigured() && REGISTRY.includes(user.role);
 
   const BADGE: Record<string, { cls: string; label: string }> = {
-    MATCH: { cls: "bg-green-100 text-green-800", label: "✓ ემთხვევა" },
-    MISMATCH: { cls: "bg-red-100 text-red-800", label: "⚠ შეუსაბამობა" },
-    UNREADABLE: { cls: "bg-neutral-100 text-neutral-600", label: "— ვერ წაიკითხა" },
+    MATCH: { cls: "bg-green-100 text-green-800", label: t("✓ ემთხვევა") },
+    MISMATCH: { cls: "bg-red-100 text-red-800", label: t("⚠ შეუსაბამობა") },
+    UNREADABLE: { cls: "bg-neutral-100 text-neutral-600", label: t("— ვერ წაიკითხა") },
   };
 
   return (
@@ -64,8 +69,8 @@ export default async function AthleteDocuments({
       <div className="flex flex-wrap items-center gap-3">
         <Link
           href={`/portal/athletes/${athlete.id}`}
-          aria-label="პროფილი"
-          title="პროფილი"
+          aria-label={t("პროფილი")}
+          title={t("პროფილი")}
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-neutral-300 bg-white text-neutral-700 transition-colors hover:border-[#8B1E0F] hover:text-[#8B1E0F]"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -73,25 +78,25 @@ export default async function AthleteDocuments({
           </svg>
         </Link>
         <div className="min-w-0">
-          <h1 className="text-[22px] font-bold leading-tight text-neutral-900">დოკუმენტები</h1>
+          <h1 className="text-[22px] font-bold leading-tight text-neutral-900">{t("დოკუმენტები")}</h1>
           <p className="truncate text-[13px] text-neutral-500">
-            {athlete.firstName} {athlete.lastName} · {athlete.gid} · {CATEGORY_LABELS[categoryFor(athlete.birthDate)]} · {athlete.clubMemberships[0]?.club.name ?? "უკლუბო"}
+            {athlete.firstName} {athlete.lastName} · {athlete.gid} · {t(CATEGORY_LABELS[categoryFor(athlete.birthDate)])} · {athlete.clubMemberships[0]?.club.name ?? t("უკლუბო")}
           </p>
         </div>
       </div>
       {ok === "uploaded" && (
         <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
-          დოკუმენტი აიტვირთა.
+          {t("დოკუმენტი აიტვირთა.")}
         </p>
       )}
       {ai === "off" && (
         <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800">
-          AI-შემოწმება გამორთულია — Vercel-ში დაამატეთ GEMINI_API_KEY.
+          {t("AI-შემოწმება გამორთულია — Vercel-ში დაამატეთ GEMINI_API_KEY.")}
         </p>
       )}
       {ok === "deleted" && (
         <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
-          დოკუმენტი წაიშალა.
+          {t("დოკუმენტი წაიშალა.")}
         </p>
       )}
 
@@ -113,7 +118,7 @@ export default async function AthleteDocuments({
                     )}
                   </div>
                   <div className="mt-0.5 text-xs tabular-nums text-neutral-500">
-                    {fmtBytes(d.size)} · {fmtDate(d.createdAt)}
+                    {fmtBytes(d.size)} · {fmtDate(d.createdAt, t.lang)}
                     {d.uploadedBy && <> · {d.uploadedBy.name}</>}
                   </div>
                 </div>
@@ -127,7 +132,7 @@ export default async function AthleteDocuments({
                   <form action={deleteAthleteDoc}>
                     <input type="hidden" name="id" value={d.id} />
                     <button className="rounded-full border border-red-200 px-3 py-1 text-xs text-red-700 hover:bg-red-50">
-                      წაშლა
+                      {t("წაშლა")}
                     </button>
                   </form>
                 </div>
@@ -157,7 +162,7 @@ export default async function AthleteDocuments({
             </li>
           ))}
           {athlete.documents.length === 0 && (
-            <li className="px-5 py-10 text-center"><div className="text-[15px] font-semibold text-neutral-700">დოკუმენტები ჯერ არ არის</div><p className="mt-1 text-[13px] text-neutral-500">ატვირთეთ დაბადების მოწმობა ან პირადობა. ფაილის არჩევა მარჯვნივ შეგიძლიათ.</p></li>
+            <li className="px-5 py-10 text-center"><div className="text-[15px] font-semibold text-neutral-700">{t("დოკუმენტები ჯერ არ არის")}</div><p className="mt-1 text-[13px] text-neutral-500">{t("ატვირთეთ დაბადების მოწმობა ან პირადობა. ფაილის არჩევა მარჯვნივ შეგიძლიათ.")}</p></li>
           )}
         </ul>
 
@@ -165,8 +170,7 @@ export default async function AthleteDocuments({
           <DocUploader athleteId={athlete.id} />
         ) : (
           <p className="h-fit rounded-lg border border-amber-300 bg-amber-50 p-4 text-xs text-amber-800">
-            ფაილების საცავი არ არის კონფიგურირებული — Vercel-ში შექმენით Blob store
-            (Storage → Create Database → Blob) და გააკეთეთ Redeploy.
+            {t("ფაილების საცავი არ არის კონფიგურირებული — Vercel-ში შექმენით Blob store (Storage → Create Database → Blob) და გააკეთეთ Redeploy.")}
           </p>
         )}
       </div>
