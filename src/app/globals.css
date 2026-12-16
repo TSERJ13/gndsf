@@ -257,8 +257,10 @@ a.btn-red:hover, button.btn-red:hover { filter: brightness(1.1); }
 .gc-rays { position: absolute; inset: 0; z-index: 0; opacity: .35; background: repeating-linear-gradient(115deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3.2cqw); }
 .gc-silver { background: linear-gradient(180deg, #ffffff, #d9d4d0 60%, #b9b1ab); -webkit-background-clip: text; background-clip: text; color: transparent; padding: .12em 0 .2em; margin: -.12em 0 -.2em; }
 .gc-frame { border-color: rgba(224,185,95,.35); }
-.gc-tag { position: absolute; z-index: 5; right: 3cqw; bottom: 3cqw; display: flex; align-items: center; gap: 1.2cqw; padding: .9cqw 2cqw; border-radius: 999px; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.14); color: #fff; font-size: 2.4cqw; line-height: 1; backdrop-filter: blur(4px); }
-@media (min-width: 768px) { .gc-tag { right: 1.2cqw; bottom: 50%; transform: translateY(50%); gap: .5cqw; padding: .45cqw .9cqw; font-size: .85cqw; } }
+.gc-tag { position: absolute; z-index: 5; left: 50%; top: 4.2cqw; transform: translateX(-50%); display: flex; align-items: center; gap: 1.3cqw; white-space: nowrap; color: rgba(255,255,255,.82); font-size: 2.5cqw; line-height: 1; letter-spacing: .04em; }
+.gc-tag::before, .gc-tag::after { content: ""; width: 5cqw; height: 1px; background: linear-gradient(90deg, transparent, rgba(224,185,95,.6)); }
+.gc-tag::after { background: linear-gradient(90deg, rgba(224,185,95,.6), transparent); }
+@media (min-width: 768px) { .gc-tag { left: auto; top: 50%; right: 1.2cqw; transform: translateY(-50%); gap: .5cqw; padding: .45cqw .9cqw; font-size: .85cqw; border-radius: 999px; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(4px); } .gc-tag::before, .gc-tag::after { display: none; } }
 .gc-dot { width: 1.6cqw; height: 1.6cqw; min-width: 7px; min-height: 7px; border-radius: 50%; background: #e0b95f; flex: none; }
 @media (min-width: 768px) { .gc-dot { width: .55cqw; height: .55cqw; } }
 .gc-dot-live { background: #e5383b; box-shadow: 0 0 0 0 rgba(229,56,59,.5); animation: gc-halo 3.2s ease-out infinite; }
