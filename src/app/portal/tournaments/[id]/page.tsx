@@ -11,7 +11,7 @@ import { registerEntries, removeEntry } from "../actions";
 import { Banknote, CalendarDays, Check, Wallet, FileSpreadsheet, FileText, ChevronLeft, CircleAlert, CircleCheck, ClipboardList, Clock, ListChecks, MapPin, Trash2, UsersRound } from "lucide-react";
 import { PeoplePicker, type Person } from "./PeoplePicker";
 import { CategoryPicker } from "./CategoryPicker";
-import PaidToggle from "./PaidToggle";
+import CollectSheet, { type Payer } from "./CollectSheet";
 import { HubNav, HubPanel, HubTabs } from "./HubTabs";
 
 function StepTitle({ n, icon, title }: { n: number; icon: React.ReactNode; title: string }) {
@@ -162,6 +162,17 @@ export default async function ClubTournament({
     return { key, athleteId: list[0].athleteId ?? "", partnerId: list[0].partnerId ?? "", name: entryName({ athlete: list[0].athlete, partner: list[0].partner }), photos: [list[0].athlete?.photoUrl, list[0].partner?.photoUrl], list };
   });
 
+  const nm = (a: { firstName: string; lastName: string } | null) => (a ? `${a.firstName} ${a.lastName}` : "");
+  const payers: Payer[] = byPerson.flatMap(({ athleteId, partnerId, list }): Payer[] => {
+    const first = list[0];
+    const sum = list.reduce((s, r) => s + (r.fee ?? 0), 0);
+    const cats = `${list.length} კატეგორია`;
+    if (!first.partner) return [{ key: `${athleteId}||athlete`, athleteId, partnerId: null, side: "athlete" as const, name: nm(first.athlete), sub: cats, amount: sum, done: list.every((r) => r.paid) }];
+    return [
+      { key: `${athleteId}|${partnerId}|athlete`, athleteId, partnerId, side: "athlete" as const, name: nm(first.athlete), sub: `წყვილი: ${nm(first.partner)} · ${cats}`, amount: sum / 2, done: list.every((r) => r.paid) },
+      { key: `${athleteId}|${partnerId}|partner`, athleteId, partnerId, side: "partner" as const, name: nm(first.partner), sub: `წყვილი: ${nm(first.athlete)} · ${cats}`, amount: sum / 2, done: list.every((r) => r.partnerPaid) },
+    ];
+  });
   const total = mine.reduce((s, r) => s + (r.fee ?? 0), 0);
   const collected = mine.reduce((s, r) => s + collectedOf(r), 0);
   const cardData = mine.length ? await loadClubTournament(id, clubId, "https://gndsf.ge").then((x) => (x ? toCardData(x) : null)) : null;
@@ -300,9 +311,11 @@ export default async function ClubTournament({
               ))}
             </div>
           )}
-          <p className="mt-3 text-[11px] text-neutral-400">ქვემოთ თითოეულ ათლეტზე მონიშნეთ „მოიტანა“, როცა თანხას მოგიტანენ. ორგანიზატორისთვის გადაცემულ თანხას ორგანიზატორი ჩაწერს.</p>
+          <p className="mt-3 text-[11px] text-neutral-400">როცა ათლეტი თანხას მოიტანს, მონიშნეთ ღილაკით „ვინ მოიტანა თანხა“. ორგანიზატორისთვის გადაცემულ თანხას ორგანიზატორი ჩაწერს.</p>
         </section>
       )}
+
+      {mine.length > 0 && <CollectSheet competitionId={comp.id} cur={cur} payers={payers} />}
 
       {(
       <section>
@@ -341,11 +354,9 @@ export default async function ClubTournament({
                     <span className="block text-[14px] font-semibold leading-snug text-neutral-900">{name}</span>
                     <span className="block text-xs text-neutral-500">{list.length} კატეგორია · <b className="tabular-nums text-neutral-800">{list.reduce((s, r) => s + (r.fee ?? 0), 0)}{cur}</b></span>
                   </span>
-                </div>
-                <div className="divide-y divide-neutral-100 border-b border-neutral-100 bg-neutral-50/60">
-                  {sides.map((side) => (
-                    <PaidToggle key={side.key} competitionId={comp.id} athleteId={athleteId} partnerId={partnerId || null} side={side.key as "athlete" | "partner"} done={side.done} name={side.name} amount={`${side.amount}${cur}`} />
-                  ))}
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11.5px] font-bold ${all ? "bg-green-50 text-green-700" : sides.some((x) => x.done) ? "bg-amber-50 text-amber-800" : "bg-neutral-100 text-neutral-500"}`}>
+                    {all ? "მოიტანა" : sides.some((x) => x.done) ? "ნაწილობრივ" : "არ მოუტანია"}
+                  </span>
                 </div>
                 <div className="divide-y divide-neutral-100">
                   {list.map((r) => (

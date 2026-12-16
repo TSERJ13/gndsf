@@ -67,16 +67,16 @@ export default function FilterBar({
         type="button"
         onClick={() => setMore(!more)}
         aria-expanded={more}
-        className={`relative flex h-10 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-[13.5px] font-semibold md:hidden ${more || extra ? "border-[#8B1E0F] text-[#8B1E0F]" : "border-neutral-300 text-neutral-700"}`}
+        className={`relative flex h-10 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-[13.5px] font-semibold ${more || extra ? "border-[#8B1E0F] text-[#8B1E0F]" : "border-neutral-300 text-neutral-700"}`}
       >
         <SlidersHorizontal size={16} />
         ფილტრი
         {extra > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#8B1E0F] px-1 text-[11px] font-bold text-white">{extra}</span>}
       </button>
     </div>
-    <div className={`mt-2 grid-cols-2 gap-2 md:flex md:flex-wrap ${more ? "grid" : "hidden"}`}>
+    <div className={`mt-2 space-y-3 rounded-2xl border border-neutral-200 bg-white p-3 shadow-sm ${more ? "block" : "hidden"}`}>
       {showClub && (
-        <select value={values.club} onChange={(e) => go({ club: e.target.value })} className={sel}>
+        <select value={values.club} onChange={(e) => go({ club: e.target.value })} className={`${sel} w-full`}>
           <option value="">ყველა სტუდია</option>
           {clubs.map((c) => (
             <option key={c.value} value={c.value}>{c.label}</option>
@@ -84,31 +84,34 @@ export default function FilterBar({
         </select>
       )}
       {showClub && (
-        <select value={values.city} onChange={(e) => go({ city: e.target.value })} className={sel}>
+        <select value={values.city} onChange={(e) => go({ city: e.target.value })} className={`${sel} w-full`}>
           <option value="">ყველა ქალაქი</option>
           {cities.map((c) => (
             <option key={c} value={c}>{c}</option>
           ))}
         </select>
       )}
-      <select value={values.cat} onChange={(e) => go({ cat: e.target.value })} className={sel}>
-        <option value="">ყველა კატეგორია</option>
-        {categories.map((c) => (
-          <option key={c.value} value={c.value}>{c.label}</option>
-        ))}
-      </select>
-      <select value={values.pair} onChange={(e) => go({ pair: e.target.value })} className={sel}>
-        <option value="">წყვილი და სოლო</option>
-        <option value="couple">მხოლოდ წყვილში</option>
-        <option value="solo">მხოლოდ სოლო</option>
-      </select>
-      <select value={values.docs} onChange={(e) => go({ docs: e.target.value })} className={sel}>
-        <option value="">ყველა დოკუმენტი</option>
-        <option value="none">დოკუმენტი არ აქვს</option>
-        <option value="unchecked">არაა შემოწმებული</option>
-        <option value="verified">შემოწმებულია</option>
-        <option value="mismatch">არ ემთხვევა</option>
-      </select>
+      <ChipGroup label="კატეგორია" value={values.cat} onChange={(v) => go({ cat: v })} options={categories} />
+      <ChipGroup
+        label="წყვილი / სოლო"
+        value={values.pair}
+        onChange={(v) => go({ pair: v })}
+        options={[
+          { value: "couple", label: "წყვილში" },
+          { value: "solo", label: "სოლო" },
+        ]}
+      />
+      <ChipGroup
+        label="დოკუმენტი"
+        value={values.docs}
+        onChange={(v) => go({ docs: v })}
+        options={[
+          { value: "none", label: "არ აქვს" },
+          { value: "unchecked", label: "არაა შემოწმებული" },
+          { value: "verified", label: "შემოწმებულია" },
+          { value: "mismatch", label: "არ ემთხვევა" },
+        ]}
+      />
       {active && (
         <button
           type="button"
@@ -122,6 +125,34 @@ export default function FilterBar({
         </button>
       )}
     </div>
+    </div>
+  );
+}
+
+// One filter as a row of tappable chips (tap again to clear).
+function ChipGroup({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: Opt[] }) {
+  return (
+    <div>
+      <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-neutral-400">{label}</div>
+      <div className="flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          onClick={() => onChange("")}
+          className={`rounded-full px-3 py-1.5 text-[13px] font-semibold ${!value ? "bg-[#8B1E0F] text-white" : "border border-neutral-200 bg-white text-neutral-600"}`}
+        >
+          ყველა
+        </button>
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            onClick={() => onChange(value === o.value ? "" : o.value)}
+            className={`rounded-full px-3 py-1.5 text-[13px] font-semibold ${value === o.value ? "bg-[#8B1E0F] text-white" : "border border-neutral-200 bg-white text-neutral-600"}`}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
