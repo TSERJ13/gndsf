@@ -77,6 +77,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { group: "სპორტი", href: "/portal/clubs", label: "კლუბები", show: isRegistryAdmin },
     { group: "სპორტი", href: "/portal/competitions", label: "შეჯიბრებები", show: isRegistryAdmin },
     { group: "სპორტი", href: "/portal/tournaments", label: "ტურნირები", show: user.role === "CLUB_MANAGER" },
+    { group: "სპორტი", href: "/portal/payments", label: "გადახდები", show: user.role === "CLUB_MANAGER" },
     { group: "სპორტი", href: "/portal/seminars", label: "სემინარები", show: can(user, "SEMINAR_MANAGE") || can(user, "SEMINAR_ORGANIZE") },
     { group: "საიტი", href: "/portal/news", label: "სიახლეები", show: isRegistryAdmin },
     { group: "საიტი", href: "/portal/calendar", label: "კალენდარი", show: isRegistryAdmin },

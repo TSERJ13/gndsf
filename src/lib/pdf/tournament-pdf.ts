@@ -2,11 +2,12 @@ import { currencyWord } from "@/lib/currency";
 import { createReport, MUTED } from "./kit";
 import type { TournamentReport } from "@/lib/tournament-report";
 
-export type TournamentPdfKind = "startlist" | "clubs" | "summary";
+export type TournamentPdfKind = "startlist" | "clubs" | "summary" | "schedule";
 export const TOURNAMENT_PDF_TITLES: Record<TournamentPdfKind, string> = {
   startlist: "სასტარტო სია",
   clubs: "კლუბების ანგარიში",
   summary: "შემაჯამებელი ანგარიში",
+  schedule: "გრაფიკი",
 };
 
 const day = (d: Date) => new Intl.DateTimeFormat("ka-GE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(d);
@@ -82,6 +83,29 @@ export async function buildTournamentPdf(r: TournamentReport, kind: TournamentPd
         money(x.entries.reduce((s, e) => s + e.fee, 0)),
       ]),
     );
+  }
+
+  if (kind === "schedule") {
+    const who = opts.singleClub && r.clubs[0] ? r.clubs[0].name : c.name;
+    k.banner(who, `${opts.singleClub ? `${c.name} · ` : ""}${TOURNAMENT_PDF_TITLES.schedule} · ${sub}`);
+    const list = r.categories
+      .flatMap((cat) => cat.entries.map((e) => ({ cat, e })))
+      .sort(
+        (a, b) =>
+          (a.cat.day?.getTime() ?? Infinity) - (b.cat.day?.getTime() ?? Infinity) ||
+          (a.cat.startTime ?? "99").localeCompare(b.cat.startTime ?? "99") ||
+          a.cat.number - b.cat.number,
+      );
+    if (!list.length) k.note("ჯერ რეგისტრაცია არ არის.");
+    const days = [...new Set(list.map((x) => (x.cat.day ? day(x.cat.day) : "დღე ჯერ არ არის")))];
+    for (const d of days) {
+      const rows = list.filter((x) => (x.cat.day ? day(x.cat.day) : "დღე ჯერ არ არის") === d);
+      k.h2(d, `${rows.length} გამოსვლა`, 90);
+      k.table(
+        [{ h: "დრო", w: 50, align: "center" }, { h: "№", w: 40, align: "center" }, { h: "მონაწილე", w: 200 }, { h: "კატეგორია", w: 225 }],
+        rows.map(({ cat, e }) => [{ text: cat.startTime ?? "—", bold: true }, e.start ? { text: String(e.start), bold: true } : "", { text: e.name, bold: true }, `${cat.number}. ${cat.name}`]),
+      );
+    }
   }
 
   return k.finish();
