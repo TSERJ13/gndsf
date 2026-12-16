@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { CalendarDays, ChevronRight, MapPin, PlayCircle, Trophy } from "lucide-react";
+import { CalendarDays, MapPin, Trophy } from "lucide-react";
 import { db } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
 import { gcLiveNow, gcStream, GC_START } from "@/lib/live";
-import ShareLink from "@/components/ShareLink";
+import LiveShare from "./LiveShare";
+import PlayTease from "./PlayTease";
 import Countdown from "./Countdown";
 import LivePlayer from "./LivePlayer";
 
@@ -52,7 +53,6 @@ export default async function GeorgiaCupLive() {
   const curIdx = live ? (nextIdx === -1 ? sorted.length - 1 : nextIdx - 1) : -1;
   const curId = curIdx >= 0 ? sorted[curIdx].id : null;
   const nextId = live && nextIdx >= 0 ? sorted[nextIdx].id : null;
-  const results = (comp?.categories ?? []).filter((c) => c.resultsPublished);
 
   return (
     <div className="bg-[#0d0507] text-white">
@@ -88,9 +88,7 @@ export default async function GeorgiaCupLive() {
           ) : (
             <div className="relative flex aspect-video flex-col items-center justify-center gap-3 p-6 text-center">
               <div className="gc-bg opacity-70" />
-              <span className="relative flex h-16 w-16 items-center justify-center rounded-full border border-white/20 bg-white/5">
-                <PlayCircle size={30} className="text-white/80" />
-              </span>
+              <PlayTease message={t("ტრანსლაცია ჯერ არ დაწყებულა")} />
               <div className="relative text-[18px] font-bold md:text-[22px]">
                 {live ? t("ტრანსლაცია მალე დაიწყება") : `${t("ტრანსლაცია დაიწყება")} 19 ${t("დეკემბერს")}, 11:00`}
               </div>
@@ -99,25 +97,11 @@ export default async function GeorgiaCupLive() {
           )}
         </div>
 
-        {comp && (
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <Link href={`/competitions/${comp.id}?tab=competitions`} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-4 transition hover:bg-white/[0.07]">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e0b95f]/15 text-[#e0b95f]"><CalendarDays size={20} /></span>
-              <span className="flex-1 text-[15px] font-semibold">{t("კატეგორიები და გრაფიკი")}</span>
-              <ChevronRight size={18} className="text-white/40" />
-            </Link>
-            <Link href={`/competitions/${comp.id}?tab=standings`} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-4 transition hover:bg-white/[0.07]">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e0b95f]/15 text-[#e0b95f]"><Trophy size={20} /></span>
-              <span className="flex-1 text-[15px] font-semibold">{t("შედეგები")}</span>
-              <ChevronRight size={18} className="text-white/40" />
-            </Link>
-          </div>
-        )}
       </section>
 
       <section className="mx-auto max-w-5xl px-4">
-        <div className="mx-auto max-w-sm">
-          <ShareLink title={t("საქართველოს თასი 2026 — ტრანსლაცია")} />
+        <div className="pt-8">
+          <LiveShare title={t("საქართველოს თასი 2026 — ტრანსლაცია")} />
         </div>
       </section>
 
@@ -151,19 +135,6 @@ export default async function GeorgiaCupLive() {
         </section>
       )}
 
-      {results.length > 0 && comp && (
-        <section className="mx-auto max-w-5xl px-4 pt-10">
-          <h2 className="text-[20px] font-bold">{t("გამოქვეყნებული შედეგები")}</h2>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {results.map((c) => (
-              <Link key={c.id} href={`/competitions/${comp.id}?tab=competitions&cat=${c.id}`} className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3 py-1.5 text-[13px] hover:bg-white/[0.08]">
-                <Trophy size={13} className="text-[#e0b95f]" />
-                {c.name}
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
 
       <section className="mx-auto max-w-5xl px-4 pb-28 pt-10">
         <div className="text-center text-[11px] font-bold uppercase tracking-[0.25em] text-white/40">{t("მხარდაჭერით")}</div>
