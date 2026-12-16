@@ -11,8 +11,14 @@ const Fb = () => (
 const Wa = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3zm0 16.4a7.4 7.4 0 0 1-3.8-1l-.3-.2-2.7.7.7-2.6-.2-.3A7.4 7.4 0 1 1 12 19.4zm4-5.5c-.2-.1-1.3-.7-1.5-.7s-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1a6 6 0 0 1-3-2.6c-.2-.4.2-.4.6-1.2.1-.1 0-.3 0-.4l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.4c-.2 0-.4.1-.6.3s-.8.8-.8 1.9.8 2.2.9 2.4a8.5 8.5 0 0 0 3.3 2.9c1.2.5 1.7.6 2.3.5.4-.1 1.3-.5 1.4-1s.2-1 .1-1.1l-.4-.2z" /></svg>
 );
-const Vb = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M11.9 2C7 2 3.6 3.8 3.2 9.6c-.2 3.3.4 6.3 3 7.9v3.3c0 .4.5.6.8.3l2.4-2.6c.9.1 1.7.1 2.6.1 4.9 0 8.4-1.8 8.8-7.6.4-6.3-2.8-9-8.9-9zm4.6 12.4c-.5.8-1.4 1.6-2.4 1.3-2.5-.8-5.4-3.7-6.2-6.2-.3-1 .5-1.9 1.3-2.4.4-.2.9-.1 1.1.2l.9 1.3c.2.3.2.8-.1 1.1l-.4.4c.4 1.4 1.7 2.7 3.1 3.1l.4-.4c.3-.3.8-.3 1.1-.1l1.3.9c.3.2.4.7.2 1.1z" /></svg>
+const Ig = () => (
+  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4.2" /><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none" /></svg>
+);
+const Xt = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8L17.8 3zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5z" /></svg>
+);
+const Tg = () => (
+  <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M21.4 4.3 18.3 19c-.2 1-.8 1.3-1.7.8l-4.6-3.4-2.2 2.1c-.3.3-.5.5-1 .5l.3-4.7 8.6-7.8c.4-.3-.1-.5-.6-.2L6.5 13 2 11.6c-1-.3-1-1 .2-1.5l17.7-6.8c.8-.3 1.6.2 1.5 1z" /></svg>
 );
 
 // One share button; tapping it fans out every place the page can be shared to.
@@ -45,7 +51,22 @@ export default function LiveShare({ title }: { title: string }) {
   const items: { key: string; label: string; icon: React.ReactNode; run: () => void }[] = [
     { key: "fb", label: "Facebook", icon: <Fb />, run: () => go(`https://www.facebook.com/sharer/sharer.php?u=${u}`) },
     { key: "wa", label: "WhatsApp", icon: <Wa />, run: () => go(`https://wa.me/?text=${u}`) },
-    { key: "vb", label: "Viber", icon: <Vb />, run: () => (window.location.href = `viber://forward?text=${u}`) },
+    {
+      key: "ig",
+      label: "Instagram",
+      icon: <Ig />,
+      // Instagram has no link-share URL: use the phone's share sheet (Stories/DM), else copy + open Instagram.
+      run: async () => {
+        if (navigator.share) {
+          try { await navigator.share({ title, url: PAGE }); } catch {}
+          return;
+        }
+        try { await navigator.clipboard.writeText(PAGE); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch {}
+        go("https://www.instagram.com/");
+      },
+    },
+    { key: "x", label: "X", icon: <Xt />, run: () => go(`https://x.com/intent/post?url=${u}`) },
+    { key: "tg", label: "Telegram", icon: <Tg />, run: () => go(`https://t.me/share/url?url=${u}`) },
     {
       key: "copy",
       label: copied ? "დაკოპირდა" : "ბმული",
@@ -83,7 +104,7 @@ export default function LiveShare({ title }: { title: string }) {
             გააზიარე
           </span>
         </button>
-        <div className={`flex items-center overflow-hidden ${ease} ${open ? "max-w-[320px] opacity-100" : "max-w-0 opacity-0"}`}>
+        <div className={`flex items-center overflow-hidden ${ease} ${open ? "max-w-[400px] opacity-100" : "max-w-0 opacity-0"}`}>
           <span className="mx-1 h-5 w-px flex-none bg-white/15" />
           {items.map((it, i) => (
             <button
@@ -94,7 +115,7 @@ export default function LiveShare({ title }: { title: string }) {
               tabIndex={open ? 0 : -1}
               onClick={it.run}
               style={{ transitionDelay: open ? `${80 + i * 45}ms` : "0ms" }}
-              className={`flex h-10 w-10 flex-none items-center justify-center rounded-full text-white/80 outline-none transition-all duration-300 hover:bg-white/10 hover:text-white focus-visible:ring-1 focus-visible:ring-white/40 ${open ? "translate-x-0 opacity-100" : "-translate-x-2 opacity-0"}`}
+              className={`flex h-10 w-9 flex-none items-center justify-center rounded-full text-white/80 md:w-10 outline-none transition-all duration-300 hover:bg-white/10 hover:text-white focus-visible:ring-1 focus-visible:ring-white/40 ${open ? "translate-x-0 opacity-100" : "-translate-x-2 opacity-0"}`}
             >
               {it.icon}
             </button>
