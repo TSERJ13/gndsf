@@ -7,10 +7,11 @@ import { collectedOf, currencySign, eligible, genderOk, entryName, registrationI
 import { loadClubTournament } from "@/lib/clubTournament";
 import { toCardData } from "@/lib/clubCard";
 import { TournamentSchedule } from "@/components/portal/ClubTournamentCard";
-import { registerEntries, removeEntry, toggleCollected } from "../actions";
+import { registerEntries, removeEntry } from "../actions";
 import { Banknote, CalendarDays, Check, Wallet, FileSpreadsheet, FileText, ChevronLeft, CircleAlert, CircleCheck, ClipboardList, Clock, ListChecks, MapPin, Trash2, UsersRound } from "lucide-react";
 import { PeoplePicker, type Person } from "./PeoplePicker";
 import { CategoryPicker } from "./CategoryPicker";
+import PaidToggle from "./PaidToggle";
 
 function StepTitle({ n, icon, title }: { n: number; icon: React.ReactNode; title: string }) {
   return (
@@ -349,25 +350,7 @@ export default async function ClubTournament({
                 </div>
                 <div className={`grid gap-2 border-b border-neutral-100 px-4 py-3 ${partner ? "grid-cols-2" : "grid-cols-1"}`}>
                   {sides.map((side) => (
-                    <form key={side.key} action={toggleCollected}>
-                      <input type="hidden" name="competitionId" value={comp.id} />
-                      <input type="hidden" name="athleteId" value={athleteId} />
-                      <input type="hidden" name="partnerId" value={partnerId} />
-                      <input type="hidden" name="side" value={side.key} />
-                      <input type="hidden" name="paid" value={side.done ? "0" : "1"} />
-                      <button
-                        aria-pressed={side.done}
-                        className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition active:scale-[0.99] ${side.done ? "border-green-600 bg-green-50" : "border-neutral-200 bg-white"}`}
-                      >
-                        <span className={`relative h-6 w-10 shrink-0 rounded-full transition ${side.done ? "bg-green-600" : "bg-neutral-300"}`}>
-                          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${side.done ? "left-[18px]" : "left-0.5"}`} />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[13px] font-semibold text-neutral-900">{side.name}</span>
-                          <span className={`block text-[11.5px] tabular-nums ${side.done ? "font-semibold text-green-700" : "text-neutral-500"}`}>{side.done ? "მოიტანა" : "არ მოუტანია"} · {side.amount}{cur}</span>
-                        </span>
-                      </button>
-                    </form>
+                    <PaidToggle key={side.key} competitionId={comp.id} athleteId={athleteId} partnerId={partnerId || null} side={side.key as "athlete" | "partner"} done={side.done} name={side.name} amount={`${side.amount}${cur}`} />
                   ))}
                 </div>
                 <div className="divide-y divide-neutral-100">
