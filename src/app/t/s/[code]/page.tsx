@@ -4,6 +4,7 @@ import ShareLink from "@/components/ShareLink";
 import Link from "next/link";
 import { ChevronRight, MapPin } from "lucide-react";
 import { dayLong, loadClubSchedule, verifyClubShare } from "@/lib/clubTournament";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -17,15 +18,17 @@ async function load(code: string) {
 export async function generateMetadata(props: { params: Promise<{ code: string }> }) {
   const d = await load((await props.params).code);
   if (!d) return { title: "GNDSF" };
-  const title = `${clubName(d.club)} · გრაფიკი`;
+  const t = await getT();
+  const title = `${clubName(d.club)} · ${t("გრაფიკი")}`;
   return { title, description: d.comp.name, robots: { index: false }, openGraph: { title, description: d.comp.name, siteName: "GNDSF.GE" } };
 }
 
 export default async function StudioSchedule(props: { params: Promise<{ code: string }> }) {
   const d = await load((await props.params).code);
   if (!d) notFound();
+  const t = await getT();
   const { comp, club, rows, links, people } = d;
-  const label = (r: (typeof rows)[number]) => (r.day ? dayLong(r.day) : "დღე ჯერ არ არის");
+  const label = (r: (typeof rows)[number]) => (r.day ? dayLong(r.day, t.lang) : t("დღე ჯერ არ არის"));
   const days = [...new Set(rows.map(label))];
   const place = [comp.venue, comp.city].filter(Boolean).join(", ");
 
@@ -35,7 +38,7 @@ export default async function StudioSchedule(props: { params: Promise<{ code: st
         <div className="bg-gradient-to-br from-[#8B1E0F] to-[#5c1209] px-5 py-5 text-white">
           <div className="text-[11px] font-bold uppercase tracking-[0.15em] text-white/70">{comp.name}</div>
           <h1 className="mt-1 text-[22px] font-bold leading-tight">{clubName(club)}</h1>
-          <div className="mt-0.5 text-[13px] text-white/80">სტუდიის გრაფიკი · {people} მონაწილე · {rows.length} გამოსვლა</div>
+          <div className="mt-0.5 text-[13px] text-white/80">{t("სტუდიის გრაფიკი")} · {people} {t("მონაწილე")} · {rows.length} {t("გამოსვლა")}</div>
         </div>
         {days.map((day) => (
           <div key={day}>
@@ -58,13 +61,13 @@ export default async function StudioSchedule(props: { params: Promise<{ code: st
             <MapPin size={18} className="shrink-0 text-[#8B1E0F]" />
             <span className="min-w-0 flex-1">
               <span className="block text-[14px] font-semibold text-neutral-900">{place}</span>
-              <span className="block text-[12px] text-neutral-500">რუკაზე გახსნა →</span>
+              <span className="block text-[12px] text-neutral-500">{t("რუკაზე გახსნა")} →</span>
             </span>
           </a>
         )}
       </div>
-      <ShareLink title={`${comp.name} · ${club.name}`} />
-      <p className="mt-4 text-center text-[12px] text-neutral-500">დააჭირე სახელს, რომ ნახო მხოლოდ მისი გრაფიკი. გთხოვთ მოხვიდეთ დაწყებამდე 1 საათით ადრე.</p>
+      <ShareLink title={`${comp.name} · ${clubName(club)}`} />
+      <p className="mt-4 text-center text-[12px] text-neutral-500">{t("დააჭირე სახელს, რომ ნახო მხოლოდ მისი გრაფიკი.")} {t("გთხოვთ მოხვიდეთ დაწყებამდე 1 საათით ადრე.")}</p>
     </div>
   );
 }

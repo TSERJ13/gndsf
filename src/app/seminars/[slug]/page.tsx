@@ -151,6 +151,7 @@ export default async function SeminarPage({
   searchParams: Promise<{ ok?: string; error?: string; tab?: string }>;
 }) {
   const t = await getT();
+  const lang = await getLang();
   const { slug } = await params;
   const { ok, error, tab } = await searchParams;
   const staff = isStaff(await currentUser());
@@ -255,9 +256,9 @@ export default async function SeminarPage({
         <div className="border-t border-[#c49a5b]/30 px-5 py-8 md:px-10">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div>
-              <div className="text-sm font-bold uppercase tracking-[0.2em] text-[#c49a5b]">{fmtRange(seminar.startDate, seminar.endDate)}</div>
-              <h1 className="mt-2 text-2xl font-light tracking-wide md:text-4xl">{seminar.title}</h1>
-              <div className="mt-2 text-white/60">{seminar.city}{seminar.venue ? ` · ${seminar.venue}` : ""}</div>
+              <div className="text-sm font-bold uppercase tracking-[0.2em] text-[#c49a5b]">{fmtRange(seminar.startDate, seminar.endDate, lang)}</div>
+              <h1 className="mt-2 text-2xl font-light tracking-wide md:text-4xl">{(lang === "en" && seminar.titleEn) || seminar.title}</h1>
+              <div className="mt-2 text-white/60">{t(seminar.city)}{seminar.venue ? ` · ${seminar.venue}` : ""}</div>
             </div>
             <div className="flex flex-wrap gap-3">
               {regOpen ? (

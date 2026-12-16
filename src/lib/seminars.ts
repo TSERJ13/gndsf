@@ -83,10 +83,12 @@ export const fmtTime = (d: Date) =>
 
 export const fmtDateTime = (d: Date) => `${fmtDayShort(d)}, ${fmtTime(d)}`;
 
-export function fmtRange(a: Date, b: Date) {
+export function fmtRange(a: Date, b: Date, lang: "ka" | "en" = "ka") {
+  const loc = lang === "en" ? "en-GB" : "ka-GE";
+  const full = (d: Date) => new Intl.DateTimeFormat(loc, { day: "numeric", month: "long", year: "numeric", timeZone: SEMINAR_TZ }).format(d);
   return dayKey(a) === dayKey(b)
-    ? `${fmtDayShort(a)}`
-    : `${new Intl.DateTimeFormat("ka-GE", { day: "numeric", timeZone: SEMINAR_TZ }).format(a)}–${fmtDayShort(b)}`;
+    ? full(a)
+    : `${new Intl.DateTimeFormat(loc, { day: "numeric", timeZone: SEMINAR_TZ }).format(a)}–${full(b)}`;
 }
 
 export async function currentUser(): Promise<SessionUser | null> {
