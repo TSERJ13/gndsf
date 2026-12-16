@@ -1,8 +1,8 @@
 import { db } from "@/lib/db";
 
 export const GC_STREAM_KEY = "live.gc2026";
-// Georgia Cup 2026 runs 19–20 December (Tbilisi time).
-export const GC_START = new Date("2026-12-19T00:00:00+04:00");
+// Georgia Cup 2026 runs 19–20 December; the broadcast starts on the 19th at 11:00 Tbilisi time.
+export const GC_START = new Date("2026-12-19T11:00:00+04:00");
 export const GC_END = new Date("2026-12-21T00:00:00+04:00");
 export const gcLiveNow = (now = new Date()) => now >= GC_START && now < GC_END;
 
