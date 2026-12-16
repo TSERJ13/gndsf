@@ -49,7 +49,7 @@ export default function LiveShare({ title }: { title: string }) {
     {
       key: "copy",
       label: copied ? "დაკოპირდა" : "ბმული",
-      icon: copied ? <Check size={19} className="text-green-400" /> : <Link2 size={19} />,
+      icon: copied ? <Check size={18} className="text-green-400" /> : <Link2 size={18} />,
       run: async () => {
         try {
           await navigator.clipboard.writeText(PAGE);
@@ -63,39 +63,42 @@ export default function LiveShare({ title }: { title: string }) {
       : []),
   ];
 
+  const ease = "transition-all duration-500 ease-[cubic-bezier(.2,.8,.2,1)]";
   return (
-    <div ref={box} className="flex flex-col items-center">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        className={`group relative inline-flex h-12 items-center gap-2.5 rounded-full px-6 text-[15px] font-bold transition-all duration-300 ${
-          open ? "bg-white/10 text-white ring-1 ring-white/20" : "bg-gradient-to-b from-[#f0d08a] to-[#c99a3e] text-[#2a1405] shadow-[0_10px_30px_-8px_rgba(224,185,95,.55)] hover:brightness-110"
-        }`}
-      >
-        <span className={`transition-transform duration-300 ${open ? "rotate-90" : ""}`}>{open ? <X size={18} /> : <Share2 size={18} />}</span>
-        {open ? "დახურვა" : "გაზიარება"}
-      </button>
-
-      <div className={`grid w-full transition-[grid-template-rows] duration-300 ease-out ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-        <div className="overflow-hidden">
-          <div className="flex flex-wrap justify-center gap-x-2 gap-y-3 pb-1 pt-5">
-            {items.map((it, i) => (
-              <button
-                key={it.key}
-                type="button"
-                tabIndex={open ? 0 : -1}
-                onClick={it.run}
-                style={{ transitionDelay: open ? `${i * 40}ms` : "0ms" }}
-                className={`flex w-[64px] flex-col items-center gap-1.5 transition-all duration-300 ease-out ${open ? "translate-y-0 scale-100 opacity-100" : "translate-y-3 scale-75 opacity-0"}`}
-              >
-                <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-white/85 transition hover:bg-white/[0.12]">
-                  {it.icon}
-                </span>
-                <span className="text-[11px] text-white/55">{it.label}</span>
-              </button>
-            ))}
-          </div>
+    <div className="flex justify-center">
+      <div ref={box} className={`inline-flex items-center rounded-full border border-white/10 bg-white/[0.03] p-1 ${ease}`}>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-label={open ? "დახურვა" : "გააზიარე"}
+          onClick={() => setOpen((v) => !v)}
+          className="inline-flex h-10 items-center rounded-full text-white/75 outline-none transition hover:text-white focus-visible:ring-1 focus-visible:ring-white/40"
+        >
+          <span className="flex h-10 w-10 items-center justify-center">
+            <span className={`transition-transform duration-500 ${open ? "rotate-[135deg]" : ""}`}>
+              {open ? <X size={17} className="-rotate-[135deg]" /> : <Share2 size={17} />}
+            </span>
+          </span>
+          <span className={`overflow-hidden whitespace-nowrap text-[13px] tracking-wide ${ease} ${open ? "max-w-0 opacity-0" : "max-w-[120px] pr-4 opacity-100"}`}>
+            გააზიარე
+          </span>
+        </button>
+        <div className={`flex items-center overflow-hidden ${ease} ${open ? "max-w-[320px] opacity-100" : "max-w-0 opacity-0"}`}>
+          <span className="mx-1 h-5 w-px flex-none bg-white/15" />
+          {items.map((it, i) => (
+            <button
+              key={it.key}
+              type="button"
+              title={it.label}
+              aria-label={it.label}
+              tabIndex={open ? 0 : -1}
+              onClick={it.run}
+              style={{ transitionDelay: open ? `${80 + i * 45}ms` : "0ms" }}
+              className={`flex h-10 w-10 flex-none items-center justify-center rounded-full text-white/80 outline-none transition-all duration-300 hover:bg-white/10 hover:text-white focus-visible:ring-1 focus-visible:ring-white/40 ${open ? "translate-x-0 opacity-100" : "-translate-x-2 opacity-0"}`}
+            >
+              {it.icon}
+            </button>
+          ))}
         </div>
       </div>
     </div>
