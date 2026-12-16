@@ -71,7 +71,7 @@ export default async function GeorgiaCupLive() {
           {stream.id ? (
             <LivePlayer id={stream.id} title={t("საქართველოს თასი 2026 — ტრანსლაცია")} />
           ) : (
-            <div className="relative flex min-h-[300px] flex-col items-center justify-center gap-3 px-4 py-8 text-center md:aspect-video md:min-h-0 md:p-6">
+            <div className="relative flex min-h-[260px] flex-col items-center justify-center gap-2.5 px-4 py-7 text-center md:aspect-video md:min-h-0 md:p-6">
               <div className="gc-bg opacity-40" />
               <PlayTease message={t("ტრანსლაცია ჯერ არ დაწყებულა")} />
               {live ? (
