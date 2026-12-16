@@ -572,4 +572,5 @@ export const EN: Record<string, string> = {
   "ახლა": "Now",
   "გამოქვეყნებული შედეგები": "Published results",
   "წამი": "sec",
+  "ტრანსლაცია ჯერ არ დაწყებულა": "The broadcast has not started yet",
 };
