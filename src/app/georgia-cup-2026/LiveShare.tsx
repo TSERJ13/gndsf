@@ -11,9 +11,6 @@ const Fb = () => (
 const Wa = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3zm0 16.4a7.4 7.4 0 0 1-3.8-1l-.3-.2-2.7.7.7-2.6-.2-.3A7.4 7.4 0 1 1 12 19.4zm4-5.5c-.2-.1-1.3-.7-1.5-.7s-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1a6 6 0 0 1-3-2.6c-.2-.4.2-.4.6-1.2.1-.1 0-.3 0-.4l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.4c-.2 0-.4.1-.6.3s-.8.8-.8 1.9.8 2.2.9 2.4a8.5 8.5 0 0 0 3.3 2.9c1.2.5 1.7.6 2.3.5.4-.1 1.3-.5 1.4-1s.2-1 .1-1.1l-.4-.2z" /></svg>
 );
-const Ig = () => (
-  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4.2" /><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none" /></svg>
-);
 const Xt = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8L17.8 3zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5z" /></svg>
 );
@@ -51,20 +48,6 @@ export default function LiveShare({ title }: { title: string }) {
   const items: { key: string; label: string; icon: React.ReactNode; run: () => void }[] = [
     { key: "fb", label: "Facebook", icon: <Fb />, run: () => go(`https://www.facebook.com/sharer/sharer.php?u=${u}`) },
     { key: "wa", label: "WhatsApp", icon: <Wa />, run: () => go(`https://wa.me/?text=${u}`) },
-    {
-      key: "ig",
-      label: "Instagram",
-      icon: <Ig />,
-      // Instagram has no link-share URL: use the phone's share sheet (Stories/DM), else copy + open Instagram.
-      run: async () => {
-        if (navigator.share) {
-          try { await navigator.share({ title, url: PAGE }); } catch {}
-          return;
-        }
-        try { await navigator.clipboard.writeText(PAGE); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch {}
-        go("https://www.instagram.com/");
-      },
-    },
     { key: "x", label: "X", icon: <Xt />, run: () => go(`https://x.com/intent/post?url=${u}`) },
     { key: "tg", label: "Telegram", icon: <Tg />, run: () => go(`https://t.me/share/url?url=${u}`) },
     {
