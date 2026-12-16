@@ -37,7 +37,7 @@ export default async function GeorgiaCupLive() {
   const live = gcLiveNow();
 
   return (
-    <div className="bg-[#0d0507] text-white">
+    <div className="overflow-x-clip bg-[#0d0507] text-white">
       <section className="relative overflow-hidden">
         <div className="gc-bg" />
         <div className="gc-rays" />
@@ -65,7 +65,7 @@ export default async function GeorgiaCupLive() {
 
       <section className="mx-auto max-w-5xl px-4">
         <div className="relative">
-        <div aria-hidden className="pointer-events-none absolute -inset-x-10 -inset-y-8 rounded-[48px] bg-[radial-gradient(closest-side,rgba(224,185,95,.16),transparent)] blur-2xl" />
+        <div aria-hidden className="pointer-events-none absolute -inset-x-4 -inset-y-8 rounded-[48px] md:-inset-x-10 bg-[radial-gradient(closest-side,rgba(224,185,95,.16),transparent)] blur-2xl" />
         <div className="relative rounded-[22px] md:rounded-[30px] bg-gradient-to-b from-[#e0b95f]/80 via-[#e0b95f]/15 to-[#e0b95f]/45 p-[1.5px] shadow-[0_40px_90px_-30px_rgba(0,0,0,.9)]">
         <div className="relative overflow-hidden rounded-[20.5px] md:rounded-[28.5px] bg-[#050203] ring-1 ring-inset ring-white/5">
           {stream.id ? (
