@@ -1,4 +1,5 @@
 import { AthletePhoto, CouplePhoto } from "@/components/Photo";
+import { clubName } from "@/lib/clubName";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { CATEGORIES, CATEGORY_LABELS, categoryFor } from "@/lib/labels";
@@ -150,7 +151,7 @@ export default async function AthletesPage({
                 {CATEGORY_LABELS[categoryFor(new Date(Math.min(+p.leader.birthDate, +p.follower.birthDate)))]}
               </div>
               <div className="mt-4 text-[14px] font-bold text-black">
-                {[p.club?.name, p.secondClub?.name].filter(Boolean).join(" · ") || "Georgia (GEO)"}
+                {[clubName(p.club), clubName(p.secondClub)].filter(Boolean).join(" · ") || "Georgia (GEO)"}
               </div>
               </div>
             </Link>
@@ -176,7 +177,7 @@ export default async function AthletesPage({
                 {CATEGORY_LABELS[categoryFor(a.birthDate)]}
               </div>
               <div className="text-[14px] font-bold text-black">
-                {a.clubMemberships[0]?.club.name ?? "Georgia (GEO)"}
+                {clubName(a.clubMemberships[0]?.club) || "Georgia (GEO)"}
               </div>
             </div>
           </Link>

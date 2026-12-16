@@ -25,7 +25,7 @@ export default async function CategoryTransitions({
   const canNotify = role === "CLUB_MANAGER" && mailConfigured();
 
   return (
-    <section className="rounded-lg border border-amber-300 bg-amber-50 p-5">
+    <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4 md:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-semibold text-amber-900">
           {t("კატეგორიის ცვლილება —")}{" "}{year}{" "}{t("წლის 1 იანვრიდან")}

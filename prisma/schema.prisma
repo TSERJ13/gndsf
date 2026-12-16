@@ -146,6 +146,7 @@ model Club {
   id        String   @id @default(uuid())
   name      String
   nameEn    String?
+  nameLang  String   @default("ka") // which name to show: ka | en
   city      String
   address   String?
   phone     String?

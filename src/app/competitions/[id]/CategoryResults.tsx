@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { clubName } from "@/lib/clubName";
 import { entryName } from "@/lib/tournament";
 import { categoryPoints, roundLabel } from "@/lib/compPoints";
 
@@ -11,7 +12,7 @@ type Row = {
   proName: string | null;
   guestName: string | null;
   guestClub: string | null;
-  club: { name: string } | null;
+  club: { name: string; nameEn?: string | null; nameLang?: string | null } | null;
   startNumber: number | null;
   place: number | null;
   placeTo: number | null;
@@ -83,7 +84,7 @@ export function CategoryResults({
                           <span className="text-[#c8923a]">{entryName(r)}</span>
                         )}
                       </td>
-                      <td className="px-3 py-3 text-gray-700">{r.club?.name ?? r.guestClub ?? "—"}</td>
+                      <td className="px-3 py-3 text-gray-700">{clubName(r.club) || r.guestClub || "—"}</td>
                       <td className="px-3 py-3 text-center tabular-nums text-gray-800">{r.startNumber ?? "—"}</td>
                       <td className="px-3 py-3 text-center tabular-nums text-gray-500">{base.toFixed(1)}</td>
                       <td className="px-3 py-3 text-center font-bold tabular-nums text-black">{pts ?? "—"}</td>

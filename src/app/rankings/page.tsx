@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { clubName } from "@/lib/clubName";
 import { CATEGORIES, CATEGORY_LABELS, DISCIPLINE_LABELS } from "@/lib/labels";
 import type { Discipline } from "@prisma/client";
 import { getT } from "@/lib/i18n/server";
@@ -42,7 +43,7 @@ async function load(): Promise<RankRow[]> {
       return {
         ...base,
         href: `/couples/${r.partnershipId}`,
-        club: [p.club?.name, p.secondClub?.name].filter(Boolean).join(" · "),
+        club: [clubName(p.club), clubName(p.secondClub)].filter(Boolean).join(" · "),
         couple: { photoUrl: p.photoUrl, leader: p.leader, follower: p.follower },
       };
     }
@@ -50,7 +51,7 @@ async function load(): Promise<RankRow[]> {
     return {
       ...base,
       href: `/athletes/${r.athleteId}`,
-      club: a?.clubMemberships[0]?.club.name ?? "",
+      club: clubName(a?.clubMemberships[0]?.club),
       athlete: a ? { firstName: a.firstName, lastName: a.lastName, photoUrl: a.photoUrl, gender: a.gender } : undefined,
     };
   });

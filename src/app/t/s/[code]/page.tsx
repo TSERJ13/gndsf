@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { clubName } from "@/lib/clubName";
 import ShareLink from "@/components/ShareLink";
 import Link from "next/link";
 import { ChevronRight, MapPin } from "lucide-react";
@@ -16,7 +17,7 @@ async function load(code: string) {
 export async function generateMetadata(props: { params: Promise<{ code: string }> }) {
   const d = await load((await props.params).code);
   if (!d) return { title: "GNDSF" };
-  const title = `${d.club.name} · გრაფიკი`;
+  const title = `${clubName(d.club)} · გრაფიკი`;
   return { title, description: d.comp.name, robots: { index: false }, openGraph: { title, description: d.comp.name, siteName: "GNDSF.GE" } };
 }
 
@@ -33,7 +34,7 @@ export default async function StudioSchedule(props: { params: Promise<{ code: st
       <div className="overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-sm">
         <div className="bg-gradient-to-br from-[#8B1E0F] to-[#5c1209] px-5 py-5 text-white">
           <div className="text-[11px] font-bold uppercase tracking-[0.15em] text-white/70">{comp.name}</div>
-          <h1 className="mt-1 text-[22px] font-bold leading-tight">{club.name}</h1>
+          <h1 className="mt-1 text-[22px] font-bold leading-tight">{clubName(club)}</h1>
           <div className="mt-0.5 text-[13px] text-white/80">სტუდიის გრაფიკი · {people} მონაწილე · {rows.length} გამოსვლა</div>
         </div>
         {days.map((day) => (

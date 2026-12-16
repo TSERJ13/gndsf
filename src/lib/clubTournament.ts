@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { db } from "@/lib/db";
+import { clubName as clubNameOf } from "@/lib/clubName";
 import { collectedOf, currencySign, entryName } from "@/lib/tournament";
 
 // ── Share links for parents ──
@@ -119,9 +120,9 @@ async function buildClubTournament(comp: Comp, clubId: string, origin: string) {
       text: scheduleText(comp, pr, url),
     };
   });
-  const club = await db.club.findUnique({ where: { id: clubId }, select: { name: true } });
+  const club = await db.club.findUnique({ where: { id: clubId }, select: { name: true, nameEn: true, nameLang: true } });
   const clubUrl = `${origin}/t/s/${clubShareCode(comp.id, clubId)}`;
-  const clubText = [comp.name, `${club?.name ?? ""} — სტუდიის გრაფიკი`, `${people.length} მონაწილე · ${rows.length} გამოსვლა`, "", clubUrl].join("\n");
+  const clubText = [comp.name, `${clubNameOf(club)} — სტუდიის გრაფიკი`, `${people.length} მონაწილე · ${rows.length} გამოსვლა`, "", clubUrl].join("\n");
   const end = comp.endDate ?? comp.startDate;
   const daysLeft = Math.ceil((comp.startDate.getTime() - Date.now()) / 86400000);
   return {
@@ -135,7 +136,7 @@ async function buildClubTournament(comp: Comp, clubId: string, origin: string) {
     due: total - received,
     daysLeft,
     finished: end.getTime() + 86400000 < Date.now(),
-    clubName: club?.name ?? "",
+    clubName: clubNameOf(club),
     clubUrl,
     clubText,
     results: rows.filter((r) => r.published && r.place),
@@ -191,7 +192,7 @@ export type LedgerItem = Awaited<ReturnType<typeof loadClubLedger>>[number];
 export async function loadClubSchedule(competitionId: string, clubId: string, origin: string) {
   const [comp, club, regs] = await Promise.all([
     db.competition.findUnique({ where: { id: competitionId } }),
-    db.club.findUnique({ where: { id: clubId }, select: { name: true, logoUrl: true } }),
+    db.club.findUnique({ where: { id: clubId }, select: { name: true, nameEn: true, nameLang: true, logoUrl: true } }),
     loadRegs({ competitionId, clubId }),
   ]);
   if (!comp || !club || !regs.length) return null;

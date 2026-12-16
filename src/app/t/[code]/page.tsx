@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { clubName } from "@/lib/clubName";
 import ShareLink from "@/components/ShareLink";
 import { MapPin, Trophy } from "lucide-react";
 import { db } from "@/lib/db";
@@ -47,7 +48,7 @@ export default async function SharePage(props: { params: Promise<{ code: string 
         <div className="bg-gradient-to-br from-[#8B1E0F] to-[#5c1209] px-5 py-5 text-white">
           <div className="text-[11px] font-bold uppercase tracking-[0.15em] text-white/70">{comp.name}</div>
           <h1 className="mt-1 text-[22px] font-bold leading-tight">{entryName(first)}</h1>
-          <div className="mt-0.5 text-[13px] text-white/80">{first.club?.name ?? first.guestClub ?? ""}</div>
+          <div className="mt-0.5 text-[13px] text-white/80">{clubName(first.club) || first.guestClub || ""}</div>
         </div>
         {start ? (
           <div className="flex items-center gap-3 border-b border-neutral-100 px-5 py-4">

@@ -67,8 +67,23 @@ export default async function AdminSettings({
           <h2 className="text-[16px] font-bold text-neutral-900">{t("კლუბის მონაცემები —")}{" "}{club.name}</h2>
           {clubMsg === "ok" && <p className="rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">{t("შენახულია.")}</p>}
           {clubMsg === "logo" && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">{t("ლოგო ვერ აიტვირთა: საჭიროა JPG/PNG/WebP/HEIC სურათი (მაქს. 15 MB).")}</p>}
-          {clubMsg === "fields" && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">{t("ქალაქი სავალდებულოა.")}</p>}
+          {clubMsg === "fields" && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">{t("ქალაქი და ქართული სახელი სავალდებულოა; ინგლისურის არჩევისას — ინგლისური სახელიც.")}</p>}
+          <div><label className={label} htmlFor="c-name">{t("დასახელება (ქართულად)")}</label><input id="c-name" name="name" required defaultValue={club.name} className={input} /></div>
           <div><label className={label} htmlFor="c-nameEn">{t("დასახელება (ENG)")}</label><input id="c-nameEn" name="nameEn" defaultValue={club.nameEn ?? ""} className={input} /></div>
+          <fieldset>
+            <legend className={label}>{t("საიტზე გამოჩნდეს")}</legend>
+            <div className="mt-1.5 grid grid-cols-2 gap-2">
+              {[
+                { v: "ka", l: t("ქართული სახელი") },
+                { v: "en", l: t("ინგლისური სახელი") },
+              ].map((o) => (
+                <label key={o.v} className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-neutral-300 px-3 py-2.5 text-[14px] font-medium has-[:checked]:border-[#8B1E0F] has-[:checked]:bg-[#8B1E0F]/[0.06] has-[:checked]:text-[#8B1E0F]">
+                  <input type="radio" name="nameLang" value={o.v} defaultChecked={(club.nameLang ?? "ka") === o.v} className="accent-[#8B1E0F]" />
+                  {o.l}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <div><label className={label} htmlFor="c-city">{t("ქალაქი")}</label><input id="c-city" name="city" required defaultValue={club.city} className={input} /></div>
           <div><label className={label} htmlFor="c-address">{t("მისამართი")}</label><input id="c-address" name="address" defaultValue={club.address ?? ""} className={input} /></div>
           <div><label className={label} htmlFor="c-phone">{t("ტელეფონი")}</label><input id="c-phone" name="phone" defaultValue={club.phone ?? ""} className={input} /></div>
