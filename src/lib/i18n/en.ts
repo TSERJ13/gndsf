@@ -548,4 +548,5 @@ export const EN: Record<string, string> = {
   "დღე ჯერ არ არის": "Day not set yet",
   "ნომერი": "No.",
   "გახსნა და გაზიარება": "Open and share",
+  "თითო მოცეკვავეზე": "per dancer",
 };

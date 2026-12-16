@@ -276,7 +276,7 @@ export default async function CompetitionPage(props: {
                                 </div>
                               </div>
                               <div className="shrink-0 text-right">
-                                {showFees && c.fee != null && <div className="text-[16px] font-bold tabular-nums text-black">{c.fee}{currencySign(comp.currency)}</div>}
+                                {showFees && c.fee != null && <div className="text-[16px] font-bold tabular-nums text-black">{c.fee}{currencySign(comp.currency)}{(c.format === "COUPLE" || c.format === "DUO") && <span className="block text-[10.5px] font-medium text-gray-500">{t("თითო მოცეკვავეზე")}</span>}</div>}
                                 {c._count.registrations > 0 && <div className="text-[11px] text-gray-500">{c._count.registrations} {t("რეგ.")}</div>}
                               </div>
                             </li>

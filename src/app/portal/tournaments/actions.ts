@@ -84,7 +84,8 @@ export async function registerEntries(formData: FormData) {
     }
     if (!eligible(older, c, year)) continue;
     if (c.format === "SOLO" && !genderOk(soloGender, c)) continue;
-    rows.push({ competitionId, categoryId: c.id, clubId, athleteId, partnerId: pId, proName: pro, fee: c.fee, registeredById: user.id });
+    // The category fee is per dancer: a couple or duo pays it twice.
+    rows.push({ competitionId, categoryId: c.id, clubId, athleteId, partnerId: pId, proName: pro, fee: c.fee != null && pId ? c.fee * 2 : c.fee, registeredById: user.id });
   }
   if (!rows.length) redirect(back(competitionId, `${q}&error=age`));
   await db.compRegistration.createMany({ data: rows, skipDuplicates: true });
