@@ -2,9 +2,8 @@ import { db } from "@/lib/db";
 import { requireUser, clubScope } from "@/lib/rbac";
 import CategoryTransitions from "@/components/CategoryTransitions";
 import TodoList from "./TodoList";
-import WorkspaceCalendar from "./WorkspaceCalendar";
+import WorkspaceCalendar, { type CalItem } from "./WorkspaceCalendar";
 import BackLink from "@/components/portal/BackLink";
-import { CalendarDays } from "lucide-react";
 import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
@@ -28,10 +27,34 @@ export default async function WorkspacePage({
     orderBy: { createdAt: "desc" },
   });
 
-  const competitions = await db.competition.findMany({
-    select: { id: true, name: true, startDate: true },
-    orderBy: { startDate: "asc" },
-  });
+  const staff = !scope;
+  const [competitions, events] = await Promise.all([
+    db.competition.findMany({
+      where: staff ? {} : { isPublished: true },
+      select: { id: true, name: true, nameEn: true, city: true, startDate: true, _count: { select: { registrations: scope ? { where: { clubId: scope.clubId } } : true } } },
+      orderBy: { startDate: "asc" },
+    }),
+    db.calendarEvent.findMany({ orderBy: { date: "asc" } }),
+  ]);
+  const en = t.lang === "en";
+  const day = (d: Date) => d.toISOString().slice(0, 10);
+  const taken = new Set(competitions.map((c) => `${day(c.startDate)}|${c.city.trim()}`));
+  const items: CalItem[] = [
+    ...competitions.map((c) => {
+      const mine = !!scope && c._count.registrations > 0;
+      return {
+        id: c.id,
+        name: (en && c.nameEn) || c.name,
+        date: c.startDate.toISOString(),
+        city: c.city,
+        mine,
+        href: staff ? `/portal/competitions/${c.id}` : mine ? `/portal/tournaments/${c.id}` : `/competitions/${c.id}`,
+      };
+    }),
+    ...events
+      .filter((e) => !taken.has(`${day(e.date)}|${e.city.trim()}`))
+      .map((e) => ({ id: e.id, name: ((en && e.titleEn) || e.title).replace(/\s*\([^)]*\)\s*$/, ""), date: e.date.toISOString(), city: e.city, href: e.link || "/calendar" })),
+  ].sort((a, b) => a.date.localeCompare(b.date));
 
   return (
     <div>
@@ -50,7 +73,7 @@ export default async function WorkspacePage({
         </p>
       )}
 
-      <div className="mt-5">
+      <div className="mt-4">
         <CategoryTransitions
           clubId={user.role === "CLUB_MANAGER" ? (user.clubId ?? null) : null}
           role={user.role}
@@ -58,17 +81,9 @@ export default async function WorkspacePage({
         />
       </div>
 
-      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[1fr_340px]">
-        <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm md:p-5">
-          <TodoList initialTasks={tasks} />
-        </section>
-        <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm md:p-5">
-          <h2 className="mb-4 flex items-center gap-2 text-[16px] font-bold text-neutral-900">
-            <CalendarDays size={19} className="text-[#8B1E0F]" />
-            {t("კალენდარი")}
-          </h2>
-          <WorkspaceCalendar competitions={competitions} />
-        </section>
+      <div className="mt-4 grid items-start gap-4 lg:grid-cols-[1fr_360px]">
+        <TodoList initialTasks={tasks} />
+        <WorkspaceCalendar items={items} />
       </div>
     </div>
   );

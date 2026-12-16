@@ -1686,4 +1686,10 @@ export const EN: Record<string, string> = {
   "გამოცდა — 2 კატეგორია": "Exam \u2014 category 2",
   "გამოცდა — 1 კატეგორია": "Exam \u2014 category 1",
   "10 ცეკვა": "10 Dance",
+  "შესრულებული": "Done",
+  "ყველაფერი შესრულებულია.": "Everything is done.",
+  "შესრულებული ჩანაწერი ჯერ არ არის.": "No completed notes yet.",
+  "სრულად": "Full view",
+  "კატეგორიის ცვლილება": "Category change",
+  "შეატყობინე ხელმძღვანელობას": "Notify the leadership",
 };
