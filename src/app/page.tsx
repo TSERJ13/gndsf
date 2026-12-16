@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { fmtDate } from "@/lib/labels";
 import NewsCarousel from "./NewsCarousel";
 import CongressBanner from "./CongressBanner";
+import GeorgiaCupBanner from "./GeorgiaCupBanner";
 import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
@@ -51,7 +52,10 @@ export default async function Home() {
     <div className="bg-white">
       {/* ══ CONGRESS BANNER ══ */}
       <div className="mx-auto max-w-[1400px] px-6 pt-5 md:pt-6">
-        <CongressBanner />
+        <div className="space-y-3 md:space-y-4">
+          <GeorgiaCupBanner />
+          <CongressBanner />
+        </div>
       </div>
 
       {/* ══ LATEST NEWS ══ */}
