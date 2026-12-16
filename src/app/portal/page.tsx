@@ -247,7 +247,7 @@ export default async function Dashboard() {
             </Link>
           )}
           {unpairedBoys.length > 0 && (
-            <Link href="/portal/solo" className="flex items-center gap-3 border-t border-neutral-100 px-4 py-3 active:bg-neutral-50">
+            <Link href="/portal/solo?show=boys" className="flex items-center gap-3 border-t border-neutral-100 px-4 py-3 active:bg-neutral-50">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#8B1E0F]/10 text-[#8B1E0F]"><UserPlus size={18} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[14px] font-semibold text-neutral-900">{unpairedBoys.length} ბიჭი დასაწყვილებელია</span>

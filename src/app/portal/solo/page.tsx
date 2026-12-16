@@ -1,5 +1,5 @@
-import PageTitle from "@/components/portal/PageTitle";
-import { User } from "lucide-react";
+import BackLink from "@/components/portal/BackLink";
+import { ChevronRight, HeartHandshake } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
@@ -11,7 +11,8 @@ export const metadata = { title: "სოლო · პორტალი" };
 
 // Solo dancers = approved girls with no active partner. Boys dance in couples
 // only, so a boy without a partner is listed separately as "to be paired".
-export default async function SoloPage() {
+export default async function SoloPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
+  const boysTab = (await searchParams).show === "boys";
   const user = await requireUser();
   const scope = clubScope(user);
   if (!scope && !REGISTRY_ADMINS.includes(user.role)) redirect("/portal");
@@ -30,57 +31,51 @@ export default async function SoloPage() {
   });
   const athletes = all.filter((a) => a.gender === "FEMALE");
   const boys = all.filter((a) => a.gender !== "FEMALE");
-  const card = (a: (typeof all)[number]) => (
+  const row = (a: (typeof all)[number]) => (
     <li key={a.id}>
-      <Link
-        href={`/portal/athletes/${a.id}`}
-        className="flex items-center gap-3 rounded-2xl border border-neutral-200 bg-white p-3 transition-colors hover:border-[#8B1E0F] active:bg-neutral-50"
-      >
-        <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl">
+      <Link href={`/portal/athletes/${a.id}`} className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-neutral-50 sm:px-4">
+        <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-neutral-100">
           <AthletePhoto athlete={a} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-[15px] font-bold text-neutral-900">{a.firstName} {a.lastName}</div>
-          <div className="truncate text-[12px] text-neutral-500">
-            {scope ? a.gid : a.clubMemberships[0]?.club.name ?? a.gid}
-          </div>
-        </div>
-        <span className="text-[20px] text-neutral-400">›</span>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[15px] font-bold text-neutral-900">{a.firstName} {a.lastName}</span>
+          <span className="block truncate text-[12.5px] text-neutral-500">
+            {a.birthDate.getUTCFullYear()} · {scope ? a.gid : a.clubMemberships[0]?.club.name ?? a.gid}
+          </span>
+        </span>
+        <ChevronRight size={18} className="shrink-0 text-neutral-300" />
       </Link>
     </li>
   );
+  const chip = (on: boolean) =>
+    `shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${on ? "bg-[#8B1E0F] text-white" : "border border-neutral-300 bg-white text-neutral-600"}`;
+  const list = boysTab ? boys : athletes;
 
   return (
-    <div className="space-y-5">
-      <header>
-        <PageTitle icon={User}>სოლო</PageTitle>
-        <p className="mt-1 text-[14px] text-neutral-500">გოგონები, რომლებსაც ამჟამად წყვილი არ ჰყავთ.</p>
-      </header>
+    <div>
+      <BackLink />
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-[26px] font-bold leading-tight text-neutral-900">
+          სოლო <span className="text-[18px] font-semibold tabular-nums text-neutral-400">{athletes.length}</span>
+        </h1>
+        <Link href="/portal/partnerships#new" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-[#8B1E0F] px-3.5 text-[14px] font-bold text-[#8B1E0F]">
+          <HeartHandshake size={17} />
+          დაწყვილება
+        </Link>
+      </div>
+      <p className="mt-1 text-[12.5px] text-neutral-500">
+        {boysTab ? "ბიჭები მხოლოდ წყვილში ცეკვავენ — ტურნირამდე დააწყვილეთ." : "გოგონები, რომლებსაც ამჟამად წყვილი არ ჰყავთ."}
+      </p>
 
-      {athletes.length === 0 ? (
-        <div className="rounded-2xl border border-neutral-200 bg-white p-6 text-center text-[15px] text-neutral-500">
-          სოლო გოგონა არ არის.
-        </div>
-      ) : (
-        <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-          {athletes.map(card)}
-        </ul>
-      )}
+      <nav className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:px-0">
+        <Link href="/portal/solo" className={chip(!boysTab)}>გოგონები <span className="tabular-nums opacity-70">{athletes.length}</span></Link>
+        <Link href="/portal/solo?show=boys" className={chip(boysTab)}>დასაწყვილებელი ბიჭები <span className="tabular-nums opacity-70">{boys.length}</span></Link>
+      </nav>
 
-      {boys.length > 0 && (
-        <section>
-          <h2 className="text-[15px] font-bold text-neutral-900">დასაწყვილებელი ბიჭები <span className="text-neutral-400">({boys.length})</span></h2>
-          <p className="mt-0.5 text-[13px] text-neutral-500">ბიჭები მხოლოდ წყვილში ცეკვავენ — ტურნირზე რეგისტრაციამდე დააწყვილეთ.</p>
-          <ul className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">{boys.map(card)}</ul>
-        </section>
-      )}
-
-      <Link
-        href="/portal/partnerships"
-        className="inline-flex h-12 items-center rounded-xl border border-[#8B1E0F] px-5 text-[15px] font-bold text-[#8B1E0F] active:bg-[#8B1E0F]/5"
-      >
-        წყვილის შექმნა
-      </Link>
+      <ul className="mt-4 divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+        {list.map(row)}
+        {list.length === 0 && <li className="py-12 text-center text-neutral-500">{boysTab ? "დასაწყვილებელი ბიჭი არ არის." : "სოლო გოგონა არ არის."}</li>}
+      </ul>
     </div>
   );
 }
