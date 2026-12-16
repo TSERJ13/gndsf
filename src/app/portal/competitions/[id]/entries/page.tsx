@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireCompAccess } from "@/lib/compAccess";
-import { currencySign, entryName, yearsLabel } from "@/lib/tournament";
+import { collectedOf, currencySign, entryName, yearsLabel } from "@/lib/tournament";
 import { Banknote, FileSpreadsheet, FileText, Hash, Trash2 } from "lucide-react";
 import { addGuestEntry, addPayment, adminDeleteEntry, assignStartNumbers, deletePayment } from "./actions";
 
@@ -58,7 +58,7 @@ export default async function TournamentEntries({
         guestClub: first.guestClub,
         list,
         sum: list.reduce((s, r) => s + (r.fee ?? 0), 0),
-        collected: list.filter((r) => r.paid).reduce((s, r) => s + (r.fee ?? 0), 0),
+        collected: list.reduce((s, r) => s + collectedOf(r), 0),
         pays: payments.filter((p) => payKey(p) === clubKey(first)),
       };
     })
@@ -82,7 +82,7 @@ export default async function TournamentEntries({
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <span className="text-sm tabular-nums text-neutral-700">{r.fee != null ? `${r.fee}${cur}` : "—"}</span>
-        <span title="კლუბს მოუტანა" className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${r.paid ? "bg-green-100 text-green-800" : "bg-neutral-100 text-neutral-400"}`}>{r.paid ? "კლუბს ✓" : "კლუბს —"}</span>
+        <span title="კლუბს მოუტანა" className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${collectedOf(r) >= (r.fee ?? 0) ? "bg-green-100 text-green-800" : collectedOf(r) > 0 ? "bg-amber-100 text-amber-800" : "bg-neutral-100 text-neutral-400"}`}>{collectedOf(r) >= (r.fee ?? 0) ? "კლუბს ✓" : collectedOf(r) > 0 ? "კლუბს ½" : "კლუბს —"}</span>
         <form action={adminDeleteEntry}>
           <input type="hidden" name="regId" value={r.id} />
           <input type="hidden" name="q" value={q} />

@@ -4,7 +4,8 @@ import { Building2, ChevronRight, HeartHandshake, Trophy, Users, Newspaper, Chec
 import { db } from "@/lib/db";
 import { requireUser, clubScope, can } from "@/lib/rbac";
 import { auditLabel, timeAgo } from "@/lib/auditLabels";
-import { dayLong, dayShort, loadClubLedger, loadClubTournaments } from "@/lib/clubTournament";
+import { loadClubLedger, loadClubTournaments } from "@/lib/clubTournament";
+import { toCardData } from "@/lib/clubCard";
 import ClubTournamentCard, { type CardData } from "@/components/portal/ClubTournamentCard";
 import { Camera, UserPlus, Plus, Minus, CalendarDays } from "lucide-react";
 
@@ -89,40 +90,7 @@ export default async function Dashboard() {
         safe(db.calendarEvent.findMany({ where: { date: { gte: new Date(Date.now() - 86400000) } }, orderBy: { date: "asc" }, take: 3 }), []),
       ])
     : [[], [], [], [], []];
-  const cards: CardData[] = clubComps.map((x) => {
-    const row = (r: (typeof x.rows)[number]) => ({
-      id: r.id,
-      day: r.day ? r.day.toISOString() : null,
-      dayLabel: r.day ? dayLong(r.day) : "დღე ჯერ არ არის",
-      time: r.time,
-      catName: r.catName,
-      start: r.start,
-      personKey: r.personKey,
-      name: r.name,
-      place: r.place ? (r.placeTo ? `${r.place}-${r.placeTo}` : String(r.place)) : null,
-    });
-    const e = x.comp.endDate && x.comp.endDate.getTime() !== x.comp.startDate.getTime() ? x.comp.endDate : null;
-    const sameMonth = e && e.getUTCMonth() === x.comp.startDate.getUTCMonth();
-    return {
-      id: x.comp.id,
-      name: x.comp.name,
-      when: e ? (sameMonth ? `${x.comp.startDate.getUTCDate()}–${dayShort(e)}` : `${dayShort(x.comp.startDate)} – ${dayShort(e)}`) : dayShort(x.comp.startDate),
-      where: [x.comp.city, x.comp.venue].filter(Boolean).join(", "),
-      daysLeft: x.daysLeft,
-      finished: x.finished,
-      cur: x.cur,
-      total: x.total,
-      collected: x.collected,
-      due: x.due,
-      regCount: x.rows.length,
-      rows: x.rows.map(row),
-      people: x.people.map((p) => ({ key: p.key, name: p.name, count: p.count, fee: p.fee, paid: p.paid, text: p.text, url: p.url, start: x.rows.find((r) => r.personKey === p.key && r.start)?.start ?? null })),
-      results: x.results.map(row),
-      clubName: x.clubName,
-      clubUrl: x.clubUrl,
-      clubText: x.clubText,
-    };
-  });
+  const cards: CardData[] = clubComps.map(toCardData);
   const openOnly = openComps.filter((c) => !cards.some((d) => d.id === c.id));
   const fixCount = noPhoto.length + unpairedBoys.length;
   const names = (l: { firstName: string; lastName: string }[]) => l.slice(0, 3).map((a) => `${a.firstName} ${a.lastName}`).join(", ") + (l.length > 3 ? ` და კიდევ ${l.length - 3}` : "");
