@@ -23,10 +23,10 @@ export async function generateMetadata() {
 }
 
 const logos = [
-  { src: "/partners/ministry.png", alt: "Ministry of Sport of Georgia", h: "h-10 md:h-16" },
-  { src: "/partners/gndsf.png", alt: "GNDSF", h: "h-9 md:h-14" },
-  { src: "/partners/wdsf.png", alt: "World DanceSport Federation", h: "h-7 md:h-11" },
-  { src: "/partners/tbilisi.png", alt: "Tbilisi City Hall", h: "h-9 md:h-14" },
+  { src: "/partners/ministry.png", alt: "Ministry of Sport of Georgia", h: "h-12 md:h-[72px]" },
+  { src: "/partners/gndsf.png", alt: "GNDSF", h: "h-11 md:h-16" },
+  { src: "/partners/wdsf.png", alt: "World DanceSport Federation", h: "h-9 md:h-12" },
+  { src: "/partners/tbilisi.png", alt: "Tbilisi City Hall", h: "h-11 md:h-16" },
 ];
 
 // Broadcast page for Georgia Cup 2026 + Athlete of the Year Awards.
@@ -100,7 +100,7 @@ export default async function GeorgiaCupLive() {
 
       <section className="mx-auto max-w-5xl px-4 pb-28 pt-9 md:pt-10">
         <div className="text-center text-[11px] font-bold uppercase tracking-[0.25em] text-white/40">{t("მხარდაჭერით")}</div>
-        <div className="mt-5 flex flex-nowrap items-center justify-center gap-x-5 opacity-85 md:gap-x-10">
+        <div className="mt-5 flex flex-nowrap items-center justify-center gap-x-4 opacity-90 md:gap-x-12">
           {logos.map((l) => (
             // eslint-disable-next-line @next/next/no-img-element
             <img key={l.src} src={l.src} alt={l.alt} className={`w-auto ${l.h}`} />
