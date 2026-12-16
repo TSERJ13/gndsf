@@ -1,5 +1,6 @@
-import PageTitle from "@/components/portal/PageTitle";
-import { HeartHandshake } from "lucide-react";
+import Link from "next/link";
+import BackLink from "@/components/portal/BackLink";
+import { ChevronDown, HeartHandshake, Plus } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireUser, clubScope, can, REGISTRY_ADMINS } from "@/lib/rbac";
 import { redirect } from "next/navigation";
@@ -15,7 +16,7 @@ export const metadata = { title: "წყვილები · პორტალ
 export default async function AdminPartnerships({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; error?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; show?: string }>;
 }) {
   const user = await requireUser();
   const scope = clubScope(user);
@@ -28,7 +29,8 @@ export default async function AdminPartnerships({
   const canManageAny = can(user, "PARTNERSHIP_MANAGE_ALL");
   const canManageOwnClub = can(user, "PARTNERSHIP_MANAGE_OWN_CLUB");
   const canManageCouples = canManageAny || canManageOwnClub;
-  const { ok, error } = await searchParams;
+  const { ok, error, show } = await searchParams;
+  const showPast = show === "past";
 
   const clubFilter = scope ? {
     OR: [
@@ -81,13 +83,27 @@ export default async function AdminPartnerships({
   const input =
     "mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]";
 
+  const chip = (on: boolean) =>
+    `shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${on ? "bg-[#8B1E0F] text-white" : "border border-neutral-300 bg-white text-neutral-600"}`;
+  const names = (p: { leader: { firstName: string; lastName: string }; follower: { firstName: string; lastName: string } }) =>
+    `${p.leader.firstName} ${p.leader.lastName} - ${p.follower.firstName} ${p.follower.lastName}`;
+
   return (
     <div>
-      <PageTitle icon={HeartHandshake}>წყვილები</PageTitle>
-      <p className="mt-1 text-sm text-neutral-500">
-        {scope ? "თქვენ ხედავთ მხოლოდ თქვენი კლუბის წყვილებს. " : ""}
-        დაშლა წყვილს არ შლის — პერიოდი იხურება და ისტორია უცვლელი რჩება.
-      </p>
+      <BackLink />
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-[26px] font-bold leading-tight text-neutral-900">
+          წყვილები <span className="text-[18px] font-semibold tabular-nums text-neutral-400">{active.length}</span>
+        </h1>
+        {canManageCouples && (
+          <a href="#new" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#8B1E0F] px-4 text-[14px] font-bold text-white">
+            <Plus size={18} strokeWidth={2.6} />
+            ახალი
+          </a>
+        )}
+      </div>
+      <p className="mt-1 text-[12.5px] text-neutral-500">დაშლისას ისტორია ინახება.</p>
+
       {ok && (
         <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
           {ok === "formed" ? "წყვილი შეიქმნა." : ok === "photo" ? "ფოტო აიტვირთა." : "წყვილი დაიშალა — ისტორია შენარჩუნებულია."}
@@ -100,102 +116,22 @@ export default async function AdminPartnerships({
             : error === "photo"
               ? "ფოტო ვერ აიტვირთა — აირჩიეთ სურათის ფაილი."
               : error === "notapproved"
-              ? "წყვილის შექმნა შეიძლება მხოლოდ ფედერაციის მიერ დამტკიცებული ათლეტებით."
-              : "აირჩიეთ ორი განსხვავებული ათლეტი."}
+                ? "წყვილის შექმნა შეიძლება მხოლოდ ფედერაციის მიერ დამტკიცებული ათლეტებით."
+                : "აირჩიეთ ორი განსხვავებული ათლეტი."}
         </p>
       )}
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_320px]">
-        <div>
-          <h2 className="text-[13px] font-bold text-neutral-500">
-            მოქმედი ({active.length})
-          </h2>
-          <div className="mt-3 grid gap-6 sm:grid-cols-2 md:grid-cols-3">
-            {active.map((p) => (
-              <div key={p.id} className="bg-white rounded-2xl overflow-hidden shadow-[0_4px_20px_rgb(0,0,0,0.05)] border border-gray-100 flex flex-col relative transition-transform hover:-translate-y-1">
-                <div className="aspect-[4/3] bg-gray-100 relative overflow-hidden">
-                  <CouplePhoto couple={p} />
-                  <span className="absolute top-3 right-3 bg-white/80 backdrop-blur rounded px-2 py-1 text-[10px] font-bold text-green-700 uppercase tracking-wider border border-green-200">
-                    აქტიური
-                  </span>
-                </div>
-                <div className="p-5 flex-1 flex flex-col">
-                  <div className="font-bold text-[16px] text-black mb-1">
-                    {p.leader.firstName} {p.leader.lastName} & {p.follower.firstName} {p.follower.lastName}
-                  </div>
-                  <div className="text-[13px] text-gray-500 mb-4 tabular-nums">
-                    {[p.club?.name, p.secondClub?.name].filter(Boolean).join(" · ") || "—"} · {fmtDate(p.startDate)}-დან
-                  </div>
-                  {canManageCouples && (
-                    <div className="mt-auto space-y-3 pt-4 border-t border-gray-100">
-                      <form action={uploadCouplePhoto} className="space-y-2">
-                        <input type="hidden" name="id" value={p.id} />
-                        <PhotoInput className="w-full text-xs" />
-                        <button className="w-full rounded-lg border border-neutral-300 py-2 text-[13px] font-medium hover:border-[#8B1E0F]">
-                          {p.photoUrl ? "ფოტოს შეცვლა" : "წყვილის ფოტოს ატვირთვა"}
-                        </button>
-                      </form>
-                      <form action={splitPartnership} className="w-full">
-                        <input type="hidden" name="id" value={p.id} />
-                        <button className="w-full rounded bg-red-50 py-2.5 text-center text-[13px] font-semibold text-red-700 transition hover:bg-red-100">
-                          დაშლა
-                        </button>
-                      </form>
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))}
-            {active.length === 0 && (
-              <div className="col-span-full py-8 text-center text-sm text-neutral-500">ინფორმაცია არ მოიძებნა.</div>
-            )}
-          </div>
-
-          <h2 className="mt-8 text-[13px] font-bold text-neutral-400">
-            ბოლო დაშლილი
-          </h2>
-          <div className="mt-3 grid gap-6 sm:grid-cols-2 md:grid-cols-3">
-            {past.map((p) => (
-              <div key={p.id} className="bg-white rounded-2xl overflow-hidden shadow-[0_4px_20px_rgb(0,0,0,0.05)] border border-gray-100 flex flex-col relative opacity-60 grayscale transition-transform hover:-translate-y-1">
-                <div className="aspect-[4/3] bg-gray-50 flex items-center justify-center relative">
-                  <div className="flex items-center justify-center gap-4">
-                    <svg width="48" height="48" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-gray-300">
-                      <path d="M 10 60 Q 10 46, 24 46 Q 32 54, 40 46 Q 54 46, 54 60" />
-                      <path d="M 20 26 C 20 44, 44 44, 44 26" />
-                      <path d="M 20 26 C 24 18, 28 26, 32 22 C 36 18, 40 24, 44 26 C 44 6, 20 6, 20 26 Z" />
-                    </svg>
-                    <svg width="48" height="48" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-gray-300">
-                      <path d="M 10 60 Q 10 46, 24 46 Q 32 54, 40 46 Q 54 46, 54 60" />
-                      <path d="M 22 32 C 22 46, 42 46, 42 32" />
-                      <path d="M 16 46 L 22 40 C 20 30, 28 22, 32 18 C 36 22, 44 30, 42 40 L 48 46 L 46 24 C 46 4, 18 4, 18 24 Z" />
-                    </svg>
-                  </div>
-                  <span className="absolute top-3 right-3 bg-white/80 backdrop-blur rounded px-2 py-1 text-[10px] font-bold text-gray-500 uppercase tracking-wider border border-gray-200">
-                    დაშლილი
-                  </span>
-                </div>
-                <div className="p-5 flex-1 flex flex-col">
-                  <div className="font-bold text-[16px] text-gray-600 mb-1">
-                    {p.leader.firstName} {p.leader.lastName} & {p.follower.firstName} {p.follower.lastName}
-                  </div>
-                  <div className="text-[13px] text-gray-400 mb-4 tabular-nums">
-                    {fmtDate(p.startDate)} – {p.endDate ? fmtDate(p.endDate) : ""}
-                  </div>
-                </div>
-              </div>
-            ))}
-            {past.length === 0 && (
-              <div className="col-span-full py-8 text-center text-sm text-neutral-500">ინფორმაცია არ მოიძებნა.</div>
-            )}
-          </div>
-        </div>
-
-        {canManageCouples && (
-          <form action={formPartnership} className="h-fit rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
-            <h2 className="text-[16px] font-bold text-neutral-900">ახალი წყვილი</h2>
-            <p className="mt-1 text-xs text-neutral-500">
-              სიაში მხოლოდ თავისუფალი, დამტკიცებული ათლეტები ჩანან. ათლეტს ერთდროულად ერთი პარტნიორი ჰყავს.
-            </p>
+      {canManageCouples && (
+        <details id="new" open={!!error} className="group mt-4 scroll-mt-24 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+          <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 [&::-webkit-details-marker]:hidden">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#8B1E0F]/10 text-[#8B1E0F]"><HeartHandshake size={18} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-bold text-neutral-900">ახალი წყვილის შექმნა</span>
+              <span className="block text-[12px] text-neutral-500">{freeMales.length} თავისუფალი ბიჭი · {freeFemales.length} თავისუფალი გოგო</span>
+            </span>
+            <ChevronDown size={18} className="shrink-0 text-neutral-400 transition-transform group-open:rotate-180" />
+          </summary>
+          <form action={formPartnership} className="border-t border-neutral-100 px-4 pb-4">
             <div className="mt-4 space-y-3">
               <div>
                 <label className="text-xs uppercase tracking-wider text-neutral-500" htmlFor="leaderId">
@@ -240,8 +176,65 @@ export default async function AdminPartnerships({
               </button>
             </div>
           </form>
-        )}
-      </div>
+        </details>
+      )}
+
+      <nav className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:px-0">
+        <Link href="/portal/partnerships" className={chip(!showPast)}>მოქმედი <span className="tabular-nums opacity-70">{active.length}</span></Link>
+        <Link href="/portal/partnerships?show=past" className={chip(showPast)}>დაშლილი <span className="tabular-nums opacity-70">{past.length}</span></Link>
+      </nav>
+
+      {!showPast && (
+        <ul className="mt-4 divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+          {active.map((p) => (
+            <li key={p.id}>
+              <details className="group">
+                <summary className="flex cursor-pointer list-none items-center gap-3 px-3 py-2.5 sm:px-4 [&::-webkit-details-marker]:hidden">
+                  <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-neutral-100">
+                    <CouplePhoto couple={p} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-bold leading-snug text-neutral-900">{names(p)}</span>
+                    <span className="block truncate text-[12.5px] text-neutral-500">
+                      {[p.club?.name, p.secondClub?.name].filter(Boolean).join(" · ") || "—"} · {fmtDate(p.startDate)}-დან
+                    </span>
+                  </span>
+                  {canManageCouples && <ChevronDown size={18} className="shrink-0 text-neutral-400 transition-transform group-open:rotate-180" />}
+                </summary>
+                {canManageCouples && (
+                  <div className="space-y-2 border-t border-neutral-100 bg-neutral-50/60 px-3 py-3 sm:px-4">
+                    <form action={uploadCouplePhoto} className="flex items-center gap-2">
+                      <input type="hidden" name="id" value={p.id} />
+                      <PhotoInput className="block w-full min-w-0 text-[12.5px] text-neutral-500 file:mr-2 file:h-9 file:rounded-lg file:border-0 file:bg-white file:px-3 file:text-[13px] file:font-semibold file:text-neutral-800 file:shadow-sm" />
+                      <button className="h-9 shrink-0 rounded-lg bg-neutral-900 px-3 text-[13px] font-semibold text-white">შენახვა</button>
+                    </form>
+                    <form action={splitPartnership}>
+                      <input type="hidden" name="id" value={p.id} />
+                      <button className="h-10 w-full rounded-xl bg-red-50 text-[13px] font-semibold text-red-700">წყვილის დაშლა</button>
+                    </form>
+                  </div>
+                )}
+              </details>
+            </li>
+          ))}
+          {active.length === 0 && <li className="py-12 text-center text-neutral-500">წყვილი ჯერ არ არის.</li>}
+        </ul>
+      )}
+
+      {showPast && (
+        <ul className="mt-4 divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+          {past.map((p) => (
+            <li key={p.id} className="flex items-center gap-3 px-3 py-2.5 sm:px-4">
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-semibold leading-snug text-neutral-600">{names(p)}</span>
+                <span className="block text-[12.5px] tabular-nums text-neutral-400">{fmtDate(p.startDate)} – {p.endDate ? fmtDate(p.endDate) : ""}</span>
+              </span>
+              <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-bold text-neutral-500">დაშლილი</span>
+            </li>
+          ))}
+          {past.length === 0 && <li className="py-12 text-center text-neutral-500">დაშლილი წყვილი არ არის.</li>}
+        </ul>
+      )}
     </div>
   );
 }
