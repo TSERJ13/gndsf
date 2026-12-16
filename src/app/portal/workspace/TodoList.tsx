@@ -1,13 +1,13 @@
 "use client";
 
 import { useTransition, useState } from "react";
-import { Check, Trash2, Plus, X, StickyNote } from "lucide-react";
+import { Check, Trash2, Plus, StickyNote } from "lucide-react";
 import { addTask, toggleTask, deleteTask } from "./actions";
 import { AdminTask } from "@prisma/client";
 
 export default function TodoList({ initialTasks }: { initialTasks: AdminTask[] }) {
   const [isPending, startTransition] = useTransition();
-  const [isAdding, setIsAdding] = useState(false);
+  const [text, setText] = useState("");
 
   const handleToggle = (id: string, current: boolean) => {
     startTransition(() => {
@@ -22,87 +22,57 @@ export default function TodoList({ initialTasks }: { initialTasks: AdminTask[] }
   };
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-lg font-bold text-neutral-900 flex items-center gap-2">
-          <StickyNote className="text-[#8B1E0F]" size={20} />
-          პირადი ჩანაწერები
-        </h2>
-        {!isAdding && (
-          <button
-            onClick={() => setIsAdding(true)}
-            className="flex items-center gap-1 text-sm font-medium text-[#8B1E0F] hover:bg-[#8B1E0F]/10 px-3 py-1.5 rounded-full transition-colors"
-          >
-            <Plus size={16} />
-            დამატება
-          </button>
-        )}
-      </div>
+    <div>
+      <h2 className="mb-3 flex items-center gap-2 text-[16px] font-bold text-neutral-900">
+        <StickyNote className="text-[#8B1E0F]" size={19} />
+        ჩანაწერები
+        {initialTasks.length > 0 && <span className="text-[13px] font-semibold text-neutral-400">{initialTasks.filter((t) => !t.isDone).length}</span>}
+      </h2>
 
-      {isAdding && (
-        <form action={(formData) => {
+      <form
+        action={(formData) => {
           addTask(formData);
-          setIsAdding(false);
-        }} className="mb-6 p-4 bg-[#fdfaf6] border border-[#e8dcc7] rounded-xl relative shadow-inner">
-          <button type="button" onClick={() => setIsAdding(false)} className="absolute top-2 right-2 p-1 text-neutral-400 hover:text-red-500">
-            <X size={16} />
-          </button>
-          <label className="block text-xs font-bold text-[#8B1E0F] uppercase tracking-wider mb-2">ახალი ჩანაწერი</label>
-          <textarea
-            name="text"
-            placeholder="რისი დამახსოვრება გსურთ?"
-            className="w-full bg-transparent border-none p-0 focus:ring-0 text-sm resize-none outline-none text-neutral-800 placeholder:text-neutral-400"
-            rows={3}
-            autoFocus
-            required
-          />
-          <div className="flex justify-end mt-2">
-            <button
-              type="submit"
-              className="bg-[#8B1E0F] text-white px-4 py-1.5 rounded-md text-xs font-bold tracking-wider hover:bg-[#6a150b] transition-colors"
-            >
-              შენახვა
-            </button>
-          </div>
-        </form>
-      )}
+          setText("");
+        }}
+        className="flex items-center gap-2"
+      >
+        <input
+          name="text"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="ახალი ჩანაწერი…"
+          required
+          className="h-11 min-w-0 flex-1 rounded-xl border border-neutral-300 bg-white px-3.5 text-[15px] outline-none focus:border-[#8B1E0F]"
+        />
+        <button aria-label="დამატება" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#8B1E0F] text-white active:scale-95">
+          <Plus size={20} strokeWidth={2.6} />
+        </button>
+      </form>
 
       {initialTasks.length === 0 ? (
-        <div className="flex-1 flex flex-col items-center justify-center text-center py-10 opacity-50">
-          <StickyNote size={48} className="mb-3 text-neutral-300" />
-          <p className="text-sm font-medium text-neutral-500">
-            ჩანაწერები არ გაქვთ
-          </p>
-        </div>
+        <p className="py-8 text-center text-[13.5px] text-neutral-400">ჩანაწერები ჯერ არ გაქვთ.</p>
       ) : (
-        <ul className="space-y-3 overflow-y-auto pr-2 custom-scrollbar flex-1 pb-4">
+        <ul className={`mt-3 divide-y divide-neutral-100 ${isPending ? "opacity-70" : ""}`}>
           {initialTasks.map((task) => (
-            <li
-              key={task.id}
-              className={`group relative flex items-start gap-3 rounded-xl border p-4 transition-all ${
-                task.isDone 
-                  ? "border-green-100 bg-green-50/50" 
-                  : "border-[#e8dcc7] bg-white shadow-sm hover:shadow-md"
-              }`}
-            >
+            <li key={task.id} className="flex items-start gap-3 py-2.5">
               <button
+                type="button"
+                aria-label={task.isDone ? "დაბრუნება" : "შესრულებულია"}
                 onClick={() => handleToggle(task.id, task.isDone)}
-                className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
-                  task.isDone ? "border-green-500 bg-green-500 text-white" : "border-[#c49a5b] hover:bg-[#c49a5b]/10"
+                className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 transition-colors ${
+                  task.isDone ? "border-green-600 bg-green-600 text-white" : "border-neutral-300 hover:border-[#8B1E0F]"
                 }`}
               >
-                {task.isDone && <Check size={12} strokeWidth={3} />}
+                {task.isDone && <Check size={14} strokeWidth={3} />}
               </button>
-              <span
-                className={`text-sm leading-relaxed break-words flex-1 transition-all ${
-                  task.isDone ? "line-through text-neutral-400" : "text-neutral-700 font-medium"
-                }`}
-              >
+              <span className={`min-w-0 flex-1 break-words text-[14.5px] leading-relaxed ${task.isDone ? "text-neutral-400 line-through" : "text-neutral-800"}`}>
                 {task.text}
               </span>
               <button
+                type="button"
+                aria-label="წაშლა"
                 onClick={() => handleDelete(task.id)}
-                className="opacity-0 group-hover:opacity-100 shrink-0 p-1.5 text-neutral-400 hover:bg-red-50 hover:text-red-600 rounded-lg transition-all"
+                className="shrink-0 rounded-lg p-1.5 text-neutral-300 transition-colors hover:bg-red-50 hover:text-red-600"
               >
                 <Trash2 size={16} />
               </button>

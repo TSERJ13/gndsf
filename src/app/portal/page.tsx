@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { clubName } from "@/lib/clubName";
 import FadeImg from "@/components/FadeImg";
 import { Building2, ChevronRight, HeartHandshake, Trophy, Users, Newspaper, Check, User, History, ChevronDown, CreditCard } from "lucide-react";
 import { db } from "@/lib/db";
@@ -6,6 +7,7 @@ import { requireUser, clubScope, can } from "@/lib/rbac";
 import { auditLabel, timeAgo } from "@/lib/auditLabels";
 import { loadClubLedger, loadClubTournaments } from "@/lib/clubTournament";
 import { toCardData } from "@/lib/clubCard";
+import { loadClubUpcoming } from "@/lib/clubUpcoming";
 import ClubTournamentCard, { type CardData } from "@/components/portal/ClubTournamentCard";
 import { Camera, UserPlus, Plus, Minus, CalendarDays } from "lucide-react";
 
@@ -45,7 +47,7 @@ export default async function Dashboard() {
       federation
         ? safe(db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 10, include: { user: { select: { name: true } } } }), [])
         : [],
-      scope ? safe(db.club.findUnique({ where: { id: scope.clubId }, select: { name: true, logoUrl: true } }), null) : null,
+      scope ? safe(db.club.findUnique({ where: { id: scope.clubId }, select: { name: true, nameEn: true, nameLang: true, logoUrl: true } }), null) : null,
       scope
         ? safe(
             db.athlete.count({
@@ -87,7 +89,7 @@ export default async function Dashboard() {
           }),
           [],
         ),
-        safe(db.calendarEvent.findMany({ where: { date: { gte: new Date(Date.now() - 86400000) } }, orderBy: { date: "asc" }, take: 3 }), []),
+        safe(loadClubUpcoming(scope.clubId), []),
       ])
     : [[], [], [], [], []];
   const cards: CardData[] = clubComps.map(toCardData);
@@ -139,7 +141,7 @@ export default async function Dashboard() {
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[13px] font-medium text-white/70">{club?.name}</div>
+              <div className="truncate text-[13px] font-medium text-white/70">{clubName(club)}</div>
               <h1 className="text-[22px] font-bold leading-tight md:text-[28px]">გამარჯობა{firstName ? `, ${firstName}` : ""}</h1>
             </div>
             <Link
@@ -284,16 +286,27 @@ export default async function Dashboard() {
         <section className={card + " overflow-hidden"}>
           <div className="flex items-center justify-between px-4 py-3.5">
             <h2 className="text-[15px] font-bold text-neutral-900">მომავალი ღონისძიებები</h2>
-            <Link href="/calendar" className="text-[12.5px] font-semibold text-[#8B1E0F]">კალენდარი</Link>
+            <Link href="/calendar" className="inline-flex items-center gap-0.5 text-[13px] font-semibold text-[#8B1E0F]">კალენდარი<ChevronRight size={15} /></Link>
           </div>
           {upcoming.map((e) => (
-            <div key={e.id} className="flex items-center gap-3 border-t border-neutral-100 px-4 py-2.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#8B1E0F]/10 text-[#8B1E0F]"><CalendarDays size={18} /></span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13.5px] font-semibold text-neutral-900">{e.title}</span>
-                <span className="block text-[11.5px] text-neutral-500">{ddmm(e.date)} · {e.city}</span>
+            <Link key={e.key} href={e.href} className="flex items-center gap-3 border-t border-neutral-100 px-4 py-3 transition-colors hover:bg-neutral-50 active:bg-neutral-50">
+              <span className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl ${e.mine ? "bg-[#8B1E0F] text-white" : "bg-[#8B1E0F]/[0.08] text-[#8B1E0F]"}`}>
+                <span className="text-[17px] font-black leading-none tabular-nums">{e.day}</span>
+                <span className="mt-0.5 text-[10px] font-bold uppercase leading-none">{e.month}</span>
               </span>
-            </div>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[14.5px] font-semibold text-neutral-900">{e.title}</span>
+                <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-neutral-500">
+                  <span>{e.city} · {e.days === 0 ? "დღეს" : e.days === 1 ? "ხვალ" : `${e.days} დღეში`}</span>
+                  {e.mine ? (
+                    <span className="rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-bold text-green-700">დარეგისტრირებული</span>
+                  ) : e.open ? (
+                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800">რეგისტრაცია ღიაა</span>
+                  ) : null}
+                </span>
+              </span>
+              <ChevronRight size={17} className="shrink-0 text-neutral-300" />
+            </Link>
           ))}
         </section>
       )}

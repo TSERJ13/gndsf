@@ -549,4 +549,9 @@ export const EN: Record<string, string> = {
   "ნომერი": "No.",
   "გახსნა და გაზიარება": "Open and share",
   "თითო მოცეკვავეზე": "per dancer",
+  "დასახელება (ქართულად)": "Name (Georgian)",
+  "საიტზე გამოჩნდეს": "Show on the site",
+  "ქართული სახელი": "Georgian name",
+  "ინგლისური სახელი": "English name",
+  "ქალაქი და ქართული სახელი სავალდებულოა; ინგლისურის არჩევისას — ინგლისური სახელიც.": "City and Georgian name are required; English name too if you show it.",
 };

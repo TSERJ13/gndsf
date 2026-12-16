@@ -66,7 +66,10 @@ export async function updateOwnClub(formData: FormData) {
   if (!user.clubId) redirect("/portal/settings");
   const val = (k: string) => String(formData.get(k) ?? "").trim() || null;
   const city = val("city");
-  if (!city) redirect("/portal/settings?club=fields");
+  const name = val("name");
+  const nameEn = val("nameEn");
+  const nameLang = formData.get("nameLang") === "en" ? "en" : "ka";
+  if (!city || !name || (nameLang === "en" && !nameEn)) redirect("/portal/settings?club=fields");
 
   let logoUrl: string | undefined;
   const logo = formData.get("logo");
@@ -80,7 +83,9 @@ export async function updateOwnClub(formData: FormData) {
     where: { id: user.clubId },
     data: {
       city,
-      nameEn: val("nameEn"),
+      name: name!,
+      nameEn,
+      nameLang,
       address: val("address"),
       phone: val("phone"),
       email: val("email"),

@@ -1,4 +1,5 @@
 import { currentSeason } from "@/lib/season";
+import { clubName } from "@/lib/clubName";
 import { getT } from "@/lib/i18n/server";
 import { AthletePhoto } from "@/components/Photo";
 import { notFound } from "next/navigation";
@@ -28,7 +29,7 @@ export async function generateMetadata({
   });
   if (!a || a.status !== "APPROVED") return { title: t("ათლეტი") };
   const name = `${a.firstName} ${a.lastName}`;
-  const club = a.clubMemberships[0]?.club.name;
+  const club = clubName(a.clubMemberships[0]?.club) || undefined;
   return {
     title: name,
     description: `${name} (${a.gid}) — ${t(CATEGORY_LABELS[categoryFor(a.birthDate)])}${club ? `, ${club}` : ""}. ${t("რეიტინგი, ქულები და შეჯიბრებების ისტორია gndsf.ge-ზე.")}`,
