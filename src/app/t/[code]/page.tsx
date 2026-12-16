@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import ShareLink from "@/components/ShareLink";
 import { MapPin, Trophy } from "lucide-react";
 import { db } from "@/lib/db";
 import { verifyShare, dayLong } from "@/lib/clubTournament";
@@ -94,6 +95,7 @@ export default async function SharePage(props: { params: Promise<{ code: string 
           </a>
         )}
       </div>
+      <ShareLink title={`${comp.name} · ${entryName(first)}`} />
       <p className="mt-4 text-center text-[12px] text-neutral-500">გთხოვთ მოხვიდეთ დაწყებამდე 1 საათით ადრე.</p>
     </div>
   );

@@ -322,6 +322,8 @@ model CompRegistration {
   // the athlete / parent brought the fee to the club (marked by the club)
   paid           Boolean  @default(false)
   paidAt         DateTime?
+  partnerPaid    Boolean  @default(false)
+  partnerPaidAt  DateTime?
   startNumber    Int?
   // result in this category (ties: place..placeTo), round reached
   place          Int?

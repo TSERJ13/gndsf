@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { entryName, yearsLabel, FORMAT_LABEL, GENDER_LABEL, currencySign } from "@/lib/tournament";
+import { entryName, yearsLabel, FORMAT_LABEL, GENDER_LABEL, currencySign, collectedOf } from "@/lib/tournament";
 
 export async function loadTournamentReport(id: string, clubId?: string | null) {
   const comp = await db.competition.findUnique({
@@ -31,7 +31,8 @@ export async function loadTournamentReport(id: string, clubId?: string | null) {
     clubKey: r.clubId ?? `g:${r.guestClub ?? ""}`,
     club: r.club?.name ?? (r.guestClub ? `${r.guestClub} (სტუმარი)` : "სტუმარი"),
     fee: r.fee ?? 0,
-    paid: r.paid,
+    paid: r.partnerId ? r.paid && r.partnerPaid : r.paid,
+    collected: collectedOf(r),
     createdAt: r.createdAt,
   }));
 
@@ -52,7 +53,7 @@ export async function loadTournamentReport(id: string, clubId?: string | null) {
         people: new Set(list.map((r) => r.name)).size,
         total: list.reduce((s, r) => s + r.fee, 0),
         // brought to the club by athletes
-        collected: list.filter((r) => r.paid).reduce((s, r) => s + r.fee, 0),
+        collected: list.reduce((s, r) => s + r.collected, 0),
         // handed over to the organizer
         received: payments.filter((p) => (p.clubId ?? `g:${p.guestClub ?? ""}`) === k).reduce((s, p) => s + p.amount, 0),
       };
@@ -61,7 +62,7 @@ export async function loadTournamentReport(id: string, clubId?: string | null) {
     .sort((a, b) => a.name.localeCompare(b.name, "ka"));
 
   const total = rows.reduce((s, r) => s + r.fee, 0);
-  const collected = rows.filter((r) => r.paid).reduce((s, r) => s + r.fee, 0);
+  const collected = rows.reduce((s, r) => s + r.collected, 0);
   const received = payments.reduce((s, p) => s + p.amount, 0);
   return { comp, year, cur, rows, categories, clubs, payments, total, collected, received, people: new Set(rows.map((r) => r.name)).size };
 }

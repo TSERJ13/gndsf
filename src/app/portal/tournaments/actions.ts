@@ -113,8 +113,10 @@ export async function toggleCollected(formData: FormData) {
   const athleteId = String(formData.get("athleteId"));
   const partnerId = String(formData.get("partnerId") ?? "") || null;
   const paid = formData.get("paid") === "1";
-  await db.compRegistration.updateMany({ where: { competitionId, clubId, athleteId, partnerId }, data: { paid, paidAt: paid ? new Date() : null } });
+  // side=partner: the partner's half of a couple fee; otherwise the athlete's.
+  const data = formData.get("side") === "partner" ? { partnerPaid: paid, partnerPaidAt: paid ? new Date() : null } : { paid, paidAt: paid ? new Date() : null };
+  await db.compRegistration.updateMany({ where: { competitionId, clubId, athleteId, partnerId }, data });
   revalidatePath(back(competitionId));
   revalidatePath("/portal");
-  redirect(back(competitionId, "#money"));
+  redirect(back(competitionId, "?tab=money"));
 }

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import ShareLink from "@/components/ShareLink";
 import Link from "next/link";
 import { ChevronRight, MapPin } from "lucide-react";
 import { dayLong, loadClubSchedule, verifyClubShare } from "@/lib/clubTournament";
@@ -61,6 +62,7 @@ export default async function StudioSchedule(props: { params: Promise<{ code: st
           </a>
         )}
       </div>
+      <ShareLink title={`${comp.name} · ${club.name}`} />
       <p className="mt-4 text-center text-[12px] text-neutral-500">დააჭირე სახელს, რომ ნახო მხოლოდ მისი გრაფიკი. გთხოვთ მოხვიდეთ დაწყებამდე 1 საათით ადრე.</p>
     </div>
   );

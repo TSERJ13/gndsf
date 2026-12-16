@@ -86,3 +86,11 @@ export function ageBucket(c: { group: string; name: string }): AgeBucket | null 
   if (/adult/i.test(c.group)) return "adult";
   return null;
 }
+
+// Fee the club has collected for one registration. A couple's fee is split
+// in half: each partner brings their own share.
+export function collectedOf(r: { fee: number | null; paid: boolean; partnerPaid?: boolean; partnerId: string | null }) {
+  const fee = r.fee ?? 0;
+  if (!r.partnerId) return r.paid ? fee : 0;
+  return (r.paid ? fee / 2 : 0) + (r.partnerPaid ? fee / 2 : 0);
+}

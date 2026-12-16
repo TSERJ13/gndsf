@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { db } from "@/lib/db";
-import { currencySign, entryName } from "@/lib/tournament";
+import { collectedOf, currencySign, entryName } from "@/lib/tournament";
 
 // ── Share links for parents ──
 // /t/<registrationId>.<sig>: one signed link per athlete (or couple) and
@@ -88,72 +88,86 @@ export async function loadClubTournaments(clubId: string, origin: string) {
     orderBy: { startDate: "asc" },
     take: 2,
   });
-  return Promise.all(
-    comps.map(async (comp) => {
-      const regs = await loadRegs({ competitionId: comp.id, clubId });
-      const payments = await db.compPayment.findMany({ where: { competitionId: comp.id, clubId } });
-      const rows = regs.map(toRow).sort(sortRows);
-      const total = regs.reduce((s, r) => s + (r.fee ?? 0), 0);
-      const collected = regs.filter((r) => r.paid).reduce((s, r) => s + (r.fee ?? 0), 0);
-      const received = payments.reduce((s, p) => s + p.amount, 0);
-      const people = [...new Set(rows.map((r) => r.personKey))].map((k) => {
-        const mine = regs.filter((r) => personKey(r) === k);
-        const first = mine[0];
-        const url = `${origin}/t/${shareCode(first.id)}`;
-        const pr = rows.filter((r) => r.personKey === k);
-        return {
-          key: k,
-          name: entryName(first),
-          count: mine.length,
-          fee: mine.reduce((s, r) => s + (r.fee ?? 0), 0),
-          paid: mine.every((r) => r.paid),
-          url,
-          text: scheduleText(comp, pr, url),
-        };
-      });
-      const club = await db.club.findUnique({ where: { id: clubId }, select: { name: true } });
-      const clubUrl = `${origin}/t/s/${clubShareCode(comp.id, clubId)}`;
-      const clubText = [comp.name, `${club?.name ?? ""} — სტუდიის გრაფიკი`, `${people.length} მონაწილე · ${rows.length} გამოსვლა`, "", clubUrl].join("\n");
-      const end = comp.endDate ?? comp.startDate;
-      const daysLeft = Math.ceil((comp.startDate.getTime() - Date.now()) / 86400000);
-      return {
-        comp,
-        cur: currencySign(comp.currency),
-        rows,
-        people,
-        total,
-        collected,
-        received,
-        due: total - received,
-        daysLeft,
-        finished: end.getTime() + 86400000 < Date.now(),
-        clubName: club?.name ?? "",
-        clubUrl,
-        clubText,
-        results: rows.filter((r) => r.published && r.place),
-      };
-    }),
-  );
+  return Promise.all(comps.map((comp) => buildClubTournament(comp, clubId, origin)));
 }
+
+export async function loadClubTournament(competitionId: string, clubId: string, origin: string) {
+  const comp = await db.competition.findUnique({ where: { id: competitionId } });
+  return comp ? buildClubTournament(comp, clubId, origin) : null;
+}
+
+type Comp = NonNullable<Awaited<ReturnType<typeof db.competition.findUnique>>>;
+async function buildClubTournament(comp: Comp, clubId: string, origin: string) {
+  const regs = await loadRegs({ competitionId: comp.id, clubId });
+  const payments = await db.compPayment.findMany({ where: { competitionId: comp.id, clubId } });
+  const rows = regs.map(toRow).sort(sortRows);
+  const total = regs.reduce((s, r) => s + (r.fee ?? 0), 0);
+  const collected = regs.reduce((s, r) => s + collectedOf(r), 0);
+  const received = payments.reduce((s, p) => s + p.amount, 0);
+  const people = [...new Set(rows.map((r) => r.personKey))].map((k) => {
+    const mine = regs.filter((r) => personKey(r) === k);
+    const first = mine[0];
+    const url = `${origin}/t/${shareCode(first.id)}`;
+    const pr = rows.filter((r) => r.personKey === k);
+    return {
+      key: k,
+      name: entryName(first),
+      count: mine.length,
+      fee: mine.reduce((s, r) => s + (r.fee ?? 0), 0),
+      paid: mine.every((r) => collectedOf(r) >= (r.fee ?? 0)),
+      url,
+      text: scheduleText(comp, pr, url),
+    };
+  });
+  const club = await db.club.findUnique({ where: { id: clubId }, select: { name: true } });
+  const clubUrl = `${origin}/t/s/${clubShareCode(comp.id, clubId)}`;
+  const clubText = [comp.name, `${club?.name ?? ""} — სტუდიის გრაფიკი`, `${people.length} მონაწილე · ${rows.length} გამოსვლა`, "", clubUrl].join("\n");
+  const end = comp.endDate ?? comp.startDate;
+  const daysLeft = Math.ceil((comp.startDate.getTime() - Date.now()) / 86400000);
+  return {
+    comp,
+    cur: currencySign(comp.currency),
+    rows,
+    people,
+    total,
+    collected,
+    received,
+    due: total - received,
+    daysLeft,
+    finished: end.getTime() + 86400000 < Date.now(),
+    clubName: club?.name ?? "",
+    clubUrl,
+    clubText,
+    results: rows.filter((r) => r.published && r.place),
+  };
+}
+
 export type ClubTournament = Awaited<ReturnType<typeof loadClubTournaments>>[number];
 
 // Money in (fees athletes brought) and out (paid to organizers), newest first.
 export async function loadClubLedger(clubId: string, limit?: number) {
   const [regs, pays] = await Promise.all([
     db.compRegistration.findMany({
-      where: { clubId, paid: true },
+      where: { clubId, OR: [{ paid: true }, { partnerPaid: true }] },
       include: { athlete: true, partner: true, competition: { select: { name: true, currency: true } } },
     }),
     db.compPayment.findMany({ where: { clubId }, include: { competition: { select: { name: true, currency: true } } } }),
   ]);
   type Item = { key: string; at: Date; label: string; comp: string; amount: number; cur: string; dir: "in" | "out"; note?: string };
   const groups = new Map<string, Item>();
-  for (const r of regs) {
-    const at = r.paidAt ?? r.createdAt;
-    const key = `${r.competitionId}|${personKey(r)}|${at.toISOString().slice(0, 10)}`;
+  const add = (compId: string, who: string, label: string, at: Date, amount: number, comp: string, cur: string) => {
+    const key = `${compId}|${who}|${at.toISOString().slice(0, 10)}`;
     const g = groups.get(key);
-    if (g) g.amount += r.fee ?? 0;
-    else groups.set(key, { key, at, label: entryName(r), comp: r.competition.name, amount: r.fee ?? 0, cur: currencySign(r.competition.currency), dir: "in" });
+    if (g) g.amount += amount;
+    else groups.set(key, { key, at, label, comp, amount, cur, dir: "in" });
+  };
+  const nm = (a: { firstName: string; lastName: string } | null) => (a ? `${a.firstName} ${a.lastName}` : "");
+  for (const r of regs) {
+    const fee = r.fee ?? 0;
+    const cur = currencySign(r.competition.currency);
+    const half = r.partnerId ? fee / 2 : fee;
+    if (r.paid) add(r.competitionId, r.athleteId ?? r.id, r.partnerId ? nm(r.athlete) : entryName(r), r.paidAt ?? r.createdAt, half, r.competition.name, cur);
+    if (r.partnerId && r.partnerPaid) add(r.competitionId, r.partnerId, nm(r.partner), r.partnerPaidAt ?? r.createdAt, half, r.competition.name, cur);
   }
   const items: Item[] = [
     ...groups.values(),
@@ -186,4 +200,27 @@ export async function loadClubSchedule(competitionId: string, clubId: string, or
   for (const r of regs) if (!firstOf.has(personKey(r))) firstOf.set(personKey(r), r.id);
   const links = Object.fromEntries([...firstOf].map(([k, id]) => [k, `${origin}/t/${shareCode(id)}`]));
   return { comp, club, rows, links, people: firstOf.size };
+}
+
+// An athlete's own upcoming tournament schedule (as athlete or as partner).
+export async function loadAthleteSchedule(athleteId: string) {
+  const since = new Date(Date.now() - 2 * 86400000);
+  const regs = await db.compRegistration.findMany({
+    where: {
+      OR: [{ athleteId }, { partnerId: athleteId }],
+      competition: { OR: [{ endDate: { gte: since } }, { endDate: null, startDate: { gte: since } }] },
+    },
+    include: { athlete: true, partner: true, category: true, competition: true },
+  });
+  const comps = [...new Map(regs.map((r) => [r.competitionId, r.competition])).values()].sort((a, b) => a.startDate.getTime() - b.startDate.getTime());
+  return comps.map((comp) => {
+    const mine = regs.filter((r) => r.competitionId === comp.id);
+    const rows = mine.map(toRow).sort(sortRows);
+    return {
+      comp,
+      rows,
+      start: rows.find((r) => r.start)?.start ?? null,
+      link: `/t/${shareCode(mine[0].id)}`,
+    };
+  });
 }

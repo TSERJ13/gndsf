@@ -544,4 +544,8 @@ export const EN: Record<string, string> = {
   "შედეგები ტურნირიდან": "The following results are from",
   "კაბინეტის მენიუ": "Cabinet menu",
   "მოსაგვარებელი": "To do",
+  "ჩემი გრაფიკი": "My schedule",
+  "დღე ჯერ არ არის": "Day not set yet",
+  "ნომერი": "No.",
+  "გახსნა და გაზიარება": "Open and share",
 };

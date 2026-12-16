@@ -7,6 +7,7 @@ import { getT } from "@/lib/i18n/server";
 import { CATEGORY_LABELS, categoryFor, fmtDate as fmtDateBase } from "@/lib/labels";
 import { loadMe, loadUpcoming, daysUntil, fmtPoints } from "@/lib/athleteApp";
 import { DateChip, SectionTitle, card } from "./Hero";
+import { dayLong, loadAthleteSchedule } from "@/lib/clubTournament";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -20,6 +21,7 @@ export default async function AthleteHome() {
   const { athlete, club, partner } = await loadMe();
   const now = new Date();
 
+  const schedule = await loadAthleteSchedule(athlete.id).catch(() => []);
   const [points, ranks, entries, upcoming, qr] = await Promise.all([
     db.rankingPoint.aggregate({ where: { athleteId: athlete.id, earnedAt: currentSeason() }, _sum: { points: true } }),
     db.rankingEntry.findMany({
@@ -119,6 +121,45 @@ export default async function AthleteHome() {
       {/* ── light sheet ── */}
       <div className="relative -mt-7 rounded-t-[30px] bg-[#f6f3f1] px-4 pb-4 pt-6">
         <div className="mx-auto max-w-lg space-y-5">
+          {schedule.map((s) => {
+            const days = [...new Set(s.rows.map((r) => (r.day ? dayLong(r.day) : t("დღე ჯერ არ არის"))))];
+            return (
+              <section key={s.comp.id}>
+                <SectionTitle>{t("ჩემი გრაფიკი")}</SectionTitle>
+                <div className={`${card} overflow-hidden !p-0`}>
+                  <div className="flex items-center gap-3 bg-gradient-to-br from-[#8B1E0F] to-[#5c1209] px-4 py-3.5 text-white">
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[15.5px] font-bold">{s.comp.name}</div>
+                      <div className="truncate text-[12px] text-white/75">{[s.comp.venue, s.comp.city].filter(Boolean).join(", ")}</div>
+                    </div>
+                    {s.start ? (
+                      <div className="shrink-0 rounded-xl bg-white px-2.5 py-1 text-center text-[#8B1E0F]">
+                        <div className="text-[20px] font-black leading-none tabular-nums">{s.start}</div>
+                        <div className="text-[9px] font-bold uppercase tracking-wider">{t("ნომერი")}</div>
+                      </div>
+                    ) : null}
+                  </div>
+                  {days.map((day) => (
+                    <div key={day}>
+                      <div className="bg-neutral-50 px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-neutral-400">{day}</div>
+                      {s.rows.filter((r) => (r.day ? dayLong(r.day) : t("დღე ჯერ არ არის")) === day).map((r) => (
+                        <div key={r.id} className="flex items-center gap-3 border-t border-neutral-100 px-4 py-2.5">
+                          <span className={`w-[52px] shrink-0 rounded-lg py-1 text-center text-[13px] font-bold tabular-nums ${r.time ? "bg-[#8B1E0F]/[0.08] text-[#8B1E0F]" : "bg-neutral-100 text-neutral-400"}`}>{r.time ?? "—"}</span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[14px] font-semibold">{r.catName}</span>
+                            <span className="block truncate text-[11.5px] text-neutral-500">{r.dances}</span>
+                          </span>
+                          {r.published && r.place ? <span className="shrink-0 rounded-full bg-[#c49a5b] px-2 py-0.5 text-[11px] font-bold text-white">{r.placeTo ? `${r.place}-${r.placeTo}` : r.place}</span> : null}
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                  <Link href={s.link} className="block border-t border-neutral-100 px-4 py-3 text-[13px] font-semibold text-[#8B1E0F]">{t("გახსნა და გაზიარება")} ›</Link>
+                </div>
+              </section>
+            );
+          })}
+
           <section>
             <SectionTitle>{t("შემდეგი შეჯიბრება")}</SectionTitle>
             {next ? (
