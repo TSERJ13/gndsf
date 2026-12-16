@@ -12,6 +12,14 @@ export function verifyShare(code: string): string | null {
   const [id, s] = code.split(".");
   return id && s && s === sig(id) ? id : null;
 }
+// /t/s/<competitionId>_<clubId>.<sig>: the whole studio's schedule.
+export const clubShareCode = (competitionId: string, clubId: string) => `${competitionId}_${clubId}.${sig(`club:${competitionId}_${clubId}`)}`;
+export function verifyClubShare(code: string): { competitionId: string; clubId: string } | null {
+  const [body, s] = code.split(".");
+  if (!body || !s || s !== sig(`club:${body}`)) return null;
+  const [competitionId, clubId] = body.split("_");
+  return competitionId && clubId ? { competitionId, clubId } : null;
+}
 
 const fmtDay = (d: Date, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("ka-GE", { ...opts, timeZone: "UTC" }).format(d);
 export const dayLong = (d: Date) => fmtDay(d, { weekday: "long", day: "numeric", month: "long" });
@@ -103,6 +111,9 @@ export async function loadClubTournaments(clubId: string, origin: string) {
           text: scheduleText(comp, pr, url),
         };
       });
+      const club = await db.club.findUnique({ where: { id: clubId }, select: { name: true } });
+      const clubUrl = `${origin}/t/s/${clubShareCode(comp.id, clubId)}`;
+      const clubText = [comp.name, `${club?.name ?? ""} — სტუდიის გრაფიკი`, `${people.length} მონაწილე · ${rows.length} გამოსვლა`, "", clubUrl].join("\n");
       const end = comp.endDate ?? comp.startDate;
       const daysLeft = Math.ceil((comp.startDate.getTime() - Date.now()) / 86400000);
       return {
@@ -116,7 +127,9 @@ export async function loadClubTournaments(clubId: string, origin: string) {
         due: total - received,
         daysLeft,
         finished: end.getTime() + 86400000 < Date.now(),
-        allText: scheduleText(comp, rows),
+        clubName: club?.name ?? "",
+        clubUrl,
+        clubText,
         results: rows.filter((r) => r.published && r.place),
       };
     }),
@@ -158,3 +171,19 @@ export async function loadClubLedger(clubId: string, limit?: number) {
   return limit ? items.slice(0, limit) : items;
 }
 export type LedgerItem = Awaited<ReturnType<typeof loadClubLedger>>[number];
+
+// Public studio schedule (for /t/s/<code>): every entry of one club, with a
+// personal link for each athlete.
+export async function loadClubSchedule(competitionId: string, clubId: string, origin: string) {
+  const [comp, club, regs] = await Promise.all([
+    db.competition.findUnique({ where: { id: competitionId } }),
+    db.club.findUnique({ where: { id: clubId }, select: { name: true, logoUrl: true } }),
+    loadRegs({ competitionId, clubId }),
+  ]);
+  if (!comp || !club || !regs.length) return null;
+  const rows = regs.map(toRow).sort(sortRows);
+  const firstOf = new Map<string, string>();
+  for (const r of regs) if (!firstOf.has(personKey(r))) firstOf.set(personKey(r), r.id);
+  const links = Object.fromEntries([...firstOf].map(([k, id]) => [k, `${origin}/t/${shareCode(id)}`]));
+  return { comp, club, rows, links, people: firstOf.size };
+}

@@ -116,9 +116,11 @@ export default async function Dashboard() {
       due: x.due,
       regCount: x.rows.length,
       rows: x.rows.map(row),
-      people: x.people.map((p) => ({ key: p.key, name: p.name, count: p.count, fee: p.fee, paid: p.paid, text: p.text })),
+      people: x.people.map((p) => ({ key: p.key, name: p.name, count: p.count, fee: p.fee, paid: p.paid, text: p.text, url: p.url, start: x.rows.find((r) => r.personKey === p.key && r.start)?.start ?? null })),
       results: x.results.map(row),
-      allText: x.allText,
+      clubName: x.clubName,
+      clubUrl: x.clubUrl,
+      clubText: x.clubText,
     };
   });
   const openOnly = openComps.filter((c) => !cards.some((d) => d.id === c.id));
