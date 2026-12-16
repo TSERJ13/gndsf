@@ -5,8 +5,8 @@ import { requireUser, clubScope, can } from "@/lib/rbac";
 import { CATEGORY_LABELS, categoryFor, fmtDate } from "@/lib/labels";
 import DeleteAthleteCardButton from "./DeleteAthleteCardButton";
 import FilterBar, { type Filters } from "./FilterBar";
-import PageTitle from "@/components/portal/PageTitle";
-import { Users } from "lucide-react";
+import BackLink from "@/components/portal/BackLink";
+import { Plus } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "ათლეტები · ადმინი" };
@@ -68,6 +68,13 @@ export default async function AdminAthletes({
     db.club.findMany({ where: { isActive: true }, orderBy: { name: "asc" } }),
   ]);
 
+  const statusCounts = await db.athlete.groupBy({
+    by: ["status"],
+    where: { isActive: true, ...(scope ? { clubMemberships: { some: { clubId: scope.clubId, endDate: null } } } : {}) },
+    _count: true,
+  });
+  const counts: Record<string, number> = { "": statusCounts.reduce((n, x) => n + x._count, 0) };
+  for (const x of statusCounts) counts[x.status] = x._count;
   const docState = (a: (typeof athletes)[number]) => {
     const st = a.documents.map((d: { verifyStatus: string | null }) => d.verifyStatus);
     if (st.length === 0) return "none";
@@ -105,19 +112,19 @@ export default async function AdminAthletes({
 
   return (
     <div>
+      <BackLink />
       <div className="flex items-center justify-between gap-3">
-        <PageTitle icon={Users}>ათლეტები</PageTitle>
+        <h1 className="text-[26px] font-bold leading-tight text-neutral-900">
+          ათლეტები <span className="text-[18px] font-semibold text-neutral-400 tabular-nums">{athletes.length}</span>
+        </h1>
         {canCreate && (
-          <Link href="/portal/athletes/new" className="inline-flex h-11 items-center rounded-xl bg-[#8B1E0F] px-5 text-[14px] font-bold text-white hover:bg-[#741909]">
-            + ახალი ათლეტი
+          <Link href="/portal/athletes/new" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#8B1E0F] px-4 text-[14px] font-bold text-white hover:bg-[#741909]">
+            <Plus size={18} strokeWidth={2.6} />
+            ახალი
           </Link>
         )}
       </div>
-      {scope && (
-        <p className="mt-1 text-sm text-neutral-500">
-          თქვენ ხედავთ და არეგისტრირებთ მხოლოდ თქვენი კლუბის ათლეტებს. ახალი ათლეტი ჯერ ფედერაციის დამტკიცებას გადის.
-        </p>
-      )}
+      {scope && <p className="mt-1 text-[12.5px] text-neutral-500">ახალი ათლეტი ფედერაციის დამტკიცებას გადის.</p>}
       {error && (
         <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
           {ERRORS[error] ?? ERRORS.fields}
@@ -125,16 +132,17 @@ export default async function AdminAthletes({
         </p>
       )}
 
-      <nav className="mt-5 flex flex-wrap gap-2">
+      <nav className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:px-0">
         {STATUS_TABS.map((t) => (
           <Link
             key={t.key}
             href={t.key ? `/portal/athletes?status=${t.key}` : "/portal/athletes"}
-            className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+            className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
               status === t.key ? "bg-[#8B1E0F] text-white" : "border border-neutral-300 bg-white text-neutral-600 hover:border-[#8B1E0F] hover:text-[#8B1E0F]"
             }`}
           >
             {t.label}
+            {counts[t.key] ? <span className={`ml-1.5 tabular-nums ${status === t.key ? "text-white/80" : "text-neutral-400"}`}>{counts[t.key]}</span> : null}
           </Link>
         ))}
       </nav>
@@ -163,7 +171,7 @@ export default async function AdminAthletes({
             <div className="min-w-0 flex-1">
               <div className="truncate text-[15px] font-bold text-neutral-900">{a.firstName} {a.lastName}</div>
               <div className="truncate text-[13px] text-neutral-500">
-                {CATEGORY_LABELS[categoryFor(a.birthDate)]} · {a.clubMemberships[0]?.club.name ?? "—"}{a.clubMemberships[0]?.club.city ? `, ${a.clubMemberships[0].club.city}` : ""}
+                {CATEGORY_LABELS[categoryFor(a.birthDate)]} · {scope ? a.gid : `${a.clubMemberships[0]?.club.name ?? "—"}${a.clubMemberships[0]?.club.city ? `, ${a.clubMemberships[0].club.city}` : ""}`}
               </div>
             </div>
             <div className="hidden shrink-0 flex-wrap justify-end gap-1.5 md:flex">
@@ -173,11 +181,11 @@ export default async function AdminAthletes({
               </span>
             </div>
             {STATUS_BADGE[a.status] && (
-              <span className={`hidden shrink-0 rounded-full px-2.5 py-1 text-[12px] font-bold sm:inline ${STATUS_BADGE[a.status].cls}`}>
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${STATUS_BADGE[a.status].cls}`}>
                 {STATUS_BADGE[a.status].text}
               </span>
             )}
-            <span className="shrink-0 rounded bg-neutral-100 px-2 py-1 font-mono text-[11px] font-bold tracking-wider text-neutral-600">{a.gid}</span>
+            <span className="hidden shrink-0 rounded bg-neutral-100 px-2 py-1 font-mono text-[11px] font-bold tracking-wider text-neutral-600 sm:inline">{a.gid}</span>
             {can(user, "ATHLETE_DELETE") && (
               <div className="relative z-10 shrink-0">
                 <DeleteAthleteCardButton athleteId={a.id} />

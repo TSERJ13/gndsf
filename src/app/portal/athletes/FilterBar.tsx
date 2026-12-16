@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Search, X } from "lucide-react";
+import { Search, SlidersHorizontal, X } from "lucide-react";
 
 type Opt = { value: string; label: string };
 export type Filters = { q: string; club: string; city: string; cat: string; pair: string; docs: string; status: string };
 
 const sel =
-  "h-10 rounded-xl border border-neutral-300 bg-white px-3 text-[13.5px] text-neutral-800 outline-none focus:border-[#8B1E0F]";
+  "h-10 min-w-0 rounded-xl border border-neutral-300 bg-white px-3 text-[13.5px] text-neutral-800 outline-none focus:border-[#8B1E0F]";
 
 export default function FilterBar({
   values,
@@ -23,6 +23,7 @@ export default function FilterBar({
   categories: Opt[];
   showClub: boolean;
 }) {
+  const [more, setMore] = useState(false);
   const router = useRouter();
   const path = usePathname();
   const [pending, start] = useTransition();
@@ -48,18 +49,32 @@ export default function FilterBar({
   }, [q]);
 
   const active = values.q || values.club || values.city || values.cat || values.pair || values.docs;
+  const extra = [values.club, values.city, values.cat, values.pair, values.docs].filter(Boolean).length;
 
   return (
-    <div className={`mt-4 flex flex-wrap items-center gap-2 transition-opacity ${pending ? "opacity-70" : ""}`}>
-      <div className="relative min-w-[220px] flex-1">
+    <div className={`mt-4 transition-opacity ${pending ? "opacity-70" : ""}`}>
+    <div className="flex items-center gap-2">
+      <div className="relative min-w-0 flex-1">
         <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="ძებნა: სახელი, GID, პირადი ნომერი, სტუდია…"
+          placeholder="ძებნა: სახელი, GID…"
           className="h-10 w-full rounded-xl border border-neutral-300 bg-white pl-9 pr-3 text-[13.5px] outline-none focus:border-[#8B1E0F]"
         />
       </div>
+      <button
+        type="button"
+        onClick={() => setMore(!more)}
+        aria-expanded={more}
+        className={`relative flex h-10 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-[13.5px] font-semibold md:hidden ${more || extra ? "border-[#8B1E0F] text-[#8B1E0F]" : "border-neutral-300 text-neutral-700"}`}
+      >
+        <SlidersHorizontal size={16} />
+        ფილტრი
+        {extra > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#8B1E0F] px-1 text-[11px] font-bold text-white">{extra}</span>}
+      </button>
+    </div>
+    <div className={`mt-2 grid-cols-2 gap-2 md:flex md:flex-wrap ${more ? "grid" : "hidden"}`}>
       {showClub && (
         <select value={values.club} onChange={(e) => go({ club: e.target.value })} className={sel}>
           <option value="">ყველა სტუდია</option>
@@ -68,12 +83,14 @@ export default function FilterBar({
           ))}
         </select>
       )}
-      <select value={values.city} onChange={(e) => go({ city: e.target.value })} className={sel}>
-        <option value="">ყველა ქალაქი</option>
-        {cities.map((c) => (
-          <option key={c} value={c}>{c}</option>
-        ))}
-      </select>
+      {showClub && (
+        <select value={values.city} onChange={(e) => go({ city: e.target.value })} className={sel}>
+          <option value="">ყველა ქალაქი</option>
+          {cities.map((c) => (
+            <option key={c} value={c}>{c}</option>
+          ))}
+        </select>
+      )}
       <select value={values.cat} onChange={(e) => go({ cat: e.target.value })} className={sel}>
         <option value="">ყველა კატეგორია</option>
         {categories.map((c) => (
@@ -104,6 +121,7 @@ export default function FilterBar({
           <X size={14} /> გასუფთავება
         </button>
       )}
+    </div>
     </div>
   );
 }
