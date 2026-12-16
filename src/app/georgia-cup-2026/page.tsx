@@ -10,9 +10,15 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
   const t = await getT();
+  const title = t("საქართველოს თასი 2026 — ტრანსლაცია");
+  const description = t("საქართველოს თასი სპორტულ ცეკვებში და წლის სპორტსმენის დაჯილდოვება · 19–20 დეკემბერი, თბილისი");
+  const images = [{ url: "/og/georgia-cup-2026.jpg", width: 1200, height: 630, alt: title }];
   return {
-    title: t("საქართველოს თასი 2026 — ტრანსლაცია"),
-    description: t("საქართველოს თასი სპორტულ ცეკვებში და წლის სპორტსმენის დაჯილდოვება · 19–20 დეკემბერი, თბილისი"),
+    title,
+    description,
+    alternates: { canonical: "/georgia-cup-2026" },
+    openGraph: { title, description, url: "/georgia-cup-2026", siteName: "GNDSF.GE", type: "website", images },
+    twitter: { card: "summary_large_image", title, description, images: images.map((i) => i.url) },
   };
 }
 
@@ -58,12 +64,15 @@ export default async function GeorgiaCupLive() {
       </section>
 
       <section className="mx-auto max-w-5xl px-4">
-        <div className="overflow-hidden rounded-3xl border border-white/10 bg-black shadow-2xl">
+        <div className="relative">
+        <div aria-hidden className="pointer-events-none absolute -inset-x-10 -inset-y-8 rounded-[48px] bg-[radial-gradient(closest-side,rgba(224,185,95,.16),transparent)] blur-2xl" />
+        <div className="relative rounded-[30px] bg-gradient-to-b from-[#e0b95f]/80 via-[#e0b95f]/15 to-[#e0b95f]/45 p-[1.5px] shadow-[0_40px_90px_-30px_rgba(0,0,0,.9)]">
+        <div className="relative overflow-hidden rounded-[28.5px] bg-[#050203] ring-1 ring-inset ring-white/5">
           {stream.id ? (
             <LivePlayer id={stream.id} title={t("საქართველოს თასი 2026 — ტრანსლაცია")} />
           ) : (
             <div className="relative flex aspect-video flex-col items-center justify-center gap-3 p-6 text-center">
-              <div className="gc-bg opacity-70" />
+              <div className="gc-bg opacity-40" />
               <PlayTease message={t("ტრანსლაცია ჯერ არ დაწყებულა")} />
               <div className="relative text-[18px] font-bold md:text-[22px]">
                 {live ? t("ტრანსლაცია მალე დაიწყება") : `${t("ტრანსლაცია დაიწყება")} 19 ${t("დეკემბერს")}, 11:00`}
@@ -72,11 +81,12 @@ export default async function GeorgiaCupLive() {
             </div>
           )}
         </div>
-
+        </div>
+        </div>
       </section>
 
       <section className="mx-auto max-w-5xl px-4">
-        <div className="pt-8">
+        <div className="pt-10">
           <LiveShare title={t("საქართველოს თასი 2026 — ტრანსლაცია")} />
         </div>
       </section>
