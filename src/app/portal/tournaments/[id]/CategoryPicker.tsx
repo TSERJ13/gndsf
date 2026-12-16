@@ -34,7 +34,9 @@ export function CategoryPicker({
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const toggle = (id: string) => setPicked((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const chosen = options.filter((o) => picked.has(o.id));
-  const sum = chosen.reduce((s, o) => s + (o.fee ?? 0), 0);
+  // Fees are per dancer: couples and duos pay for two.
+  const heads = (o: Option) => (o.format === "COUPLE" || o.format === "DUO" ? 2 : 1);
+  const sum = chosen.reduce((s, o) => s + (o.fee ?? 0) * heads(o), 0);
   const needPro = chosen.some((o) => o.format === "PROAM");
   const needDuo = chosen.some((o) => o.format === "DUO");
   const groups = [...new Set(options.map((o) => o.group))];
@@ -62,7 +64,10 @@ export function CategoryPicker({
                       <span className="block text-[15px] font-medium leading-snug text-neutral-900">{o.name}</span>
                       <span className="block text-xs text-neutral-500">{o.done ? "უკვე დარეგისტრირებულია" : o.meta}</span>
                     </span>
-                    <span className="shrink-0 text-[15px] font-semibold tabular-nums text-neutral-900">{o.fee != null ? `${o.fee}${cur}` : ""}</span>
+                    <span className="shrink-0 text-right tabular-nums">
+                      <span className="block text-[15px] font-semibold text-neutral-900">{o.fee != null ? `${o.fee * heads(o)}${cur}` : ""}</span>
+                      {o.fee != null && heads(o) > 1 && <span className="block text-[11px] text-neutral-500">{o.fee}{cur} × 2</span>}
+                    </span>
                   </label>
                 );
               })}
