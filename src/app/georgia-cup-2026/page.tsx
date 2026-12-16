@@ -5,6 +5,7 @@ import { getT } from "@/lib/i18n/server";
 import { gcLiveNow, gcStream, GC_START } from "@/lib/live";
 import ShareLink from "@/components/ShareLink";
 import Countdown from "./Countdown";
+import LivePlayer from "./LivePlayer";
 
 export const dynamic = "force-dynamic";
 
@@ -83,15 +84,7 @@ export default async function GeorgiaCupLive() {
       <section className="mx-auto max-w-5xl px-4">
         <div className="overflow-hidden rounded-3xl border border-white/10 bg-black shadow-2xl">
           {stream.id ? (
-            <div className="relative aspect-video">
-              <iframe
-                src={`https://www.youtube-nocookie.com/embed/${stream.id}?autoplay=1&mute=1&rel=0`}
-                title={t("საქართველოს თასი 2026 — ტრანსლაცია")}
-                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                allowFullScreen
-                className="absolute inset-0 h-full w-full"
-              />
-            </div>
+            <LivePlayer id={stream.id} title={t("საქართველოს თასი 2026 — ტრანსლაცია")} />
           ) : (
             <div className="relative flex aspect-video flex-col items-center justify-center gap-3 p-6 text-center">
               <div className="gc-bg opacity-70" />
@@ -102,9 +95,6 @@ export default async function GeorgiaCupLive() {
                 {live ? t("ტრანსლაცია მალე დაიწყება") : `${t("ტრანსლაცია დაიწყება")} 19 ${t("დეკემბერს")}, 11:00`}
               </div>
               {!live && <Countdown to={GC_START.toISOString()} labels={[t("დღე"), t("საათი"), t("წუთი"), t("წამი")]} />}
-              <a href="https://www.youtube.com/@gndsf" target="_blank" rel="noopener noreferrer" className="relative mt-1 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-[13.5px] font-bold text-[#8B1E0F]">
-                <PlayCircle size={17} />YouTube @gndsf
-              </a>
             </div>
           )}
         </div>
