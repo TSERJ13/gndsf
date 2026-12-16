@@ -170,12 +170,12 @@ export function TournamentSchedule({ d }: { d: CardData }) {
   const [sheet, setSheet] = useState(false);
   return (
     <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
-      <div className="flex gap-2 border-b border-neutral-100 p-3">
-        <button type="button" onClick={() => setSheet(true)} className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#8B1E0F] py-3 text-[14px] font-bold text-white active:scale-[0.99]">
-          <Share size={17} />გრაფიკის გაზიარება
+      <div className="flex items-center gap-2 border-b border-neutral-100 px-3 py-2.5">
+        <button type="button" onClick={() => setSheet(true)} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-semibold text-[#8B1E0F] hover:bg-[#8B1E0F]/[0.06]">
+          <Share size={16} />გაზიარება
         </button>
-        <a href={`/portal/competitions/${d.id}/report?type=schedule`} className="flex items-center justify-center gap-1.5 rounded-xl border border-neutral-200 px-4 text-[13px] font-bold text-neutral-700">
-          <FileText size={17} />PDF
+        <a href={`/portal/competitions/${d.id}/report?type=schedule&inline=1`} target="_blank" rel="noopener" className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-semibold text-[#8B1E0F] hover:bg-[#8B1E0F]/[0.06]">
+          <FileText size={16} />PDF / ბეჭდვა
         </a>
       </div>
       <div className="pb-3">
@@ -229,11 +229,14 @@ export default function ClubTournamentCard({ d }: { d: CardData }) {
         </div>
       )}
 
-      <div className="mt-2 flex gap-2 border-t border-neutral-100 p-3">
-        <button type="button" onClick={() => setSheet(true)} className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#8B1E0F] py-3 text-[14px] font-bold text-white active:scale-[0.99]">
-          <Share size={17} />გრაფიკის გაზიარება
+      <div className="mt-2 flex items-center gap-2 border-t border-neutral-100 px-3 py-2.5">
+        <button type="button" onClick={() => setSheet(true)} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-semibold text-[#8B1E0F] hover:bg-[#8B1E0F]/[0.06]">
+          <Share size={16} />გაზიარება
         </button>
-        <Link href={`/portal/tournaments/${d.id}`} className="flex items-center justify-center gap-1 rounded-xl border border-neutral-200 px-4 text-[13px] font-bold text-neutral-700">
+        <a href={`/portal/competitions/${d.id}/report?type=schedule&inline=1`} target="_blank" rel="noopener" className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-semibold text-[#8B1E0F] hover:bg-[#8B1E0F]/[0.06]">
+          <FileText size={16} />გრაფიკი PDF
+        </a>
+        <Link href={`/portal/tournaments/${d.id}`} className="ml-auto inline-flex h-9 items-center gap-0.5 rounded-lg pl-2.5 pr-1.5 text-[13px] font-semibold text-neutral-600 hover:bg-neutral-50">
           გახსნა<ChevronRight size={16} />
         </Link>
       </div>
