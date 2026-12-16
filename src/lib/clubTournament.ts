@@ -22,8 +22,8 @@ export function verifyClubShare(code: string): { competitionId: string; clubId: 
   return competitionId && clubId ? { competitionId, clubId } : null;
 }
 
-const fmtDay = (d: Date, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("ka-GE", { ...opts, timeZone: "UTC" }).format(d);
-export const dayLong = (d: Date) => fmtDay(d, { weekday: "long", day: "numeric", month: "long" });
+const fmtDay = (d: Date, opts: Intl.DateTimeFormatOptions, lang: "ka" | "en" = "ka") => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "ka-GE", { ...opts, timeZone: "UTC" }).format(d);
+export const dayLong = (d: Date, lang: "ka" | "en" = "ka") => fmtDay(d, { weekday: "long", day: "numeric", month: "long" }, lang);
 export const dayShort = (d: Date) => fmtDay(d, { day: "numeric", month: "long" });
 
 type Reg = Awaited<ReturnType<typeof loadRegs>>[number];

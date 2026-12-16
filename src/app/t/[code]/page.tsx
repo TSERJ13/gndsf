@@ -5,6 +5,7 @@ import { MapPin, Trophy } from "lucide-react";
 import { db } from "@/lib/db";
 import { verifyShare, dayLong } from "@/lib/clubTournament";
 import { entryName } from "@/lib/tournament";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -28,17 +29,20 @@ async function load(code: string) {
 export async function generateMetadata(props: { params: Promise<{ code: string }> }) {
   const d = await load((await props.params).code);
   if (!d) return { title: "GNDSF" };
+  const t = await getT();
   const start = d.regs.find((r) => r.startNumber)?.startNumber;
   const title = `${entryName(d.first)}${start ? ` · №${start}` : ""}`;
-  return { title, description: `${d.comp.name} · გრაფიკი`, robots: { index: false }, openGraph: { title, description: `${d.comp.name} · გრაფიკი`, siteName: "GNDSF.GE" } };
+  return { title, description: `${d.comp.name} · ${t("გრაფიკი")}`, robots: { index: false }, openGraph: { title, description: `${d.comp.name} · ${t("გრაფიკი")}`, siteName: "GNDSF.GE" } };
 }
 
 export default async function SharePage(props: { params: Promise<{ code: string }> }) {
   const d = await load((await props.params).code);
   if (!d) notFound();
+  const t = await getT();
   const { first, regs, comp } = d;
+  const noDay = t("დღე ჯერ არ არის");
   const start = regs.find((r) => r.startNumber)?.startNumber;
-  const days = [...new Set(regs.map((r) => (r.category.day ? dayLong(r.category.day) : "დღე ჯერ არ არის")))];
+  const days = [...new Set(regs.map((r) => (r.category.day ? dayLong(r.category.day, t.lang) : noDay)))];
   const place = [comp.venue, comp.city].filter(Boolean).join(", ");
   const results = regs.filter((r) => r.category.resultsPublished && r.place);
 
@@ -53,16 +57,16 @@ export default async function SharePage(props: { params: Promise<{ code: string 
         {start ? (
           <div className="flex items-center gap-3 border-b border-neutral-100 px-5 py-4">
             <span className="rounded-xl bg-neutral-900 px-3 py-1 text-[30px] font-black tabular-nums leading-tight text-white">{start}</span>
-            <span className="text-[13px] text-neutral-600">სასტარტო ნომერი</span>
+            <span className="text-[13px] text-neutral-600">{t("სასტარტო ნომერი")}</span>
           </div>
         ) : null}
         {results.length > 0 && (
           <div className="border-b border-neutral-100 px-5 py-3">
-            <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#8B1E0F]"><Trophy size={14} />შედეგები</div>
+            <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#8B1E0F]"><Trophy size={14} />{t("შედეგები")}</div>
             {results.map((r) => (
               <div key={r.id} className="flex items-center justify-between py-1 text-[14px]">
                 <span className="text-neutral-800">{r.category.name}</span>
-                <span className="font-bold tabular-nums text-neutral-900">{r.placeTo ? `${r.place}-${r.placeTo}` : r.place} ადგილი</span>
+                <span className="font-bold tabular-nums text-neutral-900">{t.lang === "en" ? `Place ${r.placeTo ? `${r.place}-${r.placeTo}` : r.place}` : `${r.placeTo ? `${r.place}-${r.placeTo}` : r.place} ადგილი`}</span>
               </div>
             ))}
           </div>
@@ -70,7 +74,7 @@ export default async function SharePage(props: { params: Promise<{ code: string 
         {days.map((day) => (
           <div key={day}>
             <div className="bg-neutral-50 px-5 py-2 text-[11px] font-bold uppercase tracking-wider text-neutral-500">{day}</div>
-            {regs.filter((r) => (r.category.day ? dayLong(r.category.day) : "დღე ჯერ არ არის") === day).map((r) => (
+            {regs.filter((r) => (r.category.day ? dayLong(r.category.day, t.lang) : noDay) === day).map((r) => (
               <div key={r.id} className="flex items-center gap-4 border-t border-neutral-100 px-5 py-3">
                 <span className="w-12 shrink-0 text-[16px] font-bold tabular-nums text-[#8B1E0F]">{r.category.startTime ?? "—"}</span>
                 <span className="min-w-0 flex-1">
@@ -91,13 +95,13 @@ export default async function SharePage(props: { params: Promise<{ code: string 
             <MapPin size={18} className="shrink-0 text-[#8B1E0F]" />
             <span className="min-w-0 flex-1">
               <span className="block text-[14px] font-semibold text-neutral-900">{place}</span>
-              <span className="block text-[12px] text-neutral-500">რუკაზე გახსნა →</span>
+              <span className="block text-[12px] text-neutral-500">{t("რუკაზე გახსნა")} →</span>
             </span>
           </a>
         )}
       </div>
       <ShareLink title={`${comp.name} · ${entryName(first)}`} />
-      <p className="mt-4 text-center text-[12px] text-neutral-500">გთხოვთ მოხვიდეთ დაწყებამდე 1 საათით ადრე.</p>
+      <p className="mt-4 text-center text-[12px] text-neutral-500">{t("გთხოვთ მოხვიდეთ დაწყებამდე 1 საათით ადრე.")}</p>
     </div>
   );
 }

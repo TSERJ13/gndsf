@@ -50,7 +50,7 @@ export default async function AthleteCompetitions({ searchParams }: { searchPara
                   <DateChip date={e.date} lang={t.lang} />
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold leading-snug">{title(e)}</div>
-                    <div className="text-[12px] text-neutral-500">{e.city} · {when(daysUntil(e.date))}</div>
+                    <div className="text-[12px] text-neutral-500">{t(e.city)} · {when(daysUntil(e.date))}</div>
                   </div>
                   {e.isIntl && <span className="rounded-full bg-[#f06424] px-2.5 py-0.5 text-[10px] font-bold text-white">{t("საერთაშორისო")}</span>}
                 </li>
@@ -68,7 +68,7 @@ export default async function AthleteCompetitions({ searchParams }: { searchPara
                   <DateChip date={e.date} lang={t.lang} />
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold leading-snug">{title(e)}</div>
-                    <div className="text-[12px] text-neutral-500">{e.city} · {fmtDate(e.date)}</div>
+                    <div className="text-[12px] text-neutral-500">{t(e.city)} · {fmtDate(e.date)}</div>
                   </div>
                 </li>
               ))}

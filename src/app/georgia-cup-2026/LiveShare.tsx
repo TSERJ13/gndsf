@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, Link2, MoreHorizontal, Share2, X } from "lucide-react";
+import { useT } from "@/lib/i18n/client";
 
 const PAGE = "https://gndsf.ge/georgia-cup-2026";
 
@@ -20,6 +21,7 @@ const Tg = () => (
 
 // One share button; tapping it fans out every place the page can be shared to.
 export default function LiveShare({ title }: { title: string }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [canNative, setCanNative] = useState(false);
@@ -52,7 +54,7 @@ export default function LiveShare({ title }: { title: string }) {
     { key: "tg", label: "Telegram", icon: <Tg />, run: () => go(`https://t.me/share/url?url=${u}`) },
     {
       key: "copy",
-      label: copied ? "დაკოპირდა" : "ბმული",
+      label: copied ? t("დაკოპირდა") : t("ბმული"),
       icon: copied ? <Check size={18} className="text-green-400" /> : <Link2 size={18} />,
       run: async () => {
         try {
@@ -63,7 +65,7 @@ export default function LiveShare({ title }: { title: string }) {
       },
     },
     ...(canNative
-      ? [{ key: "more", label: "სხვა", icon: <MoreHorizontal size={20} />, run: async () => { try { await navigator.share({ title, url: PAGE }); } catch {} } }]
+      ? [{ key: "more", label: t("სხვა"), icon: <MoreHorizontal size={20} />, run: async () => { try { await navigator.share({ title, url: PAGE }); } catch {} } }]
       : []),
   ];
 
@@ -74,7 +76,7 @@ export default function LiveShare({ title }: { title: string }) {
         <button
           type="button"
           aria-expanded={open}
-          aria-label={open ? "დახურვა" : "გააზიარე"}
+          aria-label={open ? t("დახურვა") : t("გააზიარე")}
           onClick={() => setOpen((v) => !v)}
           className="inline-flex h-10 items-center rounded-full text-white/75 outline-none transition hover:text-white focus-visible:ring-1 focus-visible:ring-white/40"
         >
@@ -84,7 +86,7 @@ export default function LiveShare({ title }: { title: string }) {
             </span>
           </span>
           <span className={`overflow-hidden whitespace-nowrap text-[13px] tracking-wide ${ease} ${open ? "max-w-0 opacity-0" : "max-w-[120px] pr-4 opacity-100"}`}>
-            გააზიარე
+            {t("გააზიარე")}
           </span>
         </button>
         <div className={`flex items-center overflow-hidden ${ease} ${open ? "max-w-[400px] opacity-100" : "max-w-0 opacity-0"}`}>

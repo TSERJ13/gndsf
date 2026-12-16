@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { currentUser, fmtRange, isStaff } from "@/lib/seminars";
-import { getT } from "@/lib/i18n/server";
+import { getT, getLang } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -12,6 +12,7 @@ export async function generateMetadata() {
 
 export default async function SeminarsPage() {
   const t = await getT();
+  const lang = await getLang();
   const staff = isStaff(await currentUser());
   const seminars = await db.seminar.findMany({
     where: staff ? {} : { isPublished: true },
@@ -34,9 +35,9 @@ export default async function SeminarsPage() {
                 {!s.isPublished && (
                   <span className="mb-2 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">{t("დრაფტი (მხოლოდ ადმინისთვის)")}</span>
                 )}
-                <div className="text-sm text-[#c49a5b] font-semibold">{fmtRange(s.startDate, s.endDate)}</div>
-                <div className="mt-1 text-xl font-semibold text-black">{s.title}</div>
-                <div className="mt-1 text-sm text-gray-500">{s.city}{s.venue ? ` · ${s.venue}` : ""}</div>
+                <div className="text-sm text-[#c49a5b] font-semibold">{fmtRange(s.startDate, s.endDate, lang)}</div>
+                <div className="mt-1 text-xl font-semibold text-black">{(lang === "en" && s.titleEn) || s.title}</div>
+                <div className="mt-1 text-sm text-gray-500">{t(s.city)}{s.venue ? ` · ${s.venue}` : ""}</div>
               </Link>
             </li>
           ))}

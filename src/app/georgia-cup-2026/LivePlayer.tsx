@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Maximize2, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { useT } from "@/lib/i18n/client";
 
 type YTPlayer = { playVideo(): void; pauseVideo(): void; mute(): void; unMute(): void; destroy(): void };
 declare global {
@@ -16,6 +17,7 @@ declare global {
 // looks like the site's player. (YouTube keeps a small mark of its own; ads
 // depend on the channel's monetisation settings.)
 export default function LivePlayer({ id, title }: { id: string; title: string }) {
+  const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const player = useRef<YTPlayer | null>(null);
@@ -69,20 +71,20 @@ export default function LivePlayer({ id, title }: { id: string; title: string })
         <div ref={host} />
       </div>
       {/* our layer: clicks stay on the site (no jump to YouTube) */}
-      <button type="button" onClick={toggle} aria-label={playing ? "პაუზა" : "ჩართვა"} className="absolute inset-0 z-10 cursor-pointer" />
+      <button type="button" onClick={toggle} aria-label={playing ? t("პაუზა") : t("ჩართვა")} className="absolute inset-0 z-10 cursor-pointer" />
       <div className="pointer-events-none absolute left-3 top-3 z-20 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-bold tracking-wider text-white backdrop-blur">
         <span className="gc-dot gc-dot-live" />LIVE
       </div>
       {muted && ready && (
         <button type="button" onClick={sound} className="absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white px-4 py-2 text-[13.5px] font-bold text-[#8B1E0F] shadow-lg">
-          <span className="inline-flex items-center gap-2"><VolumeX size={17} />ხმის ჩართვა</span>
+          <span className="inline-flex items-center gap-2"><VolumeX size={17} />{t("ხმის ჩართვა")}</span>
         </button>
       )}
       <div className="absolute inset-x-0 bottom-0 z-20 flex items-center gap-2 bg-gradient-to-t from-black/70 to-transparent p-3 opacity-100 transition md:opacity-0 md:group-hover:opacity-100">
-        <button type="button" onClick={toggle} aria-label={playing ? "პაუზა" : "ჩართვა"} className={btn}>{playing ? <Pause size={18} /> : <Play size={18} />}</button>
-        <button type="button" onClick={sound} aria-label="ხმა" className={btn}>{muted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button>
+        <button type="button" onClick={toggle} aria-label={playing ? t("პაუზა") : t("ჩართვა")} className={btn}>{playing ? <Pause size={18} /> : <Play size={18} />}</button>
+        <button type="button" onClick={sound} aria-label={t("ხმა")} className={btn}>{muted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button>
         <span className="ml-auto" />
-        <button type="button" onClick={full} aria-label="სრულ ეკრანზე" className={btn}><Maximize2 size={17} /></button>
+        <button type="button" onClick={full} aria-label={t("სრულ ეკრანზე")} className={btn}><Maximize2 size={17} /></button>
       </div>
     </div>
   );

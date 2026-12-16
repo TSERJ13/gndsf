@@ -165,7 +165,7 @@ export default async function CalendarPage({
                             {en && e.titleEn ? e.titleEn : e.title}
                           </span>
                           <span className="mt-1 flex flex-wrap items-center gap-x-2 text-[12px] text-gray-500">
-                            {e.city && <span>{e.city}</span>}
+                            {e.city && <span>{t(e.city)}</span>}
                             <span className="font-bold" style={{ color }}>{e.isIntl ? t("საერთაშორისო") : t("საქართველო")}</span>
                           </span>
                         </span>
@@ -281,7 +281,7 @@ export default async function CalendarPage({
                           <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[14px] font-bold text-white`} style={{ backgroundColor: colorOf(e) }}>{e.date.getDate()}</span>
                           <span className="min-w-0">
                             <span className="block break-words text-[14px] font-bold leading-snug text-black">{t.lang === "en" && e.titleEn ? e.titleEn : e.title}</span>
-                            {e.city && <span className="block text-[12px] text-gray-500">{e.city}</span>}
+                            {e.city && <span className="block text-[12px] text-gray-500">{t(e.city)}</span>}
                           </span>
                         </Link>
                       </li>

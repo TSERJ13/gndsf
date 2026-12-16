@@ -129,8 +129,8 @@ export default async function AthleteHome() {
                 <div className={`${card} overflow-hidden !p-0`}>
                   <div className="flex items-center gap-3 bg-gradient-to-br from-[#8B1E0F] to-[#5c1209] px-4 py-3.5 text-white">
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-[15.5px] font-bold">{s.comp.name}</div>
-                      <div className="truncate text-[12px] text-white/75">{[s.comp.venue, s.comp.city].filter(Boolean).join(", ")}</div>
+                      <div className="truncate text-[15.5px] font-bold">{t.lang === "en" && s.comp.nameEn ? s.comp.nameEn : s.comp.name}</div>
+                      <div className="truncate text-[12px] text-white/75">{[s.comp.venue, s.comp.city && t(s.comp.city)].filter(Boolean).join(", ")}</div>
                     </div>
                     {s.start ? (
                       <div className="shrink-0 rounded-xl bg-white px-2.5 py-1 text-center text-[#8B1E0F]">
@@ -167,7 +167,7 @@ export default async function AthleteHome() {
                 <DateChip date={next.date} lang={t.lang} tone="strong" />
                 <div className="min-w-0 flex-1">
                   <div className="text-[15.5px] font-bold leading-snug">{title(next)}</div>
-                  <div className="mt-0.5 text-[12.5px] text-neutral-500">{next.city} · {fmtDate(next.date)}</div>
+                  <div className="mt-0.5 text-[12.5px] text-neutral-500">{t(next.city)} · {fmtDate(next.date)}</div>
                 </div>
                 <div className="shrink-0 text-right">
                   <div className="rounded-full bg-[#8B1E0F] px-3 py-1 text-[12px] font-bold text-white">{when(nextDays)}</div>
@@ -184,7 +184,7 @@ export default async function AthleteHome() {
                     <DateChip date={e.date} lang={t.lang} />
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-semibold">{title(e)}</div>
-                      <div className="text-[12px] text-neutral-500">{e.city} · {when(daysUntil(e.date))}</div>
+                      <div className="text-[12px] text-neutral-500">{t(e.city)} · {when(daysUntil(e.date))}</div>
                     </div>
                   </li>
                 ))}
@@ -200,7 +200,7 @@ export default async function AthleteHome() {
                 <DateChip date={congress.date} lang={t.lang} />
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-semibold">{title(congress)}</div>
-                  <div className="text-[12px] text-neutral-500">{congress.city} · {fmtDate(congress.date)}</div>
+                  <div className="text-[12px] text-neutral-500">{t(congress.city)} · {fmtDate(congress.date)}</div>
                 </div>
               </div>
             </section>
