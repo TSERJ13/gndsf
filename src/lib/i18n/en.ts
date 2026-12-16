@@ -566,4 +566,10 @@ export const EN: Record<string, string> = {
   "ტრანსლაცია დაიწყება": "The stream starts on",
   "კატეგორიები და გრაფიკი": "Categories and schedule",
   "მხარდაჭერით": "Supported by",
+  "საათი": "hours",
+  "წუთი": "min",
+  "პროგრამა": "Programme",
+  "ახლა": "Now",
+  "გამოქვეყნებული შედეგები": "Published results",
+  "წამი": "sec",
 };
