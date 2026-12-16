@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { useT } from "@/lib/i18n/client";
 
 type AthleteOption = {
   id: string;
@@ -18,6 +19,7 @@ export default function SearchableAthleteSelect({
   options: AthleteOption[];
   placeholder?: string;
 }) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [selected, setSelected] = useState<AthleteOption | null>(null);
@@ -58,7 +60,7 @@ export default function SearchableAthleteSelect({
             <input
               type="text"
               className="w-full bg-transparent outline-none placeholder:text-neutral-400"
-              placeholder={selected ? `${selected.firstName} ${selected.lastName}` : placeholder}
+              placeholder={selected ? `${selected.firstName} ${selected.lastName}` : t(placeholder)}
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -82,7 +84,7 @@ export default function SearchableAthleteSelect({
         <div className="absolute z-10 mt-1 max-h-60 w-full overflow-auto rounded-md bg-white py-1 shadow-lg ring-1 ring-black/5">
           {filtered.length === 0 ? (
             <div className="relative cursor-default select-none px-4 py-2 text-sm text-neutral-500">
-              ვერ მოიძებნა
+              {t("ვერ მოიძებნა")}
             </div>
           ) : (
             filtered.map((athlete) => (

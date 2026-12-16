@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { upload } from "@vercel/blob/client";
 import { UploadCloud } from "lucide-react";
 import { registerAthleteDoc } from "./actions";
+import { useT } from "@/lib/i18n/client";
 
 const MAX = 10 * 1024 * 1024;
 const OK_TYPES = new Set([
@@ -15,6 +16,7 @@ const OK_TYPES = new Set([
 ]);
 
 export default function DocUploader({ athleteId }: { athleteId: string }) {
+  const t = useT();
   const inputRef = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [over, setOver] = useState(false);
@@ -24,11 +26,11 @@ export default function DocUploader({ athleteId }: { athleteId: string }) {
 
   async function onUpload() {
     const file = inputRef.current?.files?.[0];
-    if (!file) return setStatus({ kind: "error", msg: "აირჩიეთ ფაილი." });
+    if (!file) return setStatus({ kind: "error", msg: t("აირჩიეთ ფაილი.") });
     if (!OK_TYPES.has(file.type)) {
-      return setStatus({ kind: "error", msg: "დაშვებულია: PDF, JPG, PNG, Word." });
+      return setStatus({ kind: "error", msg: t("დაშვებულია: PDF, JPG, PNG, Word.") });
     }
-    if (file.size > MAX) return setStatus({ kind: "error", msg: "ფაილი 10 MB-ზე დიდია." });
+    if (file.size > MAX) return setStatus({ kind: "error", msg: t("ფაილი 10 MB-ზე დიდია.") });
 
     setStatus({ kind: "busy", pct: 0 });
     try {
@@ -47,15 +49,15 @@ export default function DocUploader({ athleteId }: { athleteId: string }) {
       });
       window.location.href = `/portal/athletes/${athleteId}/documents?ok=uploaded`;
     } catch (e) {
-      setStatus({ kind: "error", msg: (e as Error).message || "ატვირთვა ვერ მოხერხდა." });
+      setStatus({ kind: "error", msg: (e as Error).message || t("ატვირთვა ვერ მოხერხდა.") });
     }
   }
 
   return (
     <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-      <h2 className="text-[16px] font-bold text-neutral-900">დოკუმენტის ატვირთვა</h2>
+      <h2 className="text-[16px] font-bold text-neutral-900">{t("დოკუმენტის ატვირთვა")}</h2>
       <p className="mt-1 text-[13px] text-neutral-500">
-        სამედიცინო ცნობა, დაბადების მოწმობა, მშობლის თანხმობა…
+        {t("სამედიცინო ცნობა, დაბადების მოწმობა, მშობლის თანხმობა…")}
       </p>
       <label
         onDragEnter={(e) => { e.preventDefault(); setOver(true); }}
@@ -75,8 +77,8 @@ export default function DocUploader({ athleteId }: { athleteId: string }) {
         className={`mt-4 flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors hover:border-[#8B1E0F] hover:bg-[#8B1E0F]/5 ${over ? "border-[#8B1E0F] bg-[#8B1E0F]/10" : picked ? "border-green-500 bg-green-50" : "border-neutral-300"}`}
       >
         <UploadCloud size={28} className={picked ? "text-green-600" : "text-neutral-400"} />
-        <span className="max-w-full truncate text-[14px] font-semibold text-neutral-800">{picked ?? (over ? "გაუშვით აქ" : "ჩააგდეთ ფაილი ან აირჩიეთ")}</span>
-        <span className="text-[12px] text-neutral-500">PDF, JPG, PNG, Word · მაქს. 10 MB</span>
+        <span className="max-w-full truncate text-[14px] font-semibold text-neutral-800">{picked ?? (over ? t("გაუშვით აქ") : t("ჩააგდეთ ფაილი ან აირჩიეთ"))}</span>
+        <span className="text-[12px] text-neutral-500">{t("PDF, JPG, PNG, Word · მაქს. 10 MB")}</span>
         <input
           ref={inputRef}
           type="file"
@@ -90,7 +92,7 @@ export default function DocUploader({ athleteId }: { athleteId: string }) {
         disabled={status.kind === "busy" || !picked}
         className="mt-3 w-full rounded-lg bg-[#8B1E0F] px-4 py-2.5 text-[14px] font-bold text-white transition-opacity hover:bg-[#741909] disabled:opacity-40"
       >
-        {status.kind === "busy" ? `იტვირთება… ${status.pct}%` : "ატვირთვა"}
+        {status.kind === "busy" ? `${t("იტვირთება…")} ${status.pct}%` : t("ატვირთვა")}
       </button>
       {status.kind === "busy" && (
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-100">

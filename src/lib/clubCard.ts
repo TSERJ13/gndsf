@@ -2,11 +2,11 @@ import { dayLong, dayShort, type ClubTournament } from "@/lib/clubTournament";
 import type { CardData } from "@/components/portal/ClubTournamentCard";
 
 // Serializable view of a club tournament for the client components.
-export function toCardData(x: ClubTournament): CardData {
+export function toCardData(x: ClubTournament, lang: "ka" | "en" = "ka"): CardData {
   const row = (r: (typeof x.rows)[number]) => ({
     id: r.id,
     day: r.day ? r.day.toISOString() : null,
-    dayLabel: r.day ? dayLong(r.day) : "დღე ჯერ არ არის",
+    dayLabel: r.day ? dayLong(r.day, lang) : lang === "en" ? "Day not set yet" : "დღე ჯერ არ არის",
     time: r.time,
     catName: r.catName,
     start: r.start,
@@ -16,12 +16,13 @@ export function toCardData(x: ClubTournament): CardData {
   });
   const s = x.comp.startDate;
   const e = x.comp.endDate && x.comp.endDate.getTime() !== s.getTime() ? x.comp.endDate : null;
-  const when = e ? (e.getUTCMonth() === s.getUTCMonth() ? `${s.getUTCDate()}–${dayShort(e)}` : `${dayShort(s)} – ${dayShort(e)}`) : dayShort(s);
+  const ds = (d: Date) => dayShort(d, lang);
+  const when = e ? (e.getUTCMonth() === s.getUTCMonth() ? (lang === "en" ? `${s.getUTCDate()}–${ds(e)}` : `${s.getUTCDate()}–${ds(e)}`) : `${ds(s)} – ${ds(e)}`) : ds(s);
   return {
     id: x.comp.id,
-    name: x.comp.name,
+    name: (lang === "en" && x.comp.nameEn) || x.comp.name,
     when,
-    where: [x.comp.city, x.comp.venue].filter(Boolean).join(", "),
+    where: [x.comp.city && lang === "en" ? ({ "თბილისი": "Tbilisi", "ბათუმი": "Batumi", "ქუთაისი": "Kutaisi", "რუსთავი": "Rustavi" } as Record<string, string>)[x.comp.city] ?? x.comp.city : x.comp.city, x.comp.venue].filter(Boolean).join(", "),
     daysLeft: x.daysLeft,
     finished: x.finished,
     cur: x.cur,

@@ -7,9 +7,13 @@ import { requestAthleteEdit, updateAthleteDirectly } from "./actions";
 import DeleteAthleteButton from "./DeleteAthleteButton";
 import RegistrationPanel from "./RegistrationPanel";
 import { COUNTRY_KA } from "@/lib/countries";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "ათლეტის პროფილი" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("ათლეტის პროფილი") };
+}
 
 const REGISTRY = ["SUPER_ADMIN", "PRESIDENT", "GENERAL_SECRETARY"];
 
@@ -20,6 +24,7 @@ export default async function AthleteProfile({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
+  const t = await getT();
   const user = await requireStaff();
   const { id } = await params;
   const sp = await searchParams;
@@ -55,8 +60,8 @@ export default async function AthleteProfile({
       <div className="flex flex-wrap items-center gap-3">
         <Link
           href="/portal/athletes"
-          aria-label="ათლეტები"
-          title="ათლეტები"
+          aria-label={t("ათლეტები")}
+          title={t("ათლეტები")}
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-neutral-300 bg-white text-neutral-700 transition-colors hover:border-[#8B1E0F] hover:text-[#8B1E0F]"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -84,30 +89,30 @@ export default async function AthleteProfile({
                 <div className="truncate text-[18px] font-bold text-neutral-900">{athlete.firstName} {athlete.lastName}</div>
                 <div className="truncate text-[14px] text-neutral-500">{[athlete.firstNameEn, athlete.lastNameEn].filter(Boolean).join(" ") || "—"}</div>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <span className="rounded-full bg-[#8B1E0F]/10 px-2.5 py-0.5 text-[12px] font-bold text-[#8B1E0F]">{CATEGORY_LABELS[categoryFor(athlete.birthDate)]}</span>
+                  <span className="rounded-full bg-[#8B1E0F]/10 px-2.5 py-0.5 text-[12px] font-bold text-[#8B1E0F]">{t(CATEGORY_LABELS[categoryFor(athlete.birthDate)])}</span>
                   <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[12px] font-medium text-neutral-600">{athlete.clubMemberships[0]?.club.name ?? "—"}</span>
                 </div>
               </div>
             </div>
             <dl className="divide-y divide-neutral-100 px-5">
               <div className="flex items-start justify-between gap-6 py-3 text-[14px]">
-                <dt className="shrink-0 text-neutral-500">დაბადების თარიღი</dt>
-                <dd className="text-right font-medium text-neutral-900">{fmtDate(athlete.birthDate)}</dd>
+                <dt className="shrink-0 text-neutral-500">{t("დაბადების თარიღი")}</dt>
+                <dd className="text-right font-medium text-neutral-900">{fmtDate(athlete.birthDate, t.lang)}</dd>
               </div>
               <div className="flex items-start justify-between gap-6 py-3 text-[14px]">
-                <dt className="shrink-0 text-neutral-500">სქესი</dt>
-                <dd className="text-right font-medium text-neutral-900">{athlete.gender === "MALE" ? "მამრობითი" : "მდედრობითი"}</dd>
+                <dt className="shrink-0 text-neutral-500">{t("სქესი")}</dt>
+                <dd className="text-right font-medium text-neutral-900">{athlete.gender === "MALE" ? t("მამრობითი") : t("მდედრობითი")}</dd>
               </div>
               <div className="flex items-start justify-between gap-6 py-3 text-[14px]">
-                <dt className="shrink-0 text-neutral-500">მოქალაქეობა</dt>
+                <dt className="shrink-0 text-neutral-500">{t("მოქალაქეობა")}</dt>
                 <dd className="text-right font-medium text-neutral-900">{athlete.citizenship ? COUNTRY_KA[athlete.citizenship] ?? athlete.citizenship : "—"}</dd>
               </div>
               <div className="flex items-start justify-between gap-6 py-3 text-[14px]">
-                <dt className="shrink-0 text-neutral-500">{athlete.citizenship && athlete.citizenship !== "GE" ? "პირადობა / პასპორტი" : "პირადი ნომერი"}</dt>
+                <dt className="shrink-0 text-neutral-500">{athlete.citizenship && athlete.citizenship !== "GE" ? t("პირადობა / პასპორტი") : t("პირადი ნომერი")}</dt>
                 <dd className="text-right font-medium text-neutral-900">{athlete.personalNumber ?? "—"}</dd>
               </div>
               <div className="flex items-start justify-between gap-6 py-3 text-[14px]">
-                <dt className="shrink-0 text-neutral-500">{athlete.parentName ? "საკონტაქტო (მშობელი)" : "საკონტაქტო"}</dt>
+                <dt className="shrink-0 text-neutral-500">{athlete.parentName ? t("საკონტაქტო (მშობელი)") : t("საკონტაქტო")}</dt>
                 <dd className="text-right font-medium text-neutral-900">{[athlete.parentName, athlete.parentPhone ?? athlete.phone, athlete.parentEmail ?? athlete.email].filter(Boolean).join(" · ") || "—"}</dd>
               </div>
             </dl>
@@ -115,14 +120,14 @@ export default async function AthleteProfile({
 
           <div className="flex items-center justify-between gap-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
             <div>
-              <h2 className="text-[16px] font-bold text-neutral-900">დოკუმენტები</h2>
-              <p className="mt-1 text-sm text-neutral-500">პირადობის და სხვა საბუთების მართვა</p>
+              <h2 className="text-[16px] font-bold text-neutral-900">{t("დოკუმენტები")}</h2>
+              <p className="mt-1 text-sm text-neutral-500">{t("პირადობის და სხვა საბუთების მართვა")}</p>
             </div>
             <Link
               href={`/portal/athletes/${athlete.id}/documents`}
               className="shrink-0 rounded-lg border border-[#8B1E0F] px-5 py-2 text-sm font-bold text-[#8B1E0F] transition hover:bg-[#8B1E0F] hover:text-white"
             >
-              ნახვა
+              {t("ნახვა")}
             </Link>
           </div>
         </div>
@@ -142,39 +147,38 @@ export default async function AthleteProfile({
           />
           <div className={`rounded-xl border border-neutral-200 bg-white shadow-sm p-6 ${athlete.status !== "APPROVED" && !canDelete ? "hidden" : ""}`}>
             <details className={athlete.status === "APPROVED" ? "" : "hidden"} open={!!ok || !!error}>
-            <summary className="cursor-pointer text-lg font-semibold text-neutral-900">მონაცემების რედაქტირება</summary>
+            <summary className="cursor-pointer text-lg font-semibold text-neutral-900">{t("მონაცემების რედაქტირება")}</summary>
             <p className="mt-2 text-sm text-neutral-500 leading-relaxed">
-              სახელის ან გვარის შესაცვლელად გთხოვთ გააგზავნოთ მოთხოვნა.
-              მოთხოვნას განიხილავს ფედერაციის ადმინისტრაცია.
+              {t("სახელის ან გვარის შესაცვლელად გთხოვთ გააგზავნოთ მოთხოვნა. მოთხოვნას განიხილავს ფედერაციის ადმინისტრაცია.")}
             </p>
 
             {ok === "requested" && (
               <div className="mt-4 rounded bg-green-50 px-3 py-2 text-sm text-green-800 border border-green-200">
-                მოთხოვნა წარმატებით გაიგზავნა!
+                {t("მოთხოვნა წარმატებით გაიგზავნა!")}
               </div>
             )}
             
             {ok === "updated" && (
               <div className="mt-4 rounded bg-green-50 px-3 py-2 text-sm text-green-800 border border-green-200">
-                მონაცემები წარმატებით განახლდა!
+                {t("მონაცემები წარმატებით განახლდა!")}
               </div>
             )}
             
             {error && (
               <div className="mt-4 rounded bg-red-50 px-3 py-2 text-sm text-red-800 border border-red-200">
-                შეცდომა! გთხოვთ შეავსოთ ველები სწორად.
+                {t("შეცდომა! გთხოვთ შეავსოთ ველები სწორად.")}
               </div>
             )}
 
             {pendingRequest && !isRegistry ? (
               <div className="mt-6 rounded-lg bg-orange-50 p-4 border border-orange-200">
-                <h3 className="font-semibold text-orange-900">მოთხოვნა განხილვაშია</h3>
+                <h3 className="font-semibold text-orange-900">{t("მოთხოვნა განხილვაშია")}</h3>
                 <p className="mt-1 text-sm text-orange-800">
-                  მოთხოვნილია მონაცემების შეცვლა:<br/>
+                  {t("მოთხოვნილია მონაცემების შეცვლა:")}<br/>
                   <b>{pendingRequest.firstName} {pendingRequest.lastName}</b>
                   {pendingRequest.birthDate && (
                     <>
-                      <br/>დაბადების თარიღი: <b>{fmtDate(pendingRequest.birthDate)}</b>
+                      <br/>{t("დაბადების თარიღი:")} <b>{fmtDate(pendingRequest.birthDate, t.lang)}</b>
                     </>
                   )}
                 </p>
@@ -186,7 +190,7 @@ export default async function AthleteProfile({
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="mb-1 block text-sm font-medium text-neutral-700" htmlFor="firstName">
-                      სახელი
+                      {t("სახელი")}
                     </label>
                     <input
                       id="firstName"
@@ -199,7 +203,7 @@ export default async function AthleteProfile({
                   </div>
                   <div>
                     <label className="mb-1 block text-sm font-medium text-neutral-700" htmlFor="lastName">
-                      გვარი
+                      {t("გვარი")}
                     </label>
                     <input
                       id="lastName"
@@ -215,7 +219,7 @@ export default async function AthleteProfile({
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="mb-1 block text-sm font-medium text-neutral-700" htmlFor="firstNameEn">
-                      სახელი (ENG)
+                      {t("სახელი (ENG)")}
                     </label>
                     <input
                       id="firstNameEn"
@@ -227,7 +231,7 @@ export default async function AthleteProfile({
                   </div>
                   <div>
                     <label className="mb-1 block text-sm font-medium text-neutral-700" htmlFor="lastNameEn">
-                      გვარი (ENG)
+                      {t("გვარი (ENG)")}
                     </label>
                     <input
                       id="lastNameEn"
@@ -241,7 +245,7 @@ export default async function AthleteProfile({
 
                 <div>
                   <label className="mb-1 block text-sm font-medium text-neutral-700" htmlFor="birthDate">
-                    დაბადების თარიღი
+                    {t("დაბადების თარიღი")}
                   </label>
                   <input
                     id="birthDate"
@@ -257,7 +261,7 @@ export default async function AthleteProfile({
                   type="submit"
                   className="mt-6 w-full rounded-xl bg-[#8B1E0F] py-2.5 text-sm font-semibold text-white transition hover:bg-[#741909]"
                 >
-                  {isRegistry ? "ცვლილებების შენახვა" : "მოთხოვნის გაგზავნა"}
+                  {isRegistry ? t("ცვლილებების შენახვა") : t("მოთხოვნის გაგზავნა")}
                 </button>
               </form>
             )}
@@ -267,8 +271,8 @@ export default async function AthleteProfile({
             {/* Delete button below the form for Admins */}
             {canDelete && (
               <div className={athlete.status === "APPROVED" ? "mt-6 pt-6 border-t border-red-100" : ""}>
-                <h3 className="text-sm font-semibold text-red-900 mb-2">სპორტსმენის წაშლა</h3>
-                <p className="text-xs text-red-700 mb-4">თუ სპორტსმენი შეცდომით დაემატა სისტემაში.</p>
+                <h3 className="text-sm font-semibold text-red-900 mb-2">{t("სპორტსმენის წაშლა")}</h3>
+                <p className="text-xs text-red-700 mb-4">{t("თუ სპორტსმენი შეცდომით დაემატა სისტემაში.")}</p>
                 <DeleteAthleteButton athleteId={athlete.id} />
               </div>
             )}

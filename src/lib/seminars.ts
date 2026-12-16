@@ -72,16 +72,16 @@ export function dayKey(d: Date): string {
   return new Date(d.getTime() + 4 * 3600_000).toISOString().slice(0, 10);
 }
 
-export const fmtDay = (d: Date) =>
-  new Intl.DateTimeFormat("ka-GE", { weekday: "long", day: "numeric", month: "long", timeZone: SEMINAR_TZ }).format(d);
+export const fmtDay = (d: Date, lang: "ka" | "en" = "ka") =>
+  new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "ka-GE", { weekday: "long", day: "numeric", month: "long", timeZone: SEMINAR_TZ }).format(d);
 
-export const fmtDayShort = (d: Date) =>
-  new Intl.DateTimeFormat("ka-GE", { day: "numeric", month: "long", year: "numeric", timeZone: SEMINAR_TZ }).format(d);
+export const fmtDayShort = (d: Date, lang: "ka" | "en" = "ka") =>
+  new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "ka-GE", { day: "numeric", month: "long", year: "numeric", timeZone: SEMINAR_TZ }).format(d);
 
 export const fmtTime = (d: Date) =>
   new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: SEMINAR_TZ }).format(d);
 
-export const fmtDateTime = (d: Date) => `${fmtDayShort(d)}, ${fmtTime(d)}`;
+export const fmtDateTime = (d: Date, lang: "ka" | "en" = "ka") => `${fmtDayShort(d, lang)}, ${fmtTime(d)}`;
 
 export function fmtRange(a: Date, b: Date, lang: "ka" | "en" = "ka") {
   const loc = lang === "en" ? "en-GB" : "ka-GE";

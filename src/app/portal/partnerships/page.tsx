@@ -9,15 +9,20 @@ import { formPartnership, splitPartnership, uploadCouplePhoto } from "./actions"
 import { CouplePhoto } from "@/components/Photo";
 import PhotoInput from "@/components/PhotoInput";
 import SearchableAthleteSelect from "./SearchableAthleteSelect";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "წყვილები · პორტალი" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("წყვილები · პორტალი") };
+}
 
 export default async function AdminPartnerships({
   searchParams,
 }: {
   searchParams: Promise<{ ok?: string; error?: string; show?: string }>;
 }) {
+  const t = await getT();
   const user = await requireUser();
   const scope = clubScope(user);
   // View access: same as before — any registry admin (incl. secretary,
@@ -93,31 +98,31 @@ export default async function AdminPartnerships({
       <BackLink />
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-[26px] font-bold leading-tight text-neutral-900">
-          წყვილები <span className="text-[18px] font-semibold tabular-nums text-neutral-400">{active.length}</span>
+          {t("წყვილები")} <span className="text-[18px] font-semibold tabular-nums text-neutral-400">{active.length}</span>
         </h1>
         {canManageCouples && (
           <a href="#new" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#8B1E0F] px-4 text-[14px] font-bold text-white">
             <Plus size={18} strokeWidth={2.6} />
-            ახალი
+            {t("ახალი")}
           </a>
         )}
       </div>
-      <p className="mt-1 text-[12.5px] text-neutral-500">დაშლისას ისტორია ინახება.</p>
+      <p className="mt-1 text-[12.5px] text-neutral-500">{t("დაშლისას ისტორია ინახება.")}</p>
 
       {ok && (
         <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
-          {ok === "formed" ? "წყვილი შეიქმნა." : ok === "photo" ? "ფოტო აიტვირთა." : "წყვილი დაიშალა — ისტორია შენარჩუნებულია."}
+          {ok === "formed" ? t("წყვილი შეიქმნა.") : ok === "photo" ? t("ფოტო აიტვირთა.") : t("წყვილი დაიშალა — ისტორია შენარჩუნებულია.")}
         </p>
       )}
       {error && (
         <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
           {error === "busy"
-            ? "ერთ-ერთ ათლეტს უკვე ჰყავს მოქმედი პარტნიორი — ჯერ არსებული წყვილი დაშალეთ."
+            ? t("ერთ-ერთ ათლეტს უკვე ჰყავს მოქმედი პარტნიორი — ჯერ არსებული წყვილი დაშალეთ.")
             : error === "photo"
-              ? "ფოტო ვერ აიტვირთა — აირჩიეთ სურათის ფაილი."
+              ? t("ფოტო ვერ აიტვირთა — აირჩიეთ სურათის ფაილი.")
               : error === "notapproved"
-                ? "წყვილის შექმნა შეიძლება მხოლოდ ფედერაციის მიერ დამტკიცებული ათლეტებით."
-                : "აირჩიეთ ორი განსხვავებული ათლეტი."}
+                ? t("წყვილის შექმნა შეიძლება მხოლოდ ფედერაციის მიერ დამტკიცებული ათლეტებით.")
+                : t("აირჩიეთ ორი განსხვავებული ათლეტი.")}
         </p>
       )}
 
@@ -126,8 +131,8 @@ export default async function AdminPartnerships({
           <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 [&::-webkit-details-marker]:hidden">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#8B1E0F]/10 text-[#8B1E0F]"><HeartHandshake size={18} /></span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-bold text-neutral-900">ახალი წყვილის შექმნა</span>
-              <span className="block text-[12px] text-neutral-500">{freeMales.length} თავისუფალი ბიჭი · {freeFemales.length} თავისუფალი გოგო</span>
+              <span className="block text-[15px] font-bold text-neutral-900">{t("ახალი წყვილის შექმნა")}</span>
+              <span className="block text-[12px] text-neutral-500">{freeMales.length} {t("თავისუფალი ბიჭი ·")} {freeFemales.length} {t("თავისუფალი გოგო")}</span>
             </span>
             <ChevronDown size={18} className="shrink-0 text-neutral-400 transition-transform group-open:rotate-180" />
           </summary>
@@ -135,34 +140,34 @@ export default async function AdminPartnerships({
             <div className="mt-4 space-y-3">
               <div>
                 <label className="text-xs uppercase tracking-wider text-neutral-500" htmlFor="leaderId">
-                  პარტნიორი
+                  {t("პარტნიორი")}
                 </label>
                 <div className="mt-1">
-                  <SearchableAthleteSelect name="leaderId" options={freeMales} placeholder="აირჩიეთ კაცი პარტნიორი..." />
+                  <SearchableAthleteSelect name="leaderId" options={freeMales} placeholder={t("აირჩიეთ კაცი პარტნიორი...")} />
                 </div>
               </div>
               <div>
                 <label className="text-xs uppercase tracking-wider text-neutral-500" htmlFor="followerId">
-                  პარტნიორი ქალი
+                  {t("პარტნიორი ქალი")}
                 </label>
                 <div className="mt-1">
-                  <SearchableAthleteSelect name="followerId" options={freeFemales} placeholder="აირჩიეთ ქალი პარტნიორი..." />
+                  <SearchableAthleteSelect name="followerId" options={freeFemales} placeholder={t("აირჩიეთ ქალი პარტნიორი...")} />
                 </div>
               </div>
               {canAnyCouple && (
                 <>
                   <div>
                     <label className="text-xs uppercase tracking-wider text-neutral-500" htmlFor="clubId">
-                      წარმოადგენს კლუბს
+                      {t("წარმოადგენს კლუბს")}
                     </label>
                     <select id="clubId" name="clubId" className={input}>
-                      <option value="">პარტნიორის კლუბი (ავტომატურად)</option>
+                      <option value="">{t("პარტნიორის კლუბი (ავტომატურად)")}</option>
                       {allClubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>
                   </div>
                   <div>
                     <label className="text-xs uppercase tracking-wider text-neutral-500" htmlFor="secondClubId">
-                      მეორე კლუბი (თუ პარტნიორები სხვადასხვა კლუბიდან არიან)
+                      {t("მეორე კლუბი (თუ პარტნიორები სხვადასხვა კლუბიდან არიან)")}
                     </label>
                     <select id="secondClubId" name="secondClubId" className={input}>
                       <option value="">—</option>
@@ -172,7 +177,7 @@ export default async function AdminPartnerships({
                 </>
               )}
               <button className="w-full rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#741909]">
-                წყვილის შექმნა
+                {t("წყვილის შექმნა")}
               </button>
             </div>
           </form>
@@ -180,8 +185,8 @@ export default async function AdminPartnerships({
       )}
 
       <nav className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:px-0">
-        <Link href="/portal/partnerships" className={chip(!showPast)}>მოქმედი <span className="tabular-nums opacity-70">{active.length}</span></Link>
-        <Link href="/portal/partnerships?show=past" className={chip(showPast)}>დაშლილი <span className="tabular-nums opacity-70">{past.length}</span></Link>
+        <Link href="/portal/partnerships" className={chip(!showPast)}>{t("მოქმედი")} <span className="tabular-nums opacity-70">{active.length}</span></Link>
+        <Link href="/portal/partnerships?show=past" className={chip(showPast)}>{t("დაშლილი")} <span className="tabular-nums opacity-70">{past.length}</span></Link>
       </nav>
 
       {!showPast && (
@@ -196,7 +201,7 @@ export default async function AdminPartnerships({
                   <span className="min-w-0 flex-1">
                     <span className="block text-[15px] font-bold leading-snug text-neutral-900">{names(p)}</span>
                     <span className="block truncate text-[12.5px] text-neutral-500">
-                      {[p.club?.name, p.secondClub?.name].filter(Boolean).join(" · ") || "—"} · {fmtDate(p.startDate)}-დან
+                      {[p.club?.name, p.secondClub?.name].filter(Boolean).join(" · ") || "—"} · {fmtDate(p.startDate, t.lang)}{t("-დან")}
                     </span>
                   </span>
                   {canManageCouples && <ChevronDown size={18} className="shrink-0 text-neutral-400 transition-transform group-open:rotate-180" />}
@@ -206,18 +211,18 @@ export default async function AdminPartnerships({
                     <form action={uploadCouplePhoto} className="flex items-center gap-2">
                       <input type="hidden" name="id" value={p.id} />
                       <PhotoInput className="block w-full min-w-0 text-[12.5px] text-neutral-500 file:mr-2 file:h-9 file:rounded-lg file:border-0 file:bg-white file:px-3 file:text-[13px] file:font-semibold file:text-neutral-800 file:shadow-sm" />
-                      <button className="h-9 shrink-0 rounded-lg bg-neutral-900 px-3 text-[13px] font-semibold text-white">შენახვა</button>
+                      <button className="h-9 shrink-0 rounded-lg bg-neutral-900 px-3 text-[13px] font-semibold text-white">{t("შენახვა")}</button>
                     </form>
                     <form action={splitPartnership}>
                       <input type="hidden" name="id" value={p.id} />
-                      <button className="h-10 w-full rounded-xl bg-red-50 text-[13px] font-semibold text-red-700">წყვილის დაშლა</button>
+                      <button className="h-10 w-full rounded-xl bg-red-50 text-[13px] font-semibold text-red-700">{t("წყვილის დაშლა")}</button>
                     </form>
                   </div>
                 )}
               </details>
             </li>
           ))}
-          {active.length === 0 && <li className="py-12 text-center text-neutral-500">წყვილი ჯერ არ არის.</li>}
+          {active.length === 0 && <li className="py-12 text-center text-neutral-500">{t("წყვილი ჯერ არ არის.")}</li>}
         </ul>
       )}
 
@@ -227,12 +232,12 @@ export default async function AdminPartnerships({
             <li key={p.id} className="flex items-center gap-3 px-3 py-2.5 sm:px-4">
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px] font-semibold leading-snug text-neutral-600">{names(p)}</span>
-                <span className="block text-[12.5px] tabular-nums text-neutral-400">{fmtDate(p.startDate)} – {p.endDate ? fmtDate(p.endDate) : ""}</span>
+                <span className="block text-[12.5px] tabular-nums text-neutral-400">{fmtDate(p.startDate, t.lang)} – {p.endDate ? fmtDate(p.endDate, t.lang) : ""}</span>
               </span>
-              <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-bold text-neutral-500">დაშლილი</span>
+              <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-bold text-neutral-500">{t("დაშლილი")}</span>
             </li>
           ))}
-          {past.length === 0 && <li className="py-12 text-center text-neutral-500">დაშლილი წყვილი არ არის.</li>}
+          {past.length === 0 && <li className="py-12 text-center text-neutral-500">{t("დაშლილი წყვილი არ არის.")}</li>}
         </ul>
       )}
     </div>

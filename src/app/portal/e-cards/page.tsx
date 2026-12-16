@@ -4,9 +4,13 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/rbac";
 import { resolveStoredFile } from "@/lib/storage";
 import ECardList, { type ECardRow } from "./ECardList";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "E-Cards · პანელი" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("E-Cards · პანელი") };
+}
 
 const TABS = [
   { key: "PENDING", label: "განსახილველი" },
@@ -19,9 +23,10 @@ export default async function ECardsAdminPage({
 }: {
   searchParams: Promise<{ status?: string }>;
 }) {
+  const t = await getT();
   await requireRole(["SUPER_ADMIN", "VICE_PRESIDENT", "PRESIDENT"]);
   const { status } = await searchParams;
-  const tab = TABS.find((t) => t.key === status)?.key ?? "PENDING";
+  const tab = TABS.find((tx) => tx.key === status)?.key ?? "PENDING";
 
   const [counts, regs] = await Promise.all([
     db.athleteRegistration.groupBy({ by: ["status"], _count: { _all: true } }),
@@ -70,25 +75,25 @@ export default async function ECardsAdminPage({
           <CreditCard size={22} />
         </span>
         <div>
-          <h1 className="text-[24px] font-bold leading-tight text-neutral-900">E-Card განაცხადები</h1>
-          <p className="text-[13px] text-neutral-500">დამტკიცებისას ათლეტს ენიჭება GID და E-Card.</p>
+          <h1 className="text-[24px] font-bold leading-tight text-neutral-900">{t("E-Card განაცხადები")}</h1>
+          <p className="text-[13px] text-neutral-500">{t("დამტკიცებისას ათლეტს ენიჭება GID და E-Card.")}</p>
         </div>
       </header>
 
       <nav className="flex flex-wrap gap-2">
-        {TABS.map((t) => (
+        {TABS.map((tx) => (
           <Link
-            key={t.key}
-            href={`/portal/e-cards?status=${t.key}`}
+            key={tx.key}
+            href={`/portal/e-cards?status=${tx.key}`}
             className={`inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-[13px] font-semibold transition-colors ${
-              tab === t.key
+              tab === tx.key
                 ? "border-[#8B1E0F] bg-[#8B1E0F] text-white"
                 : "border-neutral-200 bg-white text-neutral-700 hover:border-[#8B1E0F]/40"
             }`}
           >
-            {t.label}
-            <span className={`rounded-full px-2 text-[11px] ${tab === t.key ? "bg-white/20" : "bg-neutral-100 text-neutral-600"}`}>
-              {count(t.key)}
+            {t(tx.label)}
+            <span className={`rounded-full px-2 text-[11px] ${tab === tx.key ? "bg-white/20" : "bg-neutral-100 text-neutral-600"}`}>
+              {count(tx.key)}
             </span>
           </Link>
         ))}

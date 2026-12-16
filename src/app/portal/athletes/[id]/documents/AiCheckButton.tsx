@@ -1,10 +1,12 @@
 "use client";
 import { useEffect } from "react";
 import { useFormStatus } from "react-dom";
+import { useT } from "@/lib/i18n/client";
 
 // Submit button for the AI check: while pending it switches the document
 // thumbnail (id "scan-<docId>") into scanning mode (green sweeping line).
 export default function AiCheckButton({ docId }: { docId: string }) {
+  const t = useT();
   const { pending } = useFormStatus();
   useEffect(() => {
     const el = document.getElementById(`scan-${docId}`);
@@ -21,10 +23,10 @@ export default function AiCheckButton({ docId }: { docId: string }) {
       {pending ? (
         <>
           <span className="h-3 w-3 animate-spin rounded-full border-2 border-green-600 border-t-transparent" />
-          ამოწმებს…
+          {t("ამოწმებს…")}
         </>
       ) : (
-        "🔍 AI შემოწმება"
+        t("🔍 AI შემოწმება")
       )}
     </button>
   );

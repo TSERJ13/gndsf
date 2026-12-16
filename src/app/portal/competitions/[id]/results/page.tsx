@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requireCompAccess } from "@/lib/compAccess";
 import { entryName, yearsLabel } from "@/lib/tournament";
 import { importCategoryResults, saveCategoryResults, togglePublished } from "./actions";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,7 @@ export default async function TournamentResultsAdmin({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ cat?: string; ok?: string; error?: string; m?: string; n?: string }>;
 }) {
+  const t = await getT();
   const { id } = await params;
   await requireCompAccess(id);
   const { cat: catId, ok, error, m, n } = await searchParams;
@@ -45,21 +47,21 @@ export default async function TournamentResultsAdmin({
   return (
     <div className="space-y-6">
       <div>
-        <Link href={`/portal/competitions/${comp.id}/entries`} className="text-sm text-neutral-500 hover:text-neutral-900">← რეგისტრაციები</Link>
-        <h1 className="mt-2 text-[24px] font-bold leading-tight text-neutral-900">შედეგები</h1>
-        <p className="mt-1 text-sm text-neutral-500">{comp.name} · საჯარო გვერდზე ჩანს მხოლოდ გამოქვეყნებული კატეგორიები</p>
+        <Link href={`/portal/competitions/${comp.id}/entries`} className="text-sm text-neutral-500 hover:text-neutral-900">{t("← რეგისტრაციები")}</Link>
+        <h1 className="mt-2 text-[24px] font-bold leading-tight text-neutral-900">{t("შედეგები")}</h1>
+        <p className="mt-1 text-sm text-neutral-500">{comp.name} {t("· საჯარო გვერდზე ჩანს მხოლოდ გამოქვეყნებული კატეგორიები")}</p>
       </div>
 
       {ok && (
         <p className="rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
-          {ok === "import" ? `TopTurnier: ${m} / ${n} მონაწილე დაემთხვა.${Number(m) < Number(n) ? " დანარჩენს ადგილი ხელით მიუთითეთ." : ""}` : ok === "pub" ? "შენახულია." : "ადგილები შენახულია."}
+          {ok === "import" ? `TopTurnier: ${m} / ${n} ${t("მონაწილე დაემთხვა")}.${Number(m) < Number(n) ? t(" დანარჩენს ადგილი ხელით მიუთითეთ.") : ""}` : ok === "pub" ? t("შენახულია.") : t("ადგილები შენახულია.")}
         </p>
       )}
-      {error && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">ჩასმულ ტექსტში შედეგები ვერ მოიძებნა — ჩასვით TopTurnier-ის გვერდის „Competition Listing“ ან „Result of the Final“ ნაწილი.</p>}
+      {error && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">{t("ჩასმულ ტექსტში შედეგები ვერ მოიძებნა — ჩასვით TopTurnier-ის გვერდის „Competition Listing“ ან „Result of the Final“ ნაწილი.")}</p>}
 
       <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
         <nav className="space-y-1.5">
-          {withEntries.length === 0 && <p className="rounded-xl border border-dashed border-neutral-300 p-4 text-sm text-neutral-500">ჯერ რეგისტრაცია არ არის.</p>}
+          {withEntries.length === 0 && <p className="rounded-xl border border-dashed border-neutral-300 p-4 text-sm text-neutral-500">{t("ჯერ რეგისტრაცია არ არის.")}</p>}
           {withEntries.map((c) => {
             const done = c.registrations.length;
             const on = c.id === catId;
@@ -72,7 +74,7 @@ export default async function TournamentResultsAdmin({
                 <span className={`w-6 shrink-0 text-right tabular-nums ${on ? "text-white/70" : "text-neutral-400"}`}>{c.number}</span>
                 <span className="min-w-0 flex-1 truncate font-medium">{c.name}</span>
                 <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${c.resultsPublished ? (on ? "bg-white/20" : "bg-green-100 text-green-800") : on ? "bg-white/15" : "bg-neutral-100 text-neutral-500"}`}>
-                  {c.resultsPublished ? "გამოქვ." : `${done}/${c._count.registrations}`}
+                  {c.resultsPublished ? t("გამოქვ.") : `${done}/${c._count.registrations}`}
                 </span>
               </Link>
             );
@@ -81,7 +83,7 @@ export default async function TournamentResultsAdmin({
 
         <div>
           {!cat ? (
-            <p className="rounded-2xl border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500">აირჩიეთ კატეგორია მარცხნივ.</p>
+            <p className="rounded-2xl border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500">{t("აირჩიეთ კატეგორია მარცხნივ.")}</p>
           ) : (
             <div className="space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
@@ -92,18 +94,18 @@ export default async function TournamentResultsAdmin({
                 <form action={togglePublished}>
                   <input type="hidden" name="catId" value={cat.id} />
                   <button className={`rounded-xl px-4 py-2 text-sm font-semibold ${cat.resultsPublished ? "border border-neutral-300 text-neutral-700" : "bg-[#8B1E0F] text-white"}`}>
-                    {cat.resultsPublished ? "გამოქვეყნების გაუქმება" : "შედეგების გამოქვეყნება"}
+                    {cat.resultsPublished ? t("გამოქვეყნების გაუქმება") : t("შედეგების გამოქვეყნება")}
                   </button>
                 </form>
               </div>
 
               <details className="rounded-2xl border border-neutral-200 bg-white shadow-sm">
-                <summary className="cursor-pointer list-none p-4 text-sm font-semibold text-neutral-900">TopTurnier-დან ჩასმა</summary>
+                <summary className="cursor-pointer list-none p-4 text-sm font-semibold text-neutral-900">{t("TopTurnier-დან ჩასმა")}</summary>
                 <form action={importCategoryResults} className="border-t border-neutral-100 p-4">
                   <input type="hidden" name="catId" value={cat.id} />
-                  <p className="mb-2 text-xs text-neutral-500">TopTurnier-ის შედეგების გვერდზე მონიშნეთ ყველაფერი (Ctrl+A), დააკოპირეთ და ჩასვით. მონაწილეები დაემთხვევა სასტარტო ნომრით, მერე სახელით.</p>
+                  <p className="mb-2 text-xs text-neutral-500">{t("TopTurnier-ის შედეგების გვერდზე მონიშნეთ ყველაფერი (Ctrl+A), დააკოპირეთ და ჩასვით. მონაწილეები დაემთხვევა სასტარტო ნომრით, მერე სახელით.")}</p>
                   <textarea name="text" rows={6} required className={input} placeholder="Competition Listing …" />
-                  <button className="mt-2 rounded-xl bg-neutral-900 px-4 py-2 text-sm font-semibold text-white">ადგილების ჩაწერა</button>
+                  <button className="mt-2 rounded-xl bg-neutral-900 px-4 py-2 text-sm font-semibold text-white">{t("ადგილების ჩაწერა")}</button>
                 </form>
               </details>
 
@@ -117,7 +119,7 @@ export default async function TournamentResultsAdmin({
                         defaultValue={placeText(r.place, r.placeTo)}
                         inputMode="numeric"
                         placeholder="—"
-                        aria-label="ადგილი"
+                        aria-label={t("ადგილი")}
                         className="w-16 shrink-0 rounded-lg border border-neutral-300 px-2 py-1.5 text-center text-sm font-bold tabular-nums outline-none focus:border-[#8B1E0F]"
                       />
                       <div className="min-w-0 flex-1">
@@ -125,14 +127,14 @@ export default async function TournamentResultsAdmin({
                           {r.startNumber ? <span className="mr-1.5 rounded bg-neutral-900 px-1.5 py-0.5 text-[11px] font-bold text-white">{r.startNumber}</span> : null}
                           {entryName(r)}
                         </div>
-                        <div className="text-xs text-neutral-500">{r.club?.name ?? r.guestClub ?? "სტუმარი"}{r.round ? ` · ${r.round}` : ""}</div>
+                        <div className="text-xs text-neutral-500">{r.club?.name ?? r.guestClub ?? t("სტუმარი")}{r.round ? ` · ${r.round}` : ""}</div>
                       </div>
                     </div>
                   ))}
                 </div>
                 <div className="flex items-center justify-between gap-3 border-t border-neutral-100 bg-neutral-50 px-4 py-3">
-                  <span className="text-[11px] text-neutral-500">ადგილი: „3“ ან გაყოფილი „3-4“. ცარიელი = არ ჩაწერილა.</span>
-                  <button className="rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white">შენახვა</button>
+                  <span className="text-[11px] text-neutral-500">{t("ადგილი: „3“ ან გაყოფილი „3-4“. ცარიელი = არ ჩაწერილა.")}</span>
+                  <button className="rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white">{t("შენახვა")}</button>
                 </div>
               </form>
             </div>

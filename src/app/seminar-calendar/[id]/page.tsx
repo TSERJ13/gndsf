@@ -6,15 +6,20 @@ import { scheduleSig } from "@/lib/schedule-sig";
 import { dayKey, fmtDay, fmtDayShort, requireSeminarAccess, toTbilisiInput } from "@/lib/seminars";
 import { calAddRequest, calPlace, calSendMails, calSetLessons, calUnplace, hallAddJson, hallRemoveJson, sessRemove, sessSave } from "@/app/portal/seminars/actions";
 import CalendarApp from "./CalendarApp";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "კალენდარი · სემინარი", robots: { index: false, follow: false } };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("კალენდარი · სემინარი"), robots: { index: false, follow: false } };
+}
 
 const PALETTE = ["#7a1620", "#b45309", "#0369a1", "#15803d", "#7c3aed", "#be185d"];
 const mins = (d: Date) => { const [h, m] = toTbilisiInput(d).slice(11).split(":").map(Number); return h * 60 + m; };
 const dur = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / 60000);
 
 export default async function SeminarCalendarPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ view?: string; focus?: string }> }) {
+  const t = await getT();
   const { id } = await params;
   const sp = await searchParams;
   await requireSeminarAccess(id);
@@ -25,7 +30,7 @@ export default async function SeminarCalendarPage({ params, searchParams }: { pa
 
   const days: { key: string; label: string; short: string }[] = [];
   for (let d = new Date(s.startDate.getTime()), n = 0; dayKey(d) <= dayKey(s.endDate) && n < 14; d = new Date(d.getTime() + 86400000), n++) {
-    days.push({ key: dayKey(d), label: fmtDay(d), short: fmtDay(d).split(",")[0] });
+    days.push({ key: dayKey(d), label: fmtDay(d, t.lang), short: fmtDay(d, t.lang).split(",")[0] });
   }
   const reqs = s.requests.filter((q) => q.status !== "DECLINED" && q.status !== "CANCELLED");
   const pdf = (type: string, extra = "") => `/portal/seminars/${id}/pdf?type=${type}${extra}&inline=1`;
@@ -36,7 +41,7 @@ export default async function SeminarCalendarPage({ params, searchParams }: { pa
     <CalendarApp
       seminarId={id}
       title={s.title}
-      sub={`${s.city} · ${fmtDayShort(s.startDate)} – ${fmtDayShort(s.endDate)}`}
+      sub={`${s.city} · ${fmtDayShort(s.startDate, t.lang)} – ${fmtDayShort(s.endDate, t.lang)}`}
       days={days}
       coaches={s.coaches.map((c, i) => ({ id: c.id, name: c.name, color: PALETTE[i % PALETTE.length] }))}
       halls={s.halls.map((h) => ({ id: h.id, name: h.name }))}

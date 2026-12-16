@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useT } from "@/lib/i18n/client";
 
 export default function CopyLink({ url }: { url: string }) {
+  const t = useT();
   const [done, setDone] = useState(false);
   return (
     <div className="flex gap-2">
@@ -14,7 +16,7 @@ export default function CopyLink({ url }: { url: string }) {
         }}
         className="shrink-0 rounded-xl bg-[#8B1E0F] px-3 py-2 text-xs font-semibold text-white"
       >
-        {done ? "✓" : "კოპირება"}
+        {done ? "✓" : t("კოპირება")}
       </button>
     </div>
   );

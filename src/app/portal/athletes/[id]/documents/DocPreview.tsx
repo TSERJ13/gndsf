@@ -1,7 +1,9 @@
 "use client";
 import { useState } from "react";
+import { useT } from "@/lib/i18n/client";
 
 export default function DocPreview({ id, url, name, contentType }: { id: string; url: string; name: string; contentType: string }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const isImg = contentType.startsWith("image/");
   const isPdf = contentType === "application/pdf";
@@ -19,7 +21,7 @@ export default function DocPreview({ id, url, name, contentType }: { id: string;
         type="button"
         onClick={() => (canPreview ? setOpen(true) : window.open(url, "_blank"))}
         className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-neutral-50 text-[11px] font-bold uppercase text-neutral-500 transition hover:border-[#8B1E0F]"
-        title="ნახვა"
+        title={t("ნახვა")}
       >
         {isImg ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -36,8 +38,8 @@ export default function DocPreview({ id, url, name, contentType }: { id: string;
             <div className="flex items-center justify-between gap-3 border-b border-neutral-200 px-4 py-2.5">
               <span className="truncate text-sm font-semibold">{name}</span>
               <div className="flex items-center gap-2">
-                <a href={url} target="_blank" rel="noreferrer" className="rounded-full border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-50">ახალ გვერდზე</a>
-                <button type="button" onClick={() => setOpen(false)} className="rounded-full bg-[#8B1E0F] px-3 py-1 text-xs font-semibold text-white">დახურვა</button>
+                <a href={url} target="_blank" rel="noreferrer" className="rounded-full border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-50">{t("ახალ გვერდზე")}</a>
+                <button type="button" onClick={() => setOpen(false)} className="rounded-full bg-[#8B1E0F] px-3 py-1 text-xs font-semibold text-white">{t("დახურვა")}</button>
               </div>
             </div>
             <div className="min-h-0 flex-1 overflow-auto bg-neutral-100">

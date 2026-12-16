@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Search, SlidersHorizontal, X } from "lucide-react";
+import { useT } from "@/lib/i18n/client";
 
 type Opt = { value: string; label: string };
 export type Filters = { q: string; club: string; city: string; cat: string; pair: string; docs: string; status: string };
@@ -23,6 +24,7 @@ export default function FilterBar({
   categories: Opt[];
   showClub: boolean;
 }) {
+  const t = useT();
   const [more, setMore] = useState(false);
   const router = useRouter();
   const path = usePathname();
@@ -43,8 +45,8 @@ export default function FilterBar({
       first.current = false;
       return;
     }
-    const t = setTimeout(() => go({ q }), 350);
-    return () => clearTimeout(t);
+    const tx = setTimeout(() => go({ q }), 350);
+    return () => clearTimeout(tx);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
 
@@ -59,7 +61,7 @@ export default function FilterBar({
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="ძებნა: სახელი, GID…"
+          placeholder={t("ძებნა: სახელი, GID…")}
           className="h-10 w-full rounded-xl border border-neutral-300 bg-white pl-9 pr-3 text-[13.5px] outline-none focus:border-[#8B1E0F]"
         />
       </div>
@@ -70,14 +72,14 @@ export default function FilterBar({
         className={`relative flex h-10 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-[13.5px] font-semibold ${more || extra ? "border-[#8B1E0F] text-[#8B1E0F]" : "border-neutral-300 text-neutral-700"}`}
       >
         <SlidersHorizontal size={16} />
-        ფილტრი
+        {t("ფილტრი")}
         {extra > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#8B1E0F] px-1 text-[11px] font-bold text-white">{extra}</span>}
       </button>
     </div>
     <div className={`mt-2 space-y-3 rounded-2xl border border-neutral-200 bg-white p-3 shadow-sm ${more ? "block" : "hidden"}`}>
       {showClub && (
         <select value={values.club} onChange={(e) => go({ club: e.target.value })} className={`${sel} w-full`}>
-          <option value="">ყველა სტუდია</option>
+          <option value="">{t("ყველა სტუდია")}</option>
           {clubs.map((c) => (
             <option key={c.value} value={c.value}>{c.label}</option>
           ))}
@@ -85,31 +87,31 @@ export default function FilterBar({
       )}
       {showClub && (
         <select value={values.city} onChange={(e) => go({ city: e.target.value })} className={`${sel} w-full`}>
-          <option value="">ყველა ქალაქი</option>
+          <option value="">{t("ყველა ქალაქი")}</option>
           {cities.map((c) => (
             <option key={c} value={c}>{c}</option>
           ))}
         </select>
       )}
-      <ChipGroup label="კატეგორია" value={values.cat} onChange={(v) => go({ cat: v })} options={categories} />
+      <ChipGroup label={t("კატეგორია")} value={values.cat} onChange={(v) => go({ cat: v })} options={categories} />
       <ChipGroup
-        label="წყვილი / სოლო"
+        label={t("წყვილი / სოლო")}
         value={values.pair}
         onChange={(v) => go({ pair: v })}
         options={[
-          { value: "couple", label: "წყვილში" },
-          { value: "solo", label: "სოლო" },
+          { value: "couple", label: t("წყვილში") },
+          { value: "solo", label: t("სოლო") },
         ]}
       />
       <ChipGroup
-        label="დოკუმენტი"
+        label={t("დოკუმენტი")}
         value={values.docs}
         onChange={(v) => go({ docs: v })}
         options={[
-          { value: "none", label: "არ აქვს" },
-          { value: "unchecked", label: "არაა შემოწმებული" },
-          { value: "verified", label: "შემოწმებულია" },
-          { value: "mismatch", label: "არ ემთხვევა" },
+          { value: "none", label: t("არ აქვს") },
+          { value: "unchecked", label: t("არაა შემოწმებული") },
+          { value: "verified", label: t("შემოწმებულია") },
+          { value: "mismatch", label: t("არ ემთხვევა") },
         ]}
       />
       {active && (
@@ -121,7 +123,7 @@ export default function FilterBar({
           }}
           className="inline-flex h-10 items-center gap-1 rounded-xl px-3 text-[13px] font-semibold text-[#8B1E0F] hover:bg-[#8B1E0F]/10"
         >
-          <X size={14} /> გასუფთავება
+          <X size={14} /> {t("გასუფთავება")}
         </button>
       )}
     </div>
@@ -131,6 +133,7 @@ export default function FilterBar({
 
 // One filter as a row of tappable chips (tap again to clear).
 function ChipGroup({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: Opt[] }) {
+  const t = useT();
   return (
     <div>
       <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-neutral-400">{label}</div>
@@ -140,7 +143,7 @@ function ChipGroup({ label, value, onChange, options }: { label: string; value: 
           onClick={() => onChange("")}
           className={`rounded-full px-3 py-1.5 text-[13px] font-semibold ${!value ? "bg-[#8B1E0F] text-white" : "border border-neutral-200 bg-white text-neutral-600"}`}
         >
-          ყველა
+          {t("ყველა")}
         </button>
         {options.map((o) => (
           <button

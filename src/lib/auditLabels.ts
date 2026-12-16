@@ -79,13 +79,14 @@ export const AUDIT_LABELS: Record<string, string> = {
 
 export const auditLabel = (code: string) => AUDIT_LABELS[code] ?? code;
 
-export function timeAgo(d: Date, now = new Date()) {
+export function timeAgo(d: Date, now = new Date(), lang: "ka" | "en" = "ka") {
+  const en = lang === "en";
   const m = Math.round((+now - +d) / 60000);
-  if (m < 1) return "ახლახან";
-  if (m < 60) return `${m} წთ წინ`;
+  if (m < 1) return en ? "just now" : "ახლახან";
+  if (m < 60) return en ? `${m} min ago` : `${m} წთ წინ`;
   const h = Math.round(m / 60);
-  if (h < 24) return `${h} სთ წინ`;
+  if (h < 24) return en ? `${h} h ago` : `${h} სთ წინ`;
   const days = Math.round(h / 24);
-  if (days < 30) return `${days} დღის წინ`;
-  return d.toLocaleDateString("ka-GE");
+  if (days < 30) return en ? `${days} day${days === 1 ? "" : "s"} ago` : `${days} დღის წინ`;
+  return d.toLocaleDateString(en ? "en-GB" : "ka-GE");
 }

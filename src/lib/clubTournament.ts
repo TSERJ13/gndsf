@@ -24,7 +24,7 @@ export function verifyClubShare(code: string): { competitionId: string; clubId: 
 
 const fmtDay = (d: Date, opts: Intl.DateTimeFormatOptions, lang: "ka" | "en" = "ka") => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "ka-GE", { ...opts, timeZone: "UTC" }).format(d);
 export const dayLong = (d: Date, lang: "ka" | "en" = "ka") => fmtDay(d, { weekday: "long", day: "numeric", month: "long" }, lang);
-export const dayShort = (d: Date) => fmtDay(d, { day: "numeric", month: "long" });
+export const dayShort = (d: Date, lang: "ka" | "en" = "ka") => fmtDay(d, { day: "numeric", month: "long" }, lang);
 
 type Reg = Awaited<ReturnType<typeof loadRegs>>[number];
 function loadRegs(where: { competitionId: string; clubId?: string; athleteId?: string | null; partnerId?: string | null }) {
@@ -146,13 +146,13 @@ async function buildClubTournament(comp: Comp, clubId: string, origin: string) {
 export type ClubTournament = Awaited<ReturnType<typeof loadClubTournaments>>[number];
 
 // Money in (fees athletes brought) and out (paid to organizers), newest first.
-export async function loadClubLedger(clubId: string, limit?: number) {
+export async function loadClubLedger(clubId: string, limit?: number, lang: "ka" | "en" = "ka") {
   const [regs, pays] = await Promise.all([
     db.compRegistration.findMany({
       where: { clubId, OR: [{ paid: true }, { partnerPaid: true }] },
-      include: { athlete: true, partner: true, competition: { select: { name: true, currency: true } } },
+      include: { athlete: true, partner: true, competition: { select: { name: true, nameEn: true, currency: true } } },
     }),
-    db.compPayment.findMany({ where: { clubId }, include: { competition: { select: { name: true, currency: true } } } }),
+    db.compPayment.findMany({ where: { clubId }, include: { competition: { select: { name: true, nameEn: true, currency: true } } } }),
   ]);
   type Item = { key: string; at: Date; label: string; comp: string; amount: number; cur: string; dir: "in" | "out"; note?: string };
   const groups = new Map<string, Item>();
@@ -167,16 +167,16 @@ export async function loadClubLedger(clubId: string, limit?: number) {
     const fee = r.fee ?? 0;
     const cur = currencySign(r.competition.currency);
     const half = r.partnerId ? fee / 2 : fee;
-    if (r.paid) add(r.competitionId, r.athleteId ?? r.id, r.partnerId ? nm(r.athlete) : entryName(r), r.paidAt ?? r.createdAt, half, r.competition.name, cur);
-    if (r.partnerId && r.partnerPaid) add(r.competitionId, r.partnerId, nm(r.partner), r.partnerPaidAt ?? r.createdAt, half, r.competition.name, cur);
+    if (r.paid) add(r.competitionId, r.athleteId ?? r.id, r.partnerId ? nm(r.athlete) : entryName(r), r.paidAt ?? r.createdAt, half, (lang === "en" && r.competition.nameEn) || r.competition.name, cur);
+    if (r.partnerId && r.partnerPaid) add(r.competitionId, r.partnerId, nm(r.partner), r.partnerPaidAt ?? r.createdAt, half, (lang === "en" && r.competition.nameEn) || r.competition.name, cur);
   }
   const items: Item[] = [
     ...groups.values(),
     ...pays.map((p) => ({
       key: p.id,
       at: p.paidAt,
-      label: `ორგანიზატორს · ${p.method === "TRANSFER" ? "გადარიცხვა" : "ნაღდი"}`,
-      comp: p.competition.name,
+      label: lang === "en" ? `To organizer · ${p.method === "TRANSFER" ? "Bank transfer" : "Cash"}` : `ორგანიზატორს · ${p.method === "TRANSFER" ? "გადარიცხვა" : "ნაღდი"}`,
+      comp: (lang === "en" && p.competition.nameEn) || p.competition.name,
       amount: p.amount,
       cur: currencySign(p.competition.currency),
       dir: "out" as const,

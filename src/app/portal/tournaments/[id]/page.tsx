@@ -13,13 +13,15 @@ import { PeoplePicker, type Person } from "./PeoplePicker";
 import { CategoryPicker } from "./CategoryPicker";
 import CollectSheet, { type Payer } from "./CollectSheet";
 import { HubNav, HubPanel, HubTabs } from "./HubTabs";
+import { getT } from "@/lib/i18n/server";
 
-function StepTitle({ n, icon, title }: { n: number; icon: React.ReactNode; title: string }) {
+async function StepTitle({ n, icon, title }: { n: number; icon: React.ReactNode; title: string }) {
+  const t = await getT();
   return (
     <div className="flex items-center gap-2.5">
       <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#8B1E0F]/10 text-[#8B1E0F]">{icon}</span>
       <div>
-        <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#8B1E0F]">ნაბიჯი {n}</div>
+        <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#8B1E0F]">{t("ნაბიჯი")} {n}</div>
         <h2 className="text-[16px] font-bold leading-tight text-neutral-900">{title}</h2>
       </div>
     </div>
@@ -44,7 +46,7 @@ function Avatar({ name, photos = [] }: { name: string; photos?: (string | null |
   );
 }
 
-const dayLabel = (d: Date) => new Intl.DateTimeFormat("ka-GE", { day: "numeric", month: "long", timeZone: "UTC" }).format(d);
+const dayLabel = (d: Date, lang: "ka" | "en" = "ka") => new Intl.DateTimeFormat((lang === "en" ? "en-GB" : "ka-GE"), { day: "numeric", month: "long", timeZone: "UTC" }).format(d);
 
 export const dynamic = "force-dynamic";
 
@@ -65,6 +67,7 @@ export default async function ClubTournament({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ who?: string; ok?: string; error?: string; tab?: string }>;
 }) {
+  const t = await getT();
   const user = await requireUser();
   if (user.role !== "CLUB_MANAGER" || !user.clubId) redirect("/portal/competitions");
   const clubId = user.clubId;
@@ -140,7 +143,7 @@ export default async function ClubTournament({
         key: `X:${a.id}`,
         kind: "couple" as const,
         name: `${a.firstName} ${a.lastName}`,
-        sub: `${a.birthDate.getUTCFullYear()} · დასაწყვილებელი`,
+        sub: `${a.birthDate.getUTCFullYear()} · ${t("დასაწყვილებელი")}`,
         photos: [a.photoUrl],
         count: 0,
         disabled: true,
@@ -166,31 +169,31 @@ export default async function ClubTournament({
   const payers: Payer[] = byPerson.flatMap(({ athleteId, partnerId, list }): Payer[] => {
     const first = list[0];
     const sum = list.reduce((s, r) => s + (r.fee ?? 0), 0);
-    const cats = `${list.length} კატეგორია`;
+    const cats = `${list.length} ${t("კატეგორია")}`;
     if (!first.partner) return [{ key: `${athleteId}||athlete`, athleteId, partnerId: null, side: "athlete" as const, name: nm(first.athlete), sub: cats, amount: sum, done: list.every((r) => r.paid) }];
     return [
-      { key: `${athleteId}|${partnerId}|athlete`, athleteId, partnerId, side: "athlete" as const, name: nm(first.athlete), sub: `წყვილი: ${nm(first.partner)} · ${cats}`, amount: sum / 2, done: list.every((r) => r.paid) },
-      { key: `${athleteId}|${partnerId}|partner`, athleteId, partnerId, side: "partner" as const, name: nm(first.partner), sub: `წყვილი: ${nm(first.athlete)} · ${cats}`, amount: sum / 2, done: list.every((r) => r.partnerPaid) },
+      { key: `${athleteId}|${partnerId}|athlete`, athleteId, partnerId, side: "athlete" as const, name: nm(first.athlete), sub: `${t("წყვილი")}: ${nm(first.partner)} · ${cats}`, amount: sum / 2, done: list.every((r) => r.paid) },
+      { key: `${athleteId}|${partnerId}|partner`, athleteId, partnerId, side: "partner" as const, name: nm(first.partner), sub: `${t("წყვილი")}: ${nm(first.athlete)} · ${cats}`, amount: sum / 2, done: list.every((r) => r.partnerPaid) },
     ];
   });
   const total = mine.reduce((s, r) => s + (r.fee ?? 0), 0);
   const collected = mine.reduce((s, r) => s + collectedOf(r), 0);
-  const cardData = mine.length ? await loadClubTournament(id, clubId, "https://gndsf.ge").then((x) => (x ? toCardData(x) : null)) : null;
+  const cardData = mine.length ? await loadClubTournament(id, clubId, "https://gndsf.ge").then((x) => (x ? toCardData(x, t.lang) : null)) : null;
   const hasResults = !!cardData?.results.length;
   const TABS = [
-    ...(open ? [{ key: "reg", label: "დამატება" }] : []),
-    { key: "money", label: "თანხები" },
-    { key: "schedule", label: "გრაფიკი" },
-    ...(hasResults ? [{ key: "results", label: "შედეგები" }] : []),
+    ...(open ? [{ key: "reg", label: t("დამატება") }] : []),
+    { key: "money", label: t("თანხები") },
+    { key: "schedule", label: t("გრაფიკი") },
+    ...(hasResults ? [{ key: "results", label: t("შედეგები") }] : []),
   ];
-  const tab = TABS.some((t) => t.key === tabParam) ? tabParam! : who ? "reg" : open && !mine.length ? "reg" : hasResults ? "results" : open ? "reg" : "money";
+  const tab = TABS.some((tx) => tx.key === tabParam) ? tabParam! : who ? "reg" : open && !mine.length ? "reg" : hasResults ? "results" : open ? "reg" : "money";
   const payments = await db.compPayment.findMany({ where: { competitionId: id, clubId }, orderBy: { paidAt: "asc" } });
   const handed = payments.reduce((s, p) => s + p.amount, 0);
-  const fmtShort = (d: Date) => new Intl.DateTimeFormat("ka-GE", { day: "numeric", month: "short", timeZone: "Asia/Tbilisi" }).format(d);
+  const fmtShort = (d: Date) => new Intl.DateTimeFormat((t.lang === "en" ? "en-GB" : "ka-GE"), { day: "numeric", month: "short", timeZone: "Asia/Tbilisi" }).format(d);
 
   return (
     <div className="space-y-6">
-      <Link href="/portal/tournaments" className="inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-900"><ChevronLeft size={16} />ტურნირები</Link>
+      <Link href="/portal/tournaments" className="inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-900"><ChevronLeft size={16} />{t("ტურნირები")}</Link>
 
       <header className="relative -mt-3 overflow-hidden rounded-3xl bg-gradient-to-br from-[#8B1E0F] via-[#6e160b] to-[#3a0b05] p-5 text-white shadow-lg md:p-7">
         <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/[0.06]" />
@@ -198,19 +201,19 @@ export default async function ClubTournament({
         <div className="relative">
           <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider ${open ? "bg-green-400/20 text-green-100" : "bg-white/15 text-white/80"}`}>
             <span className={`h-1.5 w-1.5 rounded-full ${open ? "bg-green-300" : "bg-white/60"}`} />
-            {open ? "რეგისტრაცია ღიაა" : "რეგისტრაცია დახურულია"}
+            {open ? t("რეგისტრაცია ღიაა") : t("რეგისტრაცია დახურულია")}
           </span>
-          <h1 className="mt-3 text-[24px] font-bold leading-tight md:text-[30px]">{comp.name}</h1>
+          <h1 className="mt-3 text-[24px] font-bold leading-tight md:text-[30px]">{(t.lang === "en" && comp.nameEn) || comp.name}</h1>
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-white/80">
-            <span className="inline-flex items-center gap-1.5"><CalendarDays size={14} />{fmtDate(comp.startDate)}</span>
-            <span className="inline-flex items-center gap-1.5"><MapPin size={14} />{comp.city}{comp.venue ? ` · ${comp.venue}` : ""}</span>
-            {comp.registrationDeadline && <span className="inline-flex items-center gap-1.5"><Clock size={14} />ვადა: {fmtDate(comp.registrationDeadline)}</span>}
+            <span className="inline-flex items-center gap-1.5"><CalendarDays size={14} />{fmtDate(comp.startDate, t.lang)}</span>
+            <span className="inline-flex items-center gap-1.5"><MapPin size={14} />{t(comp.city)}{comp.venue ? ` · ${comp.venue}` : ""}</span>
+            {comp.registrationDeadline && <span className="inline-flex items-center gap-1.5"><Clock size={14} />{t("ვადა:")} {fmtDate(comp.registrationDeadline, t.lang)}</span>}
           </div>
           <div className="mt-4 grid grid-cols-3 gap-2">
             {[
-              ["რეგისტრაცია", String(mine.length)],
-              ["ჯამი", `${total}${cur}`],
-              ["შეგროვებული", `${collected}${cur}`],
+              [t("რეგისტრაცია"), String(mine.length)],
+              [t("ჯამი"), `${total}${cur}`],
+              [t("შეგროვებული"), `${collected}${cur}`],
             ].map(([l, v]) => (
               <div key={l} className="rounded-xl bg-white/10 px-3 py-2.5 backdrop-blur-sm">
                 <div className="text-[18px] font-bold leading-none tabular-nums">{v}</div>
@@ -221,8 +224,8 @@ export default async function ClubTournament({
         </div>
       </header>
 
-      {ok && <p className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800"><CircleCheck size={18} className="shrink-0" />{ok === "removed" ? "რეგისტრაცია წაიშალა." : `დარეგისტრირდა ${ok} კატეგორიაში.`}</p>}
-      {error && <p className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"><CircleAlert size={18} className="shrink-0" />{ERR[error] ?? "შეცდომა."}</p>}
+      {ok && <p className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800"><CircleCheck size={18} className="shrink-0" />{ok === "removed" ? t("რეგისტრაცია წაიშალა.") : `${t("დარეგისტრირდა")} ${ok} ${t("კატეგორიაში")}.`}</p>}
+      {error && <p className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"><CircleAlert size={18} className="shrink-0" />{t(ERR[error] ?? "შეცდომა.")}</p>}
 
       <HubTabs initial={tab}>
       <HubNav tabs={TABS} />
@@ -231,7 +234,7 @@ export default async function ClubTournament({
       {open && (
         <>
           <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm md:p-5">
-            <StepTitle n={1} icon={<UsersRound size={18} />} title="ვის არეგისტრირებთ?" />
+            <StepTitle n={1} icon={<UsersRound size={18} />} title={t("ვის არეგისტრირებთ?")} />
             <div className="mt-3">
               <PeoplePicker people={people} selected={who} />
             </div>
@@ -239,16 +242,16 @@ export default async function ClubTournament({
 
           {selBirth != null && (
             <section id="cats" className="scroll-mt-24 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm md:p-5">
-              <StepTitle n={2} icon={<ListChecks size={18} />} title="კატეგორიები" />
+              <StepTitle n={2} icon={<ListChecks size={18} />} title={t("კატეგორიები")} />
               <div className="mt-3 flex items-center gap-3 rounded-xl bg-neutral-50 px-3 py-2.5">
                 <Avatar name={selName} photos={selA ? [selA.photoUrl] : selP ? [selP.leader.photoUrl, selP.follower.photoUrl] : []} />
                 <div className="min-w-0">
                   <div className="truncate text-[14px] font-semibold text-neutral-900">{selName}</div>
-                  <div className="text-xs text-neutral-500">{selP ? "უფროსი პარტნიორი" : "დაბადების წელი"} {selBirth} · მხოლოდ შესაბამისი კატეგორიები</div>
+                  <div className="text-xs text-neutral-500">{selP ? t("უფროსი პარტნიორი") : t("დაბადების წელი")} {selBirth} {t("· მხოლოდ შესაბამისი კატეგორიები")}</div>
                 </div>
               </div>
               {options.length === 0 ? (
-                <p className="mt-4 rounded-xl bg-neutral-50 p-4 text-center text-sm text-neutral-500">ამ ასაკისთვის კატეგორია არ არის.</p>
+                <p className="mt-4 rounded-xl bg-neutral-50 p-4 text-center text-sm text-neutral-500">{t("ამ ასაკისთვის კატეგორია არ არის.")}</p>
               ) : (
                 <form action={registerEntries} className="mt-4">
                   <input type="hidden" name="competitionId" value={comp.id} />
@@ -263,7 +266,7 @@ export default async function ClubTournament({
                       format: c.format,
                       fee: c.fee,
                       done: already.has(c.id),
-                      meta: [c.dances, c.day ? dayLabel(c.day) : "", c.startTime ?? ""].filter(Boolean).join(" · "),
+                      meta: [c.dances, c.day ? dayLabel(c.day, t.lang) : "", c.startTime ?? ""].filter(Boolean).join(" · "),
                     }))}
                     duoPartners={athletes.filter((a) => a.id !== selA?.id).map((a) => ({ id: a.id, name: `${a.lastName} ${a.firstName} · ${a.birthDate.getUTCFullYear()}` }))}
                   />
@@ -278,10 +281,10 @@ export default async function ClubTournament({
       <HubPanel name="money">
       {mine.length > 0 && (
         <section id="money" className="scroll-mt-24 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm md:p-5">
-          <h2 className="flex items-center gap-2 text-[16px] font-bold text-neutral-900"><Wallet size={19} className="text-[#8B1E0F]" />თანხები</h2>
+          <h2 className="flex items-center gap-2 text-[16px] font-bold text-neutral-900"><Wallet size={19} className="text-[#8B1E0F]" />{t("თანხები")}</h2>
           <div className="mt-3">
             <div className="flex justify-between text-xs text-neutral-500">
-              <span>შეგროვებული ათლეტებისგან</span>
+              <span>{t("შეგროვებული ათლეტებისგან")}</span>
               <span className="tabular-nums"><b className="text-neutral-900">{collected}</b> / {total}{cur}</span>
             </div>
             <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-neutral-100">
@@ -290,9 +293,9 @@ export default async function ClubTournament({
           </div>
           <div className="mt-4 grid grid-cols-3 gap-2 text-center">
             {[
-              ["ჯამი", total, "text-neutral-900"],
-              ["ორგანიზატორს გადაეცა", handed, "text-green-700"],
-              ["გადასაცემი", total - handed, total - handed > 0 ? "text-[#8B1E0F]" : "text-neutral-400"],
+              [t("ჯამი"), total, "text-neutral-900"],
+              [t("ორგანიზატორს გადაეცა"), handed, "text-green-700"],
+              [t("გადასაცემი"), total - handed, total - handed > 0 ? "text-[#8B1E0F]" : "text-neutral-400"],
             ].map(([l, v, cls]) => (
               <div key={String(l)} className="rounded-xl bg-neutral-50 px-2 py-2.5">
                 <div className={`text-[17px] font-bold tabular-nums ${cls}`}>{v}{cur}</div>
@@ -305,13 +308,13 @@ export default async function ClubTournament({
               {payments.map((p) => (
                 <div key={p.id} className="flex items-center gap-3 px-3 py-2 text-sm">
                   <Banknote size={16} className="shrink-0 text-green-700" />
-                  <span className="flex-1 text-neutral-700">{fmtShort(p.paidAt)} · {p.method === "TRANSFER" ? "გადარიცხვა" : "ნაღდი"}{p.note ? ` · ${p.note}` : ""}</span>
+                  <span className="flex-1 text-neutral-700">{fmtShort(p.paidAt)} · {p.method === "TRANSFER" ? t("გადარიცხვა") : t("ნაღდი")}{p.note ? ` · ${p.note}` : ""}</span>
                   <b className="tabular-nums">{p.amount}{cur}</b>
                 </div>
               ))}
             </div>
           )}
-          <p className="mt-3 text-[11px] text-neutral-400">როცა ათლეტი თანხას მოიტანს, მონიშნეთ ღილაკით „ვინ მოიტანა თანხა“. ორგანიზატორისთვის გადაცემულ თანხას ორგანიზატორი ჩაწერს.</p>
+          <p className="mt-3 text-[11px] text-neutral-400">{t("როცა ათლეტი თანხას მოიტანს, მონიშნეთ ღილაკით „ვინ მოიტანა თანხა“. ორგანიზატორისთვის გადაცემულ თანხას ორგანიზატორი ჩაწერს.")}</p>
         </section>
       )}
 
@@ -320,7 +323,7 @@ export default async function ClubTournament({
       {(
       <section>
         <div className="flex flex-wrap items-end justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-lg font-bold text-neutral-900"><ClipboardList size={20} className="text-[#8B1E0F]" />კლუბის რეგისტრაციები <span className="text-neutral-400">({mine.length})</span></h2>
+          <h2 className="flex items-center gap-2 text-lg font-bold text-neutral-900"><ClipboardList size={20} className="text-[#8B1E0F]" />{t("კლუბის რეგისტრაციები")} <span className="text-neutral-400">({mine.length})</span></h2>
           {mine.length > 0 && (
             <div className="flex gap-2">
               <a href={`/portal/competitions/${comp.id}/report?inline=1`} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#8B1E0F] shadow-sm"><FileText size={15} />PDF</a>
@@ -331,7 +334,7 @@ export default async function ClubTournament({
         {mine.length === 0 ? (
           <div className="mt-3 rounded-2xl border border-dashed border-neutral-300 bg-white/60 px-6 py-8 text-center">
             <ClipboardList size={26} className="mx-auto text-neutral-300" />
-            <p className="mt-2 text-sm text-neutral-500">ჯერ რეგისტრაცია არ არის.</p>
+            <p className="mt-2 text-sm text-neutral-500">{t("ჯერ რეგისტრაცია არ არის.")}</p>
           </div>
         ) : (
           <div className="mt-3 space-y-3">
@@ -344,7 +347,7 @@ export default async function ClubTournament({
                     { key: "athlete", name: first.athlete ? `${first.athlete.firstName} ${first.athlete.lastName}` : name, done: list.every((r) => r.paid), amount: sum / 2 },
                     { key: "partner", name: `${partner.firstName} ${partner.lastName}`, done: list.every((r) => r.partnerPaid), amount: sum / 2 },
                   ]
-                : [{ key: "athlete", name: "საფასური", done: list.every((r) => r.paid), amount: sum }];
+                : [{ key: "athlete", name: t("საფასური"), done: list.every((r) => r.paid), amount: sum }];
               const all = sides.every((x) => x.done);
               return (
               <div key={key} className={`overflow-hidden rounded-2xl border bg-white shadow-sm ${all ? "border-green-200" : "border-neutral-200"}`}>
@@ -352,10 +355,10 @@ export default async function ClubTournament({
                   <Avatar name={name} photos={photos} />
                   <span className="min-w-0 flex-1">
                     <span className="block text-[14px] font-semibold leading-snug text-neutral-900">{name}</span>
-                    <span className="block text-xs text-neutral-500">{list.length} კატეგორია · <b className="tabular-nums text-neutral-800">{list.reduce((s, r) => s + (r.fee ?? 0), 0)}{cur}</b></span>
+                    <span className="block text-xs text-neutral-500">{list.length} {t("კატეგორია ·")} <b className="tabular-nums text-neutral-800">{list.reduce((s, r) => s + (r.fee ?? 0), 0)}{cur}</b></span>
                   </span>
                   <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11.5px] font-bold ${all ? "bg-green-50 text-green-700" : sides.some((x) => x.done) ? "bg-amber-50 text-amber-800" : "bg-neutral-100 text-neutral-500"}`}>
-                    {all ? "მოიტანა" : sides.some((x) => x.done) ? "ნაწილობრივ" : "არ მოუტანია"}
+                    {all ? t("მოიტანა") : sides.some((x) => x.done) ? t("ნაწილობრივ") : t("არ მოუტანია")}
                   </span>
                 </div>
                 <div className="divide-y divide-neutral-100">
@@ -369,7 +372,7 @@ export default async function ClubTournament({
                       {open ? (
                         <form action={removeEntry} className="shrink-0">
                           <input type="hidden" name="regId" value={r.id} />
-                          <button aria-label="წაშლა" className="flex h-8 w-8 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-red-50 hover:text-red-700"><Trash2 size={16} /></button>
+                          <button aria-label={t("წაშლა")} className="flex h-8 w-8 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-red-50 hover:text-red-700"><Trash2 size={16} /></button>
                         </form>
                       ) : null}
                     </div>
@@ -386,7 +389,7 @@ export default async function ClubTournament({
       </HubPanel>
 
       <HubPanel name="schedule">
-      {(cardData ? <TournamentSchedule d={cardData} /> : <p className="rounded-2xl border border-dashed border-neutral-300 bg-white/60 p-8 text-center text-sm text-neutral-500">ჯერ რეგისტრაცია არ არის.</p>)}
+      {(cardData ? <TournamentSchedule d={cardData} /> : <p className="rounded-2xl border border-dashed border-neutral-300 bg-white/60 p-8 text-center text-sm text-neutral-500">{t("ჯერ რეგისტრაცია არ არის.")}</p>)}
 
       </HubPanel>
 

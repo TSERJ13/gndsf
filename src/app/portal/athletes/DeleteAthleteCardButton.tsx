@@ -4,8 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { deleteAthlete } from "./[id]/actions";
+import { useT } from "@/lib/i18n/client";
 
 export default function DeleteAthleteCardButton({ athleteId }: { athleteId: string }) {
+  const t = useT();
   const [isOpen, setIsOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const router = useRouter();
@@ -19,7 +21,7 @@ export default function DeleteAthleteCardButton({ athleteId }: { athleteId: stri
       setIsOpen(false);
       router.refresh();
     } else {
-      alert(res.error || "წაშლა ვერ მოხერხდა");
+      alert(t(res.error || "წაშლა ვერ მოხერხდა"));
       setIsDeleting(false);
       setIsOpen(false);
     }
@@ -42,7 +44,7 @@ export default function DeleteAthleteCardButton({ athleteId }: { athleteId: stri
       <button
         onClick={handleOpen}
         className="rounded-md p-2 text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-600"
-        title="სპორტსმენის წაშლა"
+        title={t("სპორტსმენის წაშლა")}
       >
         <Trash2 className="w-4 h-4" />
       </button>
@@ -57,10 +59,10 @@ export default function DeleteAthleteCardButton({ athleteId }: { athleteId: stri
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-lg font-bold text-gray-900 mb-2">
-              ნამდვილად გსურთ სპორტსმენის წაშლა?
+              {t("ნამდვილად გსურთ სპორტსმენის წაშლა?")}
             </h3>
             <p className="text-sm text-gray-500 mb-6">
-              ეს ქმედება შეუქცევადია. თუ სპორტსმენი ფიქსირდება ტურნირებზე, წაშლა შეიზღუდება.
+              {t("ეს ქმედება შეუქცევადია. თუ სპორტსმენი ფიქსირდება ტურნირებზე, წაშლა შეიზღუდება.")}
             </p>
             
             <div className="flex justify-end gap-3">
@@ -69,14 +71,14 @@ export default function DeleteAthleteCardButton({ athleteId }: { athleteId: stri
                 className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
                 disabled={isDeleting}
               >
-                გაუქმება
+                {t("გაუქმება")}
               </button>
               <button
                 onClick={handleDelete}
                 className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2"
                 disabled={isDeleting}
               >
-                {isDeleting ? "იშლება..." : "დიახ, წაშლა"}
+                {isDeleting ? t("იშლება...") : t("დიახ, წაშლა")}
               </button>
             </div>
           </div>
