@@ -12,6 +12,7 @@ import { Banknote, CalendarDays, Check, Wallet, FileSpreadsheet, FileText, Chevr
 import { PeoplePicker, type Person } from "./PeoplePicker";
 import { CategoryPicker } from "./CategoryPicker";
 import PaidToggle from "./PaidToggle";
+import { HubNav, HubPanel, HubTabs } from "./HubTabs";
 
 function StepTitle({ n, icon, title }: { n: number; icon: React.ReactNode; title: string }) {
   return (
@@ -212,20 +213,11 @@ export default async function ClubTournament({
       {ok && <p className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800"><CircleCheck size={18} className="shrink-0" />{ok === "removed" ? "რეგისტრაცია წაიშალა." : `დარეგისტრირდა ${ok} კატეგორიაში.`}</p>}
       {error && <p className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"><CircleAlert size={18} className="shrink-0" />{ERR[error] ?? "შეცდომა."}</p>}
 
-      <nav className="sticky top-2 z-20 flex gap-1 rounded-2xl border border-neutral-200 bg-white/95 p-1 shadow-sm backdrop-blur">
-        {TABS.map((t) => (
-          <Link
-            key={t.key}
-            href={`/portal/tournaments/${comp.id}?tab=${t.key}`}
-            scroll={false}
-            className={`min-w-0 flex-1 truncate rounded-xl px-2 py-2.5 text-center text-[13px] md:text-[14px] ${tab === t.key ? "bg-[#8B1E0F] font-bold text-white shadow-sm" : "font-semibold text-neutral-600 hover:bg-neutral-50"}`}
-          >
-            {t.label}
-          </Link>
-        ))}
-      </nav>
+      <HubTabs initial={tab}>
+      <HubNav tabs={TABS} />
 
-      {tab === "reg" && open && (
+      <HubPanel name="reg">
+      {open && (
         <>
           <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm md:p-5">
             <StepTitle n={1} icon={<UsersRound size={18} />} title="ვის არეგისტრირებთ?" />
@@ -270,8 +262,10 @@ export default async function ClubTournament({
           )}
         </>
       )}
+      </HubPanel>
 
-      {tab === "money" && mine.length > 0 && (
+      <HubPanel name="money">
+      {mine.length > 0 && (
         <section id="money" className="scroll-mt-24 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm md:p-5">
           <h2 className="flex items-center gap-2 text-[16px] font-bold text-neutral-900"><Wallet size={19} className="text-[#8B1E0F]" />თანხები</h2>
           <div className="mt-3">
@@ -310,7 +304,7 @@ export default async function ClubTournament({
         </section>
       )}
 
-      {tab === "money" && (
+      {(
       <section>
         <div className="flex flex-wrap items-end justify-between gap-2">
           <h2 className="flex items-center gap-2 text-lg font-bold text-neutral-900"><ClipboardList size={20} className="text-[#8B1E0F]" />კლუბის რეგისტრაციები <span className="text-neutral-400">({mine.length})</span></h2>
@@ -334,10 +328,10 @@ export default async function ClubTournament({
               const sum = list.reduce((s, r) => s + (r.fee ?? 0), 0);
               const sides = partner
                 ? [
-                    { key: "athlete", name: first.athlete ? first.athlete.firstName : name, done: list.every((r) => r.paid), amount: sum / 2 },
-                    { key: "partner", name: partner.firstName, done: list.every((r) => r.partnerPaid), amount: sum / 2 },
+                    { key: "athlete", name: first.athlete ? `${first.athlete.firstName} ${first.athlete.lastName}` : name, done: list.every((r) => r.paid), amount: sum / 2 },
+                    { key: "partner", name: `${partner.firstName} ${partner.lastName}`, done: list.every((r) => r.partnerPaid), amount: sum / 2 },
                   ]
-                : [{ key: "athlete", name: "თანხა", done: list.every((r) => r.paid), amount: sum }];
+                : [{ key: "athlete", name: "საფასური", done: list.every((r) => r.paid), amount: sum }];
               const all = sides.every((x) => x.done);
               return (
               <div key={key} className={`overflow-hidden rounded-2xl border bg-white shadow-sm ${all ? "border-green-200" : "border-neutral-200"}`}>
@@ -348,7 +342,7 @@ export default async function ClubTournament({
                     <span className="block text-xs text-neutral-500">{list.length} კატეგორია · <b className="tabular-nums text-neutral-800">{list.reduce((s, r) => s + (r.fee ?? 0), 0)}{cur}</b></span>
                   </span>
                 </div>
-                <div className={`grid gap-2 border-b border-neutral-100 px-4 py-3 ${partner ? "grid-cols-2" : "grid-cols-1"}`}>
+                <div className="divide-y divide-neutral-100 border-b border-neutral-100 bg-neutral-50/60">
                   {sides.map((side) => (
                     <PaidToggle key={side.key} competitionId={comp.id} athleteId={athleteId} partnerId={partnerId || null} side={side.key as "athlete" | "partner"} done={side.done} name={side.name} amount={`${side.amount}${cur}`} />
                   ))}
@@ -378,9 +372,15 @@ export default async function ClubTournament({
       </section>
       )}
 
-      {tab === "schedule" && (cardData ? <TournamentSchedule d={cardData} /> : <p className="rounded-2xl border border-dashed border-neutral-300 bg-white/60 p-8 text-center text-sm text-neutral-500">ჯერ რეგისტრაცია არ არის.</p>)}
+      </HubPanel>
 
-      {tab === "results" && cardData && (
+      <HubPanel name="schedule">
+      {(cardData ? <TournamentSchedule d={cardData} /> : <p className="rounded-2xl border border-dashed border-neutral-300 bg-white/60 p-8 text-center text-sm text-neutral-500">ჯერ რეგისტრაცია არ არის.</p>)}
+
+      </HubPanel>
+
+      <HubPanel name="results">
+      {cardData && (
         <section className="divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
           {cardData.results.map((r) => (
             <div key={r.id} className="flex items-center gap-3 px-4 py-3">
@@ -393,6 +393,8 @@ export default async function ClubTournament({
           ))}
         </section>
       )}
+      </HubPanel>
+      </HubTabs>
     </div>
   );
 }
