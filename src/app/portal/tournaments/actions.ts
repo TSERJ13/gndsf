@@ -120,3 +120,13 @@ export async function toggleCollected(formData: FormData) {
   revalidatePath("/portal");
   redirect(back(competitionId, "?tab=money"));
 }
+
+// Same as toggleCollected, for the in-place switch: no redirect, the page
+// data refreshes without reloading.
+export async function setCollected(competitionId: string, athleteId: string, partnerId: string | null, side: "athlete" | "partner", paid: boolean) {
+  const { clubId } = await clubManager();
+  const data = side === "partner" ? { partnerPaid: paid, partnerPaidAt: paid ? new Date() : null } : { paid, paidAt: paid ? new Date() : null };
+  await db.compRegistration.updateMany({ where: { competitionId, clubId, athleteId, partnerId: partnerId || null }, data });
+  revalidatePath(back(competitionId));
+  revalidatePath("/portal");
+}
