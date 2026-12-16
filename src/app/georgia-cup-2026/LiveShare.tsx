@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Link2, Mail, MoreHorizontal, Share2, X } from "lucide-react";
+import { Check, Link2, MoreHorizontal, Share2, X } from "lucide-react";
 
 const PAGE = "https://gndsf.ge/georgia-cup-2026";
 
@@ -13,15 +13,6 @@ const Wa = () => (
 );
 const Vb = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M11.9 2C7 2 3.6 3.8 3.2 9.6c-.2 3.3.4 6.3 3 7.9v3.3c0 .4.5.6.8.3l2.4-2.6c.9.1 1.7.1 2.6.1 4.9 0 8.4-1.8 8.8-7.6.4-6.3-2.8-9-8.9-9zm4.6 12.4c-.5.8-1.4 1.6-2.4 1.3-2.5-.8-5.4-3.7-6.2-6.2-.3-1 .5-1.9 1.3-2.4.4-.2.9-.1 1.1.2l.9 1.3c.2.3.2.8-.1 1.1l-.4.4c.4 1.4 1.7 2.7 3.1 3.1l.4-.4c.3-.3.8-.3 1.1-.1l1.3.9c.3.2.4.7.2 1.1z" /></svg>
-);
-const Tg = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M21.4 4.3 18.3 19c-.2 1-.8 1.3-1.7.8l-4.6-3.4-2.2 2.1c-.3.3-.5.5-1 .5l.3-4.7 8.6-7.8c.4-.3-.1-.5-.6-.2L6.5 13 2 11.6c-1-.3-1-1 .2-1.5l17.7-6.8c.8-.3 1.6.2 1.5 1z" /></svg>
-);
-const Xt = () => (
-  <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8L17.8 3zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5z" /></svg>
-);
-const In = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M6.9 8.8H3.6V20h3.3V8.8zM5.2 3.5a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8zM20.4 13.6c0-3-1.6-4.9-4.2-4.9-1.4 0-2.4.8-2.8 1.5V8.8h-3.2V20h3.3v-5.6c0-1.5.3-2.9 2.1-2.9 1.8 0 1.8 1.7 1.8 3V20h3.3l-.3-6.4z" /></svg>
 );
 
 // One share button; tapping it fans out every place the page can be shared to.
@@ -51,16 +42,24 @@ export default function LiveShare({ title }: { title: string }) {
   const u = encodeURIComponent(PAGE);
   const go = (href: string) => window.open(href, "_blank", "noopener");
 
-  const items: { key: string; label: string; icon: React.ReactNode; color: string; run: () => void }[] = [
-    { key: "fb", label: "Facebook", icon: <Fb />, color: "#1877F2", run: () => go(`https://www.facebook.com/sharer/sharer.php?u=${u}`) },
-    { key: "wa", label: "WhatsApp", icon: <Wa />, color: "#25D366", run: () => go(`https://wa.me/?text=${u}`) },
-    { key: "vb", label: "Viber", icon: <Vb />, color: "#7360F2", run: () => (window.location.href = `viber://forward?text=${u}`) },
-    { key: "tg", label: "Telegram", icon: <Tg />, color: "#229ED9", run: () => go(`https://t.me/share/url?url=${u}`) },
-    { key: "x", label: "X", icon: <Xt />, color: "#000000", run: () => go(`https://x.com/intent/post?url=${u}`) },
-    { key: "in", label: "LinkedIn", icon: <In />, color: "#0A66C2", run: () => go(`https://www.linkedin.com/sharing/share-offsite/?url=${u}`) },
-    { key: "mail", label: "Email", icon: <Mail size={19} />, color: "#6b6b6b", run: () => (window.location.href = `mailto:?subject=${encodeURIComponent(title)}&body=${u}`) },
+  const items: { key: string; label: string; icon: React.ReactNode; run: () => void }[] = [
+    { key: "fb", label: "Facebook", icon: <Fb />, run: () => go(`https://www.facebook.com/sharer/sharer.php?u=${u}`) },
+    { key: "wa", label: "WhatsApp", icon: <Wa />, run: () => go(`https://wa.me/?text=${u}`) },
+    { key: "vb", label: "Viber", icon: <Vb />, run: () => (window.location.href = `viber://forward?text=${u}`) },
+    {
+      key: "copy",
+      label: copied ? "დაკოპირდა" : "ბმული",
+      icon: copied ? <Check size={19} className="text-green-400" /> : <Link2 size={19} />,
+      run: async () => {
+        try {
+          await navigator.clipboard.writeText(PAGE);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1600);
+        } catch {}
+      },
+    },
     ...(canNative
-      ? [{ key: "more", label: "სხვა", icon: <MoreHorizontal size={20} />, color: "#3f3f46", run: async () => { try { await navigator.share({ title, url: PAGE }); } catch {} } }]
+      ? [{ key: "more", label: "სხვა", icon: <MoreHorizontal size={20} />, run: async () => { try { await navigator.share({ title, url: PAGE }); } catch {} } }]
       : []),
   ];
 
@@ -80,46 +79,22 @@ export default function LiveShare({ title }: { title: string }) {
 
       <div className={`grid w-full transition-[grid-template-rows] duration-300 ease-out ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
         <div className="overflow-hidden">
-          <div className="mx-auto mt-5 max-w-[620px] rounded-3xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm md:p-5">
-            <div className="grid grid-cols-4 justify-items-center gap-y-4 sm:flex sm:flex-wrap sm:justify-center sm:gap-x-3">
-              {items.map((it, i) => (
-                <button
-                  key={it.key}
-                  type="button"
-                  tabIndex={open ? 0 : -1}
-                  onClick={it.run}
-                  style={{ transitionDelay: open ? `${i * 35}ms` : "0ms" }}
-                  className={`flex w-[68px] flex-col items-center gap-1.5 transition-all duration-300 ease-out ${open ? "translate-y-0 scale-100 opacity-100" : "translate-y-3 scale-75 opacity-0"}`}
-                >
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full text-white shadow-lg ring-1 ring-white/15 transition hover:scale-110" style={{ background: it.color }}>
-                    {it.icon}
-                  </span>
-                  <span className="text-[11px] text-white/70">{it.label}</span>
-                </button>
-              ))}
-            </div>
-            <div
-              style={{ transitionDelay: open ? `${items.length * 35}ms` : "0ms" }}
-              className={`mt-4 flex items-center gap-2 rounded-full border border-white/10 bg-black/40 py-1.5 pl-4 pr-1.5 transition-all duration-300 ${open ? "opacity-100" : "opacity-0"}`}
-            >
-              <Link2 size={15} className="flex-none text-[#e0b95f]" />
-              <span className="min-w-0 flex-1 truncate text-[13px] text-white/75">gndsf.ge/georgia-cup-2026</span>
+          <div className="flex flex-wrap justify-center gap-x-2 gap-y-3 pb-1 pt-5">
+            {items.map((it, i) => (
               <button
+                key={it.key}
                 type="button"
                 tabIndex={open ? 0 : -1}
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(PAGE);
-                    setCopied(true);
-                    setTimeout(() => setCopied(false), 1600);
-                  } catch {}
-                }}
-                className={`inline-flex h-9 flex-none items-center gap-1.5 rounded-full px-4 text-[13px] font-bold transition ${copied ? "bg-green-600 text-white" : "bg-[#e0b95f] text-[#2a1405] hover:brightness-110"}`}
+                onClick={it.run}
+                style={{ transitionDelay: open ? `${i * 40}ms` : "0ms" }}
+                className={`flex w-[64px] flex-col items-center gap-1.5 transition-all duration-300 ease-out ${open ? "translate-y-0 scale-100 opacity-100" : "translate-y-3 scale-75 opacity-0"}`}
               >
-                {copied ? <Check size={15} /> : null}
-                {copied ? "დაკოპირდა" : "კოპირება"}
+                <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-white/85 transition hover:bg-white/[0.12]">
+                  {it.icon}
+                </span>
+                <span className="text-[11px] text-white/55">{it.label}</span>
               </button>
-            </div>
+            ))}
           </div>
         </div>
       </div>
