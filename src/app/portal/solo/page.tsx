@@ -1,5 +1,6 @@
 import PageTitle from "@/components/portal/PageTitle";
 import BackLink from "@/components/portal/BackLink";
+import ListFilter from "@/components/portal/ListFilter";
 import { ChevronRight, HeartHandshake, User } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -17,9 +18,12 @@ export async function generateMetadata() {
 
 // Solo dancers = approved girls with no active partner. Boys dance in couples
 // only, so a boy without a partner is listed separately as "to be paired".
-export default async function SoloPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
+export default async function SoloPage({ searchParams }: { searchParams: Promise<{ show?: string; q?: string; club?: string }> }) {
   const t = await getT();
-  const boysTab = (await searchParams).show === "boys";
+  const sp = await searchParams;
+  const boysTab = sp.show === "boys";
+  const q = (sp.q ?? "").trim();
+  const clubQ = sp.club ?? "";
   const user = await requireUser();
   const scope = clubScope(user);
   if (!scope && !REGISTRY_ADMINS.includes(user.role)) redirect("/portal");
@@ -30,12 +34,20 @@ export default async function SoloPage({ searchParams }: { searchParams: Promise
       status: "APPROVED",
       asLeader: { none: { endDate: null } },
       asFollower: { none: { endDate: null } },
-      ...(scope ? { clubMemberships: { some: { clubId: scope.clubId, endDate: null } } } : {}),
+      ...(scope
+        ? { clubMemberships: { some: { clubId: scope.clubId, endDate: null } } }
+        : clubQ
+          ? { clubMemberships: { some: { clubId: clubQ, endDate: null } } }
+          : {}),
+      ...(q
+        ? { OR: [{ firstName: { contains: q, mode: "insensitive" as const } }, { lastName: { contains: q, mode: "insensitive" as const } }, { gid: { contains: q, mode: "insensitive" as const } }] }
+        : {}),
     },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
     take: 300,
     include: { clubMemberships: { where: { endDate: null }, include: { club: { select: { name: true, nameEn: true, nameLang: true } } }, take: 1 } },
   });
+  const filterClubs = scope ? [] : await db.club.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true, nameEn: true, nameLang: true } });
   const athletes = all.filter((a) => a.gender === "FEMALE");
   const boys = all.filter((a) => a.gender !== "FEMALE");
   const row = (a: (typeof all)[number]) => (
@@ -79,10 +91,13 @@ export default async function SoloPage({ searchParams }: { searchParams: Promise
         <Link replace scroll={false} href="/portal/solo" className={chip(!boysTab)}>{t("გოგონები")} <span className="tabular-nums opacity-70">{athletes.length}</span></Link>
         <Link replace scroll={false} href="/portal/solo?show=boys" className={chip(boysTab)}>{t("დასაწყვილებელი ბიჭები")} <span className="tabular-nums opacity-70">{boys.length}</span></Link>
       </nav>
+      <div className="mt-3">
+        <ListFilter placeholder={t("ძებნა: სახელი, GID…")} clubs={filterClubs.map((c) => ({ value: c.id, label: clubDisplay(c) ?? c.name }))} />
+      </div>
 
       <ul className="mt-4 divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
         {list.map(row)}
-        {list.length === 0 && <li className="py-12 text-center text-neutral-500">{boysTab ? t("დასაწყვილებელი ბიჭი არ არის.") : t("სოლო გოგონა არ არის.")}</li>}
+        {list.length === 0 && <li className="py-12 text-center text-neutral-500">{q || clubQ ? t("ვერაფერი მოიძებნა") : boysTab ? t("დასაწყვილებელი ბიჭი არ არის.") : t("სოლო გოგონა არ არის.")}</li>}
       </ul>
     </div>
   );

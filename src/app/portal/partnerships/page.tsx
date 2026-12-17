@@ -1,7 +1,9 @@
 import PageTitle from "@/components/portal/PageTitle";
 import Link from "next/link";
 import BackLink from "@/components/portal/BackLink";
-import { ChevronDown, HeartHandshake, Plus } from "lucide-react";
+import { Camera, ChevronDown, HeartHandshake, Plus, Unlink, UserRound } from "lucide-react";
+import ListFilter from "@/components/portal/ListFilter";
+import ConfirmButton from "@/components/portal/ConfirmButton";
 import { db } from "@/lib/db";
 import { requireUser, clubScope, can, REGISTRY_ADMINS } from "@/lib/rbac";
 import { redirect } from "next/navigation";
@@ -22,7 +24,7 @@ export async function generateMetadata() {
 export default async function AdminPartnerships({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; error?: string; show?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; show?: string; q?: string; club?: string }>;
 }) {
   const t = await getT();
   const user = await requireUser();
@@ -36,7 +38,7 @@ export default async function AdminPartnerships({
   const canManageAny = can(user, "PARTNERSHIP_MANAGE_ALL");
   const canManageOwnClub = can(user, "PARTNERSHIP_MANAGE_OWN_CLUB");
   const canManageCouples = canManageAny || canManageOwnClub;
-  const { ok, error, show } = await searchParams;
+  const { ok, error, show, q = "", club: clubQ = "" } = await searchParams;
   const showPast = show === "past";
 
   const clubFilter = scope ? {
@@ -55,7 +57,7 @@ export default async function AdminPartnerships({
     ? await db.club.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true } })
     : [];
 
-  const [active, past, freeMales, freeFemales] = await Promise.all([
+  const [activeAll, pastAll, freeMales, freeFemales, filterClubs] = await Promise.all([
     db.partnership.findMany({
       where: { endDate: null, ...clubFilter },
       include: { leader: true, follower: true, club: true, secondClub: true },
@@ -85,7 +87,15 @@ export default async function AdminPartnerships({
       },
       orderBy: { lastName: "asc" },
     }),
+    scope ? Promise.resolve([]) : db.club.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true, nameEn: true, nameLang: true } }),
   ]);
+  const needle = q.trim().toLowerCase();
+  const match = (p: { clubId?: string | null; secondClubId?: string | null; leader: { firstName: string; lastName: string; gid: string }; follower: { firstName: string; lastName: string; gid: string } }) =>
+    (!clubQ || p.clubId === clubQ || p.secondClubId === clubQ) &&
+    (!needle ||
+      [p.leader.firstName, p.leader.lastName, p.leader.gid, p.follower.firstName, p.follower.lastName, p.follower.gid].join(" ").toLowerCase().includes(needle));
+  const active = activeAll.filter(match);
+  const past = pastAll.filter(match);
 
   const input =
     "mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]";
@@ -100,7 +110,7 @@ export default async function AdminPartnerships({
       <div className="md:hidden"><BackLink /></div>
       <PageTitle
         icon={HeartHandshake}
-        count={active.length}
+        count={activeAll.length}
         subtitle={t("დაშლისას ისტორია ინახება.")}
         action={canManageCouples && (
           <a href="#new" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#8B1E0F] px-4 text-[14px] font-bold text-white hover:bg-[#741909]">
@@ -188,9 +198,12 @@ export default async function AdminPartnerships({
       )}
 
       <nav className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:px-0">
-        <Link replace scroll={false} href="/portal/partnerships" className={chip(!showPast)}>{t("მოქმედი")} <span className="tabular-nums opacity-70">{active.length}</span></Link>
-        <Link replace scroll={false} href="/portal/partnerships?show=past" className={chip(showPast)}>{t("დაშლილი")} <span className="tabular-nums opacity-70">{past.length}</span></Link>
+        <Link replace scroll={false} href={`/portal/partnerships${q || clubQ ? `?${new URLSearchParams({ ...(q ? { q } : {}), ...(clubQ ? { club: clubQ } : {}) })}` : ""}`} className={chip(!showPast)}>{t("მოქმედი")} <span className="tabular-nums opacity-70">{active.length}</span></Link>
+        <Link replace scroll={false} href={`/portal/partnerships?show=past${q ? `&q=${encodeURIComponent(q)}` : ""}${clubQ ? `&club=${clubQ}` : ""}`} className={chip(showPast)}>{t("დაშლილი")} <span className="tabular-nums opacity-70">{past.length}</span></Link>
       </nav>
+      <div className="mt-3">
+        <ListFilter placeholder={t("ძებნა: სახელი, GID…")} clubs={filterClubs.map((c) => ({ value: c.id, label: clubDisplay(c) ?? c.name }))} />
+      </div>
 
       {!showPast && (
         <ul className="mt-4 divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
@@ -207,25 +220,42 @@ export default async function AdminPartnerships({
                       {[clubDisplay(p.club), clubDisplay(p.secondClub)].filter(Boolean).join(" · ") || "—"} · {fmtDate(p.startDate, t.lang)}{t("-დან")}
                     </span>
                   </span>
-                  {canManageCouples && <ChevronDown size={18} className="shrink-0 text-neutral-400 transition-transform group-open:rotate-180" />}
+                  <ChevronDown size={18} className="shrink-0 text-neutral-400 transition-transform group-open:rotate-180" />
                 </summary>
-                {canManageCouples && (
-                  <div className="space-y-2 border-t border-neutral-100 bg-neutral-50/60 px-3 py-3 sm:px-4">
-                    <form action={uploadCouplePhoto} className="flex items-center gap-2">
-                      <input type="hidden" name="id" value={p.id} />
-                      <PhotoInput className="block w-full min-w-0 text-[12.5px] text-neutral-500 file:mr-2 file:h-9 file:rounded-lg file:border-0 file:bg-white file:px-3 file:text-[13px] file:font-semibold file:text-neutral-800 file:shadow-sm" />
-                      <button className="h-9 shrink-0 rounded-lg bg-neutral-900 px-3 text-[13px] font-semibold text-white">{t("შენახვა")}</button>
-                    </form>
-                    <form action={splitPartnership}>
-                      <input type="hidden" name="id" value={p.id} />
-                      <button className="h-10 w-full rounded-xl bg-red-50 text-[13px] font-semibold text-red-700">{t("წყვილის დაშლა")}</button>
-                    </form>
+                <div className="border-t border-neutral-100 bg-neutral-50/60 px-3 py-3 sm:px-4">
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {[p.leader, p.follower].map((a) => (
+                      <Link key={a.id} href={`/portal/athletes/${a.id}`} className="flex items-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-[13px] font-semibold text-neutral-800 hover:border-[#8B1E0F]/40">
+                        <UserRound size={15} className="text-[#8B1E0F]" />
+                        <span className="min-w-0 flex-1 truncate">{a.firstName} {a.lastName}</span>
+                        <span className="font-mono text-[11px] text-neutral-400">{a.gid}</span>
+                      </Link>
+                    ))}
                   </div>
-                )}
+                  {canManageCouples && (
+                    <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+                      <form action={uploadCouplePhoto} className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-neutral-200 bg-white p-1.5 pl-3">
+                        <input type="hidden" name="id" value={p.id} />
+                        <Camera size={15} className="shrink-0 text-neutral-400" />
+                        <PhotoInput className="block w-full min-w-0 text-[12.5px] text-neutral-500 file:mr-2 file:h-8 file:cursor-pointer file:rounded-lg file:border-0 file:bg-neutral-100 file:px-3 file:text-[12.5px] file:font-semibold file:text-neutral-800" />
+                        <button className="h-8 shrink-0 rounded-lg bg-[#8B1E0F] px-3 text-[12.5px] font-semibold text-white hover:bg-[#741909]">{t("ფოტოს შენახვა")}</button>
+                      </form>
+                      <form action={splitPartnership}>
+                        <input type="hidden" name="id" value={p.id} />
+                        <ConfirmButton
+                          message={t("დავშალო ეს წყვილი? ისტორია შეინახება.")}
+                          className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white px-4 text-[13px] font-semibold text-red-700 hover:bg-red-50 sm:w-auto"
+                        >
+                          <Unlink size={15} /> {t("წყვილის დაშლა")}
+                        </ConfirmButton>
+                      </form>
+                    </div>
+                  )}
+                </div>
               </details>
             </li>
           ))}
-          {active.length === 0 && <li className="py-12 text-center text-neutral-500">{t("წყვილი ჯერ არ არის.")}</li>}
+          {active.length === 0 && <li className="py-12 text-center text-neutral-500">{needle || clubQ ? t("ვერაფერი მოიძებნა") : t("წყვილი ჯერ არ არის.")}</li>}
         </ul>
       )}
 

@@ -1760,4 +1760,8 @@ export const EN: Record<string, string> = {
   "წავშალო ეს სიახლე? აღდგენა შეუძლებელია.": "Delete this news item? This cannot be undone.",
   "საიტისა და აპის სიახლეები — ქართულად და ინგლისურად.": "News for the site and app, in Georgian and English.",
   "ადმინისტრაცია": "Administration",
+  "ძებნა…": "Search…",
+  "ვერაფერი მოიძებნა": "Nothing found",
+  "ფოტოს შენახვა": "Save photo",
+  "დავშალო ეს წყვილი? ისტორია შეინახება.": "Split this couple? History is kept.",
 };
