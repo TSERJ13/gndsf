@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
 import { fmtDate } from "@/lib/labels";
 import { createEvent, deleteEvent, saveEventColors, updateEvent } from "./actions";
+import ConfirmButton from "@/components/portal/ConfirmButton";
 import { EVENT_KINDS, eventKind, type EventColors, type EventKind } from "@/lib/eventColors";
 import { getEventColors } from "@/lib/eventColorsDb";
 import { getT } from "@/lib/i18n/server";
@@ -99,9 +100,9 @@ export default async function AdminCalendar({
                   </a>
                   <form action={deleteEvent}>
                     <input type="hidden" name="id" value={e.id} />
-                    <button className="rounded border border-red-200 px-3 py-1 text-xs text-red-700 hover:bg-red-50">
+                    <ConfirmButton message={t("წავშალო ეს ივენთი?")} className="rounded-lg border border-red-200 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-50">
                       {t("წაშლა")}
-                    </button>
+                    </ConfirmButton>
                   </form>
                 </div>
               </div>

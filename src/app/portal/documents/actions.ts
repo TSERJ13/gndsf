@@ -61,3 +61,15 @@ export async function deleteDocument(formData: FormData) {
   refresh();
   redirect("/portal/documents?ok=deleted");
 }
+
+export async function updateDocument(formData: FormData) {
+  const user = await requireRole(REGISTRY_ADMINS);
+  const id = String(formData.get("id"));
+  const title = String(formData.get("title") ?? "").trim();
+  const category = String(formData.get("category") ?? "").trim() || "სხვა";
+  if (!title) redirect("/portal/documents?error=fields");
+  await db.document.update({ where: { id }, data: { title, category } });
+  await db.auditLog.create({ data: { userId: user.id, action: "DOCUMENT_UPDATE", entity: "Document", entityId: id, detail: title } });
+  refresh();
+  redirect("/portal/documents?ok=updated");
+}

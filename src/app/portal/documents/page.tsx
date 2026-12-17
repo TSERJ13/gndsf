@@ -1,10 +1,11 @@
 import Select from "@/components/Select";
 import PageTitle from "@/components/portal/PageTitle";
-import { FileText } from "lucide-react";
+import { FileText, ExternalLink, PencilLine, Trash2 } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
 import { fmtDate } from "@/lib/labels";
-import { uploadDocument, deleteDocument } from "./actions";
+import { uploadDocument, deleteDocument, updateDocument } from "./actions";
+import ConfirmButton from "@/components/portal/ConfirmButton";
 import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +33,7 @@ export default async function AdminDocuments({
       <PageTitle icon={FileText} subtitle={t("წესდება, რეგლამენტები, ფორმები — PDF ფაილები საჯარო გვერდისთვის.")}>{t("დოკუმენტები")}</PageTitle>
       {ok && (
         <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
-          {ok === "uploaded" ? t("დოკუმენტი აიტვირთა — უკვე ჩანს საიტზე.") : t("დოკუმენტი წაიშალა.")}
+          {ok === "uploaded" ? t("დოკუმენტი აიტვირთა — უკვე ჩანს საიტზე.") : ok === "updated" ? t("ცვლილებები შენახულია.") : t("დოკუმენტი წაიშალა.")}
         </p>
       )}
       {error && (
@@ -48,26 +49,50 @@ export default async function AdminDocuments({
       )}
 
       <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <ul className="h-fit divide-y divide-neutral-100 rounded-2xl border border-neutral-200 bg-white shadow-sm">
+        <ul className="h-fit divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
           {docs.map((d) => (
-            <li key={d.id} className="flex items-center justify-between gap-3 px-4 py-3">
-              <div>
-                <a href={d.fileUrl} target="_blank" className="text-sm font-medium hover:underline">
-                  {d.title}
-                </a>
-                <div className="mt-0.5 text-xs text-neutral-500">
-                  {d.category} · {fmtDate(d.createdAt, t.lang)}
+            <li key={d.id}>
+              <details className="group">
+                <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-neutral-50 [&::-webkit-details-marker]:hidden">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-[10.5px] font-black text-red-700">PDF</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14.5px] font-semibold text-neutral-900">{d.title}</span>
+                    <span className="mt-0.5 block text-[12px] text-neutral-500">{t(d.category)} · {fmtDate(d.createdAt, t.lang)}</span>
+                  </span>
+                  <a href={d.fileUrl} target="_blank" rel="noopener" title={t("გახსნა")} className="flex h-9 w-9 items-center justify-center rounded-lg text-neutral-400 hover:bg-neutral-100 hover:text-neutral-800">
+                    <ExternalLink size={16} />
+                  </a>
+                  <PencilLine size={16} className="text-neutral-400 group-open:text-[#8B1E0F]" />
+                </summary>
+                <div className="border-t border-neutral-100 bg-neutral-50/60 p-4">
+                  <form action={updateDocument} className="grid gap-3 sm:grid-cols-[1fr_200px_auto] sm:items-end">
+                    <input type="hidden" name="id" value={d.id} />
+                    <div>
+                      <label className={label}>{t("სათაური")}</label>
+                      <input name="title" defaultValue={d.title} required className={input} />
+                    </div>
+                    <div>
+                      <label className={label}>{t("კატეგორია")}</label>
+                      <Select name="category" defaultValue={d.category} className="mt-1">
+                        <option value="წესდება">{t("წესდება")}</option>
+                        <option value="რეგლამენტი">{t("რეგლამენტი")}</option>
+                        <option value="ფორმები">{t("ფორმები")}</option>
+                        <option value="სხვა">{t("სხვა")}</option>
+                      </Select>
+                    </div>
+                    <button className="h-10 rounded-xl bg-[#8B1E0F] px-5 text-sm font-semibold text-white hover:bg-[#741909]">{t("შენახვა")}</button>
+                  </form>
+                  <form action={deleteDocument} className="mt-3">
+                    <input type="hidden" name="id" value={d.id} />
+                    <ConfirmButton message={t("წავშალო ეს დოკუმენტი? აღდგენა შეუძლებელია.")} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 text-[13px] font-semibold text-red-700 hover:bg-red-50">
+                      <Trash2 size={14} /> {t("წაშლა")}
+                    </ConfirmButton>
+                  </form>
                 </div>
-              </div>
-              <form action={deleteDocument}>
-                <input type="hidden" name="id" value={d.id} />
-                <button className="rounded border border-red-200 px-3 py-1 text-xs text-red-700 hover:bg-red-50">
-                  {t("წაშლა")}
-                </button>
-              </form>
+              </details>
             </li>
           ))}
-          {docs.length === 0 && <li className="px-4 py-6 text-sm text-neutral-500">{t("დოკუმენტები არ არის.")}</li>}
+          {docs.length === 0 && <li className="px-4 py-10 text-center text-sm text-neutral-500">{t("დოკუმენტები არ არის.")}</li>}
         </ul>
 
         <form action={uploadDocument} className="h-fit rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">

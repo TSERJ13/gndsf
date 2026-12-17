@@ -1802,4 +1802,6 @@ export const EN: Record<string, string> = {
   "სახელი (EN)": "First name (EN)",
   "გვარი (EN)": "Last name (EN)",
   "ყველას ნახვა": "See all",
+  "წავშალო ეს დოკუმენტი? აღდგენა შეუძლებელია.": "Delete this document? This cannot be undone.",
+  "წავშალო სემინარი ყველა რეგისტრაციასთან ერთად? აღდგენა შეუძლებელია.": "Delete the seminar with all registrations? This cannot be undone.",
 };
