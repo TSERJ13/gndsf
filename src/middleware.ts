@@ -16,6 +16,12 @@ export default auth((req) => {
     headers.set("x-bare-shell", "1");
     return NextResponse.next({ request: { headers } });
   }
+  // Back office: its own app shell (no website footer; no website header on desktop)
+  if (path.startsWith("/portal")) {
+    const headers = new Headers(req.headers);
+    headers.set("x-portal-shell", "1");
+    return NextResponse.next({ request: { headers } });
+  }
   // Secret read-only seminar link: bare shell, never indexed
   if (path.startsWith("/share/") || path.startsWith("/schedule/") || path.startsWith("/seminar-calendar/")) {
     const headers = new Headers(req.headers);

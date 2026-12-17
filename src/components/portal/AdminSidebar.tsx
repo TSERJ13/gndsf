@@ -60,9 +60,9 @@ export default function AdminSidebar({
 
   return (
     <aside
-      className={`relative flex flex-col border-r border-neutral-200 bg-white transition-[width] duration-300 md:sticky md:top-[100px] md:h-[calc(100vh-100px)] lg:top-[190px] lg:h-[calc(100vh-190px)] ${c ? "w-[76px]" : "w-64"}`}
+      className={`relative flex flex-col border-r border-neutral-200 bg-white transition-[width] duration-300 md:sticky md:top-0 md:h-screen ${c ? "w-[76px]" : "w-64"}`}
     >
-      <div className={`flex h-16 items-center gap-2.5 border-b border-neutral-100 ${c ? "justify-center px-2" : "px-4"}`}>
+      <div className={`flex h-14 shrink-0 items-center gap-2.5 border-b border-neutral-100 ${c ? "justify-center px-2" : "px-4"}`}>
         <Image src="/brand/logo.png" alt="" width={30} height={30} className="shrink-0" />
         {!c && (
           <div className="min-w-0">
@@ -76,7 +76,7 @@ export default function AdminSidebar({
         type="button"
         onClick={() => setIsCollapsed(!c)}
         aria-label={c ? t("გაშლა") : t("დაკეცვა")}
-        className="absolute -right-3.5 top-[76px] z-10 flex h-7 w-7 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-500 shadow-sm hover:text-neutral-900"
+        className="absolute -right-3.5 top-[68px] z-10 flex h-7 w-7 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-500 shadow-sm hover:text-neutral-900"
       >
         <ChevronLeft size={15} className={`transition-transform ${c ? "rotate-180" : ""}`} />
       </button>
