@@ -30,7 +30,7 @@ export default async function WorkspacePage({
   const staff = !scope;
   const [competitions, events] = await Promise.all([
     db.competition.findMany({
-      where: staff ? {} : { isPublished: true },
+      where: staff ? {} : { OR: [{ isPublished: true }, { categories: { some: {} } }] },
       select: { id: true, name: true, nameEn: true, city: true, startDate: true, _count: { select: { registrations: scope ? { where: { clubId: scope.clubId } } : true } } },
       orderBy: { startDate: "asc" },
     }),
