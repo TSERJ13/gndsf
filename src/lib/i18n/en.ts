@@ -1801,4 +1801,5 @@ export const EN: Record<string, string> = {
   "როცა სტუდია დამტკიცებული სპორტსმენის სახელს, გვარს ან დაბადების თარიღს შეცვლის, მოთხოვნა აქ გამოჩნდება.": "When a studio changes an approved athlete's name or birth date, the request appears here.",
   "სახელი (EN)": "First name (EN)",
   "გვარი (EN)": "Last name (EN)",
+  "ყველას ნახვა": "See all",
 };

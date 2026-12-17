@@ -12,6 +12,7 @@ export type Transition = {
   name: string;
   photoUrl: string | null;
   clubName: string | null;
+  clubId: string | null;
   from: AgeCategory;
   to: AgeCategory;
   effectiveYear: number; // category applies from 1 Jan of this year
@@ -44,6 +45,7 @@ export async function upcomingTransitions(clubId: string | null): Promise<Transi
         name: `${a.firstName} ${a.lastName}`,
         photoUrl: a.photoUrl,
         clubName: clubDisplay(a.clubMemberships[0]?.club) ?? null,
+        clubId: a.clubMemberships[0]?.clubId ?? null,
         from,
         to,
         effectiveYear: year + 1,
