@@ -66,6 +66,14 @@ export default async function SoloPage({ searchParams }: { searchParams: Promise
         </span>
         <ChevronRight size={18} className="shrink-0 text-neutral-300" />
       </Link>
+      <Link
+        href={`/portal/partnerships?new=1&${a.gender === "FEMALE" ? "follower" : "leader"}=${a.id}`}
+        title={t("დაწყვილება")}
+        className="mr-1 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2.5 text-[12.5px] font-semibold text-[#8B1E0F] hover:border-[#8B1E0F]/40 sm:px-3"
+      >
+        <HeartHandshake size={15} />
+        <span className="hidden sm:inline">{t("დაწყვილება")}</span>
+      </Link>
       {canDelete && <DeleteAthleteCardButton athleteId={a.id} />}
     </li>
   );
@@ -80,12 +88,6 @@ export default async function SoloPage({ searchParams }: { searchParams: Promise
         icon={User}
         count={athletes.length}
         subtitle={boysTab ? t("ბიჭები მხოლოდ წყვილში ცეკვავენ — ტურნირამდე დააწყვილეთ.") : t("გოგონები, რომლებსაც ამჟამად წყვილი არ ჰყავთ.")}
-        action={
-          <Link href="/portal/partnerships#new" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-[#8B1E0F] bg-white px-3.5 text-[14px] font-bold text-[#8B1E0F] hover:bg-[#8B1E0F]/5">
-            <HeartHandshake size={17} />
-            {t("დაწყვილება")}
-          </Link>
-        }
       >
         {t("სოლო")}
       </PageTitle>

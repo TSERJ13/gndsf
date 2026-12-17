@@ -1848,4 +1848,10 @@ export const EN: Record<string, string> = {
   "წავშალო ეს წყვილი? თუ შეჯიბრებაში უკვე მონაწილეობდა, წაშლა ვერ მოხერხდება — მაშინ დაშალეთ.": "Delete this couple? If it has competed, deletion is blocked — split it instead.",
   "წყვილი წაიშალა.": "Couple deleted.",
   "ეს წყვილი შეჯიბრებაში მონაწილეობდა — წაშლა შეუძლებელია, რომ შედეგები არ დაიკარგოს. გამოიყენეთ „წყვილის დაშლა“.": "This couple has competed and cannot be deleted, so results are kept. Use “Split couple”.",
+  "ავტომატურად (თუ სხვა სტუდიიდანაა)": "Automatic (if from another studio)",
+  "თუ პარტნიორები სხვადასხვა სტუდიიდან არიან, წყვილს ორივე სტუდიის სახელი მიეწერება.": "If the partners are from different studios, the couple carries both studio names.",
+  "ძებნა: სახელი, GID, სტუდია…": "Search: name, GID, studio…",
+  "ვერ მოხერხდა": "Couldn't do it",
+  "დარწმუნებული ხართ?": "Are you sure?",
+  "გასაგებია": "OK",
 };

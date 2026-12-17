@@ -21,7 +21,15 @@ export default function ShareButtons({ url, title }: { url: string; title: strin
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      window.prompt(t("დააკოპირეთ ბმული:"), url);
+      // older browsers: copy through a hidden field
+      const ta = document.createElement("textarea");
+      ta.value = url;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* nothing */ }
+      ta.remove();
     }
   }
   async function nativeShare() {
