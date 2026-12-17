@@ -1,3 +1,5 @@
+import { Globe } from "lucide-react";
+import Link from "next/link";
 import { requireBackoffice, REGISTRY_ADMINS, can } from "@/lib/rbac";
 import { db } from "@/lib/db";
 import AdminSidebar from "@/components/portal/AdminSidebar";
@@ -151,17 +153,26 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
 
   return (
-    <div className="min-h-screen bg-[#f6f5f3] text-neutral-900 flex flex-col">
+    <div className="flex min-h-[calc(100vh-100px)] flex-col bg-[#f6f5f3] text-neutral-900 md:min-h-screen">
       <PortalMobileNav nav={nav} userRole={t(ROLE_LABELS[user.role])} addHref={user.role === "CLUB_MANAGER" ? "/portal/athletes/new" : undefined} />
       <div className="flex w-full flex-1">
-        <div className="shrink-0 bg-white border-r border-neutral-200 hidden md:block md:min-h-[calc(100vh-100px)] lg:min-h-[calc(100vh-190px)]">
+        <div className="hidden shrink-0 md:block">
           <AdminSidebar nav={nav} userRole={t(ROLE_LABELS[user.role])} userName={user.name ?? user.email ?? ""} userEmail={user.email ?? ""} />
         </div>
-        <main className="min-w-0 flex-1 px-4 pb-28 pt-6 md:px-8 md:py-8">
-          <div className="max-w-7xl mx-auto">
-            {children}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="sticky top-0 z-30 hidden h-14 items-center justify-end gap-2 border-b border-neutral-200 bg-white/90 px-8 backdrop-blur md:flex">
+            <Link href="/" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900">
+              <Globe size={15} /> gndsf.ge
+            </Link>
+            <span className="h-5 w-px bg-neutral-200" />
+            <div className="px-2"><LangSwitch /></div>
           </div>
-        </main>
+          <main className="min-w-0 flex-1 px-4 pb-28 pt-6 md:px-8 md:py-8">
+            <div className="mx-auto max-w-7xl">
+              {children}
+            </div>
+          </main>
+        </div>
       </div>
     </div>
   );
