@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, ChevronDown, Mail, TrendingUp } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronRight, Mail, TrendingUp } from "lucide-react";
 import { upcomingTransitions } from "@/lib/transitions";
 import { CATEGORY_LABELS } from "@/lib/labels";
 import { notifyTransitions } from "@/app/portal/transitions-actions";
@@ -13,10 +13,12 @@ export default async function CategoryTransitions({
   clubId,
   role,
   notified,
+  limit = 5,
 }: {
   clubId: string | null;
   role: string;
   notified?: boolean;
+  limit?: number;
 }) {
   const t = await getT();
   const list = await upcomingTransitions(clubId);
@@ -27,8 +29,8 @@ export default async function CategoryTransitions({
   const initials = (n: string) => n.split(" ").map((p) => p[0]).slice(0, 2).join("");
 
   return (
-    <details open={notified || undefined} className="group overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
-      <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 select-none [&::-webkit-details-marker]:hidden">
+    <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+      <Link href="/portal/workspace/transitions" className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-neutral-50">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#8B1E0F]/10 text-[#8B1E0F]">
           <TrendingUp size={19} />
         </span>
@@ -39,11 +41,11 @@ export default async function CategoryTransitions({
           </span>
         </span>
         <span className="rounded-full bg-[#8B1E0F] px-2.5 py-0.5 text-[12px] font-bold tabular-nums text-white">{list.length}</span>
-        <ChevronDown size={18} className="shrink-0 text-neutral-400 transition-transform duration-200 group-open:rotate-180" />
-      </summary>
+        <ChevronRight size={18} className="shrink-0 text-neutral-400" />
+      </Link>
 
-      {list.map((tx) => (
-        <Link key={tx.athleteId} href={`/athletes/${tx.athleteId}`} className="flex items-center gap-3 border-t border-neutral-100 px-4 py-2.5 transition-colors hover:bg-neutral-50 active:bg-neutral-50">
+      {list.slice(0, limit).map((tx) => (
+        <Link key={tx.athleteId} href={`/portal/athletes/${tx.athleteId}`} className="flex items-center gap-3 border-t border-neutral-100 px-4 py-2.5 transition-colors hover:bg-neutral-50 active:bg-neutral-50">
           {tx.photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={tx.photoUrl} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
@@ -65,6 +67,12 @@ export default async function CategoryTransitions({
         </Link>
       ))}
 
+      {list.length > limit && (
+        <Link href="/portal/workspace/transitions" className="flex items-center justify-center gap-1.5 border-t border-neutral-100 px-4 py-3 text-[13.5px] font-semibold text-[#8B1E0F] hover:bg-[#8B1E0F]/[0.04]">
+          {t("ყველას ნახვა")} <span className="tabular-nums text-[#8B1E0F]/60">{list.length}</span> <ArrowRight size={15} />
+        </Link>
+      )}
+
       {notified ? (
         <div className="flex items-center gap-2 border-t border-neutral-100 bg-green-50 px-4 py-3 text-[13px] font-semibold text-green-800">
           <CheckCircle2 size={17} />
@@ -79,6 +87,6 @@ export default async function CategoryTransitions({
           <span className="text-[11.5px] text-neutral-500">{t("წერილი გაეგზავნება პრეზიდენტს, ვიცე-პრეზიდენტს და გენერალურ მდივანს.")}</span>
         </form>
       ) : null}
-    </details>
+    </section>
   );
 }
