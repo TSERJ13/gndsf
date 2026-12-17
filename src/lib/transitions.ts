@@ -9,6 +9,7 @@ export type Transition = {
   athleteId: string;
   gid: string;
   name: string;
+  photoUrl: string | null;
   clubName: string | null;
   from: AgeCategory;
   to: AgeCategory;
@@ -40,6 +41,7 @@ export async function upcomingTransitions(clubId: string | null): Promise<Transi
         athleteId: a.id,
         gid: a.gid,
         name: `${a.firstName} ${a.lastName}`,
+        photoUrl: a.photoUrl,
         clubName: a.clubMemberships[0]?.club.name ?? null,
         from,
         to,

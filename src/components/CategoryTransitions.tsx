@@ -44,7 +44,12 @@ export default async function CategoryTransitions({
 
       {list.map((tx) => (
         <Link key={tx.athleteId} href={`/athletes/${tx.athleteId}`} className="flex items-center gap-3 border-t border-neutral-100 px-4 py-2.5 transition-colors hover:bg-neutral-50 active:bg-neutral-50">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-[12px] font-bold text-neutral-500">{initials(tx.name)}</span>
+          {tx.photoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={tx.photoUrl} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
+          ) : (
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-[12px] font-bold text-neutral-500">{initials(tx.name)}</span>
+          )}
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[14px] font-semibold text-neutral-900">{tx.name}</span>
             <span className="block truncate text-[11.5px] tabular-nums text-neutral-400">
