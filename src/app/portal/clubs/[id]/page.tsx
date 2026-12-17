@@ -6,6 +6,8 @@ import { updateClub, toggleClubActive, inviteManagerAction } from "../actions";
 import { managerStatus } from "@/lib/clubAccounts";
 import { getT } from "@/lib/i18n/server";
 import BackLink from "@/components/portal/BackLink";
+import { ExternalLink, Send } from "lucide-react";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -29,6 +31,11 @@ export default async function EditClub({
     include: {
       _count: { select: { memberships: { where: { endDate: null } } } },
       managers: true,
+      memberships: {
+        where: { endDate: null },
+        select: { athlete: { select: { id: true, firstName: true, lastName: true, photoUrl: true, gid: true } } },
+        orderBy: { athlete: { lastName: "asc" } },
+      },
     },
   });
   if (!c) notFound();
@@ -39,13 +46,30 @@ export default async function EditClub({
   const label = "text-xs uppercase tracking-wider text-neutral-500";
 
   return (
-    <div className="max-w-xl">
+    <div>
       <BackLink href="/portal/clubs" label="კლუბები" />
-      <h1 className="text-[24px] font-bold leading-tight text-neutral-900">{c.name}</h1>
-      <p className="mt-1 text-sm text-neutral-500">
-        {c._count.memberships} {t("აქტიური სპორტსმენი ·")}{" "}
-        {c.managers.map((m) => m.name).join(", ") || t("მენეჯერი არ ჰყავს")}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          {c.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={c.logoUrl} alt="" className="h-12 w-12 shrink-0 rounded-2xl border border-neutral-200 object-cover" />
+          ) : (
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#8B1E0F]/10 text-[15px] font-bold text-[#8B1E0F]">{c.name.trim().slice(0, 2)}</span>
+          )}
+          <div className="min-w-0">
+            <h1 className="flex items-center gap-2 text-[24px] font-bold leading-tight text-neutral-900">
+              <span className="truncate">{clubDisplay(c)}</span>
+              {!c.isActive && <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[12px] font-semibold text-neutral-600">{t("გათიშული")}</span>}
+            </h1>
+            <p className="mt-0.5 text-[13px] text-neutral-500">
+              {t(c.city)} · {c._count.memberships} {t("აქტიური სპორტსმენი")}
+            </p>
+          </div>
+        </div>
+        <Link href={`/clubs/${c.id}`} target="_blank" className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-[13px] font-semibold text-neutral-700 hover:border-[#8B1E0F] hover:text-[#8B1E0F]">
+          <ExternalLink size={14} /> {t("საჯარო გვერდი")}
+        </Link>
+      </div>
 
       {ok && (
         <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
@@ -60,7 +84,9 @@ export default async function EditClub({
         </p>
       )}
 
-      <form action={updateClub} className="mt-6 space-y-3 rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
+      <div className="mt-6 grid items-start gap-5 lg:grid-cols-[1fr_380px]">
+      <form action={updateClub} className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+        <h2 className="text-[15px] font-bold text-neutral-900">{t("სტუდიის მონაცემები")}</h2>
         <input type="hidden" name="id" value={c.id} />
         <div>
           <label className={label} htmlFor="name">{t("დასახელება")}</label>
@@ -93,9 +119,10 @@ export default async function EditClub({
         </button>
       </form>
 
-      <section className="mt-6 rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
-        <h2 className="text-[16px] font-bold text-neutral-900">{t("სტუდიის ანგარიში (კლუბის პანელი)")}</h2>
-        <p className="mt-1 text-sm text-neutral-500">
+      <div className="space-y-5">
+      <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+        <h2 className="text-[15px] font-bold text-neutral-900">{t("სტუდიის ანგარიში (კლუბის პანელი)")}</h2>
+        <p className="mt-1 text-[12.5px] leading-snug text-neutral-500">
           {t("მენეჯერს ელფოსტაზე მიუვა ბმული, რომლითაც თავად დააყენებს პაროლს (7 დღე). მერე პაროლს „პარამეტრებში“ შეცვლის, ან „დაგავიწყდათ პაროლი?“-თ აღადგენს.")}
         </p>
         {invite && (
@@ -115,29 +142,29 @@ export default async function EditClub({
         {c.managers.length > 0 && (
           <ul className="mt-3 divide-y divide-neutral-100 text-sm">
             {c.managers.map((m) => (
-              <li key={m.id} className="flex items-center justify-between gap-3 py-2">
-                <span>
-                  <span className="font-medium">{m.name}</span> · {m.email}
-                  <span
-                    className={`ml-2 rounded px-1.5 py-0.5 text-xs ${
-                      active.has(m.id) ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700"
-                    }`}
-                  >
-                    {active.has(m.id) ? t("აქტიური") : t("ელოდება პაროლს")}
-                  </span>
+              <li key={m.id} className="flex items-center gap-3 py-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-[12px] font-bold text-neutral-600">
+                  {(m.name || m.email).trim().slice(0, 2)}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold text-neutral-900">{m.name || m.email}</span>
+                  <span className="block truncate text-[12px] text-neutral-500">{m.email}</span>
+                </span>
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${active.has(m.id) ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700"}`}>
+                  {active.has(m.id) ? t("აქტიური") : t("ელოდება პაროლს")}
                 </span>
                 <form action={inviteManagerAction}>
                   <input type="hidden" name="id" value={c.id} />
                   <input type="hidden" name="email" value={m.email} />
-                  <button className="rounded-lg border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-50">
-                    {t("ბმულის თავიდან გაგზავნა")}
+                  <button title={t("ბმულის თავიდან გაგზავნა")} aria-label={t("ბმულის თავიდან გაგზავნა")} className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-200 text-neutral-500 hover:border-[#8B1E0F] hover:text-[#8B1E0F]">
+                    <Send size={14} />
                   </button>
                 </form>
               </li>
             ))}
           </ul>
         )}
-        <form action={inviteManagerAction} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <form action={inviteManagerAction} className="mt-4 space-y-2.5 border-t border-neutral-100 pt-4">
           <input type="hidden" name="id" value={c.id} />
           <div>
             <label className={label} htmlFor="m-name">{t("მენეჯერის სახელი")}</label>
@@ -147,16 +174,42 @@ export default async function EditClub({
             <label className={label} htmlFor="m-email">{t("ელფოსტა")}</label>
             <input id="m-email" name="email" type="email" required defaultValue={c.managers.length ? "" : c.email ?? ""} className={input} />
           </div>
-          <button className="rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
+          <button className="w-full rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
             {c.managers.length ? t("კიდევ ერთი მენეჯერი") : t("ანგარიშის შექმნა")}
           </button>
         </form>
       </section>
 
-      <form action={toggleClubActive} className="mt-4">
+      <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+        <h2 className="border-b border-neutral-100 px-5 py-3.5 text-[15px] font-bold text-neutral-900">
+          {t("სპორტსმენები")} <span className="tabular-nums text-neutral-400">{c.memberships.length}</span>
+        </h2>
+        {c.memberships.length === 0 ? (
+          <p className="px-5 py-6 text-center text-[13px] text-neutral-500">{t("აქტიური სპორტსმენი არ ჰყავს.")}</p>
+        ) : (
+          <ul className="max-h-[360px] divide-y divide-neutral-100 overflow-y-auto">
+            {c.memberships.map(({ athlete: a }) => (
+              <li key={a.id}>
+                <Link href={`/portal/athletes/${a.id}`} className="flex items-center gap-3 px-5 py-2.5 hover:bg-neutral-50">
+                  {a.photoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={a.photoUrl} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
+                  ) : (
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-[11px] font-bold text-neutral-500">{a.firstName[0]}{a.lastName[0]}</span>
+                  )}
+                  <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-neutral-900">{a.firstName} {a.lastName}</span>
+                  {a.gid && <span className="shrink-0 font-mono text-[11px] text-neutral-400">{a.gid}</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <form action={toggleClubActive}>
         <input type="hidden" name="id" value={c.id} />
         <button
-          className={`rounded border px-4 py-2 text-sm ${
+          className={`w-full rounded-xl border bg-white px-4 py-2 text-sm font-semibold ${
             c.isActive
               ? "border-red-200 text-red-700 hover:bg-red-50"
               : "border-green-300 text-green-700 hover:bg-green-50"
@@ -165,6 +218,8 @@ export default async function EditClub({
           {c.isActive ? t("კლუბის გათიშვა") : t("კლუბის ჩართვა")}
         </button>
       </form>
+      </div>
+      </div>
     </div>
   );
 }
