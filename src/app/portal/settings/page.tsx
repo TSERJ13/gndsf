@@ -1,10 +1,10 @@
 import PageTitle from "@/components/portal/PageTitle";
-import { AlertCircle, Building2, Check, ChevronDown, ExternalLink, EyeOff, FileText, Globe, KeyRound, Radio, Settings, Users, Wrench } from "lucide-react";
+import { AlertCircle, Building2, Check, ChevronDown, ExternalLink, EyeOff, Globe, KeyRound, Settings, Users, Wrench } from "lucide-react";
 import Link from "next/link";
 import { clubName } from "@/lib/clubName";
 import LogoField from "./LogoField";
 import { requireStaff } from "@/lib/rbac";
-import { changeOwnPassword, sendTestMail, updateOwnClub, checkStorage, saveTerms, saveStream } from "./actions";
+import { changeOwnPassword, sendTestMail, updateOwnClub, checkStorage } from "./actions";
 import { db } from "@/lib/db";
 import DeleteAccountSection from "@/components/DeleteAccountSection";
 import { getT } from "@/lib/i18n/server";
@@ -15,7 +15,6 @@ export async function generateMetadata() {
   return { title: t("პარამეტრები · ადმინი") };
 }
 
-const canEditTerms = (role: string) => ["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"].includes(role);
 
 export default async function AdminSettings({
   searchParams,
@@ -24,11 +23,9 @@ export default async function AdminSettings({
 }) {
   const t = await getT();
   const user = await requireStaff();
-  const { pok, perror, mail, club: clubMsg, photos, docs, derror, terms: termsMsg, stream: streamMsg } = await searchParams;
-  const streamUrl = canEditTerms(user.role) ? (await db.siteSetting.findUnique({ where: { key: "live.gc2026" } }))?.value ?? "" : "";
-  const termsText = canEditTerms(user.role) ? (await db.siteSetting.findUnique({ where: { key: "terms.text" } }))?.value ?? "" : "";
+  const { pok, perror, mail, club: clubMsg, photos, docs, derror } = await searchParams;
   const club = user.role === "CLUB_MANAGER" && user.clubId ? await db.club.findUnique({ where: { id: user.clubId } }) : null;
-  const hasMain = !!club || canEditTerms(user.role);
+  const hasMain = !!club;
   const canTestMail = user.role === "SUPER_ADMIN" || user.role === "PRESIDENT" || user.role === "VICE_PRESIDENT";
 
   const input =
@@ -170,33 +167,6 @@ export default async function AdminSettings({
           </div>
         </form>
       )}
-
-      {canEditTerms(user.role) && (
-        <form action={saveStream} className={card}>
-          {head(Radio, t("საქართველოს თასი 2026 — ტრანსლაცია"), <>{t("ჩასვით YouTube-ის ეთერის ბმული — გამოჩნდება გვერდზე")} <a href="/georgia-cup-2026" target="_blank" className="text-[#8B1E0F] underline">gndsf.ge/georgia-cup-2026</a>{t(". ცარიელი = „ტრანსლაცია დაიწყება 19 დეკემბერს“.")}</>)}
-          <div className="space-y-3 border-t border-neutral-100 p-4">
-            {streamMsg === "ok" && ok(t("შენახულია."))}
-            <div className="flex gap-2">
-              <input name="stream" defaultValue={streamUrl} placeholder="https://www.youtube.com/live/…" className={`${input} min-w-0 flex-1`} />
-              <button className={btn}>{t("შენახვა")}</button>
-            </div>
-          </div>
-        </form>
-      )}
-
-      {canEditTerms(user.role) &&
-        fold(
-          FileText,
-          t("წესები და პირობები"),
-          <>{t("ჩანს გვერდზე")} gndsf.ge/terms</>,
-          termsMsg === "ok",
-          <form action={saveTerms} className="space-y-3">
-            {termsMsg === "ok" && ok(t("შენახულია."))}
-            <p className="text-[12.5px] text-neutral-500">{t("(ტელეფონზე „მეტი“ → „წესები და პირობები“). ცარიელი სტრიქონი ახალ აბზაცს იწყებს. ცარიელს თუ დატოვებთ, ეწერება „მალე დაემატება“.")}</p>
-            <textarea name="terms" defaultValue={termsText} rows={12} className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-3 text-[14px] leading-relaxed outline-none focus:border-[#8B1E0F] focus:bg-white" placeholder={t("ჩასვით წესებისა და პირობების ტექსტი…")} />
-            <button className={`${btn} w-full sm:w-auto`}>{t("შენახვა")}</button>
-          </form>,
-        )}
 
         </div>}
         <div className={hasMain ? "grid items-start gap-4 lg:grid-cols-2" : "min-w-0 space-y-4"}>
