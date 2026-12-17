@@ -3,6 +3,7 @@ import { Noto_Sans_Georgian, Noto_Serif_Georgian, Noto_Sans, Noto_Serif } from "
 import Link from "next/link";
 import Image from "next/image";
 import AppTabBar from "@/components/AppTabBar";
+import PortalFlag from "@/components/PortalFlag";
 import NativePush from "@/components/NativePush";
 import NavProgress from "@/components/NavProgress";
 import AppIntro, { INTRO_BOOT_SCRIPT, INTRO_READY_SCRIPT } from "@/components/AppIntro";
@@ -98,7 +99,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   if ((await headers()).get("x-bare-shell") === "1") {
     return (
       <html lang={lang} suppressHydrationWarning>
-        <body style={{ fontFamily: SANS }} className="min-h-screen bg-[#f6f5f3] text-neutral-900">
+        <body style={{ fontFamily: SANS }} className="safe-mask min-h-screen bg-[#f6f5f3] pt-[env(safe-area-inset-top)] text-neutral-900">
           <LangProvider lang={lang}>{children}</LangProvider>
         </body>
       </html>
@@ -133,13 +134,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT_SCRIPT }} />
       </head>
-      <body style={{ fontFamily: SANS }} className={`min-h-screen flex flex-col text-black pt-[calc(100px+env(safe-area-inset-top))] ${portal ? "bg-[#f6f5f3] md:pt-0" : "bg-white lg:pt-[190px]"}`}>
+      <body style={{ fontFamily: SANS }} data-portal={portal ? "1" : undefined} suppressHydrationWarning className="min-h-screen flex flex-col bg-white text-black pt-[calc(100px+env(safe-area-inset-top))] lg:pt-[190px]">
+        <PortalFlag />
         <LangProvider lang={lang}>
         <AppIntro />
         <script dangerouslySetInnerHTML={{ __html: INTRO_READY_SCRIPT }} />
         <NativePush />
         <NavProgress />
-        <header className={`fixed left-0 right-0 top-0 z-50 ${portal ? "md:hidden" : ""} bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-2xl transition-all duration-500`} translate="no">
+        <header className={`site-header fixed left-0 right-0 top-0 z-50 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-2xl transition-all duration-500`} translate="no">
           <div className="mx-auto max-w-[1400px]">
             {/* ── row 1: Logo & Federation Name ── */}
             <div className="flex h-[80px] lg:h-[95px] items-center justify-between gap-3 px-4 sm:px-6 relative">
@@ -239,10 +241,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </nav>
         </header>
 
-        <main className={portal ? "flex-1" : "motion-fade-up flex-1 min-h-[calc(100vh-200px)] lg:min-h-[calc(100vh-350px)]"}>{children}</main>
+        <main className="site-main motion-fade-up flex-1 min-h-[calc(100vh-200px)] lg:min-h-[calc(100vh-350px)]">{children}</main>
 
         {/* ── Footer ── */}
-        {!portal && <footer className="mt-auto bg-gradient-to-b from-[#8B1E0F] via-[#B83A14] to-[#4A0E05] pb-[calc(76px+env(safe-area-inset-bottom))] lg:pb-[env(safe-area-inset-bottom)] text-white">
+        <footer className="site-footer mt-auto bg-gradient-to-b from-[#8B1E0F] via-[#B83A14] to-[#4A0E05] pb-[calc(76px+env(safe-area-inset-bottom))] lg:pb-[env(safe-area-inset-bottom)] text-white">
           <div className="mx-auto flex max-w-[1400px] flex-col items-center justify-center gap-10 px-6 py-16 text-[13px] font-medium text-white/80">
             {/* Logo and Name Side-by-Side */}
             <div className="flex items-center justify-center gap-5 text-left">
@@ -278,7 +280,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <Link href="/privacy" className="uppercase text-white/80 underline-offset-4 hover:underline">{t("კონფიდენციალურობა")}</Link>
             </div>
           </div>
-        </footer>}
+        </footer>
         <AppTabBar isLoggedIn={isLoggedIn} dashboardHref={dashboardHref} role={userRole} />
         </LangProvider>
       </body>
