@@ -50,7 +50,9 @@ export async function formPartnership(formData: FormData) {
   let secondClubId = canAny ? String(formData.get("secondClubId") ?? "") || null : null;
   if (clubId && !partnerClubs.has(clubId)) clubId = null;
   if (secondClubId && (!partnerClubs.has(secondClubId) || secondClubId === clubId)) secondClubId = null;
-  if (!clubId) clubId = approved[0].clubMemberships[0]?.clubId ?? null;
+  if (!clubId) clubId = approved.find((a) => a.id === leaderId)?.clubMemberships[0]?.clubId ?? approved[0].clubMemberships[0]?.clubId ?? null;
+  // partners from two studios: the couple carries both names unless chosen otherwise
+  if (!secondClubId && formData.get("singleClub") !== "1") secondClubId = [...partnerClubs].find((c) => c !== clubId) ?? null;
 
   // Business rule: an athlete may have only ONE active partnership.
   const conflict = await db.partnership.findFirst({

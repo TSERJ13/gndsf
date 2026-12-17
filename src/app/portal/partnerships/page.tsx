@@ -13,6 +13,7 @@ import { formPartnership, splitPartnership, uploadCouplePhoto, deletePartnership
 import { CouplePhoto } from "@/components/Photo";
 import PhotoInput from "@/components/PhotoInput";
 import SearchableAthleteSelect from "./SearchableAthleteSelect";
+import CoupleDialog from "./CoupleDialog";
 import { getT } from "@/lib/i18n/server";
 import { clubName as clubDisplay } from "@/lib/clubName";
 
@@ -25,7 +26,7 @@ export async function generateMetadata() {
 export default async function AdminPartnerships({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; error?: string; show?: string; q?: string; club?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; show?: string; q?: string; club?: string; new?: string; leader?: string; follower?: string }>;
 }) {
   const t = await getT();
   const user = await requireUser();
@@ -39,7 +40,8 @@ export default async function AdminPartnerships({
   const canManageAny = can(user, "PARTNERSHIP_MANAGE_ALL");
   const canManageOwnClub = can(user, "PARTNERSHIP_MANAGE_OWN_CLUB");
   const canManageCouples = canManageAny || canManageOwnClub;
-  const { ok, error, show, q = "", club: clubQ = "" } = await searchParams;
+  const { ok, error, show, q = "", club: clubQ = "", new: newQ, leader: leaderQ, follower: followerQ } = await searchParams;
+  const pre = { open: newQ === "1", leader: leaderQ, follower: followerQ };
   const showPast = show === "past";
 
   const clubFilter = scope ? {
@@ -55,7 +57,7 @@ export default async function AdminPartnerships({
 
   const canAnyCouple = can(user, "PARTNERSHIP_MANAGE_ALL");
   const allClubs = canAnyCouple
-    ? await db.club.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true } })
+    ? await db.club.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true, nameEn: true, nameLang: true } })
     : [];
 
   const [activeAll, pastAll, freeMales, freeFemales, filterClubs] = await Promise.all([
@@ -77,6 +79,7 @@ export default async function AdminPartnerships({
         asLeader: { none: { endDate: null } },
         asFollower: { none: { endDate: null } },
       },
+      include: { clubMemberships: { where: { endDate: null }, include: { club: { select: { name: true, nameEn: true, nameLang: true } } }, take: 1 } },
       orderBy: { lastName: "asc" },
     }),
     db.athlete.findMany({
@@ -86,10 +89,13 @@ export default async function AdminPartnerships({
         asLeader: { none: { endDate: null } },
         asFollower: { none: { endDate: null } },
       },
+      include: { clubMemberships: { where: { endDate: null }, include: { club: { select: { name: true, nameEn: true, nameLang: true } } }, take: 1 } },
       orderBy: { lastName: "asc" },
     }),
     scope ? Promise.resolve([]) : db.club.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true, nameEn: true, nameLang: true } }),
   ]);
+  const opt = (list: typeof freeMales) =>
+    list.map((a) => ({ id: a.id, firstName: a.firstName, lastName: a.lastName, gid: a.gid, club: clubDisplay(a.clubMemberships[0]?.club) ?? null }));
   const needle = q.trim().toLowerCase();
   const match = (p: { clubId?: string | null; secondClubId?: string | null; leader: { firstName: string; lastName: string; gid: string }; follower: { firstName: string; lastName: string; gid: string } }) =>
     (!clubQ || p.clubId === clubQ || p.secondClubId === clubQ) &&
@@ -114,10 +120,55 @@ export default async function AdminPartnerships({
         count={activeAll.length}
         subtitle={t("დაშლისას ისტორია ინახება.")}
         action={canManageCouples && (
-          <a href="#new" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#8B1E0F] px-4 text-[14px] font-bold text-white hover:bg-[#741909]">
-            <Plus size={18} strokeWidth={2.6} />
-            {t("ახალი")}
-          </a>
+          <CoupleDialog defaultOpen={!!pre.open || error === "pick" || error === "busy" || error === "notapproved"}>
+            <p className="mb-4 text-[12.5px] text-neutral-500">{freeMales.length} {t("თავისუფალი ბიჭი ·")} {freeFemales.length} {t("თავისუფალი გოგო")}</p>
+      <form action={formPartnership} className="space-y-4">
+        <div className="space-y-4">
+          <div>
+            <label className="text-xs uppercase tracking-wider text-neutral-500" htmlFor="leaderId">
+              {t("პარტნიორი")}
+            </label>
+            <div className="mt-1">
+              <SearchableAthleteSelect name="leaderId" options={opt(freeMales)} defaultId={pre.leader} placeholder={t("აირჩიეთ კაცი პარტნიორი...")} />
+            </div>
+          </div>
+          <div>
+            <label className="text-xs uppercase tracking-wider text-neutral-500" htmlFor="followerId">
+              {t("პარტნიორი ქალი")}
+            </label>
+            <div className="mt-1">
+              <SearchableAthleteSelect name="followerId" options={opt(freeFemales)} defaultId={pre.follower} placeholder={t("აირჩიეთ ქალი პარტნიორი...")} />
+            </div>
+          </div>
+          {canAnyCouple && (
+            <>
+              <div>
+                <label className="text-xs uppercase tracking-wider text-neutral-500" htmlFor="clubId">
+                  {t("წარმოადგენს კლუბს")}
+                </label>
+                <Select id="clubId" name="clubId" className={input}>
+                  <option value="">{t("პარტნიორის კლუბი (ავტომატურად)")}</option>
+                  {allClubs.map((c) => <option key={c.id} value={c.id}>{clubDisplay(c) ?? c.name}</option>)}
+                </Select>
+              </div>
+              <div>
+                <label className="text-xs uppercase tracking-wider text-neutral-500" htmlFor="secondClubId">
+                  {t("მეორე კლუბი (თუ პარტნიორები სხვადასხვა კლუბიდან არიან)")}
+                </label>
+                <Select id="secondClubId" name="secondClubId" className={input}>
+                  <option value="">{t("ავტომატურად (თუ სხვა სტუდიიდანაა)")}</option>
+                  {allClubs.map((c) => <option key={c.id} value={c.id}>{clubDisplay(c) ?? c.name}</option>)}
+                </Select>
+              </div>
+            </>
+          )}
+          <p className="rounded-xl bg-neutral-50 px-3 py-2 text-[12px] leading-snug text-neutral-500">{t("თუ პარტნიორები სხვადასხვა სტუდიიდან არიან, წყვილს ორივე სტუდიის სახელი მიეწერება.")}</p>
+          <button className="h-11 w-full rounded-xl bg-[#8B1E0F] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#741909]">
+            {t("წყვილის შექმნა")}
+          </button>
+        </div>
+      </form>
+          </CoupleDialog>
         )}
       >
         {t("წყვილები")}
@@ -142,63 +193,6 @@ export default async function AdminPartnerships({
         </p>
       )}
 
-      {canManageCouples && (
-        <details id="new" open={!!error} className="group mt-4 scroll-mt-24 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
-          <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 [&::-webkit-details-marker]:hidden">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#8B1E0F]/10 text-[#8B1E0F]"><HeartHandshake size={18} /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-bold text-neutral-900">{t("ახალი წყვილის შექმნა")}</span>
-              <span className="block text-[12px] text-neutral-500">{freeMales.length} {t("თავისუფალი ბიჭი ·")} {freeFemales.length} {t("თავისუფალი გოგო")}</span>
-            </span>
-            <ChevronDown size={18} className="shrink-0 text-neutral-400 transition-transform group-open:rotate-180" />
-          </summary>
-          <form action={formPartnership} className="border-t border-neutral-100 px-4 pb-4">
-            <div className="mt-4 space-y-3">
-              <div>
-                <label className="text-xs uppercase tracking-wider text-neutral-500" htmlFor="leaderId">
-                  {t("პარტნიორი")}
-                </label>
-                <div className="mt-1">
-                  <SearchableAthleteSelect name="leaderId" options={freeMales} placeholder={t("აირჩიეთ კაცი პარტნიორი...")} />
-                </div>
-              </div>
-              <div>
-                <label className="text-xs uppercase tracking-wider text-neutral-500" htmlFor="followerId">
-                  {t("პარტნიორი ქალი")}
-                </label>
-                <div className="mt-1">
-                  <SearchableAthleteSelect name="followerId" options={freeFemales} placeholder={t("აირჩიეთ ქალი პარტნიორი...")} />
-                </div>
-              </div>
-              {canAnyCouple && (
-                <>
-                  <div>
-                    <label className="text-xs uppercase tracking-wider text-neutral-500" htmlFor="clubId">
-                      {t("წარმოადგენს კლუბს")}
-                    </label>
-                    <Select id="clubId" name="clubId" className={input}>
-                      <option value="">{t("პარტნიორის კლუბი (ავტომატურად)")}</option>
-                      {allClubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </Select>
-                  </div>
-                  <div>
-                    <label className="text-xs uppercase tracking-wider text-neutral-500" htmlFor="secondClubId">
-                      {t("მეორე კლუბი (თუ პარტნიორები სხვადასხვა კლუბიდან არიან)")}
-                    </label>
-                    <Select id="secondClubId" name="secondClubId" className={input}>
-                      <option value="">—</option>
-                      {allClubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </Select>
-                  </div>
-                </>
-              )}
-              <button className="w-full rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#741909]">
-                {t("წყვილის შექმნა")}
-              </button>
-            </div>
-          </form>
-        </details>
-      )}
 
       <nav className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:px-0">
         <Link replace scroll={false} href={`/portal/partnerships${q || clubQ ? `?${new URLSearchParams({ ...(q ? { q } : {}), ...(clubQ ? { club: clubQ } : {}) })}` : ""}`} className={chip(!showPast)}>{t("მოქმედი")} <span className="tabular-nums opacity-70">{active.length}</span></Link>
