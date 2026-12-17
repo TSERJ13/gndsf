@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Mail, TrendingUp } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronDown, Mail, TrendingUp } from "lucide-react";
 import { upcomingTransitions } from "@/lib/transitions";
 import { CATEGORY_LABELS } from "@/lib/labels";
 import { notifyTransitions } from "@/app/portal/transitions-actions";
@@ -27,8 +27,8 @@ export default async function CategoryTransitions({
   const initials = (n: string) => n.split(" ").map((p) => p[0]).slice(0, 2).join("");
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
-      <div className="flex items-center gap-3 px-4 py-3.5">
+    <details open={notified || undefined} className="group overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+      <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 select-none [&::-webkit-details-marker]:hidden">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#8B1E0F]/10 text-[#8B1E0F]">
           <TrendingUp size={19} />
         </span>
@@ -39,7 +39,8 @@ export default async function CategoryTransitions({
           </span>
         </span>
         <span className="rounded-full bg-[#8B1E0F] px-2.5 py-0.5 text-[12px] font-bold tabular-nums text-white">{list.length}</span>
-      </div>
+        <ChevronDown size={18} className="shrink-0 text-neutral-400 transition-transform duration-200 group-open:rotate-180" />
+      </summary>
 
       {list.map((tx) => (
         <Link key={tx.athleteId} href={`/athletes/${tx.athleteId}`} className="flex items-center gap-3 border-t border-neutral-100 px-4 py-2.5 transition-colors hover:bg-neutral-50 active:bg-neutral-50">
@@ -73,6 +74,6 @@ export default async function CategoryTransitions({
           <span className="text-[11.5px] text-neutral-500">{t("წერილი გაეგზავნება პრეზიდენტს, ვიცე-პრეზიდენტს და გენერალურ მდივანს.")}</span>
         </form>
       ) : null}
-    </section>
+    </details>
   );
 }
