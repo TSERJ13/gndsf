@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, Mail, MapPin, Phone, TrendingUp, Trophy, Users } from "lucide-react";
+import { ChevronRight, Lock, Mail, MapPin, Phone, TrendingUp, Trophy, Users } from "lucide-react";
+import { auth } from "@/auth";
 import MedalIcon from "@/components/MedalIcon";
 import { db } from "@/lib/db";
 import { getLang, getT } from "@/lib/i18n/server";
 import { clubName } from "@/lib/clubName";
-import { CATEGORY_LABELS, DISCIPLINE_LABELS } from "@/lib/labels";
+import { CATEGORY_LABELS, DISCIPLINE_LABELS, categoryFor } from "@/lib/labels";
 import { cityEn, englishName } from "@/lib/translit";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   };
 }
 
-type Podium = { key: string; date: Date; compId: string; comp: string; label: string; names: string; place: number };
+type Podium = { key: string; date: Date; compId: string; comp: string; label: string; names: string; place: number; ids: string[] };
 
 export default async function ClubPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -36,6 +37,7 @@ export default async function ClubPage({ params }: { params: Promise<{ id: strin
   if (!club) notFound();
   const t = await getT();
   const en = (await getLang()) === "en";
+  const signedIn = !!(await auth())?.user;
   const pname = (a: { firstName: string; lastName: string; firstNameEn?: string | null; lastNameEn?: string | null }) =>
     en ? `${a.firstNameEn || englishName(a.firstName)} ${a.lastNameEn || englishName(a.lastName)}` : `${a.firstName} ${a.lastName}`;
   const cname = (c: { name: string; nameEn: string | null }) => (en && c.nameEn) || c.name;
@@ -78,6 +80,7 @@ export default async function ClubPage({ params }: { params: Promise<{ id: strin
       comp: cname(comp),
       label: `${t(CATEGORY_LABELS[e.event.ageCategory])} · ${t(DISCIPLINE_LABELS[e.event.discipline])}`,
       names: e.partnership ? `${pname(e.partnership.leader)} – ${pname(e.partnership.follower)}` : e.athlete ? pname(e.athlete) : "",
+      ids: e.partnership ? [e.partnership.leaderId, e.partnership.followerId] : e.athleteId ? [e.athleteId] : [],
       place: e.result!.placement,
     });
   }
@@ -90,6 +93,7 @@ export default async function ClubPage({ params }: { params: Promise<{ id: strin
       comp: cname(r.competition),
       label: r.category.name,
       names: [r.athlete && pname(r.athlete), r.partner && pname(r.partner), r.guestName].filter(Boolean).join(" – "),
+      ids: [r.athleteId, r.partnerId].filter(Boolean) as string[],
       place: r.place!,
     });
   }
@@ -117,6 +121,19 @@ export default async function ClubPage({ params }: { params: Promise<{ id: strin
     if (p.place < g.best.place || (p.place === g.best.place && p.date > g.best.date)) g.best = p;
     byWho.set(p.names, g);
   }
+  const perAthlete = new Map<string, { m: Record<number, number>; finals: number; best: Podium | null }>();
+  for (const p of all) {
+    if (p.place > 6) continue;
+    for (const aid of p.ids) {
+      const g = perAthlete.get(aid) ?? { m: { 1: 0, 2: 0, 3: 0 }, finals: 0, best: null };
+      if (p.place <= 3) g.m[p.place]++;
+      g.finals++;
+      if (!g.best || p.place < g.best.place || (p.place === g.best.place && p.date > g.best.date)) g.best = p;
+      perAthlete.set(aid, g);
+    }
+  }
+  const score = (id: string) => { const g = perAthlete.get(id); return g ? g.m[1] * 1e6 + g.m[2] * 1e4 + g.m[3] * 100 + g.finals : 0; };
+  const roster = [...athletes].sort((a, b) => score(b.id) - score(a.id) || a.lastName.localeCompare(b.lastName, "ka"));
   const people = [...byWho.values()].sort((a, b) => b.m[1] - a.m[1] || b.m[2] - a.m[2] || b.m[3] - a.m[3] || b.finals - a.finals);
 
   const name = clubName(club);
@@ -208,49 +225,45 @@ export default async function ClubPage({ params }: { params: Promise<{ id: strin
             )}
           </section>
 
-          {people.length > 0 && (
-            <section className={card}>
-              {head(Users, t("სპორტსმენების მიღწევები"))}
-              {people.map((g, i) => (
-                <div key={g.names} className="flex items-center gap-3 border-t border-neutral-100 px-5 py-3">
-                  <span className={`w-5 shrink-0 text-center text-[13px] font-bold tabular-nums ${i < 3 ? "text-[#8B1E0F]" : "text-neutral-400"}`}>{i + 1}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14px] font-semibold text-neutral-900">{g.names}</span>
-                    <span className="block truncate text-[11.5px] text-neutral-500">
-                      {en ? `Best: place ${g.best.place}` : `${t("საუკეთესო")}: ${g.best.place} ${t("ადგილი")}`} · {g.best.label}
-                    </span>
-                  </span>
-                  <span className="flex shrink-0 items-end gap-2">
-                    {([1, 2, 3] as const).filter((pl) => g.m[pl] > 0).map((pl) => (
-                      <span key={pl} className="flex items-center gap-0.5">
-                        <MedalIcon place={pl} size={18} />
-                        <span className="text-[13px] font-bold tabular-nums text-neutral-700">{g.m[pl]}</span>
-                      </span>
-                    ))}
-                    {g.m[1] + g.m[2] + g.m[3] === 0 && <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-500">{g.finals} {t("ფინალი")}</span>}
-                  </span>
-                </div>
-              ))}
-            </section>
-          )}
-
           <section className={card}>
             {head(Users, t("სპორტსმენები"), <span className="text-[13px] font-semibold text-neutral-400">{athletes.length}</span>)}
             {athletes.length === 0 ? (
               <p className="border-t border-neutral-100 px-5 py-8 text-center text-[13.5px] text-neutral-400">{t("სპორტსმენები ჯერ არ არის.")}</p>
             ) : (
-              <div className="grid grid-cols-4 gap-x-2 gap-y-4 border-t border-neutral-100 px-4 py-4 sm:grid-cols-6">
-                {athletes.map((a) => (
-                  <Link key={a.id} href={`/athletes/${a.id}`} title={pname(a)} className="group flex min-w-0 flex-col items-center gap-1.5 text-center">
-                    {a.photoUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={a.photoUrl} alt="" loading="lazy" className="h-12 w-12 rounded-full object-cover ring-2 ring-white transition group-hover:ring-[#8B1E0F]/30" />
-                    ) : (
-                      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100 text-[13px] font-bold text-neutral-500 transition group-hover:bg-[#8B1E0F]/10">{a.firstName[0]}{a.lastName[0]}</span>
-                    )}
-                    <span className="w-full truncate text-[11.5px] font-medium text-neutral-700">{pname(a).split(" ")[0]}</span>
-                  </Link>
-                ))}
+              <div className="grid border-t border-neutral-100 sm:grid-cols-2">
+                {roster.map((a, i) => {
+                  const g = perAthlete.get(a.id);
+                  const medalsOf = g ? ([1, 2, 3] as const).filter((pl) => g.m[pl] > 0) : [];
+                  return (
+                    <Link key={a.id} href={`/athletes/${a.id}`} className={`flex items-center gap-3 border-neutral-100 px-5 py-3 transition-colors hover:bg-neutral-50 ${i > 0 ? "border-t" : ""} ${i === 1 ? "sm:border-t-0" : ""} sm:odd:border-r`}>
+                      {a.photoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={a.photoUrl} alt="" loading="lazy" className="h-11 w-11 shrink-0 rounded-full object-cover" />
+                      ) : (
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-[13px] font-bold text-neutral-500">{a.firstName[0]}{a.lastName[0]}</span>
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[14px] font-semibold text-neutral-900">{pname(a)}</span>
+                        <span className="block truncate text-[11.5px] text-neutral-500">
+                          {CATEGORY_LABELS[categoryFor(a.birthDate)]}
+                          {g?.best ? ` · ${en ? `best: place ${g.best.place}` : `საუკეთესო: ${g.best.place} ადგილი`}` : ""}
+                        </span>
+                      </span>
+                      {medalsOf.length > 0 ? (
+                        <span className="flex shrink-0 items-end gap-1.5">
+                          {medalsOf.map((pl) => (
+                            <span key={pl} className="flex items-center gap-0.5">
+                              <MedalIcon place={pl} size={17} />
+                              <span className="text-[12.5px] font-bold tabular-nums text-neutral-700">{g!.m[pl]}</span>
+                            </span>
+                          ))}
+                        </span>
+                      ) : g ? (
+                        <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-500">{g.finals} {t("ფინალი")}</span>
+                      ) : null}
+                    </Link>
+                  );
+                })}
               </div>
             )}
           </section>
@@ -289,13 +302,20 @@ export default async function ClubPage({ params }: { params: Promise<{ id: strin
                     <span className="min-w-0 flex-1">{club.address}, {city}</span>
                   </a>
                 )}
-                {club.phone && (
+                {!signedIn && (club.phone || club.email) && (
+                  <Link href="/login" className="flex items-center gap-3 border-t border-neutral-100 px-5 py-3 text-[13px] text-neutral-500 hover:bg-neutral-50">
+                    <Lock size={15} className="shrink-0 text-neutral-400" />
+                    <span className="min-w-0 flex-1">{t("ტელეფონი და ელფოსტა ჩანს შესვლის შემდეგ")}</span>
+                    <ChevronRight size={15} className="shrink-0 text-neutral-300" />
+                  </Link>
+                )}
+                {signedIn && club.phone && (
                   <a href={`tel:${club.phone.replace(/\s/g, "")}`} className="flex items-center gap-3 border-t border-neutral-100 px-5 py-3 text-[13.5px] text-neutral-800 hover:bg-neutral-50">
                     <Phone size={16} className="shrink-0 text-[#8B1E0F]" />
                     {club.phone}
                   </a>
                 )}
-                {club.email && (
+                {signedIn && club.email && (
                   <a href={`mailto:${club.email}`} className="flex items-center gap-3 border-t border-neutral-100 px-5 py-3 text-[13.5px] text-neutral-800 hover:bg-neutral-50">
                     <Mail size={16} className="shrink-0 text-[#8B1E0F]" />
                     <span className="truncate">{club.email}</span>

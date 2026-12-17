@@ -1734,4 +1734,5 @@ export const EN: Record<string, string> = {
   "სრული რეიტინგი": "Full ranking",
   "მედალი": "medals",
   "სპორტსმენების მიღწევები": "Athletes' achievements",
+  "ტელეფონი და ელფოსტა ჩანს შესვლის შემდეგ": "Phone and email are visible after signing in",
 };
