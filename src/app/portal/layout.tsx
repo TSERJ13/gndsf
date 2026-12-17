@@ -111,7 +111,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { g: G.site, href: "/portal/documents", label: t("დოკუმენტები"), show: isRegistryAdmin },
     { g: G.site, href: "/portal/push", label: t("აპის შეტყობინებები"), show: isRegistryAdmin },
     { g: G.system, href: "/portal/users", label: t("მომხმარებლები"), show: can(user, "USER_MANAGE") },
-    { g: G.system, href: "/portal/mail", label: t("ფოსტა"), show: can(user, "MAIL_ACCESS") },
     { g: G.system, href: "/portal/settings", label: t("პარამეტრები"), show: can(user, "SETTINGS_ACCESS") },
   ]
     .filter((n) => n.show)

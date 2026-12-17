@@ -2,14 +2,13 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import { Building2, MapPin, Search, SlidersHorizontal, X } from "lucide-react";
+import Dropdown from "@/components/portal/Dropdown";
 import { useT } from "@/lib/i18n/client";
 
 type Opt = { value: string; label: string };
 export type Filters = { q: string; club: string; city: string; cat: string; pair: string; docs: string; status: string };
 
-const sel =
-  "h-10 min-w-0 rounded-xl border border-neutral-300 bg-white px-3 text-[13.5px] text-neutral-800 outline-none focus:border-[#8B1E0F]";
 
 export default function FilterBar({
   values,
@@ -78,20 +77,10 @@ export default function FilterBar({
     </div>
     <div className={`mt-2 space-y-3 rounded-2xl border border-neutral-200 bg-white p-3 shadow-sm ${more ? "block" : "hidden"}`}>
       {showClub && (
-        <select value={values.club} onChange={(e) => go({ club: e.target.value })} className={`${sel} w-full`}>
-          <option value="">{t("ყველა სტუდია")}</option>
-          {clubs.map((c) => (
-            <option key={c.value} value={c.value}>{c.label}</option>
-          ))}
-        </select>
-      )}
-      {showClub && (
-        <select value={values.city} onChange={(e) => go({ city: e.target.value })} className={`${sel} w-full`}>
-          <option value="">{t("ყველა ქალაქი")}</option>
-          {cities.map((c) => (
-            <option key={c} value={c}>{c}</option>
-          ))}
-        </select>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Dropdown value={values.club} onChange={(v) => go({ club: v })} options={clubs} placeholder={t("ყველა სტუდია")} icon={<Building2 size={16} />} />
+          <Dropdown value={values.city} onChange={(v) => go({ city: v })} options={cities.map((c) => ({ value: c, label: c }))} placeholder={t("ყველა ქალაქი")} icon={<MapPin size={16} />} />
+        </div>
       )}
       <ChipGroup label={t("კატეგორია")} value={values.cat} onChange={(v) => go({ cat: v })} options={categories} />
       <ChipGroup
