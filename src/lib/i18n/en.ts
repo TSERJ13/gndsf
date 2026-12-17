@@ -1746,4 +1746,9 @@ export const EN: Record<string, string> = {
   "არავის": "Nobody",
   "დამალულია": "Hidden",
   "ტელეფონი და ელფოსტა საჯარო გვერდზე ჩანს": "Phone and email on the public page are visible to",
+  "რეესტრი": "Registry",
+  "ღონისძიებები": "Events",
+  "მონაცემების ცვლილება": "Data changes",
+  "გაშლა": "Expand",
+  "დაკეცვა": "Collapse",
 };

@@ -37,12 +37,12 @@ export default function PortalMobileNav({ nav, userRole, addHref }: { nav: NavIt
     const h = baseHref(href);
     return h === "/portal" ? pathname === "/portal" : pathname === h || pathname.startsWith(h + "/");
   };
-  const count = (label: string) => Number(label.match(/\((\d+)/)?.[1] ?? 0);
-  const clean = (label: string) => label.replace(/\s*\(.*\)$/, "");
-  const pending = nav.reduce((n, i) => n + count(i.label), 0);
+  const count = (n: NavItem) => n.badge ?? 0;
+  const clean = (label: string) => label;
+  const pending = nav.reduce((s, i) => s + count(i), 0);
 
   // Requests first (as "მოსაგვარებელი"), then the rest in their own order.
-  const isReq = (n: NavItem) => !addHref && n.group === "განაცხადები";
+  const isReq = (n: NavItem) => !addHref && n.groupKey === "review";
   const requests = nav.filter(isReq);
   const rest = nav.filter((n) => !isReq(n));
 
@@ -51,7 +51,7 @@ export default function PortalMobileNav({ nav, userRole, addHref }: { nav: NavIt
   const tile = (n: NavItem) => {
     const Icon = ICONS[baseHref(n.href)] || Settings;
     const active = isActive(n.href);
-    const c = count(n.label);
+    const c = count(n);
     return (
       <Link
         key={n.href}
@@ -61,7 +61,7 @@ export default function PortalMobileNav({ nav, userRole, addHref }: { nav: NavIt
         }`}
       >
         <Icon size={20} className={`shrink-0 ${active ? "" : "text-[#8B1E0F]"}`} />
-        <span className="min-w-0 flex-1">{clean(n.label)}</span>
+        <span className="min-w-0 flex-1 truncate">{clean(n.label)}</span>
         {c > 0 && <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#e3a21a] px-1.5 text-[11px] font-bold text-white">{c}</span>}
       </Link>
     );
@@ -96,7 +96,15 @@ export default function PortalMobileNav({ nav, userRole, addHref }: { nav: NavIt
               <div className="mb-4 grid grid-cols-2 gap-2">{requests.map(tile)}</div>
             </>
           )}
-          <div className="grid grid-cols-2 gap-2">{rest.map(tile)}</div>
+          {[...new Set(rest.map((n) => n.groupKey ?? ""))].map((g) => {
+            const items = rest.filter((n) => (n.groupKey ?? "") === g);
+            return (
+              <div key={g || "top"} className="mb-4">
+                {g && <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-neutral-400">{items[0].group}</div>}
+                <div className="grid grid-cols-2 gap-2">{items.map(tile)}</div>
+              </div>
+            );
+          })}
           <form action="/api/logout" method="post" className="mt-4">
             <button className="flex w-full items-center justify-center gap-2 rounded-xl border border-neutral-200 px-4 py-3 text-[14px] font-semibold text-neutral-600 active:bg-neutral-50">
               <LogOut size={18} />{t("გასვლა")}
