@@ -56,38 +56,67 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     }
   }
 
-  // Moved "ფოსტა" higher up below the main dashboard
+  const isClub = user.role === "CLUB_MANAGER";
+  const reviewerOf = (cap: Parameters<typeof can>[1]) => can(user, cap);
+  const safeCount = async (fn: () => Promise<number>) => {
+    try {
+      return await fn();
+    } catch {
+      return 0;
+    }
+  };
+  const [pendingEdits, pendingTransfers] = await Promise.all([
+    reviewerOf("ATHLETE_EDIT_REVIEW") ? safeCount(() => db.athleteEditRequest.count({ where: { status: "PENDING" } })) : 0,
+    isRegistryAdmin || isClub
+      ? safeCount(() =>
+          db.clubTransferRequest.count({
+            where: { status: "PENDING", ...(isClub && user.clubId ? { fromClubId: user.clubId } : {}) },
+          }),
+        )
+      : 0,
+  ]);
+
+  // Grouped by what the user does: review → registry → events → site → system.
+  const G = {
+    review: { key: "review", label: t("განსახილველი") },
+    registry: { key: "registry", label: t("რეესტრი") },
+    events: { key: "events", label: isClub ? t("შეჯიბრებები") : t("ღონისძიებები") },
+    site: { key: "site", label: t("საიტი") },
+    system: { key: "system", label: t("სისტემა") },
+  };
   const nav = [
     { href: "/portal", label: t("დაფა"), show: !organizerOnly },
     { href: "/portal/workspace", label: t("სამუშაო სივრცე"), show: !organizerOnly },
-    { group: t("განაცხადები"), href: "/portal/e-cards", label: pendingEcards > 0 ? `E-Cards (${pendingEcards})` : "E-Cards", show: can(user, "ECARD_REVIEW") },
+    { g: G.review, href: "/portal/e-cards", label: "E-Cards", badge: pendingEcards, show: can(user, "ECARD_REVIEW") },
+    { g: G.review, href: "/portal/club-registrations", label: t("სტუდიები"), badge: pendingSignups, show: canReviewSignups },
+    { g: G.review, href: "/portal/edit-requests", label: t("მონაცემების ცვლილება"), badge: pendingEdits, show: reviewerOf("ATHLETE_EDIT_REVIEW") },
+    { g: G.review, href: "/portal/transfers", label: t("ტრანსფერები"), badge: pendingTransfers, show: isRegistryAdmin || isClub },
     {
-      group: t("განაცხადები"),
-      href: "/portal/club-registrations",
-      label: pendingSignups > 0 ? `${t("სტუდიის მოთხოვნები")} (${pendingSignups})` : t("სტუდიის მოთხოვნები"),
-      show: canReviewSignups,
+      g: G.registry,
+      href: pendingAthletes > 0 && !isClub ? "/portal/athletes?status=PENDING" : "/portal/athletes",
+      label: t("ათლეტები"),
+      badge: pendingAthletes,
+      show: isRegistryAdmin || isClub,
     },
-    { group: t("განაცხადები"), href: "/portal/edit-requests", label: t("პროფილის მოთხოვნები"), show: can(user, "ATHLETE_EDIT_REVIEW") },
-    { group: t("განაცხადები"), href: "/portal/transfers", label: t("ტრანსფერები"), show: isRegistryAdmin || user.role === "CLUB_MANAGER" },
-    {
-      group: t("სპორტი"),
-      href: pendingAthletes > 0 ? "/portal/athletes?status=PENDING" : "/portal/athletes",
-      label: pendingAthletes > 0 ? `${t("ათლეტები")} (${pendingAthletes} ${t("განხილვაში")})` : t("ათლეტები"),
-      show: isRegistryAdmin || user.role === "CLUB_MANAGER",
-    },
-    { group: t("სპორტი"), href: "/portal/partnerships", label: t("წყვილები"), show: isRegistryAdmin || user.role === "CLUB_MANAGER" },
-    { group: t("სპორტი"), href: "/portal/solo", label: t("სოლო"), show: isRegistryAdmin || user.role === "CLUB_MANAGER" },
-    { group: t("სპორტი"), href: "/portal/clubs", label: t("კლუბები"), show: isRegistryAdmin },
-    { group: t("სპორტი"), href: "/portal/competitions", label: t("შეჯიბრებები"), show: isRegistryAdmin },
-    { group: t("სპორტი"), href: "/portal/tournaments", label: t("ტურნირები"), show: user.role === "CLUB_MANAGER" },
-    { group: t("სპორტი"), href: "/portal/seminars", label: t("სემინარები"), show: can(user, "SEMINAR_MANAGE") || can(user, "SEMINAR_ORGANIZE") },
-    { group: t("საიტი"), href: "/portal/news", label: t("სიახლეები"), show: isRegistryAdmin },
-    { group: t("საიტი"), href: "/portal/calendar", label: t("კალენდარი"), show: isRegistryAdmin },
-    { group: t("საიტი"), href: "/portal/documents", label: t("დოკუმენტები"), show: isRegistryAdmin },
-    { group: t("საიტი"), href: "/portal/push", label: t("აპის შეტყობინებები"), show: isRegistryAdmin },
-    { group: t("სისტემა"), href: "/portal/users", label: t("მომხმარებლები"), show: can(user, "USER_MANAGE") },
-    { group: t("სისტემა"), href: "/portal/settings", label: t("პარამეტრები"), show: can(user, "SETTINGS_ACCESS") },
-  ].filter((n) => n.show);
+    { g: G.registry, href: "/portal/partnerships", label: t("წყვილები"), show: isRegistryAdmin || isClub },
+    { g: G.registry, href: "/portal/solo", label: t("სოლო"), show: isRegistryAdmin || isClub },
+    { g: G.registry, href: "/portal/clubs", label: t("კლუბები"), show: isRegistryAdmin },
+    { g: G.events, href: "/portal/competitions", label: t("შეჯიბრებები"), show: isRegistryAdmin },
+    { g: G.events, href: "/portal/tournaments", label: t("ტურნირები"), show: isClub },
+    { g: G.events, href: "/portal/seminars", label: t("სემინარები"), show: can(user, "SEMINAR_MANAGE") || can(user, "SEMINAR_ORGANIZE") },
+    { g: G.events, href: "/portal/calendar", label: t("კალენდარი"), show: isRegistryAdmin },
+    { g: G.site, href: "/portal/news", label: t("სიახლეები"), show: isRegistryAdmin },
+    { g: G.site, href: "/portal/documents", label: t("დოკუმენტები"), show: isRegistryAdmin },
+    { g: G.site, href: "/portal/push", label: t("აპის შეტყობინებები"), show: isRegistryAdmin },
+    { g: G.system, href: "/portal/users", label: t("მომხმარებლები"), show: can(user, "USER_MANAGE") },
+    { g: G.system, href: "/portal/mail", label: t("ფოსტა"), show: can(user, "MAIL_ACCESS") },
+    { g: G.system, href: "/portal/settings", label: t("პარამეტრები"), show: can(user, "SETTINGS_ACCESS") },
+  ]
+    .filter((n) => n.show)
+    .map((n) => {
+      const it = n as { href: string; label: string; show: boolean; badge?: number; g?: { key: string; label: string } };
+      return { href: it.href, label: it.label, show: true, badge: it.badge ?? 0, groupKey: it.g?.key, group: it.g?.label };
+    });
 
 
   if (organizerOnly) {
@@ -126,7 +155,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <PortalMobileNav nav={nav} userRole={t(ROLE_LABELS[user.role])} addHref={user.role === "CLUB_MANAGER" ? "/portal/athletes/new" : undefined} />
       <div className="flex w-full flex-1">
         <div className="shrink-0 bg-white border-r border-neutral-200 hidden md:block md:min-h-[calc(100vh-100px)] lg:min-h-[calc(100vh-190px)]">
-          <AdminSidebar nav={nav} userRole={t(ROLE_LABELS[user.role])} />
+          <AdminSidebar nav={nav} userRole={t(ROLE_LABELS[user.role])} userName={user.name ?? user.email ?? ""} userEmail={user.email ?? ""} />
         </div>
         <main className="min-w-0 flex-1 px-4 pb-28 pt-6 md:px-8 md:py-8">
           <div className="max-w-7xl mx-auto">
