@@ -8,6 +8,7 @@ import { CATEGORY_LABELS, categoryFor, fmtDate as fmtDateBase } from "@/lib/labe
 import { loadMe, loadUpcoming, daysUntil, fmtPoints } from "@/lib/athleteApp";
 import { DateChip, SectionTitle, card } from "./Hero";
 import { dayLong, loadAthleteSchedule } from "@/lib/clubTournament";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -91,7 +92,7 @@ export default async function AthleteHome() {
                 <div className="text-[23px] font-bold leading-[1.1]">{athlete.firstName}<br />{athlete.lastName}</div>
                 {nameEn && <div className="mt-1 truncate text-[12px] text-neutral-500">{nameEn}</div>}
                 <div className="mt-2 text-[12.5px] font-semibold text-[#8B1E0F]">{CATEGORY_LABELS[categoryFor(athlete.birthDate)]}</div>
-                {club && <div className="truncate text-[12.5px] text-neutral-600">{club.name}</div>}
+                {club && <div className="truncate text-[12.5px] text-neutral-600">{clubDisplay(club)}</div>}
                 {partner && <div className="truncate text-[12px] text-neutral-500">{partner.firstName} {partner.lastName}</div>}
               </div>
             </div>

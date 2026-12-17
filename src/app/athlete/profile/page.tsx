@@ -9,6 +9,7 @@ import { changeOwnPassword } from "@/app/portal/settings/actions";
 import { db } from "@/lib/db";
 import { Avatar, Band, BandTabs, card } from "../Hero";
 import { appLogout, appUploadPhoto } from "./actions";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -55,7 +56,7 @@ export default async function AthleteProfile({
         <section className={card}>
           <div className={row}><span className="text-neutral-500">{t("დაბადების თარიღი")}</span><span>{fmtDateBase(athlete.birthDate, t.lang)}</span></div>
           <div className={row}><span className="text-neutral-500">{t("ასაკობრივი კატეგორია")}</span><span>{CATEGORY_LABELS[categoryFor(athlete.birthDate)]}</span></div>
-          <div className={row}><span className="text-neutral-500">{t("კლუბი")}</span><span className="text-right">{club?.name ?? "—"}</span></div>
+          <div className={row}><span className="text-neutral-500">{t("კლუბი")}</span><span className="text-right">{clubDisplay(club) ?? "—"}</span></div>
           <div className={row}><span className="text-neutral-500">{t("პარტნიორი:")}</span><span className="text-right">{partner ? `${partner.firstName} ${partner.lastName}` : "—"}</span></div>
           <div className={row}><span className="text-neutral-500">{t("ენა")}</span><LangSwitch tone="light" /></div>
         </section>

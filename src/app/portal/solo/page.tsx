@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { requireUser, clubScope, REGISTRY_ADMINS } from "@/lib/rbac";
 import { AthletePhoto } from "@/components/Photo";
 import { getT } from "@/lib/i18n/server";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -32,7 +33,7 @@ export default async function SoloPage({ searchParams }: { searchParams: Promise
     },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
     take: 300,
-    include: { clubMemberships: { where: { endDate: null }, include: { club: { select: { name: true } } }, take: 1 } },
+    include: { clubMemberships: { where: { endDate: null }, include: { club: { select: { name: true, nameEn: true, nameLang: true } } }, take: 1 } },
   });
   const athletes = all.filter((a) => a.gender === "FEMALE");
   const boys = all.filter((a) => a.gender !== "FEMALE");
@@ -45,7 +46,7 @@ export default async function SoloPage({ searchParams }: { searchParams: Promise
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-bold text-neutral-900">{a.firstName} {a.lastName}</span>
           <span className="block truncate text-[12.5px] text-neutral-500">
-            {a.birthDate.getUTCFullYear()} · {scope ? a.gid : a.clubMemberships[0]?.club.name ?? a.gid}
+            {a.birthDate.getUTCFullYear()} · {scope ? a.gid : clubDisplay(a.clubMemberships[0]?.club) ?? a.gid}
           </span>
         </span>
         <ChevronRight size={18} className="shrink-0 text-neutral-300" />

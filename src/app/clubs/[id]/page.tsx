@@ -8,6 +8,7 @@ import { getLang, getT } from "@/lib/i18n/server";
 import { clubName } from "@/lib/clubName";
 import { CATEGORY_LABELS, DISCIPLINE_LABELS, categoryFor } from "@/lib/labels";
 import { cityEn, englishName } from "@/lib/translit";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +38,9 @@ export default async function ClubPage({ params }: { params: Promise<{ id: strin
   if (!club) notFound();
   const t = await getT();
   const en = (await getLang()) === "en";
-  const signedIn = !!(await auth())?.user;
+  const loggedIn = !!(await auth())?.user;
+  const vis = club.contactVisibility;
+  const signedIn = vis === "public" || (vis === "members" && loggedIn);
   const pname = (a: { firstName: string; lastName: string; firstNameEn?: string | null; lastNameEn?: string | null }) =>
     en ? `${a.firstNameEn || englishName(a.firstName)} ${a.lastNameEn || englishName(a.lastName)}` : `${a.firstName} ${a.lastName}`;
   const cname = (c: { name: string; nameEn: string | null }) => (en && c.nameEn) || c.name;
@@ -292,7 +295,7 @@ export default async function ClubPage({ params }: { params: Promise<{ id: strin
             </Link>
           </section>
 
-          {(club.address || club.phone || club.email) && (
+          {(club.address || (vis !== "hidden" && (club.phone || club.email))) && (
             <section className={card}>
               {head(MapPin, t("კონტაქტი"))}
               <div className="space-y-0 border-t border-neutral-100">
@@ -302,7 +305,7 @@ export default async function ClubPage({ params }: { params: Promise<{ id: strin
                     <span className="min-w-0 flex-1">{club.address}, {city}</span>
                   </a>
                 )}
-                {!signedIn && (club.phone || club.email) && (
+                {vis === "members" && !loggedIn && (club.phone || club.email) && (
                   <Link href="/login" className="flex items-center gap-3 border-t border-neutral-100 px-5 py-3 text-[13px] text-neutral-500 hover:bg-neutral-50">
                     <Lock size={15} className="shrink-0 text-neutral-400" />
                     <span className="min-w-0 flex-1">{t("ტელეფონი და ელფოსტა ჩანს შესვლის შემდეგ")}</span>

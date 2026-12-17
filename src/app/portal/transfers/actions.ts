@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { mailConfigured, sendMail } from "@/lib/mail";
 import { renderEmailHtml, renderEmailText, type EmailContent } from "@/lib/emailTemplate";
 import { siteUrl } from "@/lib/tokens";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 // ── How a transfer works ──
 // 1. A club manager (receiving club) asks for an athlete by GID.
@@ -50,7 +51,7 @@ export async function lookupAthlete(gid: string) {
       gid: a.gid,
       photoUrl: a.photoUrl,
       birthYear: a.birthDate.getUTCFullYear(),
-      club: club ? { id: club.id, name: club.name } : null,
+      club: club ? { id: club.id, name: clubDisplay(club) } : null,
       mine: !!scope && club?.id === scope.clubId,
       pending: pending > 0,
     },
@@ -96,13 +97,13 @@ export async function requestTransfer(formData: FormData) {
     {
       heading: "ტრანსფერის მოთხოვნა",
       paragraphs: [
-        `სტუდია „${toClub?.name ?? ""}“ ითხოვს თქვენი სპორტსმენის გადასვლას.`,
+        `სტუდია „${clubDisplay(toClub) ?? ""}“ ითხოვს თქვენი სპორტსმენის გადასვლას.`,
         "გთხოვთ, დაადასტუროთ ან უარყოთ მოთხოვნა კაბინეტში. დადასტურების შემდეგ სპორტსმენის შედეგები და ისტორია თქვენს კლუბთან რჩება.",
       ],
       facts: [
         ["სპორტსმენი", `${name} (${athlete.gid})`],
-        ["ამჟამინდელი კლუბი", fromClub?.name ?? "—"],
-        ["ითხოვს", toClub?.name ?? "—"],
+        ["ამჟამინდელი კლუბი", clubDisplay(fromClub) ?? "—"],
+        ["ითხოვს", clubDisplay(toClub) ?? "—"],
       ],
       cta: { label: "მოთხოვნის ნახვა", url: `${siteUrl()}/portal/transfers` },
     },
@@ -145,7 +146,7 @@ async function decide(formData: FormData, approve: boolean) {
           action: "TRANSFER_APPROVE",
           entity: "Athlete",
           entityId: request.athleteId,
-          detail: `${request.athlete.gid}: ${request.fromClub?.name ?? "—"} → ${request.toClub.name}`,
+          detail: `${request.athlete.gid}: ${clubDisplay(request.fromClub) ?? "—"} → ${clubDisplay(request.toClub)}`,
         },
       });
     });
@@ -162,12 +163,12 @@ async function decide(formData: FormData, approve: boolean) {
       paragraphs: [
         approve
           ? `${name} უკვე თქვენი სტუდიის წევრია და ჩანს ათლეტების სიაში.`
-          : `კლუბმა „${request.fromClub?.name ?? ""}“ ტრანსფერის მოთხოვნა უარყო. დეტალებისთვის დაუკავშირდით კლუბს ან ფედერაციას.`,
+          : `კლუბმა „${clubDisplay(request.fromClub) ?? ""}“ ტრანსფერის მოთხოვნა უარყო. დეტალებისთვის დაუკავშირდით კლუბს ან ფედერაციას.`,
       ],
       facts: [
         ["სპორტსმენი", `${name} (${request.athlete.gid})`],
-        ["კლუბიდან", request.fromClub?.name ?? "—"],
-        ["კლუბში", request.toClub.name],
+        ["კლუბიდან", clubDisplay(request.fromClub) ?? "—"],
+        ["კლუბში", clubDisplay(request.toClub)],
       ],
       cta: { label: approve ? "ათლეტების სია" : "ტრანსფერები", url: `${siteUrl()}${approve ? "/portal/athletes" : "/portal/transfers"}` },
     },

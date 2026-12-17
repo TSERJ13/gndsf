@@ -1,5 +1,5 @@
 import PageTitle from "@/components/portal/PageTitle";
-import { AlertCircle, Building2, Check, ChevronDown, ExternalLink, FileText, KeyRound, Radio, Settings, Wrench } from "lucide-react";
+import { AlertCircle, Building2, Check, ChevronDown, ExternalLink, EyeOff, FileText, Globe, KeyRound, Radio, Settings, Users, Wrench } from "lucide-react";
 import Link from "next/link";
 import { clubName } from "@/lib/clubName";
 import LogoField from "./LogoField";
@@ -34,6 +34,7 @@ export default async function AdminSettings({
   const input =
     "h-11 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 text-[14.5px] outline-none transition-colors focus:border-[#8B1E0F] focus:bg-white";
   const label = "mb-1 block text-[12.5px] font-semibold text-neutral-500";
+  const sub = "mb-2.5 text-[12px] font-bold uppercase tracking-wider text-neutral-400";
   const btn = "inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#8B1E0F] px-5 text-[14px] font-bold text-white transition active:scale-[0.99] hover:bg-[#741909]";
   const card = "overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm";
   const ok = (text: string) => <p className="flex items-center gap-2 rounded-xl bg-green-50 px-3.5 py-2.5 text-[13.5px] text-green-800"><Check size={16} className="shrink-0" />{text}</p>;
@@ -91,16 +92,27 @@ export default async function AdminSettings({
       {club && (
         <form action={updateOwnClub} className={card}>
           {head(Building2, t("სტუდიის მონაცემები"), t("ჩანს საჯარო გვერდზე და კლუბების სიაში"))}
-          <div className="space-y-4 border-t border-neutral-100 p-4">
-            {clubMsg === "ok" && ok(t("შენახულია."))}
-            {clubMsg === "logo" && bad(t("ლოგო ვერ აიტვირთა: საჭიროა JPG/PNG/WebP/HEIC სურათი (მაქს. 15 MB)."))}
-            {clubMsg === "fields" && bad(t("ქალაქი და ქართული სახელი სავალდებულოა; ინგლისურის არჩევისას — ინგლისური სახელიც."))}
+          {(clubMsg === "ok" || clubMsg === "logo" || clubMsg === "fields") && (
+            <div className="border-t border-neutral-100 px-4 pt-4">
+              {clubMsg === "ok" && ok(t("შენახულია."))}
+              {clubMsg === "logo" && bad(t("ლოგო ვერ აიტვირთა: საჭიროა JPG/PNG/WebP/HEIC სურათი (მაქს. 15 MB)."))}
+              {clubMsg === "fields" && bad(t("ქალაქი და ქართული სახელი სავალდებულოა; ინგლისურის არჩევისას — ინგლისური სახელიც."))}
+            </div>
+          )}
+
+          <div className="border-t border-neutral-100 p-4">
+            <h3 className={sub}>{t("ლოგო")}</h3>
+            <LogoField current={club.logoUrl} />
+          </div>
+
+          <div className="space-y-3 border-t border-neutral-100 p-4">
+            <h3 className={sub}>{t("დასახელება")}</h3>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><label className={label} htmlFor="c-name">{t("დასახელება (ქართულად)")}</label><input id="c-name" name="name" required defaultValue={club.name} className={input} /></div>
-              <div><label className={label} htmlFor="c-nameEn">{t("დასახელება (ENG)")}</label><input id="c-nameEn" name="nameEn" defaultValue={club.nameEn ?? ""} className={input} /></div>
+              <div><label className={label} htmlFor="c-name">{t("ქართულად")}</label><input id="c-name" name="name" required defaultValue={club.name} className={input} /></div>
+              <div><label className={label} htmlFor="c-nameEn">{t("ინგლისურად")}</label><input id="c-nameEn" name="nameEn" defaultValue={club.nameEn ?? ""} placeholder="e.g. Elegance Dance Studio" className={input} /></div>
             </div>
             <fieldset>
-              <legend className={label}>{t("საიტზე გამოჩნდეს")}</legend>
+              <legend className={label}>{t("საიტზე ყველგან გამოჩნდეს")}</legend>
               <div className="grid grid-cols-2 gap-1 rounded-xl bg-neutral-100 p-1">
                 {[
                   { v: "ka", l: t("ქართული სახელი") },
@@ -113,13 +125,44 @@ export default async function AdminSettings({
                 ))}
               </div>
             </fieldset>
-            <div className="grid gap-3 sm:grid-cols-2">
+          </div>
+
+          <div className="space-y-3 border-t border-neutral-100 p-4">
+            <h3 className={sub}>{t("მისამართი")}</h3>
+            <div className="grid gap-3 sm:grid-cols-[1fr_2fr]">
               <div><label className={label} htmlFor="c-city">{t("ქალაქი")}</label><input id="c-city" name="city" required defaultValue={club.city} className={input} /></div>
-              <div><label className={label} htmlFor="c-address">{t("მისამართი")}</label><input id="c-address" name="address" defaultValue={club.address ?? ""} className={input} /></div>
-              <div><label className={label} htmlFor="c-phone">{t("ტელეფონი")}</label><input id="c-phone" name="phone" type="tel" defaultValue={club.phone ?? ""} className={input} /></div>
+              <div><label className={label} htmlFor="c-address">{t("ქუჩა, ნომერი")}</label><input id="c-address" name="address" defaultValue={club.address ?? ""} className={input} /></div>
+            </div>
+          </div>
+
+          <div className="space-y-3 border-t border-neutral-100 p-4">
+            <h3 className={sub}>{t("კონტაქტი")}</h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div><label className={label} htmlFor="c-phone">{t("ტელეფონი")}</label><input id="c-phone" name="phone" type="tel" defaultValue={club.phone ?? ""} placeholder="+995 5__ ___ ___" className={input} /></div>
               <div><label className={label} htmlFor="c-email">{t("ელფოსტა")}</label><input id="c-email" name="email" type="email" defaultValue={club.email ?? ""} className={input} /></div>
             </div>
-            <div><span className={label}>{t("ლოგო")}</span><LogoField current={club.logoUrl} /></div>
+            <fieldset>
+              <legend className={label}>{t("ტელეფონი და ელფოსტა საჯარო გვერდზე")}</legend>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {[
+                  { v: "public", Icon: Globe, l: t("ყველას"), d: t("ნებისმიერ სტუმარს") },
+                  { v: "members", Icon: Users, l: t("შესულებს"), d: t("მხოლოდ ავტორიზებულს") },
+                  { v: "hidden", Icon: EyeOff, l: t("არავის"), d: t("დამალულია") },
+                ].map((o) => (
+                  <label key={o.v} className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-neutral-200 px-3 py-2.5 transition has-[:checked]:border-[#8B1E0F] has-[:checked]:bg-[#8B1E0F]/[0.05]">
+                    <input type="radio" name="contactVisibility" value={o.v} defaultChecked={(club.contactVisibility ?? "members") === o.v} className="sr-only" />
+                    <o.Icon size={17} className="shrink-0 text-[#8B1E0F]" />
+                    <span className="min-w-0">
+                      <span className="block text-[13.5px] font-semibold text-neutral-900">{o.l}</span>
+                      <span className="block text-[11.5px] text-neutral-500">{o.d}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </div>
+
+          <div className="sticky bottom-[84px] z-10 border-t border-neutral-100 bg-white/95 p-4 backdrop-blur md:bottom-0">
             <button className={`${btn} w-full sm:w-auto`}>{t("შენახვა")}</button>
           </div>
         </form>

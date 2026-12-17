@@ -11,6 +11,7 @@ import { loadClubUpcoming } from "@/lib/clubUpcoming";
 import ClubTournamentCard, { type CardData } from "@/components/portal/ClubTournamentCard";
 import { Camera, UserPlus, Plus, Minus, CalendarDays } from "lucide-react";
 import { getT } from "@/lib/i18n/server";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -142,7 +143,7 @@ export default async function Dashboard() {
               {club?.logoUrl ? (
                 <FadeImg src={club.logoUrl} alt="" className="object-cover" />
               ) : (
-                (club?.name ?? "").trim().charAt(0)
+                (clubDisplay(club) ?? "").trim().charAt(0)
               )}
             </div>
             <div className="min-w-0 flex-1">

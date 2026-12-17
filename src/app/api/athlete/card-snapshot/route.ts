@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
 import { CATEGORY_LABELS, categoryFor, fmtDate } from "@/lib/labels";
 import { code128Svg } from "@/lib/code128";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +57,7 @@ export async function GET(req: Request) {
       rows: [
         [t("დაბადების თარიღი"), fmtDate(athlete.birthDate, t.lang)],
         [t("ასაკობრივი კატეგორია"), CATEGORY_LABELS[categoryFor(athlete.birthDate)]],
-        [t("კლუბი"), club?.name ?? "—"],
+        [t("კლუბი"), clubDisplay(club) ?? "—"],
         [t("ლიცენზია"), `${new Date().getFullYear()} ${t("სეზონი")}`],
       ],
       qr,

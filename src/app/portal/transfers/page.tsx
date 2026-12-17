@@ -7,6 +7,7 @@ import { fmtDate } from "@/lib/labels";
 import { approveTransfer, rejectTransfer, cancelTransfer } from "./actions";
 import RequestForm from "./RequestForm";
 import { getT } from "@/lib/i18n/server";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -56,9 +57,9 @@ export default async function TransfersPage({
           {r.athlete.firstName} {r.athlete.lastName} <span className="font-normal tabular-nums text-neutral-400">· {r.athlete.gid}</span>
         </span>
         <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-neutral-500">
-          <span className="truncate">{r.fromClub ? r.fromClub.name : t("უკლუბო")}</span>
+          <span className="truncate">{r.fromClub ? clubDisplay(r.fromClub) : t("უკლუბო")}</span>
           <ArrowRight size={12} className="shrink-0 text-neutral-300" />
-          <span className="truncate font-semibold text-neutral-700">{r.toClub.name}</span>
+          <span className="truncate font-semibold text-neutral-700">{clubDisplay(r.toClub)}</span>
           <span className="shrink-0 text-neutral-300">·</span>
           <span className="shrink-0 tabular-nums">{fmtDate(r.createdAt, t.lang)}</span>
         </span>

@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { entryName, yearsLabel, FORMAT_LABEL, GENDER_LABEL, currencySign, collectedOf } from "@/lib/tournament";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export async function loadTournamentReport(id: string, clubId?: string | null) {
   const comp = await db.competition.findUnique({
@@ -29,7 +30,7 @@ export async function loadTournamentReport(id: string, clubId?: string | null) {
     gid: [r.athlete?.gid, r.partner?.gid].filter(Boolean).join(" / "),
     birth: [r.athlete?.birthDate.getUTCFullYear(), r.partner?.birthDate.getUTCFullYear()].filter(Boolean).join(" / ") || (r.guestBirthYear ? String(r.guestBirthYear) : ""),
     clubKey: r.clubId ?? `g:${r.guestClub ?? ""}`,
-    club: r.club?.name ?? (r.guestClub ? `${r.guestClub} (სტუმარი)` : "სტუმარი"),
+    club: clubDisplay(r.club) ?? (r.guestClub ? `${r.guestClub} (სტუმარი)` : "სტუმარი"),
     fee: r.fee ?? 0,
     paid: r.partnerId ? r.paid && r.partnerPaid : r.paid,
     collected: collectedOf(r),

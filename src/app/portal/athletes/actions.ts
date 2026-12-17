@@ -9,6 +9,7 @@ import { isMinor, approveAthlete, returnAthlete, inviteAthlete } from "@/lib/ath
 import { federationNewApplication } from "@/lib/notify";
 import { uploadPhoto } from "@/lib/image";
 import { forgetCodes, isConfirmed, normalizeTarget } from "@/lib/contactCodes";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 const text = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const opt = (fd: FormData, k: string) => text(fd, k) || null;
@@ -121,7 +122,7 @@ export async function createAthlete(formData: FormData): Promise<{ error: Create
     await federationNewApplication(
       "athlete",
       `${firstName} ${lastName}`,
-      `ათლეტი: ${firstName} ${lastName} (${gid})\nკლუბი: ${athlete.clubMemberships[0]?.club.name ?? "—"}\nდაბადების თარიღი: ${birthDateRaw}`,
+      `ათლეტი: ${firstName} ${lastName} (${gid})\nკლუბი: ${clubDisplay(athlete.clubMemberships[0]?.club) ?? "—"}\nდაბადების თარიღი: ${birthDateRaw}`,
     );
   }
 

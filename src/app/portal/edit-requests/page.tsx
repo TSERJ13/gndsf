@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { fmtDate } from "@/lib/labels";
 import { approveEditRequest, rejectEditRequest } from "./actions";
 import { getT } from "@/lib/i18n/server";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -66,7 +67,7 @@ export default async function EditRequestsPage() {
                 </td>
                 <td className="px-6 py-4">
                   <div className="text-neutral-900">{req.requestedBy.name}</div>
-                  <div className="text-xs text-neutral-500 mt-0.5">{req.requestedBy.club?.name || "—"}</div>
+                  <div className="text-xs text-neutral-500 mt-0.5">{clubDisplay(req.requestedBy.club) || "—"}</div>
                   <div className="text-xs text-neutral-400 mt-0.5">{fmtDate(req.createdAt, t.lang)}</div>
                 </td>
                 <td className="px-6 py-4 text-right">

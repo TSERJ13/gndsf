@@ -89,6 +89,7 @@ export async function updateOwnClub(formData: FormData) {
       address: val("address"),
       phone: val("phone"),
       email: val("email"),
+      contactVisibility: ["public", "members", "hidden"].includes(String(formData.get("contactVisibility"))) ? String(formData.get("contactVisibility")) : "members",
       ...(logoUrl ? { logoUrl } : {}),
     },
   });

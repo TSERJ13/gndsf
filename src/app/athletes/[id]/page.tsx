@@ -12,6 +12,7 @@ import {
   categoryFor,
   fmtDate as fmtDateBase,
 } from "@/lib/labels";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const dynamic = "force-dynamic";
 
@@ -166,7 +167,7 @@ export default async function AthletePage({
               {currentClub && (
                 <>
                   <div className="font-bold text-black">Club</div>
-                  <div className="text-black break-words">{currentClub.name}</div>
+                  <div className="text-black break-words">{clubDisplay(currentClub)}</div>
                 </>
               )}
               

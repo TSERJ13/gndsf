@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireCompAccess } from "@/lib/compAccess";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 const back = (id: string, q = "") => `/portal/competitions/${id}/entries${q}`;
 const str = (v: FormDataEntryValue | null) => String(v ?? "").trim();
@@ -80,7 +81,7 @@ export async function assignStartNumbers(formData: FormData) {
     include: { athlete: true, partner: true, club: true },
   });
   const keyOf = (r: (typeof regs)[number]) => (r.athleteId ? `${r.athleteId}|${r.partnerId ?? ""}|${r.proName ?? ""}` : `g:${r.guestName}|${r.guestClub ?? ""}`);
-  const label = (r: (typeof regs)[number]) => `${r.club?.name ?? r.guestClub ?? "~"}|${r.athlete ? `${r.athlete.lastName} ${r.athlete.firstName}` : r.guestName}`;
+  const label = (r: (typeof regs)[number]) => `${clubDisplay(r.club) ?? r.guestClub ?? "~"}|${r.athlete ? `${r.athlete.lastName} ${r.athlete.firstName}` : r.guestName}`;
   const keys = [...new Map(regs.map((r) => [keyOf(r), label(r)])).entries()].sort((a, b) => a[1].localeCompare(b[1], "ka"));
   const num = new Map(keys.map(([k], i) => [k, i + 1]));
   await db.$transaction(regs.map((r) => db.compRegistration.update({ where: { id: r.id }, data: { startNumber: num.get(keyOf(r)) } })));

@@ -5,6 +5,7 @@ import { requireCompAccess } from "@/lib/compAccess";
 import { entryName, yearsLabel } from "@/lib/tournament";
 import { importCategoryResults, saveCategoryResults, togglePublished } from "./actions";
 import { getT } from "@/lib/i18n/server";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const dynamic = "force-dynamic";
 
@@ -127,7 +128,7 @@ export default async function TournamentResultsAdmin({
                           {r.startNumber ? <span className="mr-1.5 rounded bg-neutral-900 px-1.5 py-0.5 text-[11px] font-bold text-white">{r.startNumber}</span> : null}
                           {entryName(r)}
                         </div>
-                        <div className="text-xs text-neutral-500">{r.club?.name ?? r.guestClub ?? t("სტუმარი")}{r.round ? ` · ${r.round}` : ""}</div>
+                        <div className="text-xs text-neutral-500">{clubDisplay(r.club) ?? r.guestClub ?? t("სტუმარი")}{r.round ? ` · ${r.round}` : ""}</div>
                       </div>
                     </div>
                   ))}

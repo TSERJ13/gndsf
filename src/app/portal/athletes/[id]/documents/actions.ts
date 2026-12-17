@@ -7,6 +7,7 @@ import { requireStaff } from "@/lib/rbac";
 import { aiConfigured, analyzeDocument, decideVerification, type AthleteCtx, type Extraction } from "@/lib/docai";
 import { mailConfigured, sendLeadershipNotice } from "@/lib/mail";
 import { CATEGORY_LABELS, categoryForYear } from "@/lib/labels";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 const REGISTRY = ["SUPER_ADMIN", "PRESIDENT", "GENERAL_SECRETARY"];
 
@@ -129,7 +130,7 @@ async function runDocVerification(
 ` +
             `სპორტსმენი: ${a.firstName} ${a.lastName} (${a.gid})
 ` +
-            `კლუბი: ${a.clubMemberships[0]?.club.name ?? "—"}
+            `კლუბი: ${clubDisplay(a.clubMemberships[0]?.club) ?? "—"}
 ` +
             `დოკუმენტი: ${doc.name}
 

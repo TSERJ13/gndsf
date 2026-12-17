@@ -4,6 +4,7 @@ import path from "node:path";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { CATEGORY_LABELS, categoryFor } from "@/lib/labels";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 // Apple Wallet .pkpass for the athlete's own card.
 // Requires (Vercel env, base64-encoded PEMs): APPLE_PASS_SIGNER_CERT,
@@ -71,7 +72,7 @@ export async function GET() {
         },
       ],
       auxiliaryFields: [
-        { key: "club", label: "კლუბი", value: a.clubMemberships[0]?.club.name ?? "—" },
+        { key: "club", label: "კლუბი", value: clubDisplay(a.clubMemberships[0]?.club) ?? "—" },
         { key: "season", label: "ლიცენზია", value: `${new Date().getFullYear()} სეზონი` },
       ],
     },

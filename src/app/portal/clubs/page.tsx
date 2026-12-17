@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
 import { createClub, transferAthlete, bulkCreateClubs } from "./actions";
 import { getT } from "@/lib/i18n/server";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -160,7 +161,7 @@ export default async function AdminClubs({
                 <select id="t-athlete" name="athleteId" required className={input}>
                   {athletes.map((a) => (
                     <option key={a.id} value={a.id}>
-                      {a.firstName} {a.lastName} ({a.clubMemberships[0]?.club.name ?? t("უკლუბო")})
+                      {a.firstName} {a.lastName} ({clubDisplay(a.clubMemberships[0]?.club) ?? t("უკლუბო")})
                     </option>
                   ))}
                 </select>
