@@ -60,6 +60,16 @@ export default async function ClubPage({ params }: { params: Promise<{ id: strin
       include: { competition: true, category: true, athlete: true, partner: true },
     }),
   ]);
+  const paired = new Set(
+    (
+      await db.partnership.findMany({
+        where: { endDate: null, OR: [{ leaderId: { in: members.map((m) => m.athleteId) } }, { followerId: { in: members.map((m) => m.athleteId) } }] },
+        select: { leaderId: true, followerId: true },
+      })
+    ).flatMap((p) => [p.leaderId, p.followerId]),
+  );
+  const soloCount = members.filter((m) => !paired.has(m.athleteId)).length;
+
 
   const athletes = members.map((m) => m.athlete).sort((a, b) => a.lastName.localeCompare(b.lastName, "ka"));
   const athleteIds = athletes.map((a) => a.id);
@@ -194,6 +204,7 @@ export default async function ClubPage({ params }: { params: Promise<{ id: strin
             <span><b className="text-white">{finals}</b> {t("ფინალი")}</span>
             <span><b className="text-white">{comps}</b> {t("შეჯიბრება")}</span>
             <span><b className="text-white">{couples.length}</b> {t("წყვილი")}</span>
+            <span><b className="text-white">{soloCount}</b> {t("სოლო")}</span>
           </div>
         </div>
       </section>
