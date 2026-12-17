@@ -1732,4 +1732,6 @@ export const EN: Record<string, string> = {
   "სპორტსმენები ჯერ არ არის.": "No athletes yet.",
   "ტოპ 10-ში ჯერ არავინაა.": "No one in the top 10 yet.",
   "სრული რეიტინგი": "Full ranking",
+  "მედალი": "medals",
+  "სპორტსმენების მიღწევები": "Athletes' achievements",
 };
