@@ -28,6 +28,7 @@ export default async function AdminSettings({
   const streamUrl = canEditTerms(user.role) ? (await db.siteSetting.findUnique({ where: { key: "live.gc2026" } }))?.value ?? "" : "";
   const termsText = canEditTerms(user.role) ? (await db.siteSetting.findUnique({ where: { key: "terms.text" } }))?.value ?? "" : "";
   const club = user.role === "CLUB_MANAGER" && user.clubId ? await db.club.findUnique({ where: { id: user.clubId } }) : null;
+  const hasMain = !!club || canEditTerms(user.role);
   const canTestMail = user.role === "SUPER_ADMIN" || user.role === "PRESIDENT" || user.role === "VICE_PRESIDENT";
 
   const input =
@@ -62,7 +63,7 @@ export default async function AdminSettings({
   const initials = (user.name ?? user.email ?? "?").split(/[\s@]/).filter(Boolean).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
 
   return (
-    <div className="max-w-2xl space-y-4">
+    <div className="mx-auto max-w-5xl space-y-4">
       <PageTitle icon={Settings}>{t("პარამეტრები")}</PageTitle>
 
       <section className={`${card} flex items-center gap-3 px-4 py-3.5`}>
@@ -83,6 +84,9 @@ export default async function AdminSettings({
           </Link>
         )}
       </section>
+
+      <div className={hasMain ? "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]" : "mx-auto grid max-w-xl gap-4"}>
+        {hasMain && <div className="min-w-0 space-y-4">
 
       {club && (
         <form action={updateOwnClub} className={card}>
@@ -121,22 +125,6 @@ export default async function AdminSettings({
         </form>
       )}
 
-      {fold(
-        KeyRound,
-        t("პაროლის შეცვლა"),
-        t("მინიმუმ 8 სიმბოლო"),
-        !!(pok || perror),
-        <form action={changeOwnPassword} className="space-y-3">
-          {pok && ok(t("პაროლი შეიცვალა."))}
-          {perror && bad(perror === "wrong" ? t("მიმდინარე პაროლი არასწორია.") : t("ახალი პაროლი მინიმუმ 8 სიმბოლო."))}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div><label className={label} htmlFor="current">{t("მიმდინარე პაროლი")}</label><input id="current" name="current" type="password" required autoComplete="current-password" className={input} /></div>
-            <div><label className={label} htmlFor="next">{t("ახალი პაროლი")}</label><input id="next" name="next" type="password" minLength={8} required autoComplete="new-password" className={input} /></div>
-          </div>
-          <button className={`${btn} w-full sm:w-auto`}>{t("შეცვლა")}</button>
-        </form>,
-      )}
-
       {canEditTerms(user.role) && (
         <form action={saveStream} className={card}>
           {head(Radio, t("საქართველოს თასი 2026 — ტრანსლაცია"), <>{t("ჩასვით YouTube-ის ეთერის ბმული — გამოჩნდება გვერდზე")} <a href="/georgia-cup-2026" target="_blank" className="text-[#8B1E0F] underline">gndsf.ge/georgia-cup-2026</a>{t(". ცარიელი = „ტრანსლაცია დაიწყება 19 დეკემბერს“.")}</>)}
@@ -163,6 +151,24 @@ export default async function AdminSettings({
             <button className={`${btn} w-full sm:w-auto`}>{t("შენახვა")}</button>
           </form>,
         )}
+
+        </div>}
+        <div className={`min-w-0 space-y-4 ${hasMain ? "lg:sticky lg:top-4" : ""}`}>
+      {fold(
+        KeyRound,
+        t("პაროლის შეცვლა"),
+        t("მინიმუმ 8 სიმბოლო"),
+        !!(pok || perror),
+        <form action={changeOwnPassword} className="space-y-3">
+          {pok && ok(t("პაროლი შეიცვალა."))}
+          {perror && bad(perror === "wrong" ? t("მიმდინარე პაროლი არასწორია.") : t("ახალი პაროლი მინიმუმ 8 სიმბოლო."))}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div><label className={label} htmlFor="current">{t("მიმდინარე პაროლი")}</label><input id="current" name="current" type="password" required autoComplete="current-password" className={input} /></div>
+            <div><label className={label} htmlFor="next">{t("ახალი პაროლი")}</label><input id="next" name="next" type="password" minLength={8} required autoComplete="new-password" className={input} /></div>
+          </div>
+          <button className={`${btn} w-full sm:w-auto`}>{t("შეცვლა")}</button>
+        </form>,
+      )}
 
       {canTestMail && (
         <section className={card}>
@@ -200,6 +206,8 @@ export default async function AdminSettings({
       )}
 
       <DeleteAccountSection tone="light" error={derror} />
+        </div>
+      </div>
     </div>
   );
 }

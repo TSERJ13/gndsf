@@ -33,7 +33,7 @@ export default async function DeleteAccountSection({
     : "mt-1 h-11 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 text-sm outline-none focus:border-red-600 focus:bg-white";
 
   return (
-    <section id="delete-account" className={dark ? "mt-10 max-w-md" : "mt-8"}>
+    <section id="delete-account" className={dark ? "mt-10 max-w-md" : ""}>
       <details open={!!error || defaultOpen} className={dark ? `rounded-lg border p-5 ${box}` : "group rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm"}>
         {dark ? (
           <summary className="cursor-pointer font-semibold text-red-600">{t("ანგარიშის წაშლა")}</summary>
