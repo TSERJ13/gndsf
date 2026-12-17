@@ -1756,4 +1756,7 @@ export const EN: Record<string, string> = {
   "კლუბები ჯერ არ არის.": "No clubs yet.",
   "აქტიური სპორტსმენი": "active athletes",
   "აქტიური სპორტსმენი არ ჰყავს.": "No active athletes.",
+  "ინგლისური არ აქვს": "No English",
+  "წავშალო ეს სიახლე? აღდგენა შეუძლებელია.": "Delete this news item? This cannot be undone.",
+  "საიტისა და აპის სიახლეები — ქართულად და ინგლისურად.": "News for the site and app, in Georgian and English.",
 };
