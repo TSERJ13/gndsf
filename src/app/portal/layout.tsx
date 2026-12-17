@@ -1,4 +1,4 @@
-import { ExternalLink, Globe } from "lucide-react";
+import { ExternalLink, Globe, GraduationCap, LogOut, Trophy } from "lucide-react";
 import Link from "next/link";
 import { requireBackoffice, REGISTRY_ADMINS, can } from "@/lib/rbac";
 import { db } from "@/lib/db";
@@ -122,32 +122,43 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
 
   if (organizerOnly) {
+    const tab = "flex flex-1 flex-col items-center gap-1 pb-1.5 pt-2 text-[10.5px] font-bold text-neutral-500 active:text-[#8B1E0F]";
     return (
       <div className="min-h-screen bg-[#f6f5f3] text-neutral-900">
         <header className="sticky top-[env(safe-area-inset-top)] z-40 border-b border-neutral-200 bg-white/95 backdrop-blur">
-          <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 md:px-8">
-            <div className="flex min-w-0 items-center gap-3">
+          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 md:h-14 md:px-8">
+            <a href="/portal/seminars" className="flex min-w-0 items-center gap-2.5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/brand/logo-header@2x.png" alt="GNDSF" className="h-8 w-auto" />
-              <div className="hidden min-w-0 leading-tight sm:block">
-                <div className="text-sm font-semibold">GNDSF</div>
-                <div className="truncate text-[11px] text-neutral-500">{t("ორგანიზატორი")}</div>
+              <img src="/brand/logo-header@2x.png" alt="GNDSF" className="h-10 w-auto shrink-0 md:h-8" />
+              <div className="min-w-0 leading-tight">
+                <div className="text-[14px] font-bold">GNDSF</div>
+                <div className="truncate text-[11px] font-semibold text-[#8B1E0F]">{t("ორგანიზატორი")}</div>
               </div>
-            </div>
-            <nav className="flex items-center gap-1 text-sm font-medium">
+            </a>
+            <nav className="hidden items-center gap-1 text-sm font-medium md:flex">
               <a href="/portal/seminars" className="rounded-lg px-2.5 py-1.5 text-neutral-700 hover:bg-neutral-100">{t("სემინარები")}</a>
               <a href="/portal/tournaments" className="rounded-lg px-2.5 py-1.5 text-neutral-700 hover:bg-neutral-100">{t("ტურნირები")}</a>
             </nav>
-            <div className="flex items-center gap-3">
+            <div className="flex shrink-0 items-center gap-3">
               <LangSwitch />
-              <span className="hidden max-w-[220px] truncate text-xs text-neutral-500 sm:block">{user.email}</span>
-              <form action="/api/logout" method="post">
+              <span className="hidden max-w-[220px] truncate text-xs text-neutral-500 lg:block">{user.email}</span>
+              <form action="/api/logout" method="post" className="hidden md:block">
                 <button className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-medium hover:bg-neutral-50">{t("გასვლა")}</button>
               </form>
             </div>
           </div>
         </header>
-        <main className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-8">{children}</main>
+        <main className="mx-auto max-w-6xl px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-6 md:px-8 md:py-8">{children}</main>
+        <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+          <div className="mx-auto flex max-w-lg">
+            <a href="/portal/seminars" className={tab}><GraduationCap size={22} strokeWidth={1.8} />{t("სემინარები")}</a>
+            <a href="/portal/tournaments" className={tab}><Trophy size={22} strokeWidth={1.8} />{t("ტურნირები")}</a>
+            <a href="/" target="_blank" rel="noopener" className={tab}><Globe size={22} strokeWidth={1.8} />gndsf.ge</a>
+            <form action="/api/logout" method="post" className="flex flex-1">
+              <button className={tab}><LogOut size={22} strokeWidth={1.8} />{t("გასვლა")}</button>
+            </form>
+          </div>
+        </nav>
       </div>
     );
   }

@@ -96,7 +96,9 @@ export default function PortalMobileNav({ nav, userRole, addHref }: { nav: NavIt
               <div className="mb-4 grid grid-cols-2 gap-2">{requests.map(tile)}</div>
             </>
           )}
-          {[...new Set(rest.map((n) => n.groupKey ?? ""))].map((g) => {
+          {rest.length <= 12 ? (
+            <div className="grid grid-cols-2 gap-2">{rest.map(tile)}</div>
+          ) : [...new Set(rest.map((n) => n.groupKey ?? ""))].map((g) => {
             const items = rest.filter((n) => (n.groupKey ?? "") === g);
             return (
               <div key={g || "top"} className="mb-4">
