@@ -1,4 +1,4 @@
-import { Globe } from "lucide-react";
+import { ExternalLink, Globe } from "lucide-react";
 import Link from "next/link";
 import { requireBackoffice, REGISTRY_ADMINS, can } from "@/lib/rbac";
 import { db } from "@/lib/db";
@@ -124,7 +124,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (organizerOnly) {
     return (
       <div className="min-h-screen bg-[#f6f5f3] text-neutral-900">
-        <header className="sticky top-0 z-40 border-b border-neutral-200 bg-white/95 backdrop-blur">
+        <header className="sticky top-[env(safe-area-inset-top)] z-40 border-b border-neutral-200 bg-white/95 backdrop-blur">
           <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 md:px-8">
             <div className="flex min-w-0 items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -156,14 +156,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <div className="flex min-h-[calc(100vh-100px)] flex-col bg-[#f6f5f3] text-neutral-900 md:min-h-screen">
       <PortalMobileNav nav={nav} userRole={t(ROLE_LABELS[user.role])} addHref={user.role === "CLUB_MANAGER" ? "/portal/athletes/new" : undefined} />
       <div className="flex w-full flex-1">
-        <div className="hidden shrink-0 md:block">
+        <div className="relative z-40 hidden shrink-0 md:block">
           <AdminSidebar nav={nav} userRole={t(ROLE_LABELS[user.role])} userName={user.name ?? user.email ?? ""} userEmail={user.email ?? ""} />
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="sticky top-0 z-30 hidden h-14 items-center justify-end gap-2 border-b border-neutral-200 bg-white/90 px-8 backdrop-blur md:flex">
-            <Link href="/" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900">
+            <a href="/" target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900">
               <Globe size={15} /> gndsf.ge
-            </Link>
+              <ExternalLink size={13} className="text-neutral-400" />
+            </a>
             <span className="h-5 w-px bg-neutral-200" />
             <div className="px-2"><LangSwitch /></div>
           </div>
