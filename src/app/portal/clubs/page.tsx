@@ -1,10 +1,11 @@
 import Select from "@/components/Select";
 import PageTitle from "@/components/portal/PageTitle";
-import { ArrowLeftRight, Building2, ChevronDown, ChevronRight, ListPlus, MapPin, Plus, UserCog, Users } from "lucide-react";
+import { ArrowLeftRight, Building2, ChevronDown, ChevronRight, ListPlus, MapPin, Plus, Trash2, UserCog, Users } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireCap } from "@/lib/rbac";
-import { createClub, transferAthlete, bulkCreateClubs } from "./actions";
+import { createClub, transferAthlete, bulkCreateClubs, deleteClub } from "./actions";
+import ConfirmButton from "@/components/portal/ConfirmButton";
 import { getT } from "@/lib/i18n/server";
 import { clubName as clubDisplay } from "@/lib/clubName";
 
@@ -25,6 +26,7 @@ const ERR: Record<string, string> = {
   email: "მენეჯერის ელფოსტა არასწორია.",
   transfer: "აირჩიეთ სპორტსმენი და კლუბი.",
   sameclub: "სპორტსმენი უკვე ამ კლუბშია.",
+  history: "ამ კლუბს აქვს ისტორია (სპორტსმენები, შედეგები, წყვილები ან რეგისტრაციები) — წაშლა შეუძლებელია. გახსენით კლუბი და გამოიყენეთ „კლუბის გათიშვა“.",
 };
 
 export default async function AdminClubs({
@@ -85,10 +87,10 @@ export default async function AdminClubs({
           {clubs.length === 0 && <p className="px-4 py-10 text-center text-[13.5px] text-neutral-500">{t("კლუბები ჯერ არ არის.")}</p>}
           <ul className="divide-y divide-neutral-100">
             {clubs.map((c) => (
-              <li key={c.id}>
+              <li key={c.id} className="flex items-center pr-2 transition-colors hover:bg-neutral-50">
                 <Link
                   href={`/portal/clubs/${c.id}`}
-                  className={`flex items-center gap-3 px-4 py-3 transition-colors hover:bg-neutral-50 ${c.isActive ? "" : "opacity-55"}`}
+                  className={`flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 pr-2 ${c.isActive ? "" : "opacity-55"}`}
                 >
                   {c.logoUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -119,6 +121,17 @@ export default async function AdminClubs({
                   </div>
                   <ChevronRight size={16} className="shrink-0 text-neutral-300" />
                 </Link>
+                <form action={deleteClub}>
+                  <input type="hidden" name="id" value={c.id} />
+                  <input type="hidden" name="from" value="list" />
+                  <ConfirmButton
+                    message={t("წავშალო ეს კლუბი? აღდგენა შეუძლებელია.")}
+                    title={t("წაშლა")}
+                    className="flex h-9 w-9 items-center justify-center rounded-lg text-neutral-400 hover:bg-red-50 hover:text-red-600"
+                  >
+                    <Trash2 size={16} />
+                  </ConfirmButton>
+                </form>
               </li>
             ))}
           </ul>

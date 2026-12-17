@@ -204,7 +204,8 @@ export async function deleteClub(formData: FormData) {
       },
     },
   });
-  if (Object.values(c._count).some((n) => n > 0)) redirect(`/portal/clubs/${id}?error=history`);
+  if (Object.values(c._count).some((n) => n > 0))
+    redirect(formData.get("from") === "list" ? "/portal/clubs?error=history" : `/portal/clubs/${id}?error=history`);
   await db.$transaction([
     db.user.updateMany({ where: { clubId: id }, data: { clubId: null } }),
     db.clubRegistration.updateMany({ where: { createdClubId: id }, data: { createdClubId: null } }),

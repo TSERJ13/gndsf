@@ -90,7 +90,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/portal", label: t("დაფა"), show: !organizerOnly },
     { href: "/portal/workspace", label: t("სამუშაო სივრცე"), show: !organizerOnly },
     { g: G.review, href: "/portal/e-cards", label: "E-Cards", badge: pendingEcards, show: can(user, "ECARD_REVIEW") },
-    { g: G.review, href: "/portal/club-registrations", label: t("სტუდიები"), badge: pendingSignups, show: canReviewSignups },
+    { g: G.review, href: "/portal/club-registrations", label: t("კლუბის მოთხოვნები"), badge: pendingSignups, show: canReviewSignups },
     { g: G.review, href: "/portal/edit-requests", label: t("მონაცემების ცვლილება"), badge: pendingEdits, show: reviewerOf("ATHLETE_EDIT_REVIEW") },
     { g: G.review, href: "/portal/transfers", label: t("ტრანსფერები"), badge: pendingTransfers, show: (!isClub && can(user, "TRANSFER_REVIEW")) || isClub },
     {

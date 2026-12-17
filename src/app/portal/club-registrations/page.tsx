@@ -50,7 +50,7 @@ export default async function ClubRegistrationsPage({
   return (
     <div className="space-y-6">
       <PageTitle icon={Store} count={pending.length} subtitle={t("სტუდიების განაცხადები რეგისტრაციაზე. დამტკიცებისას კლუბი და მენეჯერის ანგარიში ავტომატურად იქმნება.")}>
-        {t("სტუდიის მოთხოვნები")}
+        {t("კლუბის მოთხოვნები")}
       </PageTitle>
 
       {ok && (

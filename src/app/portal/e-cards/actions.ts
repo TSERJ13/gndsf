@@ -132,3 +132,16 @@ export async function rejectRegistration(id: string) {
 
   revalidatePath("/portal/e-cards");
 }
+
+// Remove an application record (spam / duplicate / test). An athlete already
+// created from an approved card is not touched.
+export async function deleteRegistration(formData: FormData) {
+  const user = await requireCap("ECARD_REVIEW");
+  const id = String(formData.get("id"));
+  const reg = await db.athleteRegistration.delete({ where: { id } });
+  await db.auditLog.create({
+    data: { userId: user.id, action: "ECARD_DELETE", entity: "AthleteRegistration", entityId: id, detail: `${reg.firstName} ${reg.lastName}` },
+  });
+  revalidatePath("/portal/e-cards");
+  revalidatePath("/portal");
+}
