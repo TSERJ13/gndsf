@@ -1,6 +1,8 @@
 import PageTitle from "@/components/portal/PageTitle";
-import { Settings } from "lucide-react";
-import PhotoInput from "@/components/PhotoInput";
+import { AlertCircle, Building2, Check, ChevronDown, ExternalLink, FileText, KeyRound, Radio, Settings, Wrench } from "lucide-react";
+import Link from "next/link";
+import { clubName } from "@/lib/clubName";
+import LogoField from "./LogoField";
 import { requireStaff } from "@/lib/rbac";
 import { changeOwnPassword, sendTestMail, updateOwnClub, checkStorage, saveTerms, saveStream } from "./actions";
 import { db } from "@/lib/db";
@@ -29,133 +31,172 @@ export default async function AdminSettings({
   const canTestMail = user.role === "SUPER_ADMIN" || user.role === "PRESIDENT" || user.role === "VICE_PRESIDENT";
 
   const input =
-    "mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]";
-  const label = "text-xs uppercase tracking-wider text-neutral-500";
+    "h-11 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 text-[14.5px] outline-none transition-colors focus:border-[#8B1E0F] focus:bg-white";
+  const label = "mb-1 block text-[12.5px] font-semibold text-neutral-500";
+  const btn = "inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#8B1E0F] px-5 text-[14px] font-bold text-white transition active:scale-[0.99] hover:bg-[#741909]";
+  const card = "overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm";
+  const ok = (text: string) => <p className="flex items-center gap-2 rounded-xl bg-green-50 px-3.5 py-2.5 text-[13.5px] text-green-800"><Check size={16} className="shrink-0" />{text}</p>;
+  const bad = (text: string) => <p className="flex items-center gap-2 rounded-xl bg-red-50 px-3.5 py-2.5 text-[13.5px] text-red-800"><AlertCircle size={16} className="shrink-0" />{text}</p>;
+  const head = (Icon: typeof Settings, title: string, sub?: React.ReactNode) => (
+    <div className="flex items-center gap-3 px-4 py-3.5">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#8B1E0F]/10 text-[#8B1E0F]"><Icon size={18} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-bold text-neutral-900">{title}</span>
+        {sub && <span className="block text-[12px] leading-snug text-neutral-500">{sub}</span>}
+      </span>
+    </div>
+  );
+  const fold = (Icon: typeof Settings, title: string, sub: React.ReactNode, open: boolean, body: React.ReactNode) => (
+    <details open={open || undefined} className={`group ${card}`}>
+      <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 select-none [&::-webkit-details-marker]:hidden">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#8B1E0F]/10 text-[#8B1E0F]"><Icon size={18} /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-bold text-neutral-900">{title}</span>
+          <span className="block text-[12px] leading-snug text-neutral-500">{sub}</span>
+        </span>
+        <ChevronDown size={18} className="shrink-0 text-neutral-400 transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="border-t border-neutral-100 p-4">{body}</div>
+    </details>
+  );
+  const initials = (user.name ?? user.email ?? "?").split(/[\s@]/).filter(Boolean).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
 
   return (
-    <div className="max-w-md">
+    <div className="max-w-2xl space-y-4">
       <PageTitle icon={Settings}>{t("პარამეტრები")}</PageTitle>
-      <p className="mt-1 text-sm text-neutral-500">{user.email}</p>
 
-      {pok && (
-        <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
-          {t("პაროლი შეიცვალა.")}
-        </p>
-      )}
-      {perror && (
-        <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
-          {perror === "wrong" ? t("მიმდინარე პაროლი არასწორია.") : t("ახალი პაროლი მინიმუმ 8 სიმბოლო.")}
-        </p>
-      )}
-
-      <form action={changeOwnPassword} className="mt-6 space-y-4 rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
-        <h2 className="text-[16px] font-bold text-neutral-900">{t("პაროლის შეცვლა")}</h2>
-        <div>
-          <label className={label} htmlFor="current">{t("მიმდინარე პაროლი")}</label>
-          <input id="current" name="current" type="password" required autoComplete="current-password" className={input} />
-        </div>
-        <div>
-          <label className={label} htmlFor="next">{t("ახალი პაროლი")}</label>
-          <input id="next" name="next" type="password" minLength={8} required autoComplete="new-password" className={input} />
-        </div>
-        <button className="rounded-xl bg-[#8B1E0F] px-5 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
-          {t("შეცვლა")}
-        </button>
-      </form>
+      <section className={`${card} flex items-center gap-3 px-4 py-3.5`}>
+        {club?.logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={club.logoUrl} alt="" className="h-12 w-12 shrink-0 rounded-full border border-neutral-200 object-cover" />
+        ) : (
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#8B1E0F] text-[15px] font-bold text-white">{initials}</span>
+        )}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[15px] font-bold text-neutral-900">{club ? clubName(club) : user.name ?? user.email}</span>
+          <span className="block truncate text-[12.5px] text-neutral-500">{user.email}</span>
+        </span>
+        {club && (
+          <Link href={`/clubs/${club.id}`} target="_blank" className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-neutral-200 px-3 py-2 text-[12.5px] font-semibold text-neutral-700 hover:border-[#8B1E0F]/40 hover:text-[#8B1E0F]">
+            {t("საჯარო გვერდი")}
+            <ExternalLink size={13} />
+          </Link>
+        )}
+      </section>
 
       {club && (
-        <form action={updateOwnClub} className="mt-6 space-y-4 rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
-          <h2 className="text-[16px] font-bold text-neutral-900">{t("კლუბის მონაცემები —")}{" "}{club.name}</h2>
-          {clubMsg === "ok" && <p className="rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">{t("შენახულია.")}</p>}
-          {clubMsg === "logo" && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">{t("ლოგო ვერ აიტვირთა: საჭიროა JPG/PNG/WebP/HEIC სურათი (მაქს. 15 MB).")}</p>}
-          {clubMsg === "fields" && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">{t("ქალაქი და ქართული სახელი სავალდებულოა; ინგლისურის არჩევისას — ინგლისური სახელიც.")}</p>}
-          <div><label className={label} htmlFor="c-name">{t("დასახელება (ქართულად)")}</label><input id="c-name" name="name" required defaultValue={club.name} className={input} /></div>
-          <div><label className={label} htmlFor="c-nameEn">{t("დასახელება (ENG)")}</label><input id="c-nameEn" name="nameEn" defaultValue={club.nameEn ?? ""} className={input} /></div>
-          <fieldset>
-            <legend className={label}>{t("საიტზე გამოჩნდეს")}</legend>
-            <div className="mt-1.5 grid grid-cols-2 gap-2">
-              {[
-                { v: "ka", l: t("ქართული სახელი") },
-                { v: "en", l: t("ინგლისური სახელი") },
-              ].map((o) => (
-                <label key={o.v} className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-neutral-300 px-3 py-2.5 text-[14px] font-medium has-[:checked]:border-[#8B1E0F] has-[:checked]:bg-[#8B1E0F]/[0.06] has-[:checked]:text-[#8B1E0F]">
-                  <input type="radio" name="nameLang" value={o.v} defaultChecked={(club.nameLang ?? "ka") === o.v} className="accent-[#8B1E0F]" />
-                  {o.l}
-                </label>
-              ))}
+        <form action={updateOwnClub} className={card}>
+          {head(Building2, t("სტუდიის მონაცემები"), t("ჩანს საჯარო გვერდზე და კლუბების სიაში"))}
+          <div className="space-y-4 border-t border-neutral-100 p-4">
+            {clubMsg === "ok" && ok(t("შენახულია."))}
+            {clubMsg === "logo" && bad(t("ლოგო ვერ აიტვირთა: საჭიროა JPG/PNG/WebP/HEIC სურათი (მაქს. 15 MB)."))}
+            {clubMsg === "fields" && bad(t("ქალაქი და ქართული სახელი სავალდებულოა; ინგლისურის არჩევისას — ინგლისური სახელიც."))}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div><label className={label} htmlFor="c-name">{t("დასახელება (ქართულად)")}</label><input id="c-name" name="name" required defaultValue={club.name} className={input} /></div>
+              <div><label className={label} htmlFor="c-nameEn">{t("დასახელება (ENG)")}</label><input id="c-nameEn" name="nameEn" defaultValue={club.nameEn ?? ""} className={input} /></div>
             </div>
-          </fieldset>
-          <div><label className={label} htmlFor="c-city">{t("ქალაქი")}</label><input id="c-city" name="city" required defaultValue={club.city} className={input} /></div>
-          <div><label className={label} htmlFor="c-address">{t("მისამართი")}</label><input id="c-address" name="address" defaultValue={club.address ?? ""} className={input} /></div>
-          <div><label className={label} htmlFor="c-phone">{t("ტელეფონი")}</label><input id="c-phone" name="phone" defaultValue={club.phone ?? ""} className={input} /></div>
-          <div><label className={label} htmlFor="c-email">{t("ელფოსტა")}</label><input id="c-email" name="email" type="email" defaultValue={club.email ?? ""} className={input} /></div>
-          <div><label className={label} htmlFor="c-logo">{t("ლოგო")}</label><PhotoInput id="c-logo" name="logo" logo /></div>
-          <button className="rounded-xl bg-[#8B1E0F] px-5 py-2 text-sm font-semibold text-white hover:bg-[#741909]">{t("შენახვა")}</button>
-        </form>
-      )}
-
-      {canEditTerms(user.role) && (
-        <form action={saveStream} className="mt-6 space-y-3 rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
-          <h2 className="text-[16px] font-bold text-neutral-900">{t("საქართველოს თასი 2026 — ტრანსლაცია")}</h2>
-          <p className="text-sm text-neutral-500">
-            {t("ჩასვით YouTube-ის ეთერის ბმული — გამოჩნდება გვერდზე")} <a href="/georgia-cup-2026" target="_blank" className="text-[#8B1E0F] underline">gndsf.ge/georgia-cup-2026</a>{t(". ცარიელი = „ტრანსლაცია დაიწყება 19 დეკემბერს“.")}
-          </p>
-          {streamMsg === "ok" && <p className="rounded-lg border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">{t("შენახულია.")}</p>}
-          <input name="stream" defaultValue={streamUrl} placeholder="https://www.youtube.com/live/…" className={input} />
-          <button className="rounded-xl bg-[#8B1E0F] px-5 py-2 text-sm font-semibold text-white hover:bg-[#741909]">{t("შენახვა")}</button>
-        </form>
-      )}
-
-      {canEditTerms(user.role) && (
-        <form action={saveTerms} className="mt-6 space-y-3 rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
-          <h2 className="text-[16px] font-bold text-neutral-900">{t("წესები და პირობები")}</h2>
-          <p className="text-sm text-neutral-500">
-            {t("ჩანს გვერდზე")} <a href="/terms" target="_blank" className="text-[#8B1E0F] underline">gndsf.ge/terms</a> {t("(ტელეფონზე „მეტი“ → „წესები და პირობები“). ცარიელი სტრიქონი ახალ აბზაცს იწყებს. ცარიელს თუ დატოვებთ, ეწერება „მალე დაემატება“.")}
-          </p>
-          {termsMsg === "ok" && <p className="rounded-lg border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">{t("შენახულია.")}</p>}
-          <textarea name="terms" defaultValue={termsText} rows={12} className={`${input} font-[inherit] leading-relaxed`} placeholder={t("ჩასვით წესებისა და პირობების ტექსტი…")} />
-          <button className="rounded-xl bg-[#8B1E0F] px-5 py-2 text-sm font-semibold text-white hover:bg-[#741909]">{t("შენახვა")}</button>
-        </form>
-      )}
-
-      {canTestMail && (
-        <form action={checkStorage} className="mt-6 space-y-3 rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
-          <h2 className="text-[16px] font-bold text-neutral-900">{t("ფაილების ატვირთვის შემოწმება")}</h2>
-          <p className="text-sm text-neutral-500">{t("ატვირთავს და წაშლის სატესტო ფაილს ორივე საცავში.")}</p>
-          {photos && (
-            <ul className="space-y-1 text-sm">
-              {[[t("ფოტოები და ლოგოები"), photos], [t("პირადობის დოკუმენტები"), docs ?? "missing"]].map(([k, v]) => (
-                <li key={k} className={v === "ok" ? "text-green-700" : "text-red-700"}>
-                  {v === "ok" ? "✓" : "✗"} {k}: {v === "ok" ? t("მუშაობს") : v === "missing" ? t("გასაღები არ არის დაყენებული (Vercel)") : t("შეცდომა — დეტალები Vercel-ის logs-შია")}
-                </li>
-              ))}
-            </ul>
-          )}
-          <button className="rounded-xl bg-[#8B1E0F] px-5 py-2 text-sm font-semibold text-white hover:bg-[#741909]">{t("შემოწმება")}</button>
-        </form>
-      )}
-
-      {canTestMail && (
-        <form action={sendTestMail} className="mt-6 space-y-4 rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
-          <h2 className="text-[16px] font-bold text-neutral-900">{t("ფოსტის შემოწმება")}</h2>
-          <p className="text-sm text-neutral-500">{t("სატესტო წერილი გაიგზავნება no-reply@gndsf.ge-დან.")}</p>
-          {mail === "ok" && (
-            <p className="rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">{t("წერილი გაიგზავნა. შეამოწმეთ ფოსტა (Spam-იც).")}</p>
-          )}
-          {mail === "fail" && (
-            <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">{t("გაგზავნა ვერ მოხერხდა. დეტალები Vercel-ის logs-შია.")}</p>
-          )}
-          {mail === "bad" && (
-            <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">{t("ელფოსტის მისამართი არასწორია.")}</p>
-          )}
-          <div>
-            <label className={label} htmlFor="to">{t("ვის გავუგზავნოთ")}</label>
-            <input id="to" name="to" type="email" required defaultValue={user.email ?? ""} className={input} />
+            <fieldset>
+              <legend className={label}>{t("საიტზე გამოჩნდეს")}</legend>
+              <div className="grid grid-cols-2 gap-1 rounded-xl bg-neutral-100 p-1">
+                {[
+                  { v: "ka", l: t("ქართული სახელი") },
+                  { v: "en", l: t("ინგლისური სახელი") },
+                ].map((o) => (
+                  <label key={o.v} className="flex h-10 cursor-pointer items-center justify-center rounded-lg text-[13.5px] font-semibold text-neutral-600 transition has-[:checked]:bg-white has-[:checked]:text-[#8B1E0F] has-[:checked]:shadow-sm">
+                    <input type="radio" name="nameLang" value={o.v} defaultChecked={(club.nameLang ?? "ka") === o.v} className="sr-only" />
+                    {o.l}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div><label className={label} htmlFor="c-city">{t("ქალაქი")}</label><input id="c-city" name="city" required defaultValue={club.city} className={input} /></div>
+              <div><label className={label} htmlFor="c-address">{t("მისამართი")}</label><input id="c-address" name="address" defaultValue={club.address ?? ""} className={input} /></div>
+              <div><label className={label} htmlFor="c-phone">{t("ტელეფონი")}</label><input id="c-phone" name="phone" type="tel" defaultValue={club.phone ?? ""} className={input} /></div>
+              <div><label className={label} htmlFor="c-email">{t("ელფოსტა")}</label><input id="c-email" name="email" type="email" defaultValue={club.email ?? ""} className={input} /></div>
+            </div>
+            <div><span className={label}>{t("ლოგო")}</span><LogoField current={club.logoUrl} /></div>
+            <button className={`${btn} w-full sm:w-auto`}>{t("შენახვა")}</button>
           </div>
-          <button className="rounded-xl bg-[#8B1E0F] px-5 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
-            {t("სატესტო წერილის გაგზავნა")}
-          </button>
         </form>
+      )}
+
+      {fold(
+        KeyRound,
+        t("პაროლის შეცვლა"),
+        t("მინიმუმ 8 სიმბოლო"),
+        !!(pok || perror),
+        <form action={changeOwnPassword} className="space-y-3">
+          {pok && ok(t("პაროლი შეიცვალა."))}
+          {perror && bad(perror === "wrong" ? t("მიმდინარე პაროლი არასწორია.") : t("ახალი პაროლი მინიმუმ 8 სიმბოლო."))}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div><label className={label} htmlFor="current">{t("მიმდინარე პაროლი")}</label><input id="current" name="current" type="password" required autoComplete="current-password" className={input} /></div>
+            <div><label className={label} htmlFor="next">{t("ახალი პაროლი")}</label><input id="next" name="next" type="password" minLength={8} required autoComplete="new-password" className={input} /></div>
+          </div>
+          <button className={`${btn} w-full sm:w-auto`}>{t("შეცვლა")}</button>
+        </form>,
+      )}
+
+      {canEditTerms(user.role) && (
+        <form action={saveStream} className={card}>
+          {head(Radio, t("საქართველოს თასი 2026 — ტრანსლაცია"), <>{t("ჩასვით YouTube-ის ეთერის ბმული — გამოჩნდება გვერდზე")} <a href="/georgia-cup-2026" target="_blank" className="text-[#8B1E0F] underline">gndsf.ge/georgia-cup-2026</a>{t(". ცარიელი = „ტრანსლაცია დაიწყება 19 დეკემბერს“.")}</>)}
+          <div className="space-y-3 border-t border-neutral-100 p-4">
+            {streamMsg === "ok" && ok(t("შენახულია."))}
+            <div className="flex gap-2">
+              <input name="stream" defaultValue={streamUrl} placeholder="https://www.youtube.com/live/…" className={`${input} min-w-0 flex-1`} />
+              <button className={btn}>{t("შენახვა")}</button>
+            </div>
+          </div>
+        </form>
+      )}
+
+      {canEditTerms(user.role) &&
+        fold(
+          FileText,
+          t("წესები და პირობები"),
+          <>{t("ჩანს გვერდზე")} gndsf.ge/terms</>,
+          termsMsg === "ok",
+          <form action={saveTerms} className="space-y-3">
+            {termsMsg === "ok" && ok(t("შენახულია."))}
+            <p className="text-[12.5px] text-neutral-500">{t("(ტელეფონზე „მეტი“ → „წესები და პირობები“). ცარიელი სტრიქონი ახალ აბზაცს იწყებს. ცარიელს თუ დატოვებთ, ეწერება „მალე დაემატება“.")}</p>
+            <textarea name="terms" defaultValue={termsText} rows={12} className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-3 text-[14px] leading-relaxed outline-none focus:border-[#8B1E0F] focus:bg-white" placeholder={t("ჩასვით წესებისა და პირობების ტექსტი…")} />
+            <button className={`${btn} w-full sm:w-auto`}>{t("შენახვა")}</button>
+          </form>,
+        )}
+
+      {canTestMail && (
+        <section className={card}>
+          {head(Wrench, t("სისტემის შემოწმება"), t("ფაილების საცავი და ფოსტა"))}
+          <form action={checkStorage} className="space-y-3 border-t border-neutral-100 p-4">
+            <div className="flex items-center justify-between gap-3">
+              <span className="min-w-0">
+                <span className="block text-[14px] font-semibold text-neutral-900">{t("ფაილების ატვირთვის შემოწმება")}</span>
+                <span className="block text-[12px] text-neutral-500">{t("ატვირთავს და წაშლის სატესტო ფაილს ორივე საცავში.")}</span>
+              </span>
+              <button className="h-10 shrink-0 rounded-xl border border-neutral-200 px-4 text-[13px] font-semibold text-neutral-800 hover:border-[#8B1E0F]/40">{t("შემოწმება")}</button>
+            </div>
+            {photos && (
+              <ul className="space-y-1 text-[13px]">
+                {[[t("ფოტოები და ლოგოები"), photos], [t("პირადობის დოკუმენტები"), docs ?? "missing"]].map(([k, v]) => (
+                  <li key={k} className={v === "ok" ? "text-green-700" : "text-red-700"}>
+                    {v === "ok" ? "✓" : "✗"} {k}: {v === "ok" ? t("მუშაობს") : v === "missing" ? t("გასაღები არ არის დაყენებული (Vercel)") : t("შეცდომა — დეტალები Vercel-ის logs-შია")}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </form>
+          <form action={sendTestMail} className="space-y-3 border-t border-neutral-100 p-4">
+            <span className="block text-[14px] font-semibold text-neutral-900">{t("ფოსტის შემოწმება")}</span>
+            <span className="-mt-2 block text-[12px] text-neutral-500">{t("სატესტო წერილი გაიგზავნება no-reply@gndsf.ge-დან.")}</span>
+            {mail === "ok" && ok(t("წერილი გაიგზავნა. შეამოწმეთ ფოსტა (Spam-იც)."))}
+            {mail === "fail" && bad(t("გაგზავნა ვერ მოხერხდა. დეტალები Vercel-ის logs-შია."))}
+            {mail === "bad" && bad(t("ელფოსტის მისამართი არასწორია."))}
+            <div className="flex gap-2">
+              <input aria-label={t("ვის გავუგზავნოთ")} name="to" type="email" required defaultValue={user.email ?? ""} className={`${input} min-w-0 flex-1`} />
+              <button className="h-11 shrink-0 rounded-xl border border-neutral-200 px-4 text-[13px] font-semibold text-neutral-800 hover:border-[#8B1E0F]/40">{t("გაგზავნა")}</button>
+            </div>
+          </form>
+        </section>
       )}
 
       <DeleteAccountSection tone="light" error={derror} />

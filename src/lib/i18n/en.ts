@@ -1715,4 +1715,10 @@ export const EN: Record<string, string> = {
   "დარეგისტრირება": "Register",
   "მომავალი ტურნირები": "Upcoming tournaments",
   "დასრულებული": "Finished",
+  "სტუდიის მონაცემები": "Studio details",
+  "ჩანს საჯარო გვერდზე და კლუბების სიაში": "Shown on the public page and in the clubs list",
+  "მინიმუმ 8 სიმბოლო": "At least 8 characters",
+  "სისტემის შემოწმება": "System check",
+  "ფაილების საცავი და ფოსტა": "File storage and email",
+  "ლოგოს შეცვლა": "Change logo",
 };
