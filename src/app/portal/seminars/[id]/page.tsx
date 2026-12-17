@@ -1,3 +1,4 @@
+import ConfirmButton from "@/components/portal/ConfirmButton";
 import Link from "next/link";
 import RoleEditor from "./RoleEditor";
 import { notFound, redirect } from "next/navigation";
@@ -849,7 +850,7 @@ export default async function AdminSeminar({
 
       <form action={deleteSeminar} className="border-t border-neutral-200 pt-6">
         <input type="hidden" name="id" value={s.id} />
-        <button className="text-sm text-red-700 underline">{t("სემინარის წაშლა (ყველა რეგისტრაციასთან ერთად)")}</button>
+        <ConfirmButton message={t("წავშალო სემინარი ყველა რეგისტრაციასთან ერთად? აღდგენა შეუძლებელია.")} className="inline-flex h-10 items-center rounded-xl border border-red-200 bg-white px-4 text-sm font-semibold text-red-700 hover:bg-red-50">{t("სემინარის წაშლა (ყველა რეგისტრაციასთან ერთად)")}</ConfirmButton>
       </form>
         </div>
       )}
