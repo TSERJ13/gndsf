@@ -307,8 +307,8 @@ export default async function AdminSeminar({
         {ok && <p className="rounded-lg border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">{ok === "mail" ? t("შენახულია. განრიგი ელფოსტით გაეგზავნა მონაწილეს.") : ok === "mailed" ? t("ცხრილი თქვენს ელფოსტაზე გაიგზავნა.") : t("შენახულია.")}</p>}
         {error && <p className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">{error === "mail" ? t("წერილი ვერ გაიგზავნა (გადაამოწმეთ ელფოსტა და გაკვეთილების დრო).") : error === "slot" ? t("დაგეგმილად რომ მონიშნოთ, ყველა გაკვეთილს დრო უნდა ჰქონდეს (დასრულება დაწყების შემდეგ).") : t("გადაამოწმეთ შევსებული ველები (დრო/დასრულება დაწყების შემდეგ უნდა იყოს).")}</p>}
 
-        <div className="flex flex-col gap-2 md:flex-row md:items-center">
-        <nav className="flex min-w-0 flex-1 flex-wrap gap-1 rounded-xl bg-neutral-200/70 p-1 md:bg-neutral-100 md:flex-nowrap md:overflow-x-auto">
+        <div className="flex flex-col gap-2 xl:flex-row xl:items-center">
+        <nav className="flex min-w-0 flex-1 flex-wrap gap-1 rounded-xl bg-neutral-200/70 p-1 [scrollbar-width:none] md:flex-nowrap md:overflow-x-auto md:bg-neutral-100">
           {visibleTabs.filter(([k]) => k !== "prices" && k !== "calendar").map(([k, l]) => {
             const n = k === "people" ? s.registrations.filter((x) => x.role !== "JUDGE").length : k === "judges" ? tx.byRole.JUDGE  : k === "requests" ? tx.requests : null;
             return (

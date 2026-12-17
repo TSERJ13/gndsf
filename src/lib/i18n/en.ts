@@ -1810,4 +1810,6 @@ export const EN: Record<string, string> = {
   "გავთიშო ეს ანგარიში? მომხმარებელი ვეღარ შევა.": "Deactivate this account? The user will no longer be able to sign in.",
   "ჩავრთო ეს ანგარიში?": "Activate this account?",
   "ანგარიშები ჯერ არ არის.": "No accounts yet.",
+  "ინდ.": "ind.",
+  "სემინარები, კონგრესები და მასტერკლასები — რეგისტრაციები, განრიგი და ფინანსები.": "Seminars, congresses and masterclasses — registrations, schedule and finances.",
 };
