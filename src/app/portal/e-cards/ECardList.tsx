@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Trash2 } from "lucide-react";
+import ConfirmButton from "@/components/portal/ConfirmButton";
+import { deleteRegistration } from "./actions";
 import { getT } from "@/lib/i18n/server";
 
 export type ECardRow = {
@@ -37,8 +39,8 @@ export default async function ECardList({ rows, tab }: { rows: ECardRow[]; tab: 
   return (
     <ul className="divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
       {rows.map((r) => (
-        <li key={r.id}>
-          <Link href={`/portal/e-cards/${r.id}`} className="flex items-center gap-4 px-4 py-3 transition-colors hover:bg-neutral-50">
+        <li key={r.id} className="flex items-center pr-2 transition-colors hover:bg-neutral-50">
+          <Link href={`/portal/e-cards/${r.id}`} className="flex min-w-0 flex-1 items-center gap-4 py-3 pl-4 pr-2">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-100 text-[15px] font-bold text-neutral-500">
               {r.photoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -64,6 +66,16 @@ export default async function ECardList({ rows, tab }: { rows: ECardRow[]; tab: 
             <span className="hidden shrink-0 text-[12px] text-neutral-400 sm:block">{fmt(r.createdAt, t.lang)}</span>
             <ChevronRight size={18} className="shrink-0 text-neutral-300" />
           </Link>
+          <form action={deleteRegistration}>
+            <input type="hidden" name="id" value={r.id} />
+            <ConfirmButton
+              message={t("წავშალო ეს განაცხადი? თუ ათლეტი უკვე შექმნილია, ის დარჩება.")}
+              title={t("წაშლა")}
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-neutral-400 hover:bg-red-50 hover:text-red-600"
+            >
+              <Trash2 size={16} />
+            </ConfirmButton>
+          </form>
         </li>
       ))}
     </ul>

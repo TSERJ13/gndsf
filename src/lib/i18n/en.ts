@@ -1842,4 +1842,7 @@ export const EN: Record<string, string> = {
   "შესულებისთვის": "Signed-in users",
   "დამალული": "Hidden",
   "ლოგო ვერ აიტვირთა — აირჩიეთ სურათის ფაილი.": "Logo upload failed — choose an image file.",
+  "კლუბის მოთხოვნები": "Club requests",
+  "წავშალო ეს განაცხადი? თუ ათლეტი უკვე შექმნილია, ის დარჩება.": "Delete this application? An athlete already created from it stays.",
+  "ამ კლუბს აქვს ისტორია (სპორტსმენები, შედეგები, წყვილები ან რეგისტრაციები) — წაშლა შეუძლებელია. გახსენით კლუბი და გამოიყენეთ „კლუბის გათიშვა“.": "This club has history (athletes, results, couples or registrations) and cannot be deleted. Open the club and deactivate it instead.",
 };
