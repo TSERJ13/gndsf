@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { requireRole } from "@/lib/rbac";
+import { requireCap } from "@/lib/rbac";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Image as ImageIcon } from "lucide-react";
@@ -30,7 +30,7 @@ async function FilePreview({ file, alt }: { file: ResolvedDoc; alt: string }) {
 
 export default async function ECardDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const t = await getT();
-  await requireRole(["SUPER_ADMIN", "VICE_PRESIDENT", "PRESIDENT"]);
+  await requireCap("ECARD_REVIEW");
   
   const { id } = await params;
 

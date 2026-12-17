@@ -1,7 +1,7 @@
 "use server";
 
 import { db } from "@/lib/db";
-import { requireUser, clubScope, REGISTRY_ADMINS } from "@/lib/rbac";
+import { requireUser, clubScope, can } from "@/lib/rbac";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { mailConfigured, sendMail } from "@/lib/mail";
@@ -36,7 +36,7 @@ async function managerEmails(clubId: string | null) {
 export async function lookupAthlete(gid: string) {
   const user = await requireUser();
   const scope = clubScope(user);
-  if (!REGISTRY_ADMINS.includes(user.role) && user.role !== "CLUB_MANAGER") return { ok: false as const, error: "unauthorized" };
+  if (!(user.role !== "CLUB_MANAGER" && can(user, "TRANSFER_REVIEW")) && user.role !== "CLUB_MANAGER") return { ok: false as const, error: "unauthorized" };
   const a = await db.athlete.findUnique({
     where: { gid: gid.trim() },
     include: { clubMemberships: { where: { endDate: null }, include: { club: true } } },
@@ -61,7 +61,7 @@ export async function lookupAthlete(gid: string) {
 export async function requestTransfer(formData: FormData) {
   const user = await requireUser();
   const scope = clubScope(user);
-  const isRegistryAdmin = REGISTRY_ADMINS.includes(user.role);
+  const isRegistryAdmin = (user.role !== "CLUB_MANAGER" && can(user, "TRANSFER_REVIEW"));
 
   if (!isRegistryAdmin && user.role !== "CLUB_MANAGER") redirect("/portal");
 
@@ -118,7 +118,7 @@ export async function requestTransfer(formData: FormData) {
 async function decide(formData: FormData, approve: boolean) {
   const user = await requireUser();
   const scope = clubScope(user);
-  const isRegistryAdmin = REGISTRY_ADMINS.includes(user.role);
+  const isRegistryAdmin = (user.role !== "CLUB_MANAGER" && can(user, "TRANSFER_REVIEW"));
   const id = String(formData.get("id") ?? "");
 
   const request = await db.clubTransferRequest.findUnique({
@@ -193,7 +193,7 @@ export async function rejectTransfer(formData: FormData) {
 export async function cancelTransfer(formData: FormData) {
   const user = await requireUser();
   const scope = clubScope(user);
-  const isRegistryAdmin = REGISTRY_ADMINS.includes(user.role);
+  const isRegistryAdmin = (user.role !== "CLUB_MANAGER" && can(user, "TRANSFER_REVIEW"));
   const id = String(formData.get("id") ?? "");
   const request = await db.clubTransferRequest.findUnique({ where: { id } });
   if (!request || request.status !== "PENDING") redirect("/portal/transfers");

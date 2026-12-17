@@ -17,7 +17,6 @@ export async function generateMetadata() {
   return { title: t("ათლეტის პროფილი") };
 }
 
-const REGISTRY = ["SUPER_ADMIN", "PRESIDENT", "GENERAL_SECRETARY"];
 
 export default async function AthleteProfile({
   params,
@@ -42,7 +41,7 @@ export default async function AthleteProfile({
   if (!athlete) notFound();
 
   // Check permissions
-  const isRegistry = REGISTRY.includes(user.role);
+  const isRegistry = can(user, "ATHLETE_MANAGE_ALL");
   if (!isRegistry) {
     const allowed =
       user.role === "CLUB_MANAGER" &&
@@ -55,7 +54,7 @@ export default async function AthleteProfile({
     where: { athleteId: id, status: "PENDING" },
   });
 
-  const canDelete = ["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"].includes(user.role);
+  const canDelete = can(user, "ATHLETE_DELETE");
 
   return (
     <div className="max-w-6xl">

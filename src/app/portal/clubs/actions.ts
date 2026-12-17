@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
+import { requireCap } from "@/lib/rbac";
 import { inviteClubManager, parseBulk, EMAIL_RE } from "@/lib/clubAccounts";
 import { clubName as clubDisplay } from "@/lib/clubName";
 
@@ -28,7 +28,7 @@ function fields(formData: FormData) {
 }
 
 export async function createClub(formData: FormData) {
-  const user = await requireRole(REGISTRY_ADMINS);
+  const user = await requireCap("CLUB_MANAGE");
   const f = fields(formData);
   if (!f.name || !f.city) redirect("/portal/clubs?error=fields");
 
@@ -50,7 +50,7 @@ export async function createClub(formData: FormData) {
 // Register many studios at once: one per line "name; city; e-mail; manager".
 // An existing club with the same name is reused (only the invite is sent).
 export async function bulkCreateClubs(formData: FormData) {
-  const user = await requireRole(REGISTRY_ADMINS);
+  const user = await requireCap("CLUB_MANAGE");
   const { rows, bad } = parseBulk(String(formData.get("list") ?? ""));
   const tally = { created: 0, sent: 0, failed: 0 };
   const failedLines = [...bad];
@@ -82,7 +82,7 @@ export async function bulkCreateClubs(formData: FormData) {
 
 // Create the manager account for an existing club, or re-send the invite.
 export async function inviteManagerAction(formData: FormData) {
-  const user = await requireRole(REGISTRY_ADMINS);
+  const user = await requireCap("CLUB_MANAGE");
   const id = String(formData.get("id"));
   const email = String(formData.get("email") ?? "");
   const name = String(formData.get("name") ?? "").trim() || null;
@@ -93,7 +93,7 @@ export async function inviteManagerAction(formData: FormData) {
 }
 
 export async function updateClub(formData: FormData) {
-  const user = await requireRole(REGISTRY_ADMINS);
+  const user = await requireCap("CLUB_MANAGE");
   const id = String(formData.get("id"));
   const f = fields(formData);
   if (!f.name || !f.city) redirect(`/portal/clubs/${id}?error=fields`);
@@ -107,7 +107,7 @@ export async function updateClub(formData: FormData) {
 // Deactivation hides the club from public pages and forms;
 // history (memberships, entry snapshots) is untouched by design.
 export async function toggleClubActive(formData: FormData) {
-  const user = await requireRole(REGISTRY_ADMINS);
+  const user = await requireCap("CLUB_MANAGE");
   const id = String(formData.get("id"));
 
   const club = await db.club.findUniqueOrThrow({
@@ -127,7 +127,7 @@ export async function toggleClubActive(formData: FormData) {
 // The transfer: closes the current membership period, opens a new one.
 // Past entry snapshots keep pointing at the old club — history intact.
 export async function transferAthlete(formData: FormData) {
-  const user = await requireRole(REGISTRY_ADMINS);
+  const user = await requireCap("CLUB_MANAGE");
   const athleteId = String(formData.get("athleteId"));
   const clubId = String(formData.get("clubId"));
   if (!athleteId || !clubId) redirect("/portal/clubs?error=transfer");
@@ -173,7 +173,7 @@ export async function transferAthlete(formData: FormData) {
 // Delete a club only when it has no history at all (members, results, couples,
 // registrations, payments); otherwise it is deactivated instead, keeping history.
 export async function deleteClub(formData: FormData) {
-  const user = await requireRole(REGISTRY_ADMINS);
+  const user = await requireCap("CLUB_MANAGE");
   const id = String(formData.get("id"));
   const c = await db.club.findUniqueOrThrow({
     where: { id },

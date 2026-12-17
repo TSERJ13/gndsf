@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
+import { requireCap } from "@/lib/rbac";
 import { slugify } from "@/lib/slug";
 import { pushToAudience } from "@/lib/push";
 
@@ -47,7 +47,7 @@ function refresh() {
 }
 
 export async function createNews(formData: FormData) {
-  const user = await requireRole(REGISTRY_ADMINS);
+  const user = await requireCap("NEWS_MANAGE");
   const f = fields(formData);
   if (!f.title || !f.body) redirect("/portal/news?error=fields");
 
@@ -79,7 +79,7 @@ export async function createNews(formData: FormData) {
 }
 
 export async function updateNews(formData: FormData) {
-  const user = await requireRole(REGISTRY_ADMINS);
+  const user = await requireCap("NEWS_MANAGE");
   const id = String(formData.get("id"));
   const f = fields(formData);
   if (!f.title || !f.body) redirect(`/portal/news/${id}?error=fields`);
@@ -111,7 +111,7 @@ export async function updateNews(formData: FormData) {
 }
 
 export async function deleteNews(formData: FormData) {
-  const user = await requireRole(REGISTRY_ADMINS);
+  const user = await requireCap("NEWS_MANAGE");
   const id = String(formData.get("id"));
   const n = await db.news.delete({ where: { id } });
   await audit(user.id, "NEWS_DELETE", id, n.title);

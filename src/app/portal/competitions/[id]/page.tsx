@@ -2,7 +2,7 @@ import Select from "@/components/Select";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireRole, REGISTRY_ADMINS, RESULT_ADMINS } from "@/lib/rbac";
+import { requireCap, can } from "@/lib/rbac";
 import {
   CATEGORIES,
   CATEGORY_LABELS,
@@ -28,8 +28,8 @@ export default async function CompetitionAdmin({
   searchParams: Promise<{ ok?: string; error?: string; detail?: string }>;
 }) {
   const t = await getT();
-  const user = await requireRole(REGISTRY_ADMINS);
-  const canManage = (RESULT_ADMINS as string[]).includes(user.role);
+  const user = await requireCap("COMPETITION_VIEW");
+  const canManage = can(user, "COMPETITION_RESULT_MANAGE");
   const { id } = await params;
   const { ok, error, detail } = await searchParams;
 

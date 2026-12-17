@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { db } from "@/lib/db";
 import { redirect } from "next/navigation";
 import type { Role } from "@prisma/client";
 import { rolesWithCapability, can as canCapability, requireCapability } from "@/lib/permissions";
@@ -11,6 +12,8 @@ export type SessionUser = {
   role: Role;
   clubId: string | null;
   athleteId?: string | null;
+  permissions?: string[];
+  permissionsCustom?: boolean;
 };
 
 // Roles allowed to manage the athlete registry (full scope).
@@ -40,7 +43,19 @@ export async function requireUser(): Promise<SessionUser> {
 export async function requireAnyUser(): Promise<SessionUser> {
   const session = await auth();
   if (!session?.user) redirect("/login");
-  return session.user as SessionUser;
+  const user = session.user as SessionUser;
+  // personal permissions live in the DB (not the session) so changes apply immediately
+  const row = await db.user
+    .findUnique({ where: { id: user.id }, select: { permissions: true, permissionsCustom: true } })
+    .catch(() => null);
+  return { ...user, permissions: row?.permissions ?? [], permissionsCustom: row?.permissionsCustom ?? false };
+}
+
+// Capability gate that returns the full SessionUser (with personal permissions).
+export async function requireCap(cap: Capability): Promise<SessionUser> {
+  const user = await requireUser();
+  if (!canCapability(user, cap)) redirect("/portal");
+  return user;
 }
 
 // Admin-area gate: athletes belong in their cabinet, not the back office.

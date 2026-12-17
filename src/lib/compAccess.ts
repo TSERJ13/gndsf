@@ -1,11 +1,11 @@
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireAnyUser, RESULT_ADMINS, type SessionUser } from "@/lib/rbac";
+import { requireAnyUser, can, type SessionUser } from "@/lib/rbac";
 
 // Who may run a tournament's registration (categories, entries, payments,
 // reports): federation result admins, or the organizer assigned to it.
 export async function compAccess(user: SessionUser, competitionId: string): Promise<"manage" | "organize" | null> {
-  if ((RESULT_ADMINS as string[]).includes(user.role)) return "manage";
+  if (can(user, "COMPETITION_RESULT_MANAGE")) return "manage";
   if (user.role === "SEMINAR_ORGANIZER") {
     const c = await db.competition.findFirst({ where: { id: competitionId, organizerId: user.id }, select: { id: true } });
     if (c) return "organize";

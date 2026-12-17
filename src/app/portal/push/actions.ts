@@ -1,13 +1,13 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
+import { requireCap } from "@/lib/rbac";
 import { pushToAudience, type Audience } from "@/lib/push";
 
 const AUDIENCES: Audience[] = ["all", "athletes", "managers", "staff"];
 
 export async function sendPushAction(formData: FormData) {
-  const user = await requireRole(REGISTRY_ADMINS);
+  const user = await requireCap("PUSH_SEND");
   const title = String(formData.get("title") ?? "").trim().slice(0, 100);
   const body = String(formData.get("body") ?? "").trim().slice(0, 220);
   const rawUrl = String(formData.get("url") ?? "").trim();

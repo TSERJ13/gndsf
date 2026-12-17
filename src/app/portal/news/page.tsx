@@ -3,7 +3,7 @@ import { ChevronDown, Newspaper, Plus, Trash2 } from "lucide-react";
 import ConfirmButton from "@/components/portal/ConfirmButton";
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
+import { requireCap } from "@/lib/rbac";
 import { fmtDate } from "@/lib/labels";
 import { createNews, deleteNews } from "./actions";
 import { getT } from "@/lib/i18n/server";
@@ -20,7 +20,7 @@ export default async function AdminNews({
   searchParams: Promise<{ ok?: string; error?: string }>;
 }) {
   const t = await getT();
-  await requireRole(REGISTRY_ADMINS);
+  await requireCap("NEWS_MANAGE");
   const { ok, error } = await searchParams;
   const news = await db.news.findMany({ orderBy: { publishedAt: { sort: "desc", nulls: "first" } } });
 

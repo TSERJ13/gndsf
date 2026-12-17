@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
+import { requireCap } from "@/lib/rbac";
 import { pushToAudience } from "@/lib/push";
 import { DEFAULT_COLORS, EVENT_KINDS, isHexColor, settingKey } from "@/lib/eventColors";
 
@@ -12,7 +12,7 @@ function refresh() {
 }
 
 export async function saveEventColors(formData: FormData) {
-  const user = await requireRole(REGISTRY_ADMINS);
+  const user = await requireCap("CALENDAR_MANAGE");
   const reset = formData.get("reset") === "1";
   try {
     for (const kind of EVENT_KINDS) {
@@ -32,7 +32,7 @@ export async function saveEventColors(formData: FormData) {
 }
 
 export async function createEvent(formData: FormData) {
-  const user = await requireRole(REGISTRY_ADMINS);
+  const user = await requireCap("CALENDAR_MANAGE");
   const title = String(formData.get("title") ?? "").trim();
   const city = String(formData.get("city") ?? "").trim();
   const date = String(formData.get("date") ?? "");
@@ -54,7 +54,7 @@ export async function createEvent(formData: FormData) {
 }
 
 export async function deleteEvent(formData: FormData) {
-  const user = await requireRole(REGISTRY_ADMINS);
+  const user = await requireCap("CALENDAR_MANAGE");
   const id = String(formData.get("id"));
   const e = await db.calendarEvent.delete({ where: { id } });
   await db.auditLog.create({
@@ -65,7 +65,7 @@ export async function deleteEvent(formData: FormData) {
 }
 
 export async function updateEvent(formData: FormData) {
-  const user = await requireRole(REGISTRY_ADMINS);
+  const user = await requireCap("CALENDAR_MANAGE");
   const id = String(formData.get("id"));
   const title = String(formData.get("title") ?? "").trim();
   const city = String(formData.get("city") ?? "").trim();

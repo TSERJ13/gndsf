@@ -3,7 +3,7 @@ import { AlertCircle, Building2, Check, ChevronDown, ExternalLink, EyeOff, Globe
 import Link from "next/link";
 import { clubName } from "@/lib/clubName";
 import LogoField from "./LogoField";
-import { requireStaff } from "@/lib/rbac";
+import { requireStaff, can } from "@/lib/rbac";
 import { changeOwnPassword, sendTestMail, updateOwnClub, checkStorage } from "./actions";
 import { db } from "@/lib/db";
 import DeleteAccountSection from "@/components/DeleteAccountSection";
@@ -26,7 +26,7 @@ export default async function AdminSettings({
   const { pok, perror, mail, club: clubMsg, photos, docs, derror } = await searchParams;
   const club = user.role === "CLUB_MANAGER" && user.clubId ? await db.club.findUnique({ where: { id: user.clubId } }) : null;
   const hasMain = !!club;
-  const canTestMail = user.role === "SUPER_ADMIN" || user.role === "PRESIDENT" || user.role === "VICE_PRESIDENT";
+  const canTestMail = can(user, "SYSTEM_TOOLS");
 
   const input =
     "h-11 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 text-[14.5px] outline-none transition-colors focus:border-[#8B1E0F] focus:bg-white";

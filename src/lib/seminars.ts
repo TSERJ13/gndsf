@@ -93,7 +93,10 @@ export function fmtRange(a: Date, b: Date, lang: "ka" | "en" = "ka") {
 
 export async function currentUser(): Promise<SessionUser | null> {
   const session = await auth();
-  return (session?.user as SessionUser | undefined) ?? null;
+  const user = (session?.user as SessionUser | undefined) ?? null;
+  if (!user) return null;
+  const row = await db.user.findUnique({ where: { id: user.id }, select: { permissions: true, permissionsCustom: true } }).catch(() => null);
+  return { ...user, permissions: row?.permissions ?? [], permissionsCustom: row?.permissionsCustom ?? false };
 }
 
 // Federation staff (can preview unpublished seminars and register after the deadline).

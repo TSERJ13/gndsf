@@ -3,7 +3,7 @@ import PageTitle from "@/components/portal/PageTitle";
 import { Trophy } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { requireRole, REGISTRY_ADMINS, can } from "@/lib/rbac";
+import { can, requireCap } from "@/lib/rbac";
 import { fmtDate } from "@/lib/labels";
 import { createCompetition, rescoreAllAction } from "./actions";
 import { getT } from "@/lib/i18n/server";
@@ -27,7 +27,7 @@ export default async function AdminCompetitions({
 }) {
   const t = await getT();
   const { rescored, ok } = await searchParams;
-  const user = await requireRole(REGISTRY_ADMINS);
+  const user = await requireCap("COMPETITION_VIEW");
   const canManage = can(user, "COMPETITION_RESULT_MANAGE");
 
   const comps = await db.competition.findMany({
@@ -43,7 +43,7 @@ export default async function AdminCompetitions({
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PageTitle icon={Trophy}>{t("შეჯიბრებები")}</PageTitle>
-        {(user.role === "SUPER_ADMIN" || user.role === "PRESIDENT" || user.role === "VICE_PRESIDENT") && (
+        {can(user, "SYSTEM_TOOLS") && (
           <form action={rescoreAllAction}>
             <button className="rounded-full border border-neutral-300 bg-white px-4 py-2 text-[13px] font-semibold hover:border-[#8B1E0F] hover:text-[#8B1E0F]">
               {t("ყველა ქულის გადათვლა")}

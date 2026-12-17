@@ -1,6 +1,6 @@
 import { ExternalLink, Globe, GraduationCap, LogOut, Trophy } from "lucide-react";
 import Link from "next/link";
-import { requireBackoffice, REGISTRY_ADMINS, can } from "@/lib/rbac";
+import { requireBackoffice, can } from "@/lib/rbac";
 import { db } from "@/lib/db";
 import AdminSidebar from "@/components/portal/AdminSidebar";
 import PortalMobileNav from "@/components/portal/PortalMobileNav";
@@ -22,7 +22,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const t = await getT();
   const user = await requireBackoffice();
   const organizerOnly = user.role === "SEMINAR_ORGANIZER";
-  const isRegistryAdmin = REGISTRY_ADMINS.includes(user.role);
+  const isRegistryAdmin = user.role !== "CLUB_MANAGER" && can(user, "ATHLETE_MANAGE_ALL");
   const canReviewSignups = can(user, "CLUB_SIGNUP_REVIEW");
   let pendingSignups = 0;
   if (canReviewSignups) {
@@ -69,7 +69,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   };
   const [pendingEdits, pendingTransfers] = await Promise.all([
     reviewerOf("ATHLETE_EDIT_REVIEW") ? safeCount(() => db.athleteEditRequest.count({ where: { status: "PENDING" } })) : 0,
-    isRegistryAdmin || isClub
+    (!isClub && can(user, "TRANSFER_REVIEW")) || isClub
       ? safeCount(() =>
           db.clubTransferRequest.count({
             where: { status: "PENDING", ...(isClub && user.clubId ? { fromClubId: user.clubId } : {}) },
@@ -92,7 +92,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { g: G.review, href: "/portal/e-cards", label: "E-Cards", badge: pendingEcards, show: can(user, "ECARD_REVIEW") },
     { g: G.review, href: "/portal/club-registrations", label: t("სტუდიები"), badge: pendingSignups, show: canReviewSignups },
     { g: G.review, href: "/portal/edit-requests", label: t("მონაცემების ცვლილება"), badge: pendingEdits, show: reviewerOf("ATHLETE_EDIT_REVIEW") },
-    { g: G.review, href: "/portal/transfers", label: t("ტრანსფერები"), badge: pendingTransfers, show: isRegistryAdmin || isClub },
+    { g: G.review, href: "/portal/transfers", label: t("ტრანსფერები"), badge: pendingTransfers, show: (!isClub && can(user, "TRANSFER_REVIEW")) || isClub },
     {
       g: G.registry,
       href: pendingAthletes > 0 && !isClub ? "/portal/athletes?status=PENDING" : "/portal/athletes",
@@ -102,17 +102,17 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     },
     { g: G.registry, href: "/portal/partnerships", label: t("წყვილები"), show: isRegistryAdmin || isClub },
     { g: G.registry, href: "/portal/solo", label: t("სოლო"), show: isRegistryAdmin || isClub },
-    { g: G.registry, href: "/portal/clubs", label: t("კლუბები"), show: isRegistryAdmin },
-    { g: G.events, href: "/portal/competitions", label: t("შეჯიბრებები"), show: isRegistryAdmin },
+    { g: G.registry, href: "/portal/clubs", label: t("კლუბები"), show: !isClub && can(user, "CLUB_MANAGE") },
+    { g: G.events, href: "/portal/competitions", label: t("შეჯიბრებები"), show: !isClub && can(user, "COMPETITION_VIEW") },
     { g: G.events, href: "/portal/tournaments", label: t("ტურნირები"), show: isClub },
     { g: G.events, href: "/portal/seminars", label: t("სემინარები"), show: can(user, "SEMINAR_MANAGE") || can(user, "SEMINAR_ORGANIZE") },
-    { g: G.events, href: "/portal/calendar", label: t("კალენდარი"), show: isRegistryAdmin },
-    { g: G.site, href: "/portal/news", label: t("სიახლეები"), show: isRegistryAdmin },
-    { g: G.site, href: "/portal/documents", label: t("დოკუმენტები"), show: isRegistryAdmin },
-    { g: G.site, href: "/portal/pages", label: t("გვერდები"), show: ["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"].includes(user.role) },
-    { g: G.site, href: "/portal/push", label: t("აპის შეტყობინებები"), show: isRegistryAdmin },
+    { g: G.events, href: "/portal/calendar", label: t("კალენდარი"), show: !isClub && can(user, "CALENDAR_MANAGE") },
+    { g: G.site, href: "/portal/news", label: t("სიახლეები"), show: !isClub && can(user, "NEWS_MANAGE") },
+    { g: G.site, href: "/portal/documents", label: t("დოკუმენტები"), show: !isClub && can(user, "DOCUMENT_MANAGE") },
+    { g: G.site, href: "/portal/pages", label: t("გვერდები"), show: can(user, "PAGES_MANAGE") },
+    { g: G.site, href: "/portal/push", label: t("აპის შეტყობინებები"), show: !isClub && can(user, "PUSH_SEND") },
     { g: G.system, href: "/portal/users", label: t("მომხმარებლები"), show: can(user, "USER_MANAGE") },
-    { g: G.system, href: "/portal/settings", label: t("პარამეტრები"), show: can(user, "SETTINGS_ACCESS") },
+    { g: G.system, href: "/portal/settings", label: t("პარამეტრები"), show: !organizerOnly },
   ]
     .filter((n) => n.show)
     .map((n) => {

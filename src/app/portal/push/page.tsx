@@ -1,7 +1,7 @@
 import PageTitle from "@/components/portal/PageTitle";
 import { Bell } from "lucide-react";
 import { db } from "@/lib/db";
-import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
+import { requireCap } from "@/lib/rbac";
 import { fmtDate } from "@/lib/labels";
 import { AUDIENCE_LABEL, pushConfigured, type Audience } from "@/lib/push";
 import { sendPushAction } from "./actions";
@@ -20,7 +20,7 @@ export default async function PushPage({
   searchParams: Promise<{ ok?: string; error?: string; sent?: string; failed?: string; devices?: string }>;
 }) {
   const t = await getT();
-  await requireRole(REGISTRY_ADMINS);
+  await requireCap("PUSH_SEND");
   const sp = await searchParams;
   const cfg = pushConfigured();
   const [devices, ios, android, recent] = await Promise.all([

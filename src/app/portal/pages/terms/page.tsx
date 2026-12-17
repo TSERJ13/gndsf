@@ -1,7 +1,7 @@
 import { Check, ExternalLink, FileText } from "lucide-react";
 import PageTitle from "@/components/portal/PageTitle";
 import BackLink from "@/components/portal/BackLink";
-import { requireRole } from "@/lib/rbac";
+import { requireCap } from "@/lib/rbac";
 import { db } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
 import { saveTerms } from "../actions";
@@ -14,7 +14,7 @@ export async function generateMetadata() {
 
 export default async function TermsEditor({ searchParams }: { searchParams: Promise<{ ok?: string }> }) {
   const t = await getT();
-  await requireRole(["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"]);
+  await requireCap("PAGES_MANAGE");
   const { ok } = await searchParams;
   const text = (await db.siteSetting.findUnique({ where: { key: "terms.text" } }))?.value ?? "";
 
