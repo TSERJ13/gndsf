@@ -62,7 +62,7 @@ export default async function ClubsPage() {
       {/* Grid of Clubs matching WDSF exactly */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
         {clubs.map((c) => (
-          <div key={c.id} className="flex h-full flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-[0_4px_20px_rgb(0,0,0,0.05)] transition-transform hover:-translate-y-1">
+          <Link key={c.id} href={`/clubs/${c.id}`} className="flex h-full flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-[0_4px_20px_rgb(0,0,0,0.05)] transition-transform hover:-translate-y-1">
             <div className="flex flex-1 flex-col items-center px-5 pt-7 text-center">
               <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-gray-100">
                 {c.logoUrl ? (
@@ -86,7 +86,7 @@ export default async function ClubsPage() {
               <span>{t("საქართველო")} (GEO)</span>
               <span className="text-[#B83A14]">{c._count.memberships} {t("ათლ.")}</span>
             </div>
-          </div>
+          </Link>
         ))}
         {clubs.length === 0 && (
           <div className="col-span-full py-10 text-center text-gray-500">
