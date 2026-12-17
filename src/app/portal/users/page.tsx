@@ -1,10 +1,12 @@
 import Select from "@/components/Select";
 import PageTitle from "@/components/portal/PageTitle";
-import { UserCog, ShieldCheck, Store, Users } from "lucide-react";
+import { UserPlus, ChevronDown, KeyRound, Power, UserCog, ShieldCheck, Store, Users } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/rbac";
-import { createStaffUser, toggleUserActive, resetUserPassword } from "./actions";
+import { createStaffUser, toggleUserActive, resetUserPassword, updateStaffUser } from "./actions";
+import ListFilter from "@/components/portal/ListFilter";
+import ConfirmButton from "@/components/portal/ConfirmButton";
 import { getT } from "@/lib/i18n/server";
 import { clubName as clubDisplay } from "@/lib/clubName";
 
@@ -29,6 +31,7 @@ const MSG: Record<string, string> = {
   created: "ანგარიში შეიქმნა — მომხმარებელს უკვე შეუძლია შესვლა.",
   toggled: "სტატუსი შეიცვალა.",
   reset: "პაროლი გადაყენდა — გადაეცით მომხმარებელს.",
+  updated: "ცვლილებები შენახულია.",
 };
 
 const ERR: Record<string, string> = {
@@ -43,11 +46,12 @@ const ERR: Record<string, string> = {
 export default async function AdminUsers({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; ok?: string; error?: string }>;
+  searchParams: Promise<{ tab?: string; ok?: string; error?: string; q?: string }>;
 }) {
   const t = await getT();
   await requireRole(["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"]);
-  const { tab = "admin", ok, error } = await searchParams;
+  const { tab = "admin", ok, error, q: qRaw = "" } = await searchParams;
+  const q = qRaw.trim().toLowerCase();
 
   const [users, clubs] = await Promise.all([
     db.user.findMany({
@@ -95,7 +99,24 @@ export default async function AdminUsers({
   }
 
   const input =
-    "mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]";
+    "mt-1 h-10 w-full rounded-xl border border-neutral-300 bg-white px-3 text-sm outline-none focus:border-[#8B1E0F]";
+  const hit = (u: (typeof users)[number]) => !q || `${u.name} ${u.email} ${u.athlete?.gid ?? ""}`.toLowerCase().includes(q);
+  const initials = (n: string) => n.split(/[\s@.]/).filter(Boolean).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
+  const groups = (
+    tab === "clubs"
+      ? Object.entries(clubManagersByClub).map(([k, v]) => ({ key: k, title: k, users: v.filter(hit) }))
+      : tab === "athletes"
+        ? Object.entries(athletesByClub).map(([k, v]) => ({ key: k, title: k, users: v.filter(hit) }))
+        : [{ key: "admin", title: "", users: adminUsers.filter(hit) }]
+  ).filter((g) => g.users.length > 0);
+  const roleOptions = [
+    <option key="GENERAL_SECRETARY" value="GENERAL_SECRETARY">{t("გენერალური მდივანი")}</option>,
+    <option key="PRESIDENT" value="PRESIDENT">{t("პრეზიდენტი")}</option>,
+    <option key="VICE_PRESIDENT" value="VICE_PRESIDENT">{t("ვიცე-პრეზიდენტი")}</option>,
+    <option key="REGIONAL_REP" value="REGIONAL_REP">{t("რეგიონული წარმომადგენელი")}</option>,
+    <option key="CLUB_MANAGER" value="CLUB_MANAGER">{t("კლუბის მენეჯერი")}</option>,
+    <option key="SEMINAR_ORGANIZER" value="SEMINAR_ORGANIZER">{t("ორგანიზატორი (მხოლოდ თავისი სემინარი / ტურნირი)")}</option>,
+  ];
   const label = "text-xs uppercase tracking-wider text-neutral-500";
 
   return (
@@ -140,238 +161,108 @@ export default async function AdminUsers({
         ))}
       </nav>
 
-      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
-        {/* Main Content Area */}
-        <div className="space-y-6">
-          {/* TAB 1: ADMINISTRATION */}
-          {tab === "admin" && (
-            <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
-              <div className="bg-neutral-50 px-4 py-3 border-b border-neutral-200 font-semibold text-neutral-700 flex items-center gap-2">
-                <svg className="w-4 h-4 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                </svg>
-                <span>{t("ფედერაციის ადმინისტრაციული პერსონალი")}</span>
-              </div>
-              <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-sm">
-                <thead className="border-b border-neutral-200 text-left text-xs uppercase tracking-wider text-neutral-500">
-                  <tr>
-                    <th className="px-4 py-3">{t("მომხმარებელი")}</th>
-                    <th className="px-4 py-3">{t("როლი")}</th>
-                    <th className="px-4 py-3">{t("მოქმედება")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-100">
-                  {adminUsers.map((u) => (
-                    <tr key={u.id} className={u.isActive ? "" : "opacity-50"}>
-                      <td className="px-4 py-3">
-                        <div className="font-medium">{u.name}</div>
-                        <div className="text-xs text-neutral-500">{u.email}</div>
-                      </td>
-                      <td className="px-4 py-3 text-neutral-600">
-                        <span className="inline-block rounded bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-800">
-                          {t(ROLE_LABELS[u.role])}
+      <div className="mt-4 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-4">
+          <ListFilter placeholder={tab === "athletes" ? t("ძებნა: სახელი, ელფოსტა, GID…") : t("ძებნა: სახელი, ელფოსტა…")} />
+          {groups.map((g) => (
+            <section key={g.key} className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+              {g.title && (
+                <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-3">
+                  <span className="truncate text-[13.5px] font-bold text-neutral-800">{g.title}</span>
+                  <span className="shrink-0 text-[12px] tabular-nums text-neutral-400">{g.users.length}</span>
+                </div>
+              )}
+              <ul className="divide-y divide-neutral-100">
+                {g.users.map((u) => (
+                  <li key={u.id}>
+                    <details className="group">
+                      <summary className={`flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-neutral-50 [&::-webkit-details-marker]:hidden ${u.isActive ? "" : "opacity-60"}`}>
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#8B1E0F]/10 text-[12.5px] font-bold text-[#8B1E0F]">
+                          {initials(u.name || u.email)}
                         </span>
-                        {u.region && <div className="mt-1 text-xs text-neutral-400">{t("რეგიონი:")} {u.region}</div>}
-                        {!u.isActive && (
-                          <span className="ml-2 inline-block rounded bg-red-100 px-1.5 py-0.5 text-xs text-red-700">
-                            {t("გათიშული")}
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[14.5px] font-semibold text-neutral-900">{u.name}</span>
+                          <span className="block truncate text-[12px] text-neutral-500">
+                            {u.email}
+                            {u.athlete?.gid ? ` · ${u.athlete.gid}` : ""}
+                            {u.region ? ` · ${u.region}` : ""}
                           </span>
+                        </span>
+                        {tab === "admin" && (
+                          <span className="hidden shrink-0 rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11.5px] font-semibold text-neutral-700 sm:inline">{t(ROLE_LABELS[u.role])}</span>
                         )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap items-center gap-2">
+                        {!u.isActive && <span className="shrink-0 rounded-full bg-red-50 px-2.5 py-0.5 text-[11.5px] font-semibold text-red-700">{t("გათიშული")}</span>}
+                        <ChevronDown size={16} className="shrink-0 text-neutral-400 transition-transform group-open:rotate-180" />
+                      </summary>
+                      <div className="space-y-3 border-t border-neutral-100 bg-neutral-50/60 p-4">
+                        {u.role !== "ATHLETE" && (
+                          <form action={updateStaffUser} className="grid gap-3 sm:grid-cols-2">
+                            <input type="hidden" name="id" value={u.id} />
+                            <input type="hidden" name="back" value={tab} />
+                            <div>
+                              <label className={label}>{t("სახელი და გვარი")}</label>
+                              <input name="name" defaultValue={u.name ?? ""} className={input} />
+                            </div>
+                            <div>
+                              <label className={label}>{t("როლი")}</label>
+                              {u.role === "SUPER_ADMIN" ? (
+                                <div className="mt-1 flex h-10 items-center rounded-xl border border-neutral-200 bg-white px-3 text-[14px] text-neutral-500">{t(ROLE_LABELS[u.role])}</div>
+                              ) : (
+                                <Select name="role" defaultValue={u.role} className="mt-1">
+                                  {roleOptions}
+                                </Select>
+                              )}
+                            </div>
+                            <div>
+                              <label className={label}>{t("კლუბი (მენეჯერისთვის)")}</label>
+                              <Select name="clubId" defaultValue={u.clubId ?? ""} className="mt-1">
+                                <option value="">—</option>
+                                {clubs.map((c) => <option key={c.id} value={c.id}>{clubDisplay(c)}</option>)}
+                              </Select>
+                            </div>
+                            <div>
+                              <label className={label}>{t("რეგიონი (წარმომადგენლისთვის)")}</label>
+                              <input name="region" defaultValue={u.region ?? ""} className={input} />
+                            </div>
+                            <div className="sm:col-span-2">
+                              <button className="h-10 rounded-xl bg-[#8B1E0F] px-5 text-[13.5px] font-semibold text-white hover:bg-[#741909]">{t("შენახვა")}</button>
+                            </div>
+                          </form>
+                        )}
+                        <div className="flex flex-col gap-2 border-t border-neutral-200/70 pt-3 sm:flex-row sm:items-center">
+                          <form action={resetUserPassword} className="flex min-w-0 flex-1 items-center gap-2">
+                            <input type="hidden" name="id" value={u.id} />
+                            <input type="hidden" name="back" value={tab} />
+                            <KeyRound size={15} className="shrink-0 text-neutral-400" />
+                            <input name="password" type="text" minLength={8} required placeholder={t("ახალი პაროლი (მინ. 8)")} className="h-9 min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-3 text-[13px] outline-none focus:border-[#8B1E0F]" />
+                            <button className="h-9 shrink-0 rounded-lg border border-neutral-300 bg-white px-3 text-[12.5px] font-semibold text-neutral-700 hover:bg-neutral-100">{t("გადაყენება")}</button>
+                          </form>
                           <form action={toggleUserActive}>
                             <input type="hidden" name="id" value={u.id} />
-                            <button className="rounded-lg border border-neutral-300 px-2.5 py-1 text-xs hover:bg-neutral-50">
-                              {u.isActive ? t("გათიშვა") : t("ჩართვა")}
-                            </button>
-                          </form>
-                          <form action={resetUserPassword} className="flex items-center gap-1">
-                            <input type="hidden" name="id" value={u.id} />
-                            <input
-                              name="password"
-                              type="text"
-                              minLength={8}
-                              required
-                              placeholder={t("ახალი პაროლი")}
-                              className="w-28 rounded-lg border border-neutral-300 px-2 py-1 text-xs outline-none focus:border-[#8B1E0F]"
-                            />
-                            <button className="rounded-lg border border-neutral-300 px-2.5 py-1 text-xs hover:bg-neutral-50">
-                              {t("გადაყენება")}
-                            </button>
+                            <input type="hidden" name="back" value={tab} />
+                            <ConfirmButton
+                              message={u.isActive ? t("გავთიშო ეს ანგარიში? მომხმარებელი ვეღარ შევა.") : t("ჩავრთო ეს ანგარიში?")}
+                              className={`inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border bg-white px-3 text-[12.5px] font-semibold sm:w-auto ${u.isActive ? "border-red-200 text-red-700 hover:bg-red-50" : "border-green-300 text-green-700 hover:bg-green-50"}`}
+                            >
+                              <Power size={14} /> {u.isActive ? t("გათიშვა") : t("ჩართვა")}
+                            </ConfirmButton>
                           </form>
                         </div>
-                      </td>
-                    </tr>
-                  ))}
-                  {adminUsers.length === 0 && (
-                    <tr>
-                      <td colSpan={3} className="px-4 py-6 text-center text-neutral-500">
-                        {t("ადმინისტრაციული ანგარიშები არ მოიძებნა.")}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table></div>
-            </div>
-          )}
-
-          {/* TAB 2: STUDIOS / CLUBS MANAGERS (Grouped by Studio) */}
-          {tab === "clubs" && (
-            <div className="space-y-6">
-              {Object.keys(clubManagersByClub).length === 0 && (
-                <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-8 text-center text-neutral-500">
-                  {t("სტუდიების/კლუბების მენეჯერების ანგარიშები ჯერ არ არის შექმნილი.")}
-                </div>
-              )}
-              {Object.entries(clubManagersByClub).map(([clubName, managers]) => (
-                <div key={clubName} className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
-                  <div className="bg-[#8B1E0F]/5 px-4 py-3 border-b border-neutral-200 font-bold text-[#8B1E0F] flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <svg className="w-4 h-4 text-[#8B1E0F]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5m0 0h5m-5 0V12m0 0h5m-5 0H7" />
-                      </svg>
-                      <span>{t("ცეკვის სტუდია:")} {clubName}</span>
-                    </div>
-                    <span className="text-xs bg-white border border-[#8B1E0F]/20 px-2 py-0.5 rounded text-neutral-600">
-                      {managers.length} {t("მენეჯერი")}
-                    </span>
-                  </div>
-                  <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-sm">
-                    <thead className="border-b border-neutral-200 text-left text-xs uppercase tracking-wider text-neutral-500">
-                      <tr>
-                        <th className="px-4 py-3">{t("მენეჯერი")}</th>
-                        <th className="px-4 py-3">{t("სტატუსი")}</th>
-                        <th className="px-4 py-3">{t("მოქმედება")}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-neutral-100">
-                      {managers.map((u) => (
-                        <tr key={u.id} className={u.isActive ? "" : "opacity-50"}>
-                          <td className="px-4 py-3">
-                            <div className="font-medium">{u.name}</div>
-                            <div className="text-xs text-neutral-500">{u.email}</div>
-                          </td>
-                          <td className="px-4 py-3 text-neutral-600">
-                            {u.isActive ? (
-                              <span className="rounded bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800">
-                                {t("აქტიური")}
-                              </span>
-                            ) : (
-                              <span className="rounded bg-red-100 px-2 py-0.5 text-xs text-red-700">
-                                {t("გათიშული")}
-                              </span>
-                            )}
-                          </td>
-                          <td className="px-4 py-3">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <form action={toggleUserActive}>
-                                <input type="hidden" name="id" value={u.id} />
-                                <button className="rounded-lg border border-neutral-300 px-2.5 py-1 text-xs hover:bg-neutral-50">
-                                  {u.isActive ? t("გათიშვა") : t("ჩართვა")}
-                                </button>
-                              </form>
-                              <form action={resetUserPassword} className="flex items-center gap-1">
-                                <input type="hidden" name="id" value={u.id} />
-                                <input
-                                  name="password"
-                                  type="text"
-                                  minLength={8}
-                                  required
-                                  placeholder={t("ახალი პაროლი")}
-                                  className="w-28 rounded-lg border border-neutral-300 px-2 py-1 text-xs outline-none focus:border-[#8B1E0F]"
-                                />
-                                <button className="rounded-lg border border-neutral-300 px-2.5 py-1 text-xs hover:bg-neutral-50">
-                                  {t("გადაყენება")}
-                                </button>
-                              </form>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table></div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* TAB 3: ATHLETES GROUPED BY STUDIO */}
-          {tab === "athletes" && (
-            <div className="space-y-6">
-              {Object.keys(athletesByClub).length === 0 && (
-                <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-8 text-center text-neutral-500">
-                  {t("სპორტსმენების კაბინეტების ანგარიშები ჯერ არ არის შექმნილი.")}
-                </div>
-              )}
-              {Object.entries(athletesByClub).map(([clubName, athletesList]) => (
-                <div key={clubName} className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
-                  <div className="bg-neutral-100 px-4 py-3 border-b border-neutral-200 font-bold text-neutral-800 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <svg className="w-4 h-4 text-neutral-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                      </svg>
-                      <span>{t("ცეკვის სტუდია:")} {clubName}</span>
-                    </div>
-                    <span className="text-xs bg-white border border-neutral-300 px-2 py-0.5 rounded text-neutral-600">
-                      {athletesList.length} {t("სპორტსმენი")}
-                    </span>
-                  </div>
-                  <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-sm">
-                    <thead className="border-b border-neutral-200 text-left text-xs uppercase tracking-wider text-neutral-500">
-                      <tr>
-                        <th className="px-4 py-3">{t("სპორტსმენი")}</th>
-                        <th className="px-4 py-3">GID / ID</th>
-                        <th className="px-4 py-3">{t("მოქმედება")}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-neutral-100">
-                      {athletesList.map((u) => (
-                        <tr key={u.id} className={u.isActive ? "" : "opacity-50"}>
-                          <td className="px-4 py-3">
-                            <div className="font-medium">{u.name}</div>
-                            <div className="text-xs text-neutral-500">{u.email}</div>
-                          </td>
-                          <td className="px-4 py-3 text-neutral-600 font-mono text-xs">
-                            {u.athlete?.gid ?? "—"}
-                          </td>
-                          <td className="px-4 py-3">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <form action={toggleUserActive}>
-                                <input type="hidden" name="id" value={u.id} />
-                                <button className="rounded-lg border border-neutral-300 px-2.5 py-1 text-xs hover:bg-neutral-50">
-                                  {u.isActive ? t("გათიშვა") : t("ჩართვა")}
-                                </button>
-                              </form>
-                              <form action={resetUserPassword} className="flex items-center gap-1">
-                                <input type="hidden" name="id" value={u.id} />
-                                <input
-                                  name="password"
-                                  type="text"
-                                  minLength={8}
-                                  required
-                                  placeholder={t("ახალი პაროლი")}
-                                  className="w-28 rounded-lg border border-neutral-300 px-2 py-1 text-xs outline-none focus:border-[#8B1E0F]"
-                                />
-                                <button className="rounded-lg border border-neutral-300 px-2.5 py-1 text-xs hover:bg-neutral-50">
-                                  {t("გადაყენება")}
-                                </button>
-                              </form>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table></div>
-                </div>
-              ))}
-            </div>
+                      </div>
+                    </details>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          {groups.length === 0 && (
+            <div className="rounded-2xl border border-dashed border-neutral-300 bg-white/60 px-6 py-10 text-center text-[14px] text-neutral-500">{q ? t("ვერაფერი მოიძებნა") : t("ანგარიშები ჯერ არ არის.")}</div>
           )}
         </div>
 
         {/* Right Sidebar: Create New Account */}
-        <form action={createStaffUser} className="h-fit rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
-          <h2 className="text-[16px] font-bold text-neutral-900">{t("ახალი თანამშრომელი")}</h2>
+        <form action={createStaffUser} className="h-fit rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm lg:sticky lg:top-20">
+          <h2 className="flex items-center gap-2 text-[16px] font-bold text-neutral-900"><UserPlus size={18} className="text-[#8B1E0F]" />{t("ახალი თანამშრომელი")}</h2>
           <div className="mt-4 space-y-3">
             <div>
               <label className={label} htmlFor="u-name">{t("სახელი და გვარი")}</label>
@@ -383,13 +274,8 @@ export default async function AdminUsers({
             </div>
             <div>
               <label className={label} htmlFor="u-role">{t("როლი")}</label>
-              <Select id="u-role" name="role" required className={input}>
-                <option value="GENERAL_SECRETARY">{t("გენერალური მდივანი")}</option>
-                <option value="PRESIDENT">{t("პრეზიდენტი")}</option>
-                <option value="VICE_PRESIDENT">{t("ვიცე-პრეზიდენტი")}</option>
-                <option value="REGIONAL_REP">{t("რეგიონული წარმომადგენელი")}</option>
-                <option value="CLUB_MANAGER">{t("კლუბის მენეჯერი")}</option>
-                <option value="SEMINAR_ORGANIZER">{t("ორგანიზატორი (მხოლოდ თავისი სემინარი / ტურნირი)")}</option>
+              <Select id="u-role" name="role" required className="mt-1">
+                {roleOptions}
               </Select>
             </div>
             <div>

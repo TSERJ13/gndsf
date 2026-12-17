@@ -72,14 +72,14 @@ export async function toggleUserActive(formData: FormData) {
   });
   await audit(admin.id, u.isActive ? "USER_ACTIVATE" : "USER_DEACTIVATE", id, u.email);
   revalidatePath("/portal/users");
-  redirect("/portal/users?ok=toggled");
+  redirect(`/portal/users?tab=${String(formData.get("back") ?? "admin")}&ok=toggled`);
 }
 
 export async function resetUserPassword(formData: FormData) {
   const admin = await requireRole(["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"]);
   const id = String(formData.get("id"));
   const password = String(formData.get("password") ?? "");
-  if (password.length < 8) redirect("/portal/users?error=shortpass");
+  if (password.length < 8) redirect(`/portal/users?tab=${String(formData.get("back") ?? "admin")}&error=shortpass`);
 
   const u = await db.user.update({
     where: { id },
@@ -87,5 +87,27 @@ export async function resetUserPassword(formData: FormData) {
   });
   await audit(admin.id, "USER_PASSWORD_RESET", id, u.email);
   revalidatePath("/portal/users");
-  redirect("/portal/users?ok=reset");
+  redirect(`/portal/users?tab=${String(formData.get("back") ?? "admin")}&ok=reset`);
+}
+
+// Edit a staff account: name, role (staff roles only; SuperAdmin keeps its role), club / region.
+export async function updateStaffUser(formData: FormData) {
+  const admin = await requireRole(["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"]);
+  const id = String(formData.get("id"));
+  const back = String(formData.get("back") ?? "admin");
+  const target = await db.user.findUniqueOrThrow({ where: { id } });
+  if (target.role === "ATHLETE") redirect(`/portal/users?tab=${back}`);
+  const name = String(formData.get("name") ?? "").trim() || target.name;
+  const wanted = String(formData.get("role") ?? target.role) as Role;
+  const role: Role = target.role === "SUPER_ADMIN" || !STAFF_ROLES.includes(wanted) ? target.role : wanted;
+  const clubId = String(formData.get("clubId") ?? "") || null;
+  const region = String(formData.get("region") ?? "").trim() || null;
+  if (role === "CLUB_MANAGER" && !clubId) redirect(`/portal/users?tab=${back}&error=club`);
+  await db.user.update({
+    where: { id },
+    data: { name, role, clubId: role === "CLUB_MANAGER" ? clubId : null, region: role === "REGIONAL_REP" ? region : null },
+  });
+  await audit(admin.id, "USER_UPDATE", id, `${name} (${role})`);
+  revalidatePath("/portal/users");
+  redirect(`/portal/users?tab=${back}&ok=updated`);
 }
