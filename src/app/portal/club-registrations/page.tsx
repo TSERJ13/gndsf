@@ -1,4 +1,5 @@
-import { Building2 } from "lucide-react";
+import PageTitle from "@/components/portal/PageTitle";
+import { Store } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireCapability } from "@/lib/permissions";
 import { fmtDate } from "@/lib/labels";
@@ -37,17 +38,9 @@ export default async function ClubRegistrationsPage({
 
   return (
     <div className="space-y-6">
-      <header className="flex items-center gap-3">
-        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#8B1E0F]/10 text-[#8B1E0F]">
-          <Building2 size={22} />
-        </span>
-        <div>
-          <h1 className="text-[24px] font-bold leading-tight text-neutral-900">{t("სტუდიის მოთხოვნები")}</h1>
-          <p className="max-w-3xl text-[13px] text-neutral-500">
-            {t("დამტკიცებისას იქმნება კლუბი და კლუბის მენეჯერის ანგარიში — სტუდია დაუყოვნებლივ შედის იმ ელფოსტითა და პაროლით, რაც განაცხადში მიუთითა.")}
-          </p>
-        </div>
-      </header>
+      <PageTitle icon={Store} subtitle={t("დამტკიცებისას იქმნება კლუბი და კლუბის მენეჯერის ანგარიში — სტუდია დაუყოვნებლივ შედის იმ ელფოსტითა და პაროლით, რაც განაცხადში მიუთითა.")}>
+        {t("სტუდიის მოთხოვნები")}
+      </PageTitle>
 
       {ok && (
         <p className="rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-[14px] text-green-800">

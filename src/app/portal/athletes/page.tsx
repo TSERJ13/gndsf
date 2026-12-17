@@ -1,3 +1,4 @@
+import PageTitle from "@/components/portal/PageTitle";
 import Link from "next/link";
 import FadeImg from "@/components/FadeImg";
 import { db } from "@/lib/db";
@@ -6,7 +7,7 @@ import { CATEGORY_LABELS, categoryFor, fmtDate } from "@/lib/labels";
 import DeleteAthleteCardButton from "./DeleteAthleteCardButton";
 import FilterBar, { type Filters } from "./FilterBar";
 import BackLink from "@/components/portal/BackLink";
-import { Plus } from "lucide-react";
+import { Plus, Users } from "lucide-react";
 import { getT } from "@/lib/i18n/server";
 import { clubName as clubDisplay } from "@/lib/clubName";
 
@@ -118,19 +119,20 @@ export default async function AdminAthletes({
 
   return (
     <div>
-      <BackLink />
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-[26px] font-bold leading-tight text-neutral-900">
-          {t("ათლეტები")} <span className="text-[18px] font-semibold text-neutral-400 tabular-nums">{athletes.length}</span>
-        </h1>
-        {canCreate && (
+      <div className="md:hidden"><BackLink /></div>
+      <PageTitle
+        icon={Users}
+        count={athletes.length}
+        subtitle={scope ? t("ახალი ათლეტი ფედერაციის დამტკიცებას გადის.") : undefined}
+        action={canCreate && (
           <Link href="/portal/athletes/new" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#8B1E0F] px-4 text-[14px] font-bold text-white hover:bg-[#741909]">
             <Plus size={18} strokeWidth={2.6} />
             {t("ახალი")}
           </Link>
         )}
-      </div>
-      {scope && <p className="mt-1 text-[12.5px] text-neutral-500">{t("ახალი ათლეტი ფედერაციის დამტკიცებას გადის.")}</p>}
+      >
+        {t("ათლეტები")}
+      </PageTitle>
       {error && (
         <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
           {t(ERRORS[error] ?? ERRORS.fields)}

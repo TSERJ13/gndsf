@@ -1751,4 +1751,5 @@ export const EN: Record<string, string> = {
   "მონაცემების ცვლილება": "Data changes",
   "გაშლა": "Expand",
   "დაკეცვა": "Collapse",
+  "სტუდიის მიერ მოთხოვნილი ცვლილებები სპორტსმენის მონაცემებში.": "Changes to athlete details requested by studios.",
 };

@@ -1,5 +1,6 @@
+import PageTitle from "@/components/portal/PageTitle";
 import { redirect } from "next/navigation";
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus, Wallet } from "lucide-react";
 import { requireUser, clubScope } from "@/lib/rbac";
 import { loadClubLedger } from "@/lib/clubTournament";
 import { getT } from "@/lib/i18n/server";
@@ -26,7 +27,7 @@ export default async function PaymentsPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <h1 className="text-[24px] font-bold text-neutral-900">{t("გადახდების ჟურნალი")}</h1>
+      <PageTitle icon={Wallet}>{t("გადახდების ჟურნალი")}</PageTitle>
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-2xl border border-neutral-200 bg-white p-4">
           <div className="text-[22px] font-black tabular-nums text-green-700">+{sum("in")}{cur}</div>

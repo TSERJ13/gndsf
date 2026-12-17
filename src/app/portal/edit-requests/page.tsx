@@ -1,5 +1,5 @@
 import PageTitle from "@/components/portal/PageTitle";
-import { FileText } from "lucide-react";
+import { UserPen } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireStaff, can } from "@/lib/rbac";
 import { redirect } from "next/navigation";
@@ -33,7 +33,7 @@ export default async function EditRequestsPage() {
 
   return (
     <div>
-      <PageTitle icon={FileText}>{t("პროფილის შეცვლის მოთხოვნები")}</PageTitle>
+      <PageTitle icon={UserPen} subtitle={t("სტუდიის მიერ მოთხოვნილი ცვლილებები სპორტსმენის მონაცემებში.")}>{t("მონაცემების ცვლილება")}</PageTitle>
       
       <div className="bg-white rounded-xl shadow-sm border border-neutral-200 overflow-hidden">
         <table className="w-full text-sm">

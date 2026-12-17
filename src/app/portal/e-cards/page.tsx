@@ -1,3 +1,4 @@
+import PageTitle from "@/components/portal/PageTitle";
 import Link from "next/link";
 import { CreditCard } from "lucide-react";
 import { db } from "@/lib/db";
@@ -71,15 +72,7 @@ export default async function ECardsAdminPage({
 
   return (
     <div className="space-y-5">
-      <header className="flex items-center gap-3">
-        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#8B1E0F]/10 text-[#8B1E0F]">
-          <CreditCard size={22} />
-        </span>
-        <div>
-          <h1 className="text-[24px] font-bold leading-tight text-neutral-900">{t("E-Card განაცხადები")}</h1>
-          <p className="text-[13px] text-neutral-500">{t("დამტკიცებისას ათლეტს ენიჭება GID და E-Card.")}</p>
-        </div>
-      </header>
+      <PageTitle icon={CreditCard} subtitle={t("დამტკიცებისას ათლეტს ენიჭება GID და E-Card.")}>{t("E-Card განაცხადები")}</PageTitle>
 
       <nav className="flex flex-wrap gap-2">
         {TABS.map((tx) => (

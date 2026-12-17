@@ -72,6 +72,7 @@ export default async function CompetitionAdmin({
             {t(comp.city)} · {fmtDate(comp.startDate, t.lang)} {t("· კოეფიციენტი ×")}{comp.pointsCoefficient}
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
         {canManage && (
           <Link
             href={`/portal/competitions/${comp.id}/registration`}
@@ -93,6 +94,7 @@ export default async function CompetitionAdmin({
             {t("გამოქვეყნებული")}
           </span>
         )}
+        </div>
       </div>
 
       {ok === "committed" && (

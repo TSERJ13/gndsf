@@ -1,5 +1,6 @@
+import PageTitle from "@/components/portal/PageTitle";
 import BackLink from "@/components/portal/BackLink";
-import { ChevronRight, HeartHandshake } from "lucide-react";
+import { ChevronRight, HeartHandshake, User } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
@@ -59,19 +60,20 @@ export default async function SoloPage({ searchParams }: { searchParams: Promise
 
   return (
     <div>
-      <BackLink />
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-[26px] font-bold leading-tight text-neutral-900">
-          {t("სოლო")} <span className="text-[18px] font-semibold tabular-nums text-neutral-400">{athletes.length}</span>
-        </h1>
-        <Link href="/portal/partnerships#new" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-[#8B1E0F] px-3.5 text-[14px] font-bold text-[#8B1E0F]">
-          <HeartHandshake size={17} />
-          {t("დაწყვილება")}
-        </Link>
-      </div>
-      <p className="mt-1 text-[12.5px] text-neutral-500">
-        {boysTab ? t("ბიჭები მხოლოდ წყვილში ცეკვავენ — ტურნირამდე დააწყვილეთ.") : t("გოგონები, რომლებსაც ამჟამად წყვილი არ ჰყავთ.")}
-      </p>
+      <div className="md:hidden"><BackLink /></div>
+      <PageTitle
+        icon={User}
+        count={athletes.length}
+        subtitle={boysTab ? t("ბიჭები მხოლოდ წყვილში ცეკვავენ — ტურნირამდე დააწყვილეთ.") : t("გოგონები, რომლებსაც ამჟამად წყვილი არ ჰყავთ.")}
+        action={
+          <Link href="/portal/partnerships#new" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-[#8B1E0F] bg-white px-3.5 text-[14px] font-bold text-[#8B1E0F] hover:bg-[#8B1E0F]/5">
+            <HeartHandshake size={17} />
+            {t("დაწყვილება")}
+          </Link>
+        }
+      >
+        {t("სოლო")}
+      </PageTitle>
 
       <nav className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:px-0">
         <Link replace scroll={false} href="/portal/solo" className={chip(!boysTab)}>{t("გოგონები")} <span className="tabular-nums opacity-70">{athletes.length}</span></Link>

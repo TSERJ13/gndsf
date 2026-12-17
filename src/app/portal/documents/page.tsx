@@ -28,10 +28,7 @@ export default async function AdminDocuments({
 
   return (
     <div>
-      <PageTitle icon={FileText}>{t("დოკუმენტები")}</PageTitle>
-      <p className="mt-1 text-sm text-neutral-500">
-        {t("წესდება, რეგლამენტები, ფორმები — PDF ფაილები საჯარო გვერდისთვის.")}
-      </p>
+      <PageTitle icon={FileText} subtitle={t("წესდება, რეგლამენტები, ფორმები — PDF ფაილები საჯარო გვერდისთვის.")}>{t("დოკუმენტები")}</PageTitle>
       {ok && (
         <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
           {ok === "uploaded" ? t("დოკუმენტი აიტვირთა — უკვე ჩანს საიტზე.") : t("დოკუმენტი წაიშალა.")}
