@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
 import { updateNews } from "../actions";
 import { getT } from "@/lib/i18n/server";
+import BackLink from "@/components/portal/BackLink";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -31,9 +32,7 @@ export default async function EditNews({
 
   return (
     <div className="max-w-2xl">
-      <Link href="/portal/news" className="text-sm text-neutral-500 hover:text-neutral-900">
-        {t("← სიახლეები")}
-      </Link>
+      <BackLink href="/portal/news" label="სიახლეები" />
       <h1 className="mt-2 text-[24px] font-bold leading-tight text-neutral-900">{t("რედაქტირება")}</h1>
       {error && (
         <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">

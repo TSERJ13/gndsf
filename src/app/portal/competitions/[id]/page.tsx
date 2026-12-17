@@ -13,6 +13,7 @@ import { addEvent, addEntry, commitResults, publishCompetition } from "./actions
 import { TopturnierImport } from "./TopturnierImport";
 import { getT } from "@/lib/i18n/server";
 import { clubName as clubDisplay } from "@/lib/clubName";
+import BackLink from "@/components/portal/BackLink";
 
 export const dynamic = "force-dynamic";
 
@@ -63,6 +64,7 @@ export default async function CompetitionAdmin({
 
   return (
     <div>
+      <BackLink href="/portal/competitions" label="შეჯიბრებები" />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-[24px] font-bold leading-tight text-neutral-900">{comp.name}</h1>

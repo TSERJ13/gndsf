@@ -74,8 +74,8 @@ export default async function SoloPage({ searchParams }: { searchParams: Promise
       </p>
 
       <nav className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:px-0">
-        <Link href="/portal/solo" className={chip(!boysTab)}>{t("გოგონები")} <span className="tabular-nums opacity-70">{athletes.length}</span></Link>
-        <Link href="/portal/solo?show=boys" className={chip(boysTab)}>{t("დასაწყვილებელი ბიჭები")} <span className="tabular-nums opacity-70">{boys.length}</span></Link>
+        <Link replace scroll={false} href="/portal/solo" className={chip(!boysTab)}>{t("გოგონები")} <span className="tabular-nums opacity-70">{athletes.length}</span></Link>
+        <Link replace scroll={false} href="/portal/solo?show=boys" className={chip(boysTab)}>{t("დასაწყვილებელი ბიჭები")} <span className="tabular-nums opacity-70">{boys.length}</span></Link>
       </nav>
 
       <ul className="mt-4 divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">

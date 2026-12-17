@@ -5,6 +5,7 @@ import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
 import { updateClub, toggleClubActive, inviteManagerAction } from "../actions";
 import { managerStatus } from "@/lib/clubAccounts";
 import { getT } from "@/lib/i18n/server";
+import BackLink from "@/components/portal/BackLink";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -39,10 +40,8 @@ export default async function EditClub({
 
   return (
     <div className="max-w-xl">
-      <Link href="/portal/clubs" className="text-sm text-neutral-500 hover:text-neutral-900">
-        {t("← კლუბები")}
-      </Link>
-      <h1 className="mt-2 text-[24px] font-bold leading-tight text-neutral-900">{c.name}</h1>
+      <BackLink href="/portal/clubs" label="კლუბები" />
+      <h1 className="text-[24px] font-bold leading-tight text-neutral-900">{c.name}</h1>
       <p className="mt-1 text-sm text-neutral-500">
         {c._count.memberships} {t("აქტიური სპორტსმენი ·")}{" "}
         {c.managers.map((m) => m.name).join(", ") || t("მენეჯერი არ ჰყავს")}

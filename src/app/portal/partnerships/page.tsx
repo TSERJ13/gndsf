@@ -186,8 +186,8 @@ export default async function AdminPartnerships({
       )}
 
       <nav className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:px-0">
-        <Link href="/portal/partnerships" className={chip(!showPast)}>{t("მოქმედი")} <span className="tabular-nums opacity-70">{active.length}</span></Link>
-        <Link href="/portal/partnerships?show=past" className={chip(showPast)}>{t("დაშლილი")} <span className="tabular-nums opacity-70">{past.length}</span></Link>
+        <Link replace scroll={false} href="/portal/partnerships" className={chip(!showPast)}>{t("მოქმედი")} <span className="tabular-nums opacity-70">{active.length}</span></Link>
+        <Link replace scroll={false} href="/portal/partnerships?show=past" className={chip(showPast)}>{t("დაშლილი")} <span className="tabular-nums opacity-70">{past.length}</span></Link>
       </nav>
 
       {!showPast && (

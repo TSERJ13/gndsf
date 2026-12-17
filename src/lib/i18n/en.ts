@@ -1745,4 +1745,5 @@ export const EN: Record<string, string> = {
   "მხოლოდ ავტორიზებულს": "Signed-in users only",
   "არავის": "Nobody",
   "დამალულია": "Hidden",
+  "ტელეფონი და ელფოსტა საჯარო გვერდზე ჩანს": "Phone and email on the public page are visible to",
 };

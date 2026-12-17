@@ -86,7 +86,7 @@ export default async function AdminSettings({
         )}
       </section>
 
-      <div className={hasMain ? "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]" : "mx-auto grid max-w-xl gap-4"}>
+      <div className={hasMain ? "space-y-4" : "mx-auto grid max-w-xl gap-4"}>
         {hasMain && <div className="min-w-0 space-y-4">
 
       {club && (
@@ -100,7 +100,9 @@ export default async function AdminSettings({
             </div>
           )}
 
-          <div className="border-t border-neutral-100 p-4">
+          <div className="grid border-t border-neutral-100 lg:grid-cols-2 lg:divide-x lg:divide-neutral-100">
+          <div className="min-w-0">
+          <div className="p-4">
             <h3 className={sub}>{t("ლოგო")}</h3>
             <LogoField current={club.logoUrl} />
           </div>
@@ -127,7 +129,9 @@ export default async function AdminSettings({
             </fieldset>
           </div>
 
-          <div className="space-y-3 border-t border-neutral-100 p-4">
+          </div>
+          <div className="min-w-0">
+          <div className="space-y-3 border-t border-neutral-100 p-4 lg:border-t-0">
             <h3 className={sub}>{t("მისამართი")}</h3>
             <div className="grid gap-3 sm:grid-cols-[1fr_2fr]">
               <div><label className={label} htmlFor="c-city">{t("ქალაქი")}</label><input id="c-city" name="city" required defaultValue={club.city} className={input} /></div>
@@ -142,26 +146,25 @@ export default async function AdminSettings({
               <div><label className={label} htmlFor="c-email">{t("ელფოსტა")}</label><input id="c-email" name="email" type="email" defaultValue={club.email ?? ""} className={input} /></div>
             </div>
             <fieldset>
-              <legend className={label}>{t("ტელეფონი და ელფოსტა საჯარო გვერდზე")}</legend>
-              <div className="grid gap-2 sm:grid-cols-3">
+              <legend className={label}>{t("ტელეფონი და ელფოსტა საჯარო გვერდზე ჩანს")}</legend>
+              <div className="grid grid-cols-3 gap-1 rounded-xl bg-neutral-100 p-1">
                 {[
-                  { v: "public", Icon: Globe, l: t("ყველას"), d: t("ნებისმიერ სტუმარს") },
-                  { v: "members", Icon: Users, l: t("შესულებს"), d: t("მხოლოდ ავტორიზებულს") },
-                  { v: "hidden", Icon: EyeOff, l: t("არავის"), d: t("დამალულია") },
+                  { v: "public", Icon: Globe, l: t("ყველას") },
+                  { v: "members", Icon: Users, l: t("შესულებს") },
+                  { v: "hidden", Icon: EyeOff, l: t("არავის") },
                 ].map((o) => (
-                  <label key={o.v} className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-neutral-200 px-3 py-2.5 transition has-[:checked]:border-[#8B1E0F] has-[:checked]:bg-[#8B1E0F]/[0.05]">
+                  <label key={o.v} className="flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-[13px] font-semibold text-neutral-600 transition has-[:checked]:bg-white has-[:checked]:text-[#8B1E0F] has-[:checked]:shadow-sm">
                     <input type="radio" name="contactVisibility" value={o.v} defaultChecked={(club.contactVisibility ?? "members") === o.v} className="sr-only" />
-                    <o.Icon size={17} className="shrink-0 text-[#8B1E0F]" />
-                    <span className="min-w-0">
-                      <span className="block text-[13.5px] font-semibold text-neutral-900">{o.l}</span>
-                      <span className="block text-[11.5px] text-neutral-500">{o.d}</span>
-                    </span>
+                    <o.Icon size={15} className="shrink-0" />
+                    {o.l}
                   </label>
                 ))}
               </div>
             </fieldset>
           </div>
 
+          </div>
+          </div>
           <div className="sticky bottom-[84px] z-10 border-t border-neutral-100 bg-white/95 p-4 backdrop-blur md:bottom-0">
             <button className={`${btn} w-full sm:w-auto`}>{t("შენახვა")}</button>
           </div>
@@ -196,7 +199,7 @@ export default async function AdminSettings({
         )}
 
         </div>}
-        <div className={`min-w-0 space-y-4 ${hasMain ? "lg:sticky lg:top-4" : ""}`}>
+        <div className={hasMain ? "grid items-start gap-4 lg:grid-cols-2" : "min-w-0 space-y-4"}>
       {fold(
         KeyRound,
         t("პაროლის შეცვლა"),

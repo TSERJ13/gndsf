@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { requireUser, clubScope, can } from "@/lib/rbac";
 import AthleteForm from "../AthleteForm";
 import { getT } from "@/lib/i18n/server";
+import BackLink from "@/components/portal/BackLink";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -27,6 +28,7 @@ export default async function NewAthlete() {
 
   return (
     <div>
+      <BackLink href="/portal/athletes" label="ათლეტები" />
       <div className="mb-4 flex items-center gap-3">
         <Link
           href="/portal/athletes"

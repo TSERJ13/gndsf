@@ -6,6 +6,7 @@ import { fmtDate } from "@/lib/labels";
 import { FORMAT_LABEL, GENDER_LABEL, birthYears, competitionDays, yearsLabel } from "@/lib/tournament";
 import { addCategory, addFromLibrary, deleteCategory, renumber, saveRegSettings, updateCategory } from "./actions";
 import { getT } from "@/lib/i18n/server";
+import BackLink from "@/components/portal/BackLink";
 
 export const dynamic = "force-dynamic";
 
@@ -112,7 +113,7 @@ export default async function TournamentRegistration({
   return (
     <div className="space-y-6">
       <div>
-        <Link href={access === "manage" ? `/portal/competitions/${comp.id}` : "/portal/tournaments"} className="text-sm text-neutral-500 hover:text-neutral-900">← {access === "manage" ? comp.name : t("ტურნირები")}</Link>
+        <BackLink href={access === "manage" ? `/portal/competitions/${comp.id}` : "/portal/tournaments"} label={access === "manage" ? "შეჯიბრება" : "ტურნირები"} />
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-[24px] font-bold leading-tight text-neutral-900">{t("ტურნირის კატეგორიები")}</h1>
           <Link href={`/portal/competitions/${comp.id}/entries`} className="rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
