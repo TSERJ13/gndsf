@@ -1792,4 +1792,13 @@ export const EN: Record<string, string> = {
   "კლუბის წაშლა": "Delete club",
   "წაშლა შესაძლებელია მხოლოდ ისტორიის არმქონე კლუბისთვის; სხვა შემთხვევაში გათიშეთ.": "Only clubs without any history can be deleted; otherwise deactivate.",
   "კლუბი წაიშალა.": "Club deleted.",
+  "სტუდიების განაცხადები რეგისტრაციაზე. დამტკიცებისას კლუბი და მენეჯერის ანგარიში ავტომატურად იქმნება.": "Studio sign-up requests. Approving creates the club and its manager account automatically.",
+  "ახალი განაცხადი აქ გამოჩნდება და მენიუში ბეჯით მოგახსენებთ.": "New requests will appear here, with a badge in the menu.",
+  "სტუდიის თვითრეგისტრაცია საიტზე ამჟამად დახურულია — ახალ სტუდიას „კლუბები“ გვერდიდან დაამატებთ.": "Studio self-registration is currently closed on the site — add new studios from the Clubs page.",
+  "ჯერ არაფერია.": "Nothing yet.",
+  "ელოდება": "Waiting",
+  "ცვლილება ვერ მოიძებნა — მონაცემები უკვე ემთხვევა.": "No change found — the data already matches.",
+  "როცა სტუდია დამტკიცებული სპორტსმენის სახელს, გვარს ან დაბადების თარიღს შეცვლის, მოთხოვნა აქ გამოჩნდება.": "When a studio changes an approved athlete's name or birth date, the request appears here.",
+  "სახელი (EN)": "First name (EN)",
+  "გვარი (EN)": "Last name (EN)",
 };
