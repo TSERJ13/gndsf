@@ -41,16 +41,17 @@ const ERR: Record<string, string> = {
   self: "საკუთარი ანგარიშის გათიშვა შეუძლებელია.",
   lastadmin: "ეს ბოლო აქტიური სუპერადმინია — ჯერ სხვას მიანიჭეთ როლი.",
   shortpass: "ახალი პაროლი მინიმუმ 8 სიმბოლო უნდა იყოს.",
+  email: "ელფოსტა არასწორია.",
 };
 
 export default async function AdminUsers({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; ok?: string; error?: string; q?: string }>;
+  searchParams: Promise<{ tab?: string; ok?: string; error?: string; q?: string; club?: string }>;
 }) {
   const t = await getT();
   await requireRole(["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"]);
-  const { tab = "admin", ok, error, q: qRaw = "" } = await searchParams;
+  const { tab = "admin", ok, error, q: qRaw = "", club: clubQ = "" } = await searchParams;
   const q = qRaw.trim().toLowerCase();
 
   const [users, clubs] = await Promise.all([
@@ -100,7 +101,9 @@ export default async function AdminUsers({
 
   const input =
     "mt-1 h-10 w-full rounded-xl border border-neutral-300 bg-white px-3 text-sm outline-none focus:border-[#8B1E0F]";
-  const hit = (u: (typeof users)[number]) => !q || `${u.name} ${u.email} ${u.athlete?.gid ?? ""}`.toLowerCase().includes(q);
+  const userClub = (u: (typeof users)[number]) => u.clubId ?? u.athlete?.clubMemberships?.[0]?.clubId ?? null;
+  const hit = (u: (typeof users)[number]) =>
+    (!clubQ || userClub(u) === clubQ) && (!q || `${u.name} ${u.email} ${u.athlete?.gid ?? ""}`.toLowerCase().includes(q));
   const initials = (n: string) => n.split(/[\s@.]/).filter(Boolean).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
   const groups = (
     tab === "clubs"
@@ -163,7 +166,13 @@ export default async function AdminUsers({
 
       <div className="mt-4 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-4">
-          <ListFilter placeholder={tab === "athletes" ? t("ძებნა: სახელი, ელფოსტა, GID…") : t("ძებნა: სახელი, ელფოსტა…")} />
+          <ListFilter
+            placeholder={tab === "athletes" ? t("ძებნა: სახელი, ელფოსტა, GID…") : t("ძებნა: სახელი, ელფოსტა…")}
+            clubs={tab === "admin" ? undefined : clubs.map((c) => ({ value: c.id, label: clubDisplay(c) ?? c.name }))}
+          />
+          {q || clubQ ? (
+            <p className="-mt-1 text-[12.5px] text-neutral-500">{t("ნაპოვნია:")} <b className="tabular-nums text-neutral-800">{groups.reduce((n, g) => n + g.users.length, 0)}</b></p>
+          ) : null}
           {groups.map((g) => (
             <section key={g.key} className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
               {g.title && (
@@ -195,7 +204,6 @@ export default async function AdminUsers({
                         <ChevronDown size={16} className="shrink-0 text-neutral-400 transition-transform group-open:rotate-180" />
                       </summary>
                       <div className="space-y-3 border-t border-neutral-100 bg-neutral-50/60 p-4">
-                        {u.role !== "ATHLETE" && (
                           <form action={updateStaffUser} className="grid gap-3 sm:grid-cols-2">
                             <input type="hidden" name="id" value={u.id} />
                             <input type="hidden" name="back" value={tab} />
@@ -203,6 +211,11 @@ export default async function AdminUsers({
                               <label className={label}>{t("სახელი და გვარი")}</label>
                               <input name="name" defaultValue={u.name ?? ""} className={input} />
                             </div>
+                            <div>
+                              <label className={label}>{t("ელფოსტა (შესასვლელი)")}</label>
+                              <input name="email" type="email" defaultValue={u.email} required className={input} />
+                            </div>
+                            {u.role !== "ATHLETE" && (<>
                             <div>
                               <label className={label}>{t("როლი")}</label>
                               {u.role === "SUPER_ADMIN" ? (
@@ -224,11 +237,11 @@ export default async function AdminUsers({
                               <label className={label}>{t("რეგიონი (წარმომადგენლისთვის)")}</label>
                               <input name="region" defaultValue={u.region ?? ""} className={input} />
                             </div>
+                            </>)}
                             <div className="sm:col-span-2">
                               <button className="h-10 rounded-xl bg-[#8B1E0F] px-5 text-[13.5px] font-semibold text-white hover:bg-[#741909]">{t("შენახვა")}</button>
                             </div>
                           </form>
-                        )}
                         <div className="flex flex-col gap-2 border-t border-neutral-200/70 pt-3 sm:flex-row sm:items-center">
                           <form action={resetUserPassword} className="flex min-w-0 flex-1 items-center gap-2">
                             <input type="hidden" name="id" value={u.id} />

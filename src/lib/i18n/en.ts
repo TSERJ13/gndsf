@@ -1812,4 +1812,6 @@ export const EN: Record<string, string> = {
   "ანგარიშები ჯერ არ არის.": "No accounts yet.",
   "ინდ.": "ind.",
   "სემინარები, კონგრესები და მასტერკლასები — რეგისტრაციები, განრიგი და ფინანსები.": "Seminars, congresses and masterclasses — registrations, schedule and finances.",
+  "ელფოსტა (შესასვლელი)": "E-mail (login)",
+  "ნაპოვნია:": "Found:",
 };
