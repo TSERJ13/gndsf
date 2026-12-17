@@ -101,10 +101,7 @@ export default async function AdminUsers({
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <PageTitle icon={UserCog}>{t("მომხმარებლები")}</PageTitle>
-          <p className="mt-1 text-sm text-neutral-500">
-            {t("ფედერაციის ადმინისტრაციის, სტუდიების მენეჯერებისა და სპორტსმენების ანგარიშები.")}
-          </p>
+          <PageTitle icon={UserCog} subtitle={t("ფედერაციის ადმინისტრაციის, სტუდიების მენეჯერებისა და სპორტსმენების ანგარიშები.")}>{t("მომხმარებლები")}</PageTitle>
         </div>
       </div>
 

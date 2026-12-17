@@ -36,10 +36,7 @@ export default async function PushPage({
   return (
     <div className="space-y-6">
       <div>
-        <PageTitle icon={Bell}>{t("აპის შეტყობინებები")}</PageTitle>
-        <p className="mt-2 max-w-3xl text-[14px] text-neutral-500">
-          {t("სიახლისა და კალენდრის დამატებისას შეტყობინება ავტომატურად იგზავნება, თუ შესაბამის უჯრას მონიშნავთ. აქედან ნებისმიერი შეტყობინების გაგზავნა შეგიძლიათ.")}
-        </p>
+        <PageTitle icon={Bell} subtitle={t("სიახლისა და კალენდრის დამატებისას შეტყობინება ავტომატურად იგზავნება, თუ შესაბამის უჯრას მონიშნავთ. აქედან ნებისმიერი შეტყობინების გაგზავნა შეგიძლიათ.")}>{t("აპის შეტყობინებები")}</PageTitle>
       </div>
 
       <div className="grid grid-cols-3 gap-3">

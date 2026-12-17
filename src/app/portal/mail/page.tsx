@@ -1,3 +1,5 @@
+import { Mail } from "lucide-react";
+import PageTitle from "@/components/portal/PageTitle";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireCapability } from "@/lib/permissions";
@@ -58,17 +60,17 @@ export default async function AdminMail({
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[24px] font-bold leading-tight text-neutral-900">{t("ფოსტა")}</h1>
-        {account && (
-          <div className="flex items-center gap-3 text-sm text-neutral-500">
-            {account.email}
-            <form action={disconnectMailbox}>
-              <button className="text-xs underline-offset-2 hover:underline">{t("გათიშვა")}</button>
-            </form>
-          </div>
+      <PageTitle
+        icon={Mail}
+        subtitle={account?.email}
+        action={account && (
+          <form action={disconnectMailbox}>
+            <button className="rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-[12.5px] font-semibold text-neutral-600 hover:border-[#8B1E0F] hover:text-[#8B1E0F]">{t("გათიშვა")}</button>
+          </form>
         )}
-      </div>
+      >
+        {t("ფოსტა")}
+      </PageTitle>
 
       {ok && MSG[ok] && (
         <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">{MSG[ok]}</p>

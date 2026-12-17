@@ -1,3 +1,4 @@
+import PageTitle from "@/components/portal/PageTitle";
 import Link from "next/link";
 import BackLink from "@/components/portal/BackLink";
 import { ChevronDown, HeartHandshake, Plus } from "lucide-react";
@@ -96,19 +97,20 @@ export default async function AdminPartnerships({
 
   return (
     <div>
-      <BackLink />
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-[26px] font-bold leading-tight text-neutral-900">
-          {t("წყვილები")} <span className="text-[18px] font-semibold tabular-nums text-neutral-400">{active.length}</span>
-        </h1>
-        {canManageCouples && (
-          <a href="#new" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#8B1E0F] px-4 text-[14px] font-bold text-white">
+      <div className="md:hidden"><BackLink /></div>
+      <PageTitle
+        icon={HeartHandshake}
+        count={active.length}
+        subtitle={t("დაშლისას ისტორია ინახება.")}
+        action={canManageCouples && (
+          <a href="#new" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#8B1E0F] px-4 text-[14px] font-bold text-white hover:bg-[#741909]">
             <Plus size={18} strokeWidth={2.6} />
             {t("ახალი")}
           </a>
         )}
-      </div>
-      <p className="mt-1 text-[12.5px] text-neutral-500">{t("დაშლისას ისტორია ინახება.")}</p>
+      >
+        {t("წყვილები")}
+      </PageTitle>
 
       {ok && (
         <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
