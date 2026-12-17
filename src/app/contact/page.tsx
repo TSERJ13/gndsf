@@ -24,7 +24,7 @@ const Icon = ({ d, size = 22 }: { d: string; size?: number }) => (
   </svg>
 );
 
-const card = "rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6";
+const card = "rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6 flex flex-col";
 const action =
   "inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 text-[14px] font-bold transition-colors";
 
@@ -50,7 +50,7 @@ export default async function ContactPage() {
           <a href={`tel:${PHONE}`} className="mt-1 block break-words text-[18px] font-bold tabular-nums text-neutral-900">
             {PHONE_LABEL}
           </a>
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-auto flex flex-wrap gap-2 pt-4">
             <a href={`tel:${PHONE}`} className={`${action} bg-[#8B1E0F] text-white hover:bg-[#741909]`}>
               <Icon d={I.phone} size={18} />
               {t("დარეკვა")}
@@ -71,7 +71,7 @@ export default async function ContactPage() {
           <a href={`mailto:${EMAIL}`} className="mt-1 block break-all text-[18px] font-bold text-neutral-900">
             {EMAIL}
           </a>
-          <div className="mt-4 flex">
+          <div className="mt-auto flex pt-4">
             <a href={`mailto:${EMAIL}`} className={`${action} border border-neutral-300 text-neutral-800 hover:border-[#8B1E0F] hover:text-[#8B1E0F]`}>
               <Icon d={I.mail} size={18} />
               {t("მოგვწერეთ")}
@@ -88,7 +88,7 @@ export default async function ContactPage() {
           <p className="mt-1 break-words text-[16px] font-bold leading-snug text-neutral-900">
             {t("თბილისი, ო. ლორთქიფანიძის ქ. #2დ, 0168")}
           </p>
-          <div className="mt-4 flex">
+          <div className="mt-auto flex pt-4">
             <a href={MAP_LINK} target="_blank" rel="noopener noreferrer" className={`${action} border border-neutral-300 text-neutral-800 hover:border-[#8B1E0F] hover:text-[#8B1E0F]`}>
               <Icon d={I.arrow} size={18} />
               {t("რუკაზე გახსნა")}
