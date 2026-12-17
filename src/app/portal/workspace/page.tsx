@@ -81,7 +81,7 @@ export default async function WorkspacePage({
         />
       </div>
 
-      <div className="mt-4 grid items-start gap-4 lg:grid-cols-[1fr_360px]">
+      <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <TodoList initialTasks={tasks} />
         <WorkspaceCalendar items={items} />
       </div>

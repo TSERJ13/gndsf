@@ -1,5 +1,5 @@
 import PageTitle from "@/components/portal/PageTitle";
-import { UserCog } from "lucide-react";
+import { UserCog, ShieldCheck, Store, Users } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/rbac";
@@ -117,49 +117,29 @@ export default async function AdminUsers({
       )}
 
       {/* Tabs Header with Clean SVG Icons */}
-      <div className="mt-6 flex border-b border-neutral-200 text-sm font-medium">
-        <Link
-          href="/portal/users?tab=admin"
-          className={`flex items-center gap-2 px-5 py-3 border-b-2 transition-colors ${
-            tab === "admin"
-              ? "border-[#8B1E0F] text-[#8B1E0F] font-bold"
-              : "border-transparent text-neutral-500 hover:text-neutral-900"
-          }`}
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-          </svg>
-          <span>{t("ფედერაციის ადმინისტრაცია (")}{adminUsers.length})</span>
-        </Link>
-        <Link
-          href="/portal/users?tab=clubs"
-          className={`flex items-center gap-2 px-5 py-3 border-b-2 transition-colors ${
-            tab === "clubs"
-              ? "border-[#8B1E0F] text-[#8B1E0F] font-bold"
-              : "border-transparent text-neutral-500 hover:text-neutral-900"
-          }`}
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5m0 0h5m-5 0V12m0 0h5m-5 0H7" />
-          </svg>
-          <span>{t("სტუდიები / კლუბები (")}{clubManagerUsers.length})</span>
-        </Link>
-        <Link
-          href="/portal/users?tab=athletes"
-          className={`flex items-center gap-2 px-5 py-3 border-b-2 transition-colors ${
-            tab === "athletes"
-              ? "border-[#8B1E0F] text-[#8B1E0F] font-bold"
-              : "border-transparent text-neutral-500 hover:text-neutral-900"
-          }`}
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-          </svg>
-          <span>{t("სპორტსმენები სტუდიების მიხედვით (")}{athleteUsers.length})</span>
-        </Link>
-      </div>
+      <nav className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:px-0">
+        {([
+          ["admin", t("ადმინისტრაცია"), adminUsers.length, ShieldCheck],
+          ["clubs", t("სტუდიები"), clubManagerUsers.length, Store],
+          ["athletes", t("სპორტსმენები"), athleteUsers.length, Users],
+        ] as const).map(([key, lbl, n, Icon]) => (
+          <Link
+            key={key}
+            replace
+            scroll={false}
+            href={`/portal/users?tab=${key}`}
+            className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-1.5 text-[13.5px] font-semibold transition-colors ${
+              tab === key ? "border-[#8B1E0F] bg-[#8B1E0F] text-white" : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300"
+            }`}
+          >
+            <Icon size={15} />
+            {lbl}
+            <span className={`tabular-nums ${tab === key ? "text-white/75" : "text-neutral-400"}`}>{n}</span>
+          </Link>
+        ))}
+      </nav>
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_340px]">
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         {/* Main Content Area */}
         <div className="space-y-6">
           {/* TAB 1: ADMINISTRATION */}
@@ -171,7 +151,7 @@ export default async function AdminUsers({
                 </svg>
                 <span>{t("ფედერაციის ადმინისტრაციული პერსონალი")}</span>
               </div>
-              <table className="w-full text-sm">
+              <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-sm">
                 <thead className="border-b border-neutral-200 text-left text-xs uppercase tracking-wider text-neutral-500">
                   <tr>
                     <th className="px-4 py-3">{t("მომხმარებელი")}</th>
@@ -231,7 +211,7 @@ export default async function AdminUsers({
                     </tr>
                   )}
                 </tbody>
-              </table>
+              </table></div>
             </div>
           )}
 
@@ -256,7 +236,7 @@ export default async function AdminUsers({
                       {managers.length} {t("მენეჯერი")}
                     </span>
                   </div>
-                  <table className="w-full text-sm">
+                  <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-sm">
                     <thead className="border-b border-neutral-200 text-left text-xs uppercase tracking-wider text-neutral-500">
                       <tr>
                         <th className="px-4 py-3">{t("მენეჯერი")}</th>
@@ -309,7 +289,7 @@ export default async function AdminUsers({
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </table></div>
                 </div>
               ))}
             </div>
@@ -336,7 +316,7 @@ export default async function AdminUsers({
                       {athletesList.length} {t("სპორტსმენი")}
                     </span>
                   </div>
-                  <table className="w-full text-sm">
+                  <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-sm">
                     <thead className="border-b border-neutral-200 text-left text-xs uppercase tracking-wider text-neutral-500">
                       <tr>
                         <th className="px-4 py-3">{t("სპორტსმენი")}</th>
@@ -381,7 +361,7 @@ export default async function AdminUsers({
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </table></div>
                 </div>
               ))}
             </div>

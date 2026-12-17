@@ -103,7 +103,7 @@ export default async function AthleteDocuments({
         </p>
       )}
 
-      <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+      <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <ul className="h-fit divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
           {athlete.documents.map((d) => (
             <li key={d.id} className="px-5 py-4">

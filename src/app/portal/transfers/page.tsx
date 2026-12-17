@@ -119,7 +119,7 @@ export default async function TransfersPage({
         ))}
       </ol>
 
-      <div className="mt-4 grid items-start gap-4 lg:grid-cols-[1fr_360px]">
+      <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 lg:sticky lg:top-4 lg:order-2">
           <RequestForm clubs={clubs ?? undefined} />
         </div>

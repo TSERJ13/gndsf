@@ -97,7 +97,7 @@ export default async function ECardDetailPage({ params }: { params: Promise<{ id
         <span className={`rounded-full px-3 py-1 text-[12px] font-bold ${st.cls}`}>{st.label}</span>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <div className="space-y-5">
           <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
             <div className="flex items-center gap-4 p-5">

@@ -816,7 +816,7 @@ export default async function AdminSeminar({
       {/* Coaches */}
       <section id="coaches" className="space-y-3">
         <h2 className="text-[17px] font-bold text-neutral-900">{t("ლექტორები")}</h2>
-        <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
           <ul className="h-fit divide-y divide-neutral-100 rounded-2xl border border-neutral-200 bg-white shadow-sm">
             {s.coaches.length === 0 && <li className="px-4 py-4 text-sm text-neutral-500">{t("ლექტორები ჯერ არ არის.")}</li>}
             {s.coaches.map((c) => (
