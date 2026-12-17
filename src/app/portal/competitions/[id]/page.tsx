@@ -9,7 +9,9 @@ import {
   FORMAT_LABELS,
   fmtDate,
 } from "@/lib/labels";
-import { addEvent, addEntry, commitResults, publishCompetition } from "./actions";
+import { addEvent, addEntry, commitResults, publishCompetition, updateCompetition, unpublishCompetition, deleteCompetition, deleteEvent } from "./actions";
+import ConfirmButton from "@/components/portal/ConfirmButton";
+import { ChevronDown, PencilLine, Trash2, EyeOff } from "lucide-react";
 import { TopturnierImport } from "./TopturnierImport";
 import { getT } from "@/lib/i18n/server";
 import { clubName as clubDisplay } from "@/lib/clubName";
@@ -97,6 +99,78 @@ export default async function CompetitionAdmin({
         </div>
       </div>
 
+      {(ok === "updated" || ok === "unpublished") && (
+        <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
+          {ok === "updated" ? t("ცვლილებები შენახულია.") : t("გამოქვეყნება გაუქმდა — საიტზე აღარ ჩანს.")}
+        </p>
+      )}
+      {(error === "hasentries" || error === "evententries" || error === "fields") && (
+        <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
+          {error === "fields"
+            ? t("სახელი, ქალაქი და თარიღი სავალდებულოა.")
+            : error === "hasentries"
+              ? t("შეჯიბრებას უკვე ჰყავს მონაწილეები/შედეგები — წაშლა შეუძლებელია. შეგიძლიათ გამოქვეყნება გააუქმოთ.")
+              : t("ივენთს მონაწილეები ჰყავს — ჯერ ისინი წაშალეთ.")}
+        </p>
+      )}
+      {canManage && (
+        <details open={error === "fields"} className="group mt-5 rounded-2xl border border-neutral-200 bg-white shadow-sm">
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3.5 text-[14.5px] font-bold text-neutral-900 [&::-webkit-details-marker]:hidden">
+            <PencilLine size={17} className="text-[#8B1E0F]" />
+            {t("რედაქტირება და წაშლა")}
+            <ChevronDown size={16} className="ml-auto text-neutral-400 transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="border-t border-neutral-100 p-4">
+            <form action={updateCompetition} className="grid gap-3 sm:grid-cols-2">
+              <input type="hidden" name="id" value={comp.id} />
+              <label className="block text-xs uppercase tracking-wider text-neutral-500">{t("დასახელება")}
+                <input name="name" defaultValue={comp.name} required className={`${input} mt-1 w-full normal-case tracking-normal`} />
+              </label>
+              <label className="block text-xs uppercase tracking-wider text-neutral-500">{t("დასახელება (EN)")}
+                <input name="nameEn" defaultValue={comp.nameEn ?? ""} className={`${input} mt-1 w-full normal-case tracking-normal`} />
+              </label>
+              <label className="block text-xs uppercase tracking-wider text-neutral-500">{t("ქალაქი")}
+                <input name="city" defaultValue={comp.city} required className={`${input} mt-1 w-full normal-case tracking-normal`} />
+              </label>
+              <label className="block text-xs uppercase tracking-wider text-neutral-500">{t("ადგილი")}
+                <input name="venue" defaultValue={comp.venue ?? ""} className={`${input} mt-1 w-full normal-case tracking-normal`} />
+              </label>
+              <label className="block text-xs uppercase tracking-wider text-neutral-500">{t("დაწყება")}
+                <input name="startDate" type="date" defaultValue={comp.startDate.toISOString().slice(0, 10)} required className={`${input} mt-1 w-full`} />
+              </label>
+              <label className="block text-xs uppercase tracking-wider text-neutral-500">{t("დასრულება")}
+                <input name="endDate" type="date" defaultValue={comp.endDate?.toISOString().slice(0, 10) ?? ""} className={`${input} mt-1 w-full`} />
+              </label>
+              <label className="block text-xs uppercase tracking-wider text-neutral-500">{t("ტიპი")}
+                <select name="type" defaultValue={comp.type} className={`${input} mt-1 w-full normal-case tracking-normal`}>
+                  <option value="NATIONAL">{t("ეროვნული (×1.0)")}</option>
+                  <option value="REGIONAL">{t("რეგიონული (×0.8)")}</option>
+                  <option value="INTERNATIONAL">{t("საერთაშორისო (×1.5)")}</option>
+                </select>
+              </label>
+              <div className="flex items-end">
+                <button className="h-[38px] w-full rounded-xl bg-[#8B1E0F] px-5 text-sm font-semibold text-white hover:bg-[#741909]">{t("შენახვა")}</button>
+              </div>
+            </form>
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-neutral-100 pt-4">
+              {comp.isPublished && (
+                <form action={unpublishCompetition}>
+                  <input type="hidden" name="id" value={comp.id} />
+                  <ConfirmButton message={t("გავაუქმო გამოქვეყნება? შეჯიბრება საიტზე აღარ გამოჩნდება.")} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-4 text-[13px] font-semibold text-neutral-700 hover:bg-neutral-50">
+                    <EyeOff size={15} /> {t("გამოქვეყნების გაუქმება")}
+                  </ConfirmButton>
+                </form>
+              )}
+              <form action={deleteCompetition}>
+                <input type="hidden" name="id" value={comp.id} />
+                <ConfirmButton message={t("წავშალო ეს შეჯიბრება? კატეგორიები და სტუდიების რეგისტრაციებიც წაიშლება. აღდგენა შეუძლებელია.")} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-red-200 bg-white px-4 text-[13px] font-semibold text-red-700 hover:bg-red-50">
+                  <Trash2 size={15} /> {t("შეჯიბრების წაშლა")}
+                </ConfirmButton>
+              </form>
+            </div>
+          </div>
+        </details>
+      )}
       {ok === "committed" && (
         <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
           {t("შედეგები დაფიქსირდა — ეროვნული რეიტინგი ავტომატურად გადაითვალა.")}
@@ -164,6 +238,7 @@ export default async function CompetitionAdmin({
                 )}
               </h2>
               {canManage && (
+                <div className="flex items-center gap-2">
                 <form action={addEntry} className="flex items-center gap-2">
                   <input type="hidden" name="eventId" value={ev.id} />
                   <select name="participant" className={input}>
@@ -183,6 +258,15 @@ export default async function CompetitionAdmin({
                     {t("რეგისტრაცია")}
                   </button>
                 </form>
+                {ev.entries.length === 0 && (
+                  <form action={deleteEvent}>
+                    <input type="hidden" name="id" value={ev.id} />
+                    <ConfirmButton message={t("წავშალო ეს ივენთი?")} title={t("წაშლა")} className="flex h-9 w-9 items-center justify-center rounded-lg text-neutral-400 hover:bg-red-50 hover:text-red-600">
+                      <Trash2 size={16} />
+                    </ConfirmButton>
+                  </form>
+                )}
+                </div>
               )}
             </header>
 

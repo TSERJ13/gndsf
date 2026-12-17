@@ -257,3 +257,67 @@ export async function commitTopturnierImport(
   revalidatePath(`/portal/competitions/${event.competitionId}`);
   return { ok: true, count: rows.length };
 }
+
+// ── Edit / unpublish / delete ──
+
+export async function updateCompetition(formData: FormData) {
+  const user = await requireRole(RESULT_ADMINS);
+  const id = String(formData.get("id"));
+  const name = String(formData.get("name") ?? "").trim();
+  const city = String(formData.get("city") ?? "").trim();
+  const startDate = String(formData.get("startDate") ?? "");
+  const endDate = String(formData.get("endDate") ?? "");
+  const type = String(formData.get("type") ?? "NATIONAL") as "NATIONAL" | "REGIONAL" | "INTERNATIONAL";
+  if (!name || !city || !startDate) redirect(`/portal/competitions/${id}?error=fields`);
+  const { TYPE_COEFFICIENTS } = await import("@/lib/points");
+  await db.competition.update({
+    where: { id },
+    data: {
+      name,
+      nameEn: String(formData.get("nameEn") ?? "").trim() || null,
+      city,
+      venue: String(formData.get("venue") ?? "").trim() || null,
+      startDate: new Date(startDate),
+      endDate: endDate ? new Date(endDate) : null,
+      type,
+      pointsCoefficient: TYPE_COEFFICIENTS[type] ?? 1.0,
+    },
+  });
+  await db.auditLog.create({ data: { userId: user.id, action: "COMPETITION_UPDATE", entity: "Competition", entityId: id, detail: name } });
+  revalidatePath(`/portal/competitions/${id}`);
+  revalidatePath("/portal/competitions");
+  redirect(`/portal/competitions/${id}?ok=updated`);
+}
+
+export async function unpublishCompetition(formData: FormData) {
+  const user = await requireRole(RESULT_ADMINS);
+  const id = String(formData.get("id"));
+  const comp = await db.competition.update({ where: { id }, data: { isPublished: false } });
+  await db.auditLog.create({ data: { userId: user.id, action: "COMPETITION_UNPUBLISH", entity: "Competition", entityId: id, detail: comp.name } });
+  revalidatePath(`/portal/competitions/${id}`);
+  redirect(`/portal/competitions/${id}?ok=unpublished`);
+}
+
+// Only while nobody has competed yet: results feed the national ranking and must not vanish.
+export async function deleteCompetition(formData: FormData) {
+  const user = await requireRole(RESULT_ADMINS);
+  const id = String(formData.get("id"));
+  const entries = await db.entry.count({ where: { event: { competitionId: id } } });
+  if (entries > 0) redirect(`/portal/competitions/${id}?error=hasentries`);
+  const comp = await db.competition.findUnique({ where: { id }, select: { name: true } });
+  await db.$transaction([db.compEvent.deleteMany({ where: { competitionId: id } }), db.competition.delete({ where: { id } })]);
+  await db.auditLog.create({ data: { userId: user.id, action: "COMPETITION_DELETE", entity: "Competition", entityId: id, detail: comp?.name ?? "" } });
+  revalidatePath("/portal/competitions");
+  redirect("/portal/competitions?ok=deleted");
+}
+
+export async function deleteEvent(formData: FormData) {
+  await requireRole(RESULT_ADMINS);
+  const id = String(formData.get("id"));
+  const ev = await db.compEvent.findUnique({ where: { id }, select: { competitionId: true, _count: { select: { entries: true } } } });
+  if (!ev) redirect("/portal/competitions");
+  if (ev._count.entries > 0) redirect(`/portal/competitions/${ev.competitionId}?error=evententries`);
+  await db.compEvent.delete({ where: { id } });
+  revalidatePath(`/portal/competitions/${ev.competitionId}`);
+  redirect(`/portal/competitions/${ev.competitionId}`);
+}
