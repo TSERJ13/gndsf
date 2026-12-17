@@ -169,3 +169,30 @@ export async function transferAthlete(formData: FormData) {
   revalidatePath(`/athletes/${athleteId}`);
   redirect("/portal/clubs?ok=transferred");
 }
+
+// Delete a club only when it has no history at all (members, results, couples,
+// registrations, payments); otherwise it is deactivated instead, keeping history.
+export async function deleteClub(formData: FormData) {
+  const user = await requireRole(REGISTRY_ADMINS);
+  const id = String(formData.get("id"));
+  const c = await db.club.findUniqueOrThrow({
+    where: { id },
+    include: {
+      _count: {
+        select: {
+          memberships: true, entries: true, registrations: true, transferRequestsFrom: true, transferRequestsTo: true,
+          compRegistrations: true, compPayments: true, partnerships: true, secondPartnerships: true,
+        },
+      },
+    },
+  });
+  if (Object.values(c._count).some((n) => n > 0)) redirect(`/portal/clubs/${id}?error=history`);
+  await db.$transaction([
+    db.user.updateMany({ where: { clubId: id }, data: { clubId: null } }),
+    db.clubRegistration.updateMany({ where: { createdClubId: id }, data: { createdClubId: null } }),
+    db.club.delete({ where: { id } }),
+  ]);
+  await audit(user.id, "CLUB_DELETE", id, c.name);
+  revalidatePath("/portal/clubs");
+  redirect("/portal/clubs?ok=deleted");
+}

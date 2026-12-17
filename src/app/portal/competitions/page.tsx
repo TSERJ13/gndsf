@@ -22,10 +22,10 @@ const TYPE_LABELS: Record<string, string> = {
 export default async function AdminCompetitions({
   searchParams,
 }: {
-  searchParams: Promise<{ rescored?: string }>;
+  searchParams: Promise<{ rescored?: string; ok?: string }>;
 }) {
   const t = await getT();
-  const { rescored } = await searchParams;
+  const { rescored, ok } = await searchParams;
   const user = await requireRole(REGISTRY_ADMINS);
   const canManage = can(user, "COMPETITION_RESULT_MANAGE");
 
@@ -50,6 +50,9 @@ export default async function AdminCompetitions({
           </form>
         )}
       </div>
+      {ok === "deleted" && (
+        <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">{t("შეჯიბრება წაიშალა.")}</p>
+      )}
       {rescored && (
         <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
           {t("გადაითვალა:")} {rescored.split("-")[0]} {t("ივენთი,")} {rescored.split("-")[1]} {t("შედეგი. რეიტინგი განახლდა.")}

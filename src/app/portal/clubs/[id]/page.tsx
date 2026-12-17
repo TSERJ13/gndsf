@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
-import { updateClub, toggleClubActive, inviteManagerAction } from "../actions";
+import { updateClub, toggleClubActive, inviteManagerAction, deleteClub } from "../actions";
+import ConfirmButton from "@/components/portal/ConfirmButton";
 import { managerStatus } from "@/lib/clubAccounts";
 import { getT } from "@/lib/i18n/server";
 import BackLink from "@/components/portal/BackLink";
@@ -80,6 +81,8 @@ export default async function EditClub({
         <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
           {error === "hasathletes"
             ? t("კლუბს აქტიური სპორტსმენები ჰყავს — ჯერ ტრანსფერით გადაიყვანეთ.")
+            : error === "history"
+            ? t("კლუბს აქვს ისტორია (სპორტსმენები, შედეგები, წყვილები ან რეგისტრაციები) — წაშლა შეუძლებელია. გამოიყენეთ „კლუბის გათიშვა“.")
             : t("სახელი და ქალაქი სავალდებულოა.")}
         </p>
       )}
@@ -206,6 +209,9 @@ export default async function EditClub({
         )}
       </section>
 
+      <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
+        <h2 className="mb-3 text-[13px] font-bold uppercase tracking-wider text-neutral-400">{t("სახიფათო ზონა")}</h2>
+        <div className="space-y-2">
       <form action={toggleClubActive}>
         <input type="hidden" name="id" value={c.id} />
         <button
@@ -218,6 +224,15 @@ export default async function EditClub({
           {c.isActive ? t("კლუბის გათიშვა") : t("კლუბის ჩართვა")}
         </button>
       </form>
+          <form action={deleteClub}>
+            <input type="hidden" name="id" value={c.id} />
+            <ConfirmButton message={t("წავშალო ეს კლუბი? აღდგენა შეუძლებელია.")} className="w-full rounded-xl border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">
+              {t("კლუბის წაშლა")}
+            </ConfirmButton>
+          </form>
+          <p className="text-[11.5px] leading-snug text-neutral-400">{t("წაშლა შესაძლებელია მხოლოდ ისტორიის არმქონე კლუბისთვის; სხვა შემთხვევაში გათიშეთ.")}</p>
+        </div>
+      </section>
       </div>
       </div>
     </div>

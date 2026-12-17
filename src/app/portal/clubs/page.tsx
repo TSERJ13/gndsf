@@ -17,6 +17,7 @@ const MSG: Record<string, string> = {
   created: "კლუბი დაემატა.",
   transferred: "ტრანსფერი შესრულდა — ისტორია შენარჩუნებულია.",
   updated: "კლუბი განახლდა.",
+  deleted: "კლუბი წაიშალა.",
 };
 const ERR: Record<string, string> = {
   fields: "სახელი და ქალაქი სავალდებულოა.",
