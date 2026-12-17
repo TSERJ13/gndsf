@@ -7,6 +7,7 @@ import ActionButtons from "./ActionButtons";
 import { resolveStoredFile, type ResolvedDoc } from "@/lib/storage";
 import { getT } from "@/lib/i18n/server";
 import { clubName as clubDisplay } from "@/lib/clubName";
+import BackLink from "@/components/portal/BackLink";
 
 async function FilePreview({ file, alt }: { file: ResolvedDoc; alt: string }) {
   const t = await getT();
@@ -78,6 +79,7 @@ export default async function ECardDetailPage({ params }: { params: Promise<{ id
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
+      <BackLink href="/portal/e-cards" label="E-Card განაცხადები" />
       <div className="flex flex-wrap items-center gap-3">
         <Link
           href="/portal/e-cards"

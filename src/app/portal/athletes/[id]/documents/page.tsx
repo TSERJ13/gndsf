@@ -10,6 +10,7 @@ import { aiConfigured } from "@/lib/docai";
 import DocUploader from "./DocUploader";
 import { getT } from "@/lib/i18n/server";
 import { clubName as clubDisplay } from "@/lib/clubName";
+import BackLink from "@/components/portal/BackLink";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -67,6 +68,7 @@ export default async function AthleteDocuments({
 
   return (
     <div>
+      <BackLink href={`/portal/athletes/${id}`} label="ათლეტის პროფილი" />
       <div className="flex flex-wrap items-center gap-3">
         <Link
           href={`/portal/athletes/${athlete.id}`}

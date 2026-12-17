@@ -7,6 +7,7 @@ import { Banknote, FileSpreadsheet, FileText, Hash, Trash2 } from "lucide-react"
 import { addGuestEntry, addPayment, adminDeleteEntry, assignStartNumbers, deletePayment } from "./actions";
 import { getT } from "@/lib/i18n/server";
 import { clubName as clubDisplay } from "@/lib/clubName";
+import BackLink from "@/components/portal/BackLink";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +36,7 @@ export default async function TournamentEntries({
 }) {
   const t = await getT();
   const { id } = await params;
-  await requireCompAccess(id);
+  const { access } = await requireCompAccess(id);
   const { by = "club", ok, error } = await searchParams;
   const { comp, regs, payments } = await load(id);
   if (!comp) notFound();
@@ -70,7 +71,7 @@ export default async function TournamentEntries({
 
   const input = "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]";
   const tab = (k: string, l: string) => (
-    <Link href={`?by=${k}`} className={`flex-1 rounded-lg px-3 py-2 text-center text-sm font-medium md:flex-none ${by === k ? "bg-white text-[#8B1E0F] shadow-sm" : "text-neutral-600"}`}>{l}</Link>
+    <Link replace scroll={false} href={`?by=${k}`} className={`flex-1 rounded-lg px-3 py-2 text-center text-sm font-medium md:flex-none ${by === k ? "bg-white text-[#8B1E0F] shadow-sm" : "text-neutral-600"}`}>{l}</Link>
   );
 
   const Row = ({ r, showClub, showCat }: { r: Reg; showClub?: boolean; showCat?: boolean }) => (
@@ -98,7 +99,7 @@ export default async function TournamentEntries({
   return (
     <div className="space-y-6">
       <div>
-        <Link href={`/portal/competitions/${comp.id}/registration`} className="text-sm text-neutral-500 hover:text-neutral-900">{t("← კატეგორიები")}</Link>
+        <BackLink href={access === "manage" ? `/portal/competitions/${comp.id}` : "/portal/tournaments"} label={access === "manage" ? "შეჯიბრება" : "ტურნირები"} />
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-[24px] font-bold leading-tight text-neutral-900">{t("რეგისტრაციები")}</h1>
           <Link href={`/portal/competitions/${comp.id}/results`} className="rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">{t("შედეგები →")}</Link>

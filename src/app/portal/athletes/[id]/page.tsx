@@ -9,6 +9,7 @@ import RegistrationPanel from "./RegistrationPanel";
 import { COUNTRY_KA } from "@/lib/countries";
 import { getT } from "@/lib/i18n/server";
 import { clubName as clubDisplay } from "@/lib/clubName";
+import BackLink from "@/components/portal/BackLink";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -58,6 +59,7 @@ export default async function AthleteProfile({
 
   return (
     <div className="max-w-6xl">
+      <BackLink href="/portal/athletes" label="ათლეტები" />
       <div className="flex flex-wrap items-center gap-3">
         <Link
           href="/portal/athletes"

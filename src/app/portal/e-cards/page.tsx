@@ -83,7 +83,7 @@ export default async function ECardsAdminPage({
 
       <nav className="flex flex-wrap gap-2">
         {TABS.map((tx) => (
-          <Link
+          <Link replace scroll={false}
             key={tx.key}
             href={`/portal/e-cards?status=${tx.key}`}
             className={`inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-[13px] font-semibold transition-colors ${

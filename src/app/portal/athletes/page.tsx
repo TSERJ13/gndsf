@@ -140,7 +140,7 @@ export default async function AdminAthletes({
 
       <nav className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:px-0">
         {STATUS_TABS.map((tx) => (
-          <Link
+          <Link replace scroll={false}
             key={tx.key}
             href={tx.key ? `/portal/athletes?status=${tx.key}` : "/portal/athletes"}
             className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${

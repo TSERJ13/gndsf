@@ -6,6 +6,7 @@ import { entryName, yearsLabel } from "@/lib/tournament";
 import { importCategoryResults, saveCategoryResults, togglePublished } from "./actions";
 import { getT } from "@/lib/i18n/server";
 import { clubName as clubDisplay } from "@/lib/clubName";
+import BackLink from "@/components/portal/BackLink";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export default async function TournamentResultsAdmin({
 }) {
   const t = await getT();
   const { id } = await params;
-  await requireCompAccess(id);
+  const { access } = await requireCompAccess(id);
   const { cat: catId, ok, error, m, n } = await searchParams;
 
   const comp = await db.competition.findUnique({
@@ -48,7 +49,7 @@ export default async function TournamentResultsAdmin({
   return (
     <div className="space-y-6">
       <div>
-        <Link href={`/portal/competitions/${comp.id}/entries`} className="text-sm text-neutral-500 hover:text-neutral-900">{t("← რეგისტრაციები")}</Link>
+        <BackLink href={access === "manage" ? `/portal/competitions/${comp.id}` : "/portal/tournaments"} label={access === "manage" ? "შეჯიბრება" : "ტურნირები"} />
         <h1 className="mt-2 text-[24px] font-bold leading-tight text-neutral-900">{t("შედეგები")}</h1>
         <p className="mt-1 text-sm text-neutral-500">{comp.name} {t("· საჯარო გვერდზე ჩანს მხოლოდ გამოქვეყნებული კატეგორიები")}</p>
       </div>

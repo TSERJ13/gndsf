@@ -7,6 +7,7 @@ import { readMessage } from "@/lib/mailbox";
 import { composeMail, deleteMailAction } from "../../actions";
 import sanitizeHtml from "sanitize-html";
 import { getT } from "@/lib/i18n/server";
+import BackLink from "@/components/portal/BackLink";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -58,9 +59,7 @@ export default async function MailMessage({
 
   return (
     <div className="max-w-3xl">
-      <Link href={`/portal/mail?box=${box}`} className="text-sm text-neutral-500 hover:text-neutral-900">
-        ← {box === "inbox" ? t("შემოსული") : box === "spam" ? t("სპამი") : box === "trash" ? t("წაშლილი") : t("გაგზავნილი")}
-      </Link>
+      <BackLink href={`/portal/mail?box=${box}`} label={box === "inbox" ? "შემოსული" : box === "spam" ? "სპამი" : box === "trash" ? "წაშლილი" : "გაგზავნილი"} />
       <div className="mt-4 rounded-lg border border-neutral-200 bg-white shadow-sm">
         <div className="flex justify-between items-start border-b border-neutral-200 px-5 py-4">
           <div>

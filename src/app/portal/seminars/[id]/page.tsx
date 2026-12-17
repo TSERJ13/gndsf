@@ -45,6 +45,7 @@ import {
 } from "../actions";
 import { db } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
+import BackLink from "@/components/portal/BackLink";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -245,7 +246,7 @@ export default async function AdminSeminar({
     <div className="space-y-8">
       {/* Hero */}
       <div className="space-y-4">
-        {canManage && <Link href="/portal/seminars" className="inline-block text-sm text-neutral-500 hover:text-neutral-900">{t("← სემინარები")}</Link>}
+        <BackLink href="/portal/seminars" label="სემინარები" />
         <div className="relative rounded-2xl bg-gradient-to-br from-[#8a1a26] via-[#5e0f18] to-[#2a0709] p-5 text-white shadow-lg md:p-8">
           <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
             <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/[0.06]" />
@@ -310,7 +311,7 @@ export default async function AdminSeminar({
           {visibleTabs.filter(([k]) => k !== "prices" && k !== "calendar").map(([k, l]) => {
             const n = k === "people" ? s.registrations.filter((x) => x.role !== "JUDGE").length : k === "judges" ? tx.byRole.JUDGE  : k === "requests" ? tx.requests : null;
             return (
-              <Link
+              <Link replace scroll={false}
                 key={k}
                 href={k === "calendar" ? `/seminar-calendar/${s.id}` : tabHref(k)}
                 target={k === "calendar" ? "_blank" : undefined}
@@ -334,7 +335,7 @@ export default async function AdminSeminar({
             <span aria-hidden className="text-[11px] opacity-60">↗</span>
           </Link>
         )}
-        <Link
+        <Link replace scroll={false}
           href={tabHref("prices")}
           className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm transition ${tab === "prices" ? "bg-[#7a1620] text-white ring-2 ring-[#7a1620]/25" : "border border-[#7a1620]/25 bg-white text-[#7a1620] hover:bg-[#7a1620] hover:text-white"}`}
         >
@@ -357,7 +358,7 @@ export default async function AdminSeminar({
           </div>
 
           {pendingRegs > 0 && (
-            <Link href={`${tabHref("people")}&status=PENDING`} className="flex items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 hover:bg-amber-100">
+            <Link replace scroll={false} href={`${tabHref("people")}&status=PENDING`} className="flex items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 hover:bg-amber-100">
               <span><b>{pendingRegs}</b> {t("რეგისტრაცია ელოდება დადასტურებას")}</span>
               <span className="shrink-0 font-medium">{t("გახსნა →")}</span>
             </Link>
@@ -441,7 +442,7 @@ export default async function AdminSeminar({
                 )}
               </div>
             ) : (
-              <p className={`${card} text-sm text-neutral-500`}><>{t("მიუთითეთ ფასები „")}<Link href={tabHref("prices")} className="underline">{t("ფასები")}</Link>{t("“ ტაბში — აქ გამოჩნდება შემოსავალი მიმართულებებისა და ლექტორების მიხედვით.")}</></p>
+              <p className={`${card} text-sm text-neutral-500`}><>{t("მიუთითეთ ფასები „")}<Link replace scroll={false} href={tabHref("prices")} className="underline">{t("ფასები")}</Link>{t("“ ტაბში — აქ გამოჩნდება შემოსავალი მიმართულებებისა და ლექტორების მიხედვით.")}</></p>
             )}
           </section>
 
@@ -508,7 +509,7 @@ export default async function AdminSeminar({
               <label className={label}>{t("სტატუსი")}
                 <FormSelect name="status" defaultValue={sp.status ?? ""} options={[{ value: "", label: t("ყველა") }, ...Object.entries(REG_STATUS_LABELS).map(([k, v]) => ({ value: k, label: v }))]} />
               </label>
-              <div className="flex gap-2"><button className={btn}>{t("ფილტრი")}</button><Link href={tabHref("people")} className="rounded-lg border border-neutral-300 px-3 py-2 text-sm">{t("გასუფთავება")}</Link></div>
+              <div className="flex gap-2"><button className={btn}>{t("ფილტრი")}</button><Link replace scroll={false} href={tabHref("people")} className="rounded-lg border border-neutral-300 px-3 py-2 text-sm">{t("გასუფთავება")}</Link></div>
             </form>
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-neutral-600">
               <span>{t("ნაპოვნია")} <b>{list.length}</b> {t("ჩანაწერი")}</span>
@@ -583,9 +584,9 @@ export default async function AdminSeminar({
           <section className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap gap-2">
-                <Link href={tabHref("judges")} className={chip(!cat)}>{t("ყველა ·")} {all.length}</Link>
+                <Link replace scroll={false} href={tabHref("judges")} className={chip(!cat)}>{t("ყველა ·")} {all.length}</Link>
                 {[3, 2, 1].map((c) => (
-                  <Link key={c} href={`${tabHref("judges")}&cat=${c}`} className={chip(cat === c)}>{c} {t("კატეგორია ·")} {count(c)}</Link>
+                  <Link replace scroll={false} key={c} href={`${tabHref("judges")}&cat=${c}`} className={chip(cat === c)}>{c} {t("კატეგორია ·")} {count(c)}</Link>
                 ))}
               </div>
               <a target="_blank" rel="noopener" href={pdf("judges")} className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 shadow-sm transition hover:border-[#7a1620] hover:text-[#7a1620]">

@@ -14,6 +14,7 @@ import { CategoryPicker } from "./CategoryPicker";
 import CollectSheet, { type Payer } from "./CollectSheet";
 import { HubNav, HubPanel, HubTabs } from "./HubTabs";
 import { getT } from "@/lib/i18n/server";
+import BackLink from "@/components/portal/BackLink";
 
 async function StepTitle({ n, icon, title }: { n: number; icon: React.ReactNode; title: string }) {
   const t = await getT();
@@ -193,7 +194,7 @@ export default async function ClubTournament({
 
   return (
     <div className="space-y-6">
-      <Link href="/portal/tournaments" className="inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-900"><ChevronLeft size={16} />{t("ტურნირები")}</Link>
+      <BackLink href="/portal/tournaments" label="ტურნირები" />
 
       <header className="relative -mt-3 overflow-hidden rounded-3xl bg-gradient-to-br from-[#8B1E0F] via-[#6e160b] to-[#3a0b05] p-5 text-white shadow-lg md:p-7">
         <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/[0.06]" />
