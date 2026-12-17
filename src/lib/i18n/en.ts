@@ -1752,4 +1752,8 @@ export const EN: Record<string, string> = {
   "გაშლა": "Expand",
   "დაკეცვა": "Collapse",
   "სტუდიის მიერ მოთხოვნილი ცვლილებები სპორტსმენის მონაცემებში.": "Changes to athlete details requested by studios.",
+  "სტუდიები, მათი მენეჯერები და სპორტსმენები.": "Studios, their managers and athletes.",
+  "კლუბები ჯერ არ არის.": "No clubs yet.",
+  "აქტიური სპორტსმენი": "active athletes",
+  "აქტიური სპორტსმენი არ ჰყავს.": "No active athletes.",
 };

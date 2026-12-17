@@ -1,5 +1,5 @@
 import PageTitle from "@/components/portal/PageTitle";
-import { Building2 } from "lucide-react";
+import { ArrowLeftRight, Building2, ChevronDown, ChevronRight, ListPlus, MapPin, Plus, UserCog, Users } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
@@ -51,10 +51,12 @@ export default async function AdminClubs({
   const input =
     "mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#8B1E0F]";
   const label = "text-xs uppercase tracking-wider text-neutral-500";
+  const fold = "group h-fit rounded-2xl border border-neutral-200 bg-white shadow-sm";
+  const sum = "flex cursor-pointer list-none items-center gap-2 px-5 py-4 text-[15px] font-bold text-neutral-900 [&::-webkit-details-marker]:hidden";
 
   return (
     <div>
-      <PageTitle icon={Building2}>{t("კლუბები")}</PageTitle>
+      <PageTitle icon={Building2} count={clubs.length} subtitle={t("სტუდიები, მათი მენეჯერები და სპორტსმენები.")}>{t("კლუბები")}</PageTitle>
       {ok && MSG[ok] && (
         <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">{t(MSG[ok])}</p>
       )}
@@ -68,48 +70,63 @@ export default async function AdminClubs({
         <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">{t(ERR[error])}</p>
       )}
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_320px]">
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="h-fit overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
-          <table className="w-full text-sm">
-            <thead className="border-b border-neutral-200 text-left text-xs uppercase tracking-wider text-neutral-500">
-              <tr>
-                <th className="px-4 py-3">{t("კლუბი")}</th>
-                <th className="px-4 py-3">{t("ქალაქი")}</th>
-                <th className="px-4 py-3 text-right">{t("სპორტსმენი")}</th>
-                <th className="px-4 py-3 text-right">{t("მენეჯერი")}</th>
-                <th className="px-4 py-3"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-100">
-              {clubs.map((c) => (
-                <tr key={c.id} className={c.isActive ? "" : "opacity-50"}>
-                  <td className="px-4 py-3 font-medium">
-                    {c.name}
-                    {!c.isActive && (
-                      <span className="ml-2 rounded bg-neutral-100 px-1.5 py-0.5 text-xs">{t("გათიშული")}</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-neutral-600">{t(c.city)}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{c._count.memberships}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{c._count.managers}</td>
-                  <td className="px-4 py-3 text-right">
-                    <Link
-                      href={`/portal/clubs/${c.id}`}
-                      className="rounded-lg border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-50"
-                    >
-                      {t("რედაქტირება")}
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-3">
+            <span className="text-[13px] font-semibold text-neutral-700">
+              {t("აქტიური")} <span className="tabular-nums text-neutral-400">{clubs.filter((c) => c.isActive).length}</span>
+            </span>
+            <span className="text-[12.5px] text-neutral-500">
+              {t("სპორტსმენი")} <span className="font-semibold tabular-nums text-neutral-700">{clubs.reduce((n, c) => n + c._count.memberships, 0)}</span>
+            </span>
+          </div>
+          {clubs.length === 0 && <p className="px-4 py-10 text-center text-[13.5px] text-neutral-500">{t("კლუბები ჯერ არ არის.")}</p>}
+          <ul className="divide-y divide-neutral-100">
+            {clubs.map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={`/portal/clubs/${c.id}`}
+                  className={`flex items-center gap-3 px-4 py-3 transition-colors hover:bg-neutral-50 ${c.isActive ? "" : "opacity-55"}`}
+                >
+                  {c.logoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={c.logoUrl} alt="" className="h-10 w-10 shrink-0 rounded-xl border border-neutral-200 object-cover" />
+                  ) : (
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#8B1E0F]/10 text-[13px] font-bold text-[#8B1E0F]">
+                      {c.name.trim().slice(0, 2)}
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="truncate text-[14.5px] font-semibold text-neutral-900">{clubDisplay(c)}</span>
+                      {!c.isActive && <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-600">{t("გათიშული")}</span>}
+                    </div>
+                    <div className="mt-0.5 flex items-center gap-1 truncate text-[12.5px] text-neutral-500">
+                      <MapPin size={12} className="shrink-0" />
+                      {t(c.city)}
+                      {c.nameLang === "en" && c.nameEn && <span className="truncate"> · {c.name}</span>}
+                    </div>
+                  </div>
+                  <div className="hidden shrink-0 items-center gap-4 text-[12.5px] text-neutral-500 sm:flex">
+                    <span className="flex items-center gap-1" title={t("სპორტსმენი")}>
+                      <Users size={14} /> <span className="font-semibold tabular-nums text-neutral-800">{c._count.memberships}</span>
+                    </span>
+                    <span className={`flex items-center gap-1 ${c._count.managers === 0 ? "text-amber-600" : ""}`} title={t("მენეჯერი")}>
+                      <UserCog size={14} /> <span className="font-semibold tabular-nums">{c._count.managers}</span>
+                    </span>
+                  </div>
+                  <ChevronRight size={16} className="shrink-0 text-neutral-300" />
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        <div className="space-y-6">
-          <form action={createClub} className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
-            <h2 className="text-[16px] font-bold text-neutral-900">{t("ახალი კლუბი")}</h2>
-            <div className="mt-4 space-y-3">
+        <div className="space-y-3">
+          <details open className={fold}>
+          <summary className={sum}><Plus size={17} className="text-[#8B1E0F]" />{t("ახალი კლუბი")}<ChevronDown size={16} className="ml-auto text-neutral-400 transition-transform group-open:rotate-180" /></summary>
+          <form action={createClub} className="px-5 pb-5">
+            <div className="space-y-3">
               <div>
                 <label className={label} htmlFor="c-name">{t("დასახელება")}</label>
                 <input id="c-name" name="name" required className={input} />
@@ -132,10 +149,12 @@ export default async function AdminClubs({
               </button>
             </div>
           </form>
+          </details>
 
-          <form action={bulkCreateClubs} className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
-            <h2 className="text-[16px] font-bold text-neutral-900">{t("რამდენიმე სტუდია ერთად")}</h2>
-            <p className="mt-1 text-xs text-neutral-500">
+          <details className={fold}>
+          <summary className={sum}><ListPlus size={17} className="text-[#8B1E0F]" />{t("რამდენიმე სტუდია ერთად")}<ChevronDown size={16} className="ml-auto text-neutral-400 transition-transform group-open:rotate-180" /></summary>
+          <form action={bulkCreateClubs} className="px-5 pb-5">
+            <p className="text-xs text-neutral-500">
               {t("ერთი სტრიქონი = ერთი სტუდია:")} <b>{t("სახელი; ქალაქი; ელფოსტა; მენეჯერი")}</b>{t(". შეიძლება Excel-იდან ჩასმა. თითოეულს მიუვა წერილი პაროლის დასაყენებლად.")}
             </p>
             <textarea
@@ -149,10 +168,12 @@ export default async function AdminClubs({
               {t("რეგისტრაცია და მოსაწვევები")}
             </button>
           </form>
+          </details>
 
-          <form action={transferAthlete} className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-5">
-            <h2 className="text-[16px] font-bold text-neutral-900">{t("სპორტსმენის ტრანსფერი")}</h2>
-            <p className="mt-1 text-xs text-neutral-500">
+          <details className={fold}>
+          <summary className={sum}><ArrowLeftRight size={17} className="text-[#8B1E0F]" />{t("სპორტსმენის ტრანსფერი")}<ChevronDown size={16} className="ml-auto text-neutral-400 transition-transform group-open:rotate-180" /></summary>
+          <form action={transferAthlete} className="px-5 pb-5">
+            <p className="text-xs text-neutral-500">
               {t("ძველი კლუბის ისტორია და შედეგები უცვლელი რჩება.")}
             </p>
             <div className="mt-4 space-y-3">
@@ -170,7 +191,7 @@ export default async function AdminClubs({
                 <label className={label} htmlFor="t-club">{t("ახალი კლუბი")}</label>
                 <select id="t-club" name="clubId" required className={input}>
                   {clubs.filter((c) => c.isActive).map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
+                    <option key={c.id} value={c.id}>{clubDisplay(c)}</option>
                   ))}
                 </select>
               </div>
@@ -179,6 +200,7 @@ export default async function AdminClubs({
               </button>
             </div>
           </form>
+          </details>
         </div>
       </div>
     </div>
