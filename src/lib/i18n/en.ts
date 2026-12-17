@@ -1712,4 +1712,7 @@ export const EN: Record<string, string> = {
   "ჩემი მოთხოვნები": "My requests",
   "ელოდება მეორე კლუბის პასუხს": "Waiting for the other club's answer",
   "გაგზავნილი მოთხოვნა არ არის.": "No requests sent.",
+  "დარეგისტრირება": "Register",
+  "მომავალი ტურნირები": "Upcoming tournaments",
+  "დასრულებული": "Finished",
 };
