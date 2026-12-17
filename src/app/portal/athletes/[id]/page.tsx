@@ -75,7 +75,7 @@ export default async function AthleteProfile({
         <span className="rounded-full bg-neutral-100 px-2.5 py-1 font-mono text-[12px] font-bold tracking-wider text-neutral-600">{athlete.gid}</span>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
         {/* Left Column: Current Details */}
         <div className="space-y-4">
           <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">

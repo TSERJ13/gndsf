@@ -61,7 +61,7 @@ export default async function TournamentResultsAdmin({
       )}
       {error && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">{t("ჩასმულ ტექსტში შედეგები ვერ მოიძებნა — ჩასვით TopTurnier-ის გვერდის „Competition Listing“ ან „Result of the Final“ ნაწილი.")}</p>}
 
-      <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
         <nav className="space-y-1.5">
           {withEntries.length === 0 && <p className="rounded-xl border border-dashed border-neutral-300 p-4 text-sm text-neutral-500">{t("ჯერ რეგისტრაცია არ არის.")}</p>}
           {withEntries.map((c) => {

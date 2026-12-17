@@ -1759,4 +1759,5 @@ export const EN: Record<string, string> = {
   "ინგლისური არ აქვს": "No English",
   "წავშალო ეს სიახლე? აღდგენა შეუძლებელია.": "Delete this news item? This cannot be undone.",
   "საიტისა და აპის სიახლეები — ქართულად და ინგლისურად.": "News for the site and app, in Georgian and English.",
+  "ადმინისტრაცია": "Administration",
 };

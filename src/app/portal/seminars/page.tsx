@@ -39,7 +39,7 @@ export default async function AdminSeminars({ searchParams }: { searchParams: Pr
       {ok && <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">{t("შესრულდა.")}</p>}
       {error && <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">{t("სახელი, ქალაქი და თარიღები სავალდებულოა.")}</p>}
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_340px]">
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <ul className="h-fit divide-y divide-neutral-100 rounded-2xl border border-neutral-200 bg-white shadow-sm">
           {seminars.length === 0 && <li className="px-4 py-6 text-sm text-neutral-500">{manage ? t("ჯერ არცერთი სემინარი არ არის.") : t("ჯერ არცერთი სემინარი არ გაქვთ მიბმული. დაუკავშირდით ფედერაციას.")}</li>}
           {seminars.map((s) => (

@@ -84,7 +84,7 @@ export default async function EditClub({
         </p>
       )}
 
-      <div className="mt-6 grid items-start gap-5 lg:grid-cols-[1fr_380px]">
+      <div className="mt-6 grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
       <form action={updateClub} className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
         <h2 className="text-[15px] font-bold text-neutral-900">{t("სტუდიის მონაცემები")}</h2>
         <input type="hidden" name="id" value={c.id} />

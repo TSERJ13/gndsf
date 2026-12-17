@@ -52,7 +52,7 @@ export default function LessonFields({ initial, lessons, coaches, halls }: { ini
       </div>
       <ol className="space-y-2">
         {rows.map((r, i) => (
-          <li key={i} className="grid items-end gap-2 rounded-xl border border-neutral-200 bg-neutral-50/60 p-3 sm:grid-cols-[auto_1fr_1fr] lg:grid-cols-[auto_1fr_1fr_1fr_1fr]">
+          <li key={i} className="grid grid-cols-1 items-end gap-2 rounded-xl border border-neutral-200 bg-neutral-50/60 p-3 sm:grid-cols-[auto_1fr_minmax(0,1fr)] lg:grid-cols-[auto_1fr_1fr_1fr_minmax(0,1fr)]">
             <span className="hidden h-9 w-9 items-center justify-center rounded-full bg-[#7a1620]/10 text-sm font-semibold text-[#7a1620] sm:flex">{i + 1}</span>
             <label className="text-xs uppercase tracking-wider text-neutral-500">
               <span className="sm:hidden">{t("გაკვეთილი")} {i + 1} · </span>{t("დაწყება")}

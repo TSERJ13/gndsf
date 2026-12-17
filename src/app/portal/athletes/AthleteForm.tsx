@@ -180,7 +180,7 @@ export default function AthleteForm({
         }}
       >
         <Card hidden={step !== 0} title={t("ათლეტი")} >
-          <div className="grid gap-4 md:grid-cols-[130px_1fr] md:gap-6">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-[130px_minmax(0,1fr)] md:gap-6">
             <div className="flex justify-center md:items-start">
               <label className="group flex cursor-pointer flex-col items-center gap-1.5 text-center">
                 <span className="relative">

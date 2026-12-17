@@ -55,7 +55,7 @@ export default async function AdminCompetitions({
           {t("გადაითვალა:")} {rescored.split("-")[0]} {t("ივენთი,")} {rescored.split("-")[1]} {t("შედეგი. რეიტინგი განახლდა.")}
         </p>
       )}
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <ul className="h-fit divide-y divide-neutral-100 rounded-2xl border border-neutral-200 bg-white shadow-sm">
           {comps.map((c) => (
             <li key={c.id}>

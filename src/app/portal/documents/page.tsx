@@ -46,7 +46,7 @@ export default async function AdminDocuments({
         </p>
       )}
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_320px]">
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <ul className="h-fit divide-y divide-neutral-100 rounded-2xl border border-neutral-200 bg-white shadow-sm">
           {docs.map((d) => (
             <li key={d.id} className="flex items-center justify-between gap-3 px-4 py-3">

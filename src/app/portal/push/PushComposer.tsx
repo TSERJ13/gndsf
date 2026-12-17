@@ -26,7 +26,7 @@ export default function PushComposer({
     <form
       action={action}
       onSubmit={() => setSending(true)}
-      className="grid gap-6 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm md:grid-cols-[minmax(0,1fr)_300px] md:p-6"
+      className="grid grid-cols-1 gap-6 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm md:grid-cols-[minmax(0,1fr)_300px] md:p-6"
     >
       <div className="space-y-4">
         <div>
