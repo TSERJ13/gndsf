@@ -109,6 +109,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { g: G.events, href: "/portal/calendar", label: t("კალენდარი"), show: isRegistryAdmin },
     { g: G.site, href: "/portal/news", label: t("სიახლეები"), show: isRegistryAdmin },
     { g: G.site, href: "/portal/documents", label: t("დოკუმენტები"), show: isRegistryAdmin },
+    { g: G.site, href: "/portal/pages", label: t("გვერდები"), show: ["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"].includes(user.role) },
     { g: G.site, href: "/portal/push", label: t("აპის შეტყობინებები"), show: isRegistryAdmin },
     { g: G.system, href: "/portal/users", label: t("მომხმარებლები"), show: can(user, "USER_MANAGE") },
     { g: G.system, href: "/portal/settings", label: t("პარამეტრები"), show: can(user, "SETTINGS_ACCESS") },

@@ -155,25 +155,3 @@ export async function deleteOwnAccount(formData: FormData) {
 
   await signOut({ redirectTo: back === ATHLETE_APP_BACK ? "/athlete/login?deleted=1" : "/?account=deleted" });
 }
-
-// Admin/President/VP: the terms text shown on /terms (blank paragraphs
-// separate paragraphs). Empty = "coming soon".
-export async function saveTerms(formData: FormData) {
-  await requireRole(["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"]);
-  const value = String(formData.get("terms") ?? "").slice(0, 100_000);
-  await db.siteSetting.upsert({ where: { key: "terms.text" }, create: { key: "terms.text", value }, update: { value } });
-  const { revalidatePath } = await import("next/cache");
-  revalidatePath("/terms");
-  redirect("/portal/settings?terms=ok");
-}
-
-// Georgia Cup 2026 live page: the YouTube link shown there.
-export async function saveStream(formData: FormData) {
-  await requireRole(["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"]);
-  const { GC_STREAM_KEY } = await import("@/lib/live");
-  const value = String(formData.get("stream") ?? "").trim().slice(0, 500);
-  await db.siteSetting.upsert({ where: { key: GC_STREAM_KEY }, create: { key: GC_STREAM_KEY, value }, update: { value } });
-  const { revalidatePath } = await import("next/cache");
-  revalidatePath("/georgia-cup-2026");
-  redirect("/portal/settings?stream=ok");
-}
