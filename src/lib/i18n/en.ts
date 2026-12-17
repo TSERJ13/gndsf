@@ -1837,4 +1837,9 @@ export const EN: Record<string, string> = {
   "მომხმარებლების მართვა": "Manage users",
   "სისტემის ხელსაწყოები (ქულების გადათვლა, შემოწმება)": "System tools (rescoring, checks)",
   "ათლეტის მონაცემების ცვლილების მოთხოვნა": "Request athlete data changes",
+  "საიტზე ჩანს სახელი": "Name shown on the site",
+  "ყველასთვის": "Everyone",
+  "შესულებისთვის": "Signed-in users",
+  "დამალული": "Hidden",
+  "ლოგო ვერ აიტვირთა — აირჩიეთ სურათის ფაილი.": "Logo upload failed — choose an image file.",
 };

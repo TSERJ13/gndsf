@@ -7,7 +7,8 @@ import ConfirmButton from "@/components/portal/ConfirmButton";
 import { managerStatus } from "@/lib/clubAccounts";
 import { getT } from "@/lib/i18n/server";
 import BackLink from "@/components/portal/BackLink";
-import { ExternalLink, Send } from "lucide-react";
+import { ChevronDown, ExternalLink, Send } from "lucide-react";
+import LogoField from "@/app/portal/settings/LogoField";
 import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const dynamic = "force-dynamic";
@@ -83,43 +84,75 @@ export default async function EditClub({
             ? t("კლუბს აქტიური სპორტსმენები ჰყავს — ჯერ ტრანსფერით გადაიყვანეთ.")
             : error === "history"
             ? t("კლუბს აქვს ისტორია (სპორტსმენები, შედეგები, წყვილები ან რეგისტრაციები) — წაშლა შეუძლებელია. გამოიყენეთ „კლუბის გათიშვა“.")
+            : error === "logo"
+            ? t("ლოგო ვერ აიტვირთა — აირჩიეთ სურათის ფაილი.")
             : t("სახელი და ქალაქი სავალდებულოა.")}
         </p>
       )}
 
       <div className="mt-6 grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
-      <form action={updateClub} className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-        <h2 className="text-[15px] font-bold text-neutral-900">{t("სტუდიის მონაცემები")}</h2>
+      <form action={updateClub} className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
         <input type="hidden" name="id" value={c.id} />
-        <div>
-          <label className={label} htmlFor="name">{t("დასახელება")}</label>
-          <input id="name" name="name" defaultValue={c.name} required className={input} />
-        </div>
-        <div>
-          <label className={label} htmlFor="nameEn">{t("დასახელება (EN)")}</label>
-          <input id="nameEn" name="nameEn" defaultValue={c.nameEn ?? ""} className={input} />
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className={label} htmlFor="city">{t("ქალაქი")}</label>
-            <input id="city" name="city" defaultValue={c.city} required className={input} />
+        <div className="space-y-4 p-5">
+          <h2 className="text-[15px] font-bold text-neutral-900">{t("სტუდიის მონაცემები")}</h2>
+          <LogoField current={c.logoUrl} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className={label} htmlFor="name">{t("დასახელება")}</label>
+              <input id="name" name="name" defaultValue={c.name} required className={input} />
+            </div>
+            <div>
+              <label className={label} htmlFor="nameEn">{t("დასახელება (EN)")}</label>
+              <input id="nameEn" name="nameEn" defaultValue={c.nameEn ?? ""} className={input} />
+            </div>
           </div>
-          <div>
-            <label className={label} htmlFor="phone">{t("ტელეფონი")}</label>
-            <input id="phone" name="phone" defaultValue={c.phone ?? ""} className={input} />
+          <fieldset>
+            <legend className={label}>{t("საიტზე ჩანს სახელი")}</legend>
+            <div className="mt-1 inline-flex rounded-xl bg-neutral-100 p-1">
+              {([["ka", t("ქართულად")], ["en", t("ინგლისურად")]] as const).map(([v, l]) => (
+                <label key={v} className="cursor-pointer">
+                  <input type="radio" name="nameLang" value={v} defaultChecked={(c.nameLang ?? "ka") === v} className="peer sr-only" />
+                  <span className="block rounded-lg px-4 py-1.5 text-[13px] font-semibold text-neutral-500 peer-checked:bg-white peer-checked:text-[#8B1E0F] peer-checked:shadow-sm">{l}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+        <div className="space-y-3 border-t border-neutral-100 p-5">
+          <h3 className="text-[13px] font-bold uppercase tracking-wider text-neutral-400">{t("კონტაქტი")}</h3>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className={label} htmlFor="city">{t("ქალაქი")}</label>
+              <input id="city" name="city" defaultValue={c.city} required className={input} />
+            </div>
+            <div>
+              <label className={label} htmlFor="address">{t("მისამართი")}</label>
+              <input id="address" name="address" defaultValue={c.address ?? ""} className={input} />
+            </div>
+            <div>
+              <label className={label} htmlFor="phone">{t("ტელეფონი")}</label>
+              <input id="phone" name="phone" defaultValue={c.phone ?? ""} className={input} />
+            </div>
+            <div>
+              <label className={label} htmlFor="email">{t("ელფოსტა")}</label>
+              <input id="email" name="email" type="email" defaultValue={c.email ?? ""} className={input} />
+            </div>
           </div>
+          <fieldset>
+            <legend className={label}>{t("ტელეფონი და ელფოსტა საჯარო გვერდზე")}</legend>
+            <div className="mt-1 inline-flex flex-wrap rounded-xl bg-neutral-100 p-1">
+              {([["public", t("ყველასთვის")], ["members", t("შესულებისთვის")], ["hidden", t("დამალული")]] as const).map(([v, l]) => (
+                <label key={v} className="cursor-pointer">
+                  <input type="radio" name="contactVisibility" value={v} defaultChecked={(c.contactVisibility ?? "members") === v} className="peer sr-only" />
+                  <span className="block rounded-lg px-3.5 py-1.5 text-[13px] font-semibold text-neutral-500 peer-checked:bg-white peer-checked:text-[#8B1E0F] peer-checked:shadow-sm">{l}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
         </div>
-        <div>
-          <label className={label} htmlFor="address">{t("მისამართი")}</label>
-          <input id="address" name="address" defaultValue={c.address ?? ""} className={input} />
+        <div className="flex justify-end border-t border-neutral-100 bg-neutral-50/60 px-5 py-3">
+          <button className="rounded-xl bg-[#8B1E0F] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#741909]">{t("შენახვა")}</button>
         </div>
-        <div>
-          <label className={label} htmlFor="email">{t("ელფოსტა")}</label>
-          <input id="email" name="email" type="email" defaultValue={c.email ?? ""} className={input} />
-        </div>
-        <button className="rounded-xl bg-[#8B1E0F] px-5 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
-          {t("შენახვა")}
-        </button>
       </form>
 
       <div className="space-y-5">
@@ -145,16 +178,16 @@ export default async function EditClub({
         {c.managers.length > 0 && (
           <ul className="mt-3 divide-y divide-neutral-100 text-sm">
             {c.managers.map((m) => (
-              <li key={m.id} className="flex items-center gap-3 py-2.5">
+              <li key={m.id} className="flex items-start gap-3 py-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-[12px] font-bold text-neutral-600">
                   {(m.name || m.email).trim().slice(0, 2)}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold text-neutral-900">{m.name || m.email}</span>
-                  <span className="block truncate text-[12px] text-neutral-500">{m.email}</span>
-                </span>
-                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${active.has(m.id) ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700"}`}>
-                  {active.has(m.id) ? t("აქტიური") : t("ელოდება პაროლს")}
+                  <span className="block break-words font-semibold leading-snug text-neutral-900">{m.name || m.email}</span>
+                  <span className="block break-all text-[12px] text-neutral-500">{m.email}</span>
+                  <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${active.has(m.id) ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700"}`}>
+                    {active.has(m.id) ? t("აქტიური") : t("ელოდება პაროლს")}
+                  </span>
                 </span>
                 <form action={inviteManagerAction}>
                   <input type="hidden" name="id" value={c.id} />
@@ -190,8 +223,10 @@ export default async function EditClub({
         {c.memberships.length === 0 ? (
           <p className="px-5 py-6 text-center text-[13px] text-neutral-500">{t("აქტიური სპორტსმენი არ ჰყავს.")}</p>
         ) : (
-          <ul className="max-h-[360px] divide-y divide-neutral-100 overflow-y-auto">
-            {c.memberships.map(({ athlete: a }) => (
+          <>
+          <ul className="divide-y divide-neutral-100">
+            {c.memberships.slice(0, 6).map(({ athlete: a }) => (
+
               <li key={a.id}>
                 <Link href={`/portal/athletes/${a.id}`} className="flex items-center gap-3 px-5 py-2.5 hover:bg-neutral-50">
                   {a.photoUrl ? (
@@ -206,6 +241,33 @@ export default async function EditClub({
               </li>
             ))}
           </ul>
+          {c.memberships.length > 6 && (
+            <details className="group border-t border-neutral-100">
+              <summary className="flex cursor-pointer list-none items-center justify-center gap-1.5 px-5 py-3 text-[13px] font-semibold text-[#8B1E0F] hover:bg-[#8B1E0F]/[0.04] [&::-webkit-details-marker]:hidden">
+                <span className="group-open:hidden">{t("ყველას ნახვა")} ({c.memberships.length})</span>
+                <span className="hidden group-open:inline">{t("დაკეცვა")}</span>
+                <ChevronDown size={15} className="transition-transform group-open:rotate-180" />
+              </summary>
+              <ul className="divide-y divide-neutral-100 border-t border-neutral-100">
+                {c.memberships.slice(6).map(({ athlete: a }) => (
+
+              <li key={a.id}>
+                <Link href={`/portal/athletes/${a.id}`} className="flex items-center gap-3 px-5 py-2.5 hover:bg-neutral-50">
+                  {a.photoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={a.photoUrl} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
+                  ) : (
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-[11px] font-bold text-neutral-500">{a.firstName[0]}{a.lastName[0]}</span>
+                  )}
+                  <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-neutral-900">{a.firstName} {a.lastName}</span>
+                  {a.gid && <span className="shrink-0 font-mono text-[11px] text-neutral-400">{a.gid}</span>}
+                </Link>
+              </li>
+                ))}
+              </ul>
+            </details>
+          )}
+          </>
         )}
       </section>
 
