@@ -3,7 +3,7 @@ import PageTitle from "@/components/portal/PageTitle";
 import { ArrowLeftRight, Building2, ChevronDown, ChevronRight, ListPlus, MapPin, Plus, UserCog, Users } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
+import { requireCap } from "@/lib/rbac";
 import { createClub, transferAthlete, bulkCreateClubs } from "./actions";
 import { getT } from "@/lib/i18n/server";
 import { clubName as clubDisplay } from "@/lib/clubName";
@@ -33,7 +33,7 @@ export default async function AdminClubs({
   searchParams: Promise<{ ok?: string; error?: string; created?: string; sent?: string; bad?: string }>;
 }) {
   const t = await getT();
-  await requireRole(REGISTRY_ADMINS);
+  await requireCap("CLUB_MANAGE");
   const { ok, error, created, sent, bad } = await searchParams;
 
   const [clubs, athletes] = await Promise.all([

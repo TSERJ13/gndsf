@@ -2,7 +2,7 @@ import Select from "@/components/Select";
 import PageTitle from "@/components/portal/PageTitle";
 import { FileText, ExternalLink, PencilLine, Trash2 } from "lucide-react";
 import { db } from "@/lib/db";
-import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
+import { requireCap } from "@/lib/rbac";
 import { fmtDate } from "@/lib/labels";
 import { uploadDocument, deleteDocument, updateDocument } from "./actions";
 import ConfirmButton from "@/components/portal/ConfirmButton";
@@ -20,7 +20,7 @@ export default async function AdminDocuments({
   searchParams: Promise<{ ok?: string; error?: string }>;
 }) {
   const t = await getT();
-  await requireRole(REGISTRY_ADMINS);
+  await requireCap("DOCUMENT_MANAGE");
   const { ok, error } = await searchParams;
   const docs = await db.document.findMany({ orderBy: { createdAt: "desc" } });
 

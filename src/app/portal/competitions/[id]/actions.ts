@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireRole, RESULT_ADMINS } from "@/lib/rbac";
+import { requireCap } from "@/lib/rbac";
 import { categoryFor } from "@/lib/labels";
 import { commitEventResults } from "@/lib/results";
 import { parseTopturnier, type TopturnierParticipant } from "@/lib/topturnierParse";
@@ -11,7 +11,7 @@ import { bestMatch, type MatchCandidate } from "@/lib/nameMatch";
 import type { AgeCategory, Discipline, Format, CoupleCategory } from "@prisma/client";
 
 export async function addEvent(formData: FormData) {
-  await requireRole(RESULT_ADMINS);
+  await requireCap("COMPETITION_RESULT_MANAGE");
   const competitionId = String(formData.get("competitionId"));
   const ageCategory = String(formData.get("ageCategory")) as AgeCategory;
   const discipline = String(formData.get("discipline")) as Discipline;
@@ -43,7 +43,7 @@ export async function addEvent(formData: FormData) {
 // Registration snapshots BOTH the age category and the club — as of today.
 // This is what keeps history truthful after future transfers/splits.
 export async function addEntry(formData: FormData) {
-  await requireRole(RESULT_ADMINS);
+  await requireCap("COMPETITION_RESULT_MANAGE");
   const eventId = String(formData.get("eventId"));
   const participant = String(formData.get("participant") ?? ""); // "P:<id>" | "A:<id>"
 
@@ -99,7 +99,7 @@ export async function addEntry(formData: FormData) {
 }
 
 export async function commitResults(formData: FormData) {
-  const user = await requireRole(RESULT_ADMINS);
+  const user = await requireCap("COMPETITION_RESULT_MANAGE");
   const eventId = String(formData.get("eventId"));
   const event = await db.compEvent.findUniqueOrThrow({
     where: { id: eventId },
@@ -139,7 +139,7 @@ export async function commitResults(formData: FormData) {
 }
 
 export async function publishCompetition(formData: FormData) {
-  const user = await requireRole(RESULT_ADMINS);
+  const user = await requireCap("COMPETITION_RESULT_MANAGE");
   const id = String(formData.get("id"));
   const comp = await db.competition.update({
     where: { id },
@@ -199,7 +199,7 @@ function entryMatchLabels(e: {
 }
 
 export async function previewTopturnierImport(eventId: string, rawText: string) {
-  await requireRole(RESULT_ADMINS);
+  await requireCap("COMPETITION_RESULT_MANAGE");
   const event = await db.compEvent.findUniqueOrThrow({
     where: { id: eventId },
     include: {
@@ -239,7 +239,7 @@ export async function commitTopturnierImport(
   eventId: string,
   rows: { entryId: string; placement: number; roundsReached: number }[],
 ) {
-  const user = await requireRole(RESULT_ADMINS);
+  const user = await requireCap("COMPETITION_RESULT_MANAGE");
   const event = await db.compEvent.findUniqueOrThrow({
     where: { id: eventId },
     select: { competitionId: true },
@@ -261,7 +261,7 @@ export async function commitTopturnierImport(
 // ── Edit / unpublish / delete ──
 
 export async function updateCompetition(formData: FormData) {
-  const user = await requireRole(RESULT_ADMINS);
+  const user = await requireCap("COMPETITION_RESULT_MANAGE");
   const id = String(formData.get("id"));
   const name = String(formData.get("name") ?? "").trim();
   const city = String(formData.get("city") ?? "").trim();
@@ -290,7 +290,7 @@ export async function updateCompetition(formData: FormData) {
 }
 
 export async function unpublishCompetition(formData: FormData) {
-  const user = await requireRole(RESULT_ADMINS);
+  const user = await requireCap("COMPETITION_RESULT_MANAGE");
   const id = String(formData.get("id"));
   const comp = await db.competition.update({ where: { id }, data: { isPublished: false } });
   await db.auditLog.create({ data: { userId: user.id, action: "COMPETITION_UNPUBLISH", entity: "Competition", entityId: id, detail: comp.name } });
@@ -300,7 +300,7 @@ export async function unpublishCompetition(formData: FormData) {
 
 // Only while nobody has competed yet: results feed the national ranking and must not vanish.
 export async function deleteCompetition(formData: FormData) {
-  const user = await requireRole(RESULT_ADMINS);
+  const user = await requireCap("COMPETITION_RESULT_MANAGE");
   const id = String(formData.get("id"));
   const entries = await db.entry.count({ where: { event: { competitionId: id } } });
   if (entries > 0) redirect(`/portal/competitions/${id}?error=hasentries`);
@@ -312,7 +312,7 @@ export async function deleteCompetition(formData: FormData) {
 }
 
 export async function deleteEvent(formData: FormData) {
-  await requireRole(RESULT_ADMINS);
+  await requireCap("COMPETITION_RESULT_MANAGE");
   const id = String(formData.get("id"));
   const ev = await db.compEvent.findUnique({ where: { id }, select: { competitionId: true, _count: { select: { entries: true } } } });
   if (!ev) redirect("/portal/competitions");

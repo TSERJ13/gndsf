@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
+import { requireCap } from "@/lib/rbac";
 import { updateClub, toggleClubActive, inviteManagerAction, deleteClub } from "../actions";
 import ConfirmButton from "@/components/portal/ConfirmButton";
 import { managerStatus } from "@/lib/clubAccounts";
@@ -24,7 +24,7 @@ export default async function EditClub({
   searchParams: Promise<{ ok?: string; error?: string; invite?: string }>;
 }) {
   const t = await getT();
-  await requireRole(REGISTRY_ADMINS);
+  await requireCap("CLUB_MANAGE");
   const { id } = await params;
   const { ok, error, invite } = await searchParams;
   const c = await db.club.findUnique({

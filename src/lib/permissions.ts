@@ -55,6 +55,9 @@ export type Capability =
   // ადმინისტრირება
   | "USER_MANAGE"
   | "SETTINGS_ACCESS"
+  | "PAGES_MANAGE" // საიტის დამატებითი გვერდები (ტრანსლაცია, წესები)
+  | "PUSH_SEND" // აპის შეტყობინებების გაგზავნა
+  | "SYSTEM_TOOLS" // სისტემის შემოწმება, ქულების გადათვლა
   | "ATHLETE_APPROVE"; // კლუბის მიერ დამატებული ათლეტის დამტკიცება/დაბრუნება
 
 const ALL_STAFF: Role[] = [
@@ -89,6 +92,9 @@ const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
     "USER_MANAGE",
     "SETTINGS_ACCESS",
     "ATHLETE_APPROVE",
+    "PAGES_MANAGE",
+    "PUSH_SEND",
+    "SYSTEM_TOOLS",
   ],
   PRESIDENT: [
     "CLUB_MANAGE",
@@ -112,6 +118,9 @@ const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
     "USER_MANAGE",
     "SETTINGS_ACCESS",
     "ATHLETE_APPROVE",
+    "PAGES_MANAGE",
+    "PUSH_SEND",
+    "SYSTEM_TOOLS",
   ],
   // Same rights as the admin (federation decision).
   VICE_PRESIDENT: [],
@@ -132,6 +141,7 @@ const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
     "SEMINAR_MANAGE",
     "MAIL_ACCESS",
     "SETTINGS_ACCESS",
+    "PUSH_SEND",
   ],
   REGIONAL_REP: ["SETTINGS_ACCESS"],
   CLUB_MANAGER: [
@@ -154,23 +164,82 @@ export function rolesWithCapability(cap: Capability): Role[] {
   );
 }
 
-export function can(
-  user: { role: Role } | null | undefined,
-  cap: Capability,
-): boolean {
+// Roles whose capabilities the main admin can set per person (Users → account → permissions).
+export const EDITABLE_ROLES: Role[] = ["PRESIDENT", "VICE_PRESIDENT", "GENERAL_SECRETARY"];
+
+// What the permissions editor offers, grouped (club-manager / organizer-only capabilities are not assignable).
+export const CAPABILITY_GROUPS: { label: string; caps: { cap: Capability; label: string }[] }[] = [
+  { label: "განსახილველი", caps: [
+    { cap: "ECARD_REVIEW", label: "E-Card განაცხადების განხილვა" },
+    { cap: "ATHLETE_APPROVE", label: "სტუდიის ათლეტის დამტკიცება" },
+    { cap: "CLUB_SIGNUP_REVIEW", label: "სტუდიის რეგისტრაციის განხილვა" },
+    { cap: "ATHLETE_EDIT_REVIEW", label: "მონაცემების ცვლილების განხილვა" },
+    { cap: "TRANSFER_REVIEW", label: "ტრანსფერების განხილვა" },
+  ] },
+  { label: "რეესტრი", caps: [
+    { cap: "ATHLETE_MANAGE_ALL", label: "ათლეტები: ნახვა და რეგისტრაცია" },
+    { cap: "ATHLETE_EDIT_DIRECT", label: "ათლეტის პირდაპირი რედაქტირება" },
+    { cap: "ATHLETE_EDIT_REQUEST", label: "ათლეტის მონაცემების ცვლილების მოთხოვნა" },
+    { cap: "ATHLETE_DELETE", label: "ათლეტის წაშლა" },
+    { cap: "PARTNERSHIP_MANAGE_ALL", label: "წყვილების შექმნა / დაშლა" },
+    { cap: "CLUB_MANAGE", label: "კლუბების მართვა" },
+    { cap: "TRANSFER_REQUEST", label: "ტრანსფერის მოთხოვნა" },
+  ] },
+  { label: "ღონისძიებები", caps: [
+    { cap: "COMPETITION_VIEW", label: "შეჯიბრებების ნახვა" },
+    { cap: "COMPETITION_RESULT_MANAGE", label: "შეჯიბრებების მართვა და შედეგები" },
+    { cap: "SEMINAR_MANAGE", label: "სემინარების მართვა" },
+    { cap: "CALENDAR_MANAGE", label: "კალენდარი" },
+  ] },
+  { label: "საიტი", caps: [
+    { cap: "NEWS_MANAGE", label: "სიახლეები" },
+    { cap: "DOCUMENT_MANAGE", label: "დოკუმენტები" },
+    { cap: "PAGES_MANAGE", label: "გვერდები (ტრანსლაცია, წესები)" },
+    { cap: "PUSH_SEND", label: "აპის შეტყობინებები" },
+  ] },
+  { label: "სისტემა", caps: [
+    { cap: "USER_MANAGE", label: "მომხმარებლების მართვა" },
+    { cap: "SYSTEM_TOOLS", label: "სისტემის ხელსაწყოები (ქულების გადათვლა, შემოწმება)" },
+    { cap: "MAIL_ACCESS", label: "ფოსტა" },
+  ] },
+];
+export const ASSIGNABLE: Capability[] = CAPABILITY_GROUPS.flatMap((g) => g.caps.map((c) => c.cap));
+
+export function roleDefaults(role: Role): Capability[] {
+  return ROLE_CAPABILITIES[role] ?? [];
+}
+
+type PermUser = { role: Role; permissions?: string[] | null; permissionsCustom?: boolean | null };
+
+// Effective capabilities: the main admin has everything; editable roles may carry a
+// personal list; everyone else follows the role matrix above.
+export function effectiveCaps(user: PermUser): Capability[] {
+  if (user.role === "SUPER_ADMIN") return [...ASSIGNABLE, ...ROLE_CAPABILITIES.SUPER_ADMIN];
+  if (EDITABLE_ROLES.includes(user.role) && user.permissionsCustom) {
+    return (user.permissions ?? []).filter((c): c is Capability => (ASSIGNABLE as string[]).includes(c));
+  }
+  return ROLE_CAPABILITIES[user.role] ?? [];
+}
+
+export function can(user: PermUser | null | undefined, cap: Capability): boolean {
   if (!user) return false;
-  return ROLE_CAPABILITIES[user.role]?.includes(cap) ?? false;
+  if (user.role === "SUPER_ADMIN") return true;
+  return effectiveCaps(user).includes(cap);
 }
 
 // გვერდის/action-ის დასაწყისში: თუ არ აქვს კაპაბილითი — /portal-ზე გადაისვრება.
 export async function requireCapability(cap: Capability) {
   const session = await auth();
   const user = session?.user as
-    | { id: string; role: Role; clubId: string | null; athleteId?: string | null }
+    | { id: string; role: Role; clubId: string | null; athleteId?: string | null; name?: string | null; email?: string | null }
     | undefined;
   if (!user) redirect("/login");
-  if (!can(user, cap)) redirect("/portal");
-  return user;
+  const { db } = await import("@/lib/db");
+  const row = await db.user.findUnique({ where: { id: user.id }, select: { permissions: true, permissionsCustom: true } });
+  const full = { ...user, permissions: row?.permissions ?? [], permissionsCustom: row?.permissionsCustom ?? false };
+  if (user.role === "SEMINAR_ORGANIZER" && cap !== "SEMINAR_ORGANIZE") redirect("/portal/seminars");
+  if (!can(full, cap)) redirect("/portal");
+  return full;
 }
 
 export { ALL_STAFF };

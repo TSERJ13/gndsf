@@ -443,6 +443,9 @@ model User {
   clubId       String? // CLUB_MANAGER scope
   region       String? // REGIONAL_REP scope
   isActive     Boolean @default(true)
+  // per-user capability override (staff); permissionsCustom=false → role defaults
+  permissions       String[] @default([])
+  permissionsCustom Boolean  @default(false)
 
   club                Club?                 @relation(fields: [clubId], references: [id])
   athlete             Athlete?              @relation(fields: [athleteId], references: [id])

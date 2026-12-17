@@ -1,7 +1,7 @@
 import PageTitle from "@/components/portal/PageTitle";
 import { ArrowLeftRight, ArrowRight, Check, Clock, Inbox, Send, X } from "lucide-react";
 import { db } from "@/lib/db";
-import { requireUser, clubScope, REGISTRY_ADMINS } from "@/lib/rbac";
+import { requireUser, clubScope, can } from "@/lib/rbac";
 import { redirect } from "next/navigation";
 import { fmtDate } from "@/lib/labels";
 import { approveTransfer, rejectTransfer, cancelTransfer } from "./actions";
@@ -23,7 +23,7 @@ export default async function TransfersPage({
   const t = await getT();
   const user = await requireUser();
   const scope = clubScope(user);
-  const isRegistryAdmin = REGISTRY_ADMINS.includes(user.role);
+  const isRegistryAdmin = user.role !== "CLUB_MANAGER" && can(user, "TRANSFER_REVIEW");
   if (!isRegistryAdmin && user.role !== "CLUB_MANAGER") redirect("/portal");
 
   const { ok, error } = await searchParams;

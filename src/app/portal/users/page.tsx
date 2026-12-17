@@ -3,8 +3,9 @@ import PageTitle from "@/components/portal/PageTitle";
 import { UserPlus, ChevronDown, KeyRound, Power, UserCog, ShieldCheck, Store, Users } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { requireRole } from "@/lib/rbac";
-import { createStaffUser, toggleUserActive, resetUserPassword, updateStaffUser } from "./actions";
+import { requireCap } from "@/lib/rbac";
+import { createStaffUser, toggleUserActive, resetUserPassword, updateStaffUser, setUserPermissions } from "./actions";
+import { CAPABILITY_GROUPS, EDITABLE_ROLES, effectiveCaps } from "@/lib/permissions";
 import ListFilter from "@/components/portal/ListFilter";
 import ConfirmButton from "@/components/portal/ConfirmButton";
 import { getT } from "@/lib/i18n/server";
@@ -32,6 +33,7 @@ const MSG: Record<string, string> = {
   toggled: "სტატუსი შეიცვალა.",
   reset: "პაროლი გადაყენდა — გადაეცით მომხმარებელს.",
   updated: "ცვლილებები შენახულია.",
+  perms: "უფლებები შენახულია — ცვლილება მაშინვე მოქმედებს.",
 };
 
 const ERR: Record<string, string> = {
@@ -42,6 +44,7 @@ const ERR: Record<string, string> = {
   lastadmin: "ეს ბოლო აქტიური სუპერადმინია — ჯერ სხვას მიანიჭეთ როლი.",
   shortpass: "ახალი პაროლი მინიმუმ 8 სიმბოლო უნდა იყოს.",
   email: "ელფოსტა არასწორია.",
+  perm: "უფლებების შეცვლა მხოლოდ მთავარ ადმინს შეუძლია.",
 };
 
 export default async function AdminUsers({
@@ -50,7 +53,7 @@ export default async function AdminUsers({
   searchParams: Promise<{ tab?: string; ok?: string; error?: string; q?: string; club?: string }>;
 }) {
   const t = await getT();
-  await requireRole(["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"]);
+  const me = await requireCap("USER_MANAGE");
   const { tab = "admin", ok, error, q: qRaw = "", club: clubQ = "" } = await searchParams;
   const q = qRaw.trim().toLowerCase();
 
@@ -242,6 +245,46 @@ export default async function AdminUsers({
                               <button className="h-10 rounded-xl bg-[#8B1E0F] px-5 text-[13.5px] font-semibold text-white hover:bg-[#741909]">{t("შენახვა")}</button>
                             </div>
                           </form>
+                        {EDITABLE_ROLES.includes(u.role) && (
+                          <details className="group/p rounded-xl border border-neutral-200 bg-white">
+                            <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 text-[13.5px] font-semibold text-neutral-800 [&::-webkit-details-marker]:hidden">
+                              <ShieldCheck size={16} className="text-[#8B1E0F]" />
+                              {t("უფლებები")}
+                              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${u.permissionsCustom ? "bg-[#8B1E0F]/10 text-[#8B1E0F]" : "bg-neutral-100 text-neutral-500"}`}>
+                                {u.permissionsCustom ? t("ინდივიდუალური") : t("როლის მიხედვით")} · {CAPABILITY_GROUPS.flatMap((g) => g.caps).filter((c) => effectiveCaps(u).includes(c.cap)).length}
+                              </span>
+                              <ChevronDown size={15} className="ml-auto text-neutral-400 transition-transform group-open/p:rotate-180" />
+                            </summary>
+                            {me.role === "SUPER_ADMIN" ? (
+                              <form action={setUserPermissions} className="border-t border-neutral-100 p-3">
+                                <input type="hidden" name="id" value={u.id} />
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                  {CAPABILITY_GROUPS.map((g) => (
+                                    <fieldset key={g.label}>
+                                      <legend className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-neutral-400">{t(g.label)}</legend>
+                                      <div className="space-y-1">
+                                        {g.caps.map((c) => (
+                                          <label key={c.cap} className="flex cursor-pointer items-start gap-2 rounded-lg px-1.5 py-1 text-[13px] text-neutral-700 hover:bg-neutral-50">
+                                            <input type="checkbox" name="cap" value={c.cap} defaultChecked={effectiveCaps(u).includes(c.cap)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#8B1E0F]" />
+                                            {t(c.label)}
+                                          </label>
+                                        ))}
+                                      </div>
+                                    </fieldset>
+                                  ))}
+                                </div>
+                                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-neutral-100 pt-3">
+                                  <button className="h-9 rounded-lg bg-[#8B1E0F] px-4 text-[13px] font-semibold text-white hover:bg-[#741909]">{t("უფლებების შენახვა")}</button>
+                                  {u.permissionsCustom && (
+                                    <button name="reset" value="1" className="h-9 rounded-lg border border-neutral-300 bg-white px-3 text-[12.5px] font-semibold text-neutral-600 hover:bg-neutral-50">{t("როლის საწყის უფლებებზე დაბრუნება")}</button>
+                                  )}
+                                </div>
+                              </form>
+                            ) : (
+                              <p className="border-t border-neutral-100 px-3 py-2.5 text-[12.5px] text-neutral-500">{t("უფლებების შეცვლა მხოლოდ მთავარ ადმინს შეუძლია.")}</p>
+                            )}
+                          </details>
+                        )}
                         <div className="flex flex-col gap-2 border-t border-neutral-200/70 pt-3 sm:flex-row sm:items-center">
                           <form action={resetUserPassword} className="flex min-w-0 flex-1 items-center gap-2">
                             <input type="hidden" name="id" value={u.id} />

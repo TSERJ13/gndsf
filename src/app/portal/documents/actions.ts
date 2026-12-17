@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
+import { requireCap } from "@/lib/rbac";
 
 const MAX_BYTES = 15 * 1024 * 1024; // 15 MB
 
@@ -13,7 +13,7 @@ function refresh() {
 
 // PDF upload: Vercel Blob in production, /public/uploads fallback in dev
 export async function uploadDocument(formData: FormData) {
-  const user = await requireRole(REGISTRY_ADMINS);
+  const user = await requireCap("DOCUMENT_MANAGE");
   const title = String(formData.get("title") ?? "").trim();
   const category = String(formData.get("category") ?? "").trim() || "წესები";
   const file = formData.get("file");
@@ -52,7 +52,7 @@ export async function uploadDocument(formData: FormData) {
 }
 
 export async function deleteDocument(formData: FormData) {
-  const user = await requireRole(REGISTRY_ADMINS);
+  const user = await requireCap("DOCUMENT_MANAGE");
   const id = String(formData.get("id"));
   const doc = await db.document.delete({ where: { id } });
   await db.auditLog.create({
@@ -63,7 +63,7 @@ export async function deleteDocument(formData: FormData) {
 }
 
 export async function updateDocument(formData: FormData) {
-  const user = await requireRole(REGISTRY_ADMINS);
+  const user = await requireCap("DOCUMENT_MANAGE");
   const id = String(formData.get("id"));
   const title = String(formData.get("title") ?? "").trim();
   const category = String(formData.get("category") ?? "").trim() || "სხვა";

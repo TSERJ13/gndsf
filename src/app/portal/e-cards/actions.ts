@@ -1,11 +1,11 @@
 "use server";
 
 import { db } from "@/lib/db";
-import { requireRole } from "@/lib/rbac";
+import { requireCap } from "@/lib/rbac";
 import { revalidatePath } from "next/cache";
 
 export async function approveRegistration(id: string) {
-  const user = await requireRole(["SUPER_ADMIN", "VICE_PRESIDENT", "PRESIDENT"]);
+  const user = await requireCap("ECARD_REVIEW");
 
   const reg = await db.athleteRegistration.findUnique({ where: { id } });
   if (!reg) throw new Error("Registration not found");
@@ -114,7 +114,7 @@ export async function approveRegistration(id: string) {
 }
 
 export async function rejectRegistration(id: string) {
-  const user = await requireRole(["SUPER_ADMIN", "VICE_PRESIDENT", "PRESIDENT"]);
+  const user = await requireCap("ECARD_REVIEW");
 
   const reg = await db.athleteRegistration.update({
     where: { id },

@@ -5,7 +5,7 @@ import { ChevronRight, HeartHandshake, User } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireUser, clubScope, REGISTRY_ADMINS } from "@/lib/rbac";
+import { requireUser, clubScope, can } from "@/lib/rbac";
 import { AthletePhoto } from "@/components/Photo";
 import { getT } from "@/lib/i18n/server";
 import { clubName as clubDisplay } from "@/lib/clubName";
@@ -26,7 +26,7 @@ export default async function SoloPage({ searchParams }: { searchParams: Promise
   const clubQ = sp.club ?? "";
   const user = await requireUser();
   const scope = clubScope(user);
-  if (!scope && !REGISTRY_ADMINS.includes(user.role)) redirect("/portal");
+  if (!scope && !can(user, "ATHLETE_MANAGE_ALL")) redirect("/portal");
 
   const all = await db.athlete.findMany({
     where: {

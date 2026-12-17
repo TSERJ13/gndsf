@@ -3,17 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireStaff } from "@/lib/rbac";
+import { requireStaff, can } from "@/lib/rbac";
 import { aiConfigured, analyzeDocument, decideVerification, type AthleteCtx, type Extraction } from "@/lib/docai";
 import { mailConfigured, sendLeadershipNotice } from "@/lib/mail";
 import { CATEGORY_LABELS, categoryForYear } from "@/lib/labels";
 import { clubName as clubDisplay } from "@/lib/clubName";
 
-const REGISTRY = ["SUPER_ADMIN", "PRESIDENT", "GENERAL_SECRETARY"];
 
 async function assertAccess(athleteId: string) {
   const user = await requireStaff();
-  if (REGISTRY.includes(user.role)) return user;
+  if (can(user, "ATHLETE_MANAGE_ALL")) return user;
   if (user.role === "CLUB_MANAGER" && user.clubId) {
     const inClub = await db.clubMembership.findFirst({
       where: { athleteId, clubId: user.clubId, endDate: null },
@@ -160,7 +159,7 @@ export async function verifyAthleteDoc(formData: FormData) {
   const id = String(formData.get("id"));
   const doc = await db.athleteDocument.findUniqueOrThrow({ where: { id } });
   const u = await assertAccess(doc.athleteId);
-  if (!REGISTRY.includes(u.role)) redirect(`/portal/athletes/${doc.athleteId}/documents`);
+  if (!can(u, "ATHLETE_MANAGE_ALL")) redirect(`/portal/athletes/${doc.athleteId}/documents`);
   if (!aiConfigured()) redirect(`/portal/athletes/${doc.athleteId}/documents?ai=off`);
   await runDocVerification(id);
   revalidatePath(`/portal/athletes/${doc.athleteId}/documents`);

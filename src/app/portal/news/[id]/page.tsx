@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
+import { requireCap } from "@/lib/rbac";
 import { updateNews } from "../actions";
 import { getT } from "@/lib/i18n/server";
 import BackLink from "@/components/portal/BackLink";
@@ -20,7 +20,7 @@ export default async function EditNews({
   searchParams: Promise<{ error?: string }>;
 }) {
   const t = await getT();
-  await requireRole(REGISTRY_ADMINS);
+  await requireCap("NEWS_MANAGE");
   const { id } = await params;
   const { error } = await searchParams;
   const n = await db.news.findUnique({ where: { id } });

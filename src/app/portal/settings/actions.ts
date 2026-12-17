@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
-import { requireUser, requireRole } from "@/lib/rbac";
+import { requireUser, requireRole, requireCap } from "@/lib/rbac";
 import { sendMail } from "@/lib/mail";
 import { uploadPhoto } from "@/lib/image";
 import { accountDeleted, testMailContent } from "@/lib/notify";
@@ -43,7 +43,7 @@ export async function changeOwnPassword(formData: FormData) {
 
 // Admin/President: send a test email to check that outgoing mail works.
 export async function sendTestMail(formData: FormData) {
-  const user = await requireRole(["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"]);
+  const user = await requireCap("SYSTEM_TOOLS");
   const to = String(formData.get("to") ?? "").trim();
   if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(to)) redirect("/portal/settings?mail=bad");
   try {
@@ -103,7 +103,7 @@ export async function updateOwnClub(formData: FormData) {
 // stores — photos (Vercel Blob) and ID documents (Cloudflare R2) — so a
 // missing or wrong key shows up here, not on a studio's first upload.
 export async function checkStorage() {
-  await requireRole(["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"]);
+  await requireCap("SYSTEM_TOOLS");
   const sharp = (await import("sharp")).default;
   const png = await sharp({ create: { width: 2, height: 2, channels: 3, background: "#8B1E0F" } }).png().toBuffer();
 

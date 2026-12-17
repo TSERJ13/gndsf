@@ -2,7 +2,7 @@ import PageTitle from "@/components/portal/PageTitle";
 import Link from "next/link";
 import { CreditCard } from "lucide-react";
 import { db } from "@/lib/db";
-import { requireRole } from "@/lib/rbac";
+import { requireCap } from "@/lib/rbac";
 import { resolveStoredFile } from "@/lib/storage";
 import ECardList, { type ECardRow } from "./ECardList";
 import { getT } from "@/lib/i18n/server";
@@ -26,7 +26,7 @@ export default async function ECardsAdminPage({
   searchParams: Promise<{ status?: string }>;
 }) {
   const t = await getT();
-  await requireRole(["SUPER_ADMIN", "VICE_PRESIDENT", "PRESIDENT"]);
+  await requireCap("ECARD_REVIEW");
   const { status } = await searchParams;
   const tab = TABS.find((tx) => tx.key === status)?.key ?? "PENDING";
 

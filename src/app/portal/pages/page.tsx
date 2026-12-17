@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronRight, ExternalLink, FileText, LayoutTemplate, Radio } from "lucide-react";
 import PageTitle from "@/components/portal/PageTitle";
-import { requireRole } from "@/lib/rbac";
+import { requireCap } from "@/lib/rbac";
 import { db } from "@/lib/db";
 import { GC_STREAM_KEY, gcLiveNow, GC_END } from "@/lib/live";
 import { getT } from "@/lib/i18n/server";
@@ -15,7 +15,7 @@ export async function generateMetadata() {
 // Extra site pages that have something to fill in (live stream link, legal text…).
 export default async function PagesIndex() {
   const t = await getT();
-  await requireRole(["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"]);
+  await requireCap("PAGES_MANAGE");
   const rows = await db.siteSetting.findMany({ where: { key: { in: [GC_STREAM_KEY, "terms.text"] } } });
   const val = (k: string) => rows.find((r) => r.key === k)?.value?.trim() ?? "";
   const stream = val(GC_STREAM_KEY);

@@ -1,7 +1,7 @@
 import PageTitle from "@/components/portal/PageTitle";
 import { CalendarDays } from "lucide-react";
 import { db } from "@/lib/db";
-import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
+import { requireCap } from "@/lib/rbac";
 import { fmtDate } from "@/lib/labels";
 import { createEvent, deleteEvent, saveEventColors, updateEvent } from "./actions";
 import ConfirmButton from "@/components/portal/ConfirmButton";
@@ -39,7 +39,7 @@ export default async function AdminCalendar({
   searchParams: Promise<{ ok?: string; error?: string; edit?: string }>;
 }) {
   const t = await getT();
-  await requireRole(REGISTRY_ADMINS);
+  await requireCap("CALENDAR_MANAGE");
   const { ok, error, edit } = await searchParams;
   const events = await db.calendarEvent.findMany({ orderBy: { date: "asc" } });
   const colors = await getEventColors();

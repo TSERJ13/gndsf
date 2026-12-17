@@ -6,7 +6,7 @@ import { Camera, ChevronDown, HeartHandshake, Plus, Unlink, UserRound } from "lu
 import ListFilter from "@/components/portal/ListFilter";
 import ConfirmButton from "@/components/portal/ConfirmButton";
 import { db } from "@/lib/db";
-import { requireUser, clubScope, can, REGISTRY_ADMINS } from "@/lib/rbac";
+import { requireUser, clubScope, can } from "@/lib/rbac";
 import { redirect } from "next/navigation";
 import { fmtDate } from "@/lib/labels";
 import { formPartnership, splitPartnership, uploadCouplePhoto } from "./actions";
@@ -32,7 +32,7 @@ export default async function AdminPartnerships({
   const scope = clubScope(user);
   // View access: same as before — any registry admin (incl. secretary,
   // read-only here) or a club manager (their own club's couples).
-  const isRegistryAdmin = REGISTRY_ADMINS.includes(user.role);
+  const isRegistryAdmin = user.role !== "CLUB_MANAGER" && can(user, "ATHLETE_MANAGE_ALL");
   if (!isRegistryAdmin && user.role !== "CLUB_MANAGER") {
     redirect("/portal");
   }

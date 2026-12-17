@@ -3,13 +3,13 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireRole, RESULT_ADMINS } from "@/lib/rbac";
+import { requireCap } from "@/lib/rbac";
 import { TYPE_COEFFICIENTS } from "@/lib/points";
 import { rescoreAll } from "@/lib/results";
 import type { CompetitionType } from "@prisma/client";
 
 export async function createCompetition(formData: FormData) {
-  const user = await requireRole(RESULT_ADMINS);
+  const user = await requireCap("COMPETITION_RESULT_MANAGE");
   const name = String(formData.get("name") ?? "").trim();
   const city = String(formData.get("city") ?? "").trim();
   const type = String(formData.get("type") ?? "NATIONAL") as CompetitionType;
@@ -39,7 +39,7 @@ export async function createCompetition(formData: FormData) {
 }
 
 export async function rescoreAllAction() {
-  const user = await requireRole(["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"]);
+  const user = await requireCap("SYSTEM_TOOLS");
   const { events, results } = await rescoreAll(user.id);
   revalidatePath("/rankings");
   redirect(`/portal/competitions?rescored=${events}-${results}`);

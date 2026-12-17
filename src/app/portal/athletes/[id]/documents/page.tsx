@@ -3,7 +3,7 @@ import AiCheckButton from "./AiCheckButton";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireStaff } from "@/lib/rbac";
+import { requireStaff, can } from "@/lib/rbac";
 import { fmtDate, CATEGORY_LABELS, categoryFor } from "@/lib/labels";
 import { deleteAthleteDoc, verifyAthleteDoc } from "./actions";
 import { aiConfigured } from "@/lib/docai";
@@ -18,7 +18,6 @@ export async function generateMetadata() {
   return { title: t("სპორტსმენის დოკუმენტები") };
 }
 
-const REGISTRY = ["SUPER_ADMIN", "PRESIDENT", "GENERAL_SECRETARY"];
 
 function fmtBytes(bytes: number) {
   if (bytes === 0) return "0 B";
@@ -50,7 +49,7 @@ export default async function AthleteDocuments({
   if (!athlete) notFound();
 
   // club manager: own-club athletes only
-  if (!REGISTRY.includes(user.role)) {
+  if (!can(user, "ATHLETE_MANAGE_ALL")) {
     const allowed =
       user.role === "CLUB_MANAGER" &&
       athlete.clubMemberships.some((m) => m.clubId === user.clubId);
@@ -58,7 +57,7 @@ export default async function AthleteDocuments({
   }
 
   const storageReady = !!process.env.BLOB_READ_WRITE_TOKEN;
-  const aiReady = aiConfigured() && REGISTRY.includes(user.role);
+  const aiReady = aiConfigured() && can(user, "ATHLETE_MANAGE_ALL");
 
   const BADGE: Record<string, { cls: string; label: string }> = {
     MATCH: { cls: "bg-green-100 text-green-800", label: t("✓ ემთხვევა") },

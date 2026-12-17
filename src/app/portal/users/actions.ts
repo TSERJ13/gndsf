@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
-import { requireRole } from "@/lib/rbac";
+import { requireCap } from "@/lib/rbac";
 import type { Role } from "@prisma/client";
 
 const STAFF_ROLES: Role[] = [
@@ -21,7 +21,7 @@ async function audit(userId: string, action: string, entityId: string, detail: s
 }
 
 export async function createStaffUser(formData: FormData) {
-  const admin = await requireRole(["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"]);
+  const admin = await requireCap("USER_MANAGE");
   const name = String(formData.get("name") ?? "").trim();
   const email = String(formData.get("email") ?? "").toLowerCase().trim();
   const role = String(formData.get("role") ?? "") as Role;
@@ -53,7 +53,7 @@ export async function createStaffUser(formData: FormData) {
 }
 
 export async function toggleUserActive(formData: FormData) {
-  const admin = await requireRole(["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"]);
+  const admin = await requireCap("USER_MANAGE");
   const id = String(formData.get("id"));
   if (id === admin.id) redirect("/portal/users?error=self");
 
@@ -76,7 +76,7 @@ export async function toggleUserActive(formData: FormData) {
 }
 
 export async function resetUserPassword(formData: FormData) {
-  const admin = await requireRole(["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"]);
+  const admin = await requireCap("USER_MANAGE");
   const id = String(formData.get("id"));
   const password = String(formData.get("password") ?? "");
   if (password.length < 8) redirect(`/portal/users?tab=${String(formData.get("back") ?? "admin")}&error=shortpass`);
@@ -93,7 +93,7 @@ export async function resetUserPassword(formData: FormData) {
 // Edit an account: name + login e-mail for everyone; role / club / region for staff
 // (staff roles only; SuperAdmin keeps its role).
 export async function updateStaffUser(formData: FormData) {
-  const admin = await requireRole(["SUPER_ADMIN", "PRESIDENT", "VICE_PRESIDENT"]);
+  const admin = await requireCap("USER_MANAGE");
   const id = String(formData.get("id"));
   const back = String(formData.get("back") ?? "admin");
   const target = await db.user.findUniqueOrThrow({ where: { id } });
@@ -117,4 +117,24 @@ export async function updateStaffUser(formData: FormData) {
   await audit(admin.id, "USER_UPDATE", id, email !== target.email ? `${name}: ${target.email} → ${email}` : name ?? "");
   revalidatePath("/portal/users");
   redirect(`/portal/users?tab=${back}&ok=updated`);
+}
+
+// Main admin only: choose what a President / Vice-President / Secretary may do.
+export async function setUserPermissions(formData: FormData) {
+  const admin = await requireCap("USER_MANAGE");
+  if (admin.role !== "SUPER_ADMIN") redirect("/portal/users?error=perm");
+  const { EDITABLE_ROLES, ASSIGNABLE } = await import("@/lib/permissions");
+  const id = String(formData.get("id"));
+  const target = await db.user.findUniqueOrThrow({ where: { id } });
+  if (!EDITABLE_ROLES.includes(target.role)) redirect("/portal/users?error=perm");
+  if (formData.get("reset")) {
+    await db.user.update({ where: { id }, data: { permissions: [], permissionsCustom: false } });
+    await audit(admin.id, "USER_PERMISSIONS_RESET", id, target.email);
+  } else {
+    const caps = formData.getAll("cap").map(String).filter((c) => (ASSIGNABLE as string[]).includes(c));
+    await db.user.update({ where: { id }, data: { permissions: caps, permissionsCustom: true } });
+    await audit(admin.id, "USER_PERMISSIONS_SET", id, `${target.email}: ${caps.join(", ")}`);
+  }
+  revalidatePath("/portal");
+  redirect("/portal/users?ok=perms");
 }
