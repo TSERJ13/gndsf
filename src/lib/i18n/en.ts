@@ -1804,4 +1804,10 @@ export const EN: Record<string, string> = {
   "ყველას ნახვა": "See all",
   "წავშალო ეს დოკუმენტი? აღდგენა შეუძლებელია.": "Delete this document? This cannot be undone.",
   "წავშალო სემინარი ყველა რეგისტრაციასთან ერთად? აღდგენა შეუძლებელია.": "Delete the seminar with all registrations? This cannot be undone.",
+  "ძებნა: სახელი, ელფოსტა, GID…": "Search: name, email, GID…",
+  "ძებნა: სახელი, ელფოსტა…": "Search: name, email…",
+  "ახალი პაროლი (მინ. 8)": "New password (min. 8)",
+  "გავთიშო ეს ანგარიში? მომხმარებელი ვეღარ შევა.": "Deactivate this account? The user will no longer be able to sign in.",
+  "ჩავრთო ეს ანგარიში?": "Activate this account?",
+  "ანგარიშები ჯერ არ არის.": "No accounts yet.",
 };
