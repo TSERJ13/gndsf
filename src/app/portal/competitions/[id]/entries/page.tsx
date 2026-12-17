@@ -1,3 +1,4 @@
+import Select from "@/components/Select";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -222,10 +223,10 @@ export default async function TournamentEntries({
                     <input type="hidden" name="clubId" value={c.clubId ?? ""} />
                     <input type="hidden" name="guestClub" value={c.guestClub ?? ""} />
                     <input name="amount" type="number" min={1} required placeholder={`${t("თანხა")} (${cur})`} defaultValue={c.sum - c.received > 0 ? c.sum - c.received : undefined} className={input} />
-                    <select name="method" className={input} defaultValue="CASH">
+                    <Select name="method" className={input} defaultValue="CASH">
                       <option value="CASH">{t("ნაღდი")}</option>
                       <option value="TRANSFER">{t("გადარიცხვა")}</option>
-                    </select>
+                    </Select>
                     <input name="note" placeholder={t("შენიშვნა")} className={`${input} col-span-2 md:col-span-1`} />
                     <button className="col-span-2 rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white md:col-span-1">{t("ჩაწერა")}</button>
                   </form>
@@ -243,10 +244,10 @@ export default async function TournamentEntries({
           <input type="hidden" name="competitionId" value={comp.id} />
           <div className="md:col-span-2">
             <label className="block text-xs font-medium text-neutral-500">{t("კატეგორია *")}</label>
-            <select name="categoryId" required className={`${input} mt-1`} defaultValue="">
+            <Select name="categoryId" required className={`${input} mt-1`} defaultValue="">
               <option value="">—</option>
               {comp.categories.map((c) => <option key={c.id} value={c.id}>{c.number}. {c.name} ({yearsLabel(c.minAge, c.maxAge, year)})</option>)}
-            </select>
+            </Select>
           </div>
           <div>
             <label className="block text-xs font-medium text-neutral-500">{t("სახელი გვარი * (წყვილისთვის ორივე)")}</label>

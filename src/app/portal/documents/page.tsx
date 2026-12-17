@@ -1,3 +1,4 @@
+import Select from "@/components/Select";
 import PageTitle from "@/components/portal/PageTitle";
 import { FileText } from "lucide-react";
 import { db } from "@/lib/db";
@@ -78,12 +79,12 @@ export default async function AdminDocuments({
             </div>
             <div>
               <label className={label} htmlFor="category">{t("კატეგორია")}</label>
-              <select id="category" name="category" className={input}>
+              <Select id="category" name="category" className={input}>
                 <option value="წესდება">{t("წესდება")}</option>
                 <option value="რეგლამენტი">{t("რეგლამენტი")}</option>
                 <option value="ფორმები">{t("ფორმები")}</option>
                 <option value="სხვა">{t("სხვა")}</option>
-              </select>
+              </Select>
             </div>
             <div>
               <label className={label} htmlFor="file">{t("PDF ფაილი (მაქს. 15 MB)")}</label>

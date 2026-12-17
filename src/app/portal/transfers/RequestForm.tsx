@@ -1,4 +1,5 @@
 "use client";
+import Select from "@/components/Select";
 
 import { useState, useTransition } from "react";
 import { AlertCircle, Loader2, Search, Send } from "lucide-react";
@@ -98,12 +99,12 @@ export default function RequestForm({ clubs }: { clubs?: { id: string; name: str
           {clubs && (
             <div className="px-4 pb-3">
               <label className="mb-1 block text-[12px] font-semibold text-neutral-500">{t("რომელ კლუბში გადადის")}</label>
-              <select name="toClubId" required className="h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 text-[14px] outline-none focus:border-[#8B1E0F]">
+              <Select name="toClubId" required className="h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 text-[14px] outline-none focus:border-[#8B1E0F]">
                 <option value="">{t("— აირჩიეთ —")}</option>
                 {clubs.filter((c) => c.id !== found.club?.id).map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
-              </select>
+              </Select>
             </div>
           )}
           <div className="px-4 pb-4">

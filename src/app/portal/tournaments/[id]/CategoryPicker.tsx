@@ -1,4 +1,5 @@
 "use client";
+import Select from "@/components/Select";
 
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
@@ -88,10 +89,10 @@ export function CategoryPicker({
       {needDuo && (
         <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3">
           <label className="block text-sm font-medium text-neutral-800">{t("დუეტი: მეორე ათლეტი")}</label>
-          <select name="duoPartner" required defaultValue="" className={input}>
+          <Select name="duoPartner" required defaultValue="" className={input}>
             <option value="">{t("— აირჩიეთ —")}</option>
             {duoPartners.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-          </select>
+          </Select>
         </div>
       )}
 

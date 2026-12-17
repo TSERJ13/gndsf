@@ -1,4 +1,5 @@
 "use client";
+import Select from "@/components/Select";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -187,7 +188,7 @@ export function TopturnierImport({ eventId }: { eventId: string }) {
                       )}
                     </td>
                     <td className="px-3 py-2">
-                      <select
+                      <Select
                         value={r.entryId}
                         onChange={(e) => updateRow(i, { entryId: e.target.value })}
                         className={`${input} w-full`}
@@ -198,7 +199,7 @@ export function TopturnierImport({ eventId }: { eventId: string }) {
                             {o.label}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                       {!r.entryId && r.suggestedLabel && (
                         <span className="text-xs text-neutral-400">
                           {t("ვერ მოიძებნა დამთხვევა")} „{r.suggestedLabel}“{t("-სთან")}

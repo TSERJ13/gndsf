@@ -1,3 +1,4 @@
+import Select from "@/components/Select";
 import PageTitle from "@/components/portal/PageTitle";
 import Link from "next/link";
 import BackLink from "@/components/portal/BackLink";
@@ -173,19 +174,19 @@ export default async function AdminPartnerships({
                     <label className="text-xs uppercase tracking-wider text-neutral-500" htmlFor="clubId">
                       {t("წარმოადგენს კლუბს")}
                     </label>
-                    <select id="clubId" name="clubId" className={input}>
+                    <Select id="clubId" name="clubId" className={input}>
                       <option value="">{t("პარტნიორის კლუბი (ავტომატურად)")}</option>
                       {allClubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </select>
+                    </Select>
                   </div>
                   <div>
                     <label className="text-xs uppercase tracking-wider text-neutral-500" htmlFor="secondClubId">
                       {t("მეორე კლუბი (თუ პარტნიორები სხვადასხვა კლუბიდან არიან)")}
                     </label>
-                    <select id="secondClubId" name="secondClubId" className={input}>
+                    <Select id="secondClubId" name="secondClubId" className={input}>
                       <option value="">—</option>
                       {allClubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </select>
+                    </Select>
                   </div>
                 </>
               )}

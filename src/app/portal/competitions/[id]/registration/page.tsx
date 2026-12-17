@@ -1,3 +1,4 @@
+import Select from "@/components/Select";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -39,9 +40,9 @@ async function CategoryFields({
       </div>
       <div>
         <label className={label}>{t("ფორმატი")}</label>
-        <select name="format" defaultValue={c?.format ?? "SOLO"} className={`${input} mt-1`}>
+        <Select name="format" defaultValue={c?.format ?? "SOLO"} className={`${input} mt-1`}>
           {Object.entries(FORMAT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
+        </Select>
       </div>
       <div>
         <label className={label}>{t("ფასი")}</label>
@@ -57,11 +58,11 @@ async function CategoryFields({
       </div>
       <div className="col-span-2 md:col-span-1">
         <label className={label}>{t("ვისთვის")}</label>
-        <select name="gender" defaultValue={c?.gender ?? ""} className={`${input} mt-1`}>
+        <Select name="gender" defaultValue={c?.gender ?? ""} className={`${input} mt-1`}>
           <option value="">{t("ყველა")}</option>
           <option value="FEMALE">{t("მხოლოდ გოგონები")}</option>
           <option value="MALE">{t("მხოლოდ ბიჭები")}</option>
-        </select>
+        </Select>
       </div>
       <div className="col-span-2 md:col-span-3">
         <label className={label}>{t("ცეკვები")}</label>
@@ -69,10 +70,10 @@ async function CategoryFields({
       </div>
       <div>
         <label className={label}>{t("დღე")}</label>
-        <select name="day" defaultValue={c?.day ? dayKey(c.day) : ""} className={`${input} mt-1`}>
+        <Select name="day" defaultValue={c?.day ? dayKey(c.day) : ""} className={`${input} mt-1`}>
           <option value="">—</option>
           {days.map((d) => <option key={dayKey(d)} value={dayKey(d)}>{dayLabel(d, t.lang)}</option>)}
-        </select>
+        </Select>
       </div>
       <div>
         <label className={label}>{t("დრო")}</label>
@@ -143,11 +144,11 @@ export default async function TournamentRegistration({
           </div>
           <div>
             <label className={label}>{t("ვალუტა")}</label>
-            <select name="currency" defaultValue={comp.currency} className={`${input} mt-1`}>
+            <Select name="currency" defaultValue={comp.currency} className={`${input} mt-1`}>
               <option value="GEL">{t("₾ ლარი")}</option>
               <option value="EUR">{t("€ ევრო")}</option>
               <option value="USD">{t("$ დოლარი")}</option>
-            </select>
+            </Select>
           </div>
           <div className="md:col-span-3 grid gap-3 md:grid-cols-2">
             <div>
@@ -162,10 +163,10 @@ export default async function TournamentRegistration({
           {access === "manage" && (
             <div className="md:col-span-3">
               <label className={label}>{t("ორგანიზატორი (ხედავს და მართავს მხოლოდ ამ ტურნირს)")}</label>
-              <select name="organizerId" defaultValue={comp.organizerId ?? ""} className={`${input} mt-1`}>
+              <Select name="organizerId" defaultValue={comp.organizerId ?? ""} className={`${input} mt-1`}>
                 <option value="">{t("— არ არის მიბმული —")}</option>
                 {organizers.map((o) => <option key={o.id} value={o.id}>{o.name}{o.email ? ` · ${o.email}` : ""}</option>)}
-              </select>
+              </Select>
               <p className="mt-1 text-[11px] text-neutral-400">{t("ანგარიში ჯერ შექმენით: მომხმარებლები → ახალი → როლი „ორგანიზატორი“. ერთი ორგანიზატორი შეიძლება რამდენიმე ტურნირს და სემინარს მართავდეს.")}</p>
             </div>
           )}

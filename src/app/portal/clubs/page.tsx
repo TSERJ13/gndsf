@@ -1,3 +1,4 @@
+import Select from "@/components/Select";
 import PageTitle from "@/components/portal/PageTitle";
 import { ArrowLeftRight, Building2, ChevronDown, ChevronRight, ListPlus, MapPin, Plus, UserCog, Users } from "lucide-react";
 import Link from "next/link";
@@ -180,21 +181,21 @@ export default async function AdminClubs({
             <div className="mt-4 space-y-3">
               <div>
                 <label className={label} htmlFor="t-athlete">{t("სპორტსმენი")}</label>
-                <select id="t-athlete" name="athleteId" required className={input}>
+                <Select id="t-athlete" name="athleteId" required className={input}>
                   {athletes.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.firstName} {a.lastName} ({clubDisplay(a.clubMemberships[0]?.club) ?? t("უკლუბო")})
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div>
                 <label className={label} htmlFor="t-club">{t("ახალი კლუბი")}</label>
-                <select id="t-club" name="clubId" required className={input}>
+                <Select id="t-club" name="clubId" required className={input}>
                   {clubs.filter((c) => c.isActive).map((c) => (
                     <option key={c.id} value={c.id}>{clubDisplay(c)}</option>
                   ))}
-                </select>
+                </Select>
               </div>
               <button className="w-full rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
                 {t("ტრანსფერი")}

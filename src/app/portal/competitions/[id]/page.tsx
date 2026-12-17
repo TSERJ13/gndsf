@@ -1,3 +1,4 @@
+import Select from "@/components/Select";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -142,11 +143,11 @@ export default async function CompetitionAdmin({
                 <input name="endDate" type="date" defaultValue={comp.endDate?.toISOString().slice(0, 10) ?? ""} className={`${input} mt-1 w-full`} />
               </label>
               <label className="block text-xs uppercase tracking-wider text-neutral-500">{t("ტიპი")}
-                <select name="type" defaultValue={comp.type} className={`${input} mt-1 w-full normal-case tracking-normal`}>
+                <Select name="type" defaultValue={comp.type} className={`${input} mt-1 w-full normal-case tracking-normal`}>
                   <option value="NATIONAL">{t("ეროვნული (×1.0)")}</option>
                   <option value="REGIONAL">{t("რეგიონული (×0.8)")}</option>
                   <option value="INTERNATIONAL">{t("საერთაშორისო (×1.5)")}</option>
-                </select>
+                </Select>
               </label>
               <div className="flex items-end">
                 <button className="h-[38px] w-full rounded-xl bg-[#8B1E0F] px-5 text-sm font-semibold text-white hover:bg-[#741909]">{t("შენახვა")}</button>
@@ -195,26 +196,26 @@ export default async function CompetitionAdmin({
           <input type="hidden" name="competitionId" value={comp.id} />
           <div>
             <label className="block text-xs uppercase tracking-wider text-neutral-500">{t("კატეგორია")}</label>
-            <select name="ageCategory" className={`${input} mt-1`}>
+            <Select name="ageCategory" className={`${input} mt-1`}>
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>{t(CATEGORY_LABELS[c])}</option>
               ))}
-            </select>
+            </Select>
           </div>
           <div>
             <label className="block text-xs uppercase tracking-wider text-neutral-500">{t("პროგრამა")}</label>
-            <select name="discipline" className={`${input} mt-1`}>
+            <Select name="discipline" className={`${input} mt-1`}>
               <option value="LATIN">{t("ლათინური")}</option>
               <option value="STANDARD">{t("სტანდარტი")}</option>
               <option value="TEN_DANCE">{t("10 ცეკვა (Adult წყვილები)")}</option>
-            </select>
+            </Select>
           </div>
           <div>
             <label className="block text-xs uppercase tracking-wider text-neutral-500">{t("ფორმატი")}</label>
-            <select name="format" className={`${input} mt-1`}>
+            <Select name="format" className={`${input} mt-1`}>
               <option value="COUPLE">{t("წყვილები")}</option>
               <option value="SOLO">{t("სოლო")}</option>
-            </select>
+            </Select>
           </div>
           <label className="flex items-center gap-2 pb-2 text-sm text-neutral-700">
             <input type="checkbox" name="sixDance" />
@@ -241,7 +242,7 @@ export default async function CompetitionAdmin({
                 <div className="flex items-center gap-2">
                 <form action={addEntry} className="flex items-center gap-2">
                   <input type="hidden" name="eventId" value={ev.id} />
-                  <select name="participant" className={input}>
+                  <Select name="participant" className={input}>
                     {ev.format === "COUPLE"
                       ? couples.map((p) => (
                           <option key={p.id} value={`P:${p.id}`}>
@@ -253,7 +254,7 @@ export default async function CompetitionAdmin({
                             {a.firstName} {a.lastName} ({a.gid})
                           </option>
                         ))}
-                  </select>
+                  </Select>
                   <button className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-50">
                     {t("რეგისტრაცია")}
                   </button>
