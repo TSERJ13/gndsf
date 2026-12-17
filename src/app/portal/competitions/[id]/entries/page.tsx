@@ -6,6 +6,7 @@ import { collectedOf, currencySign, entryName, yearsLabel } from "@/lib/tourname
 import { Banknote, FileSpreadsheet, FileText, Hash, Trash2 } from "lucide-react";
 import { addGuestEntry, addPayment, adminDeleteEntry, assignStartNumbers, deletePayment } from "./actions";
 import { getT } from "@/lib/i18n/server";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const dynamic = "force-dynamic";
 
@@ -49,7 +50,7 @@ export default async function TournamentEntries({
   const fmtDay = (d: Date) => new Intl.DateTimeFormat((t.lang === "en" ? "en-GB" : "ka-GE"), { day: "numeric", month: "short", timeZone: "Asia/Tbilisi" }).format(d);
 
   const clubKey = (r: Reg) => (r.clubId ? `c:${r.clubId}` : `g:${r.guestClub ?? ""}`);
-  const clubName = (r: Reg) => r.club?.name ?? (r.guestClub ? `${r.guestClub} (${t("სტუმარი")})` : t("სტუმრები"));
+  const clubName = (r: Reg) => clubDisplay(r.club) ?? (r.guestClub ? `${r.guestClub} (${t("სტუმარი")})` : t("სტუმრები"));
   const clubs = [...new Map(regs.map((r) => [clubKey(r), r])).values()]
     .map((first) => {
       const list = regs.filter((r) => clubKey(r) === clubKey(first));

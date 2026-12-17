@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { AlertCircle, Loader2, Search, Send } from "lucide-react";
 import { lookupAthlete, requestTransfer } from "./actions";
 import { useT } from "@/lib/i18n/client";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 type Found = Extract<Awaited<ReturnType<typeof lookupAthlete>>, { ok: true }>["athlete"];
 
@@ -90,7 +91,7 @@ export default function RequestForm({ clubs }: { clubs?: { id: string; name: str
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[15px] font-bold text-neutral-900">{found.name}</span>
               <span className="block truncate text-[12px] text-neutral-500">
-                {found.gid} · {found.birthYear} · {found.club ? found.club.name : t("უკლუბო")}
+                {found.gid} · {found.birthYear} · {found.club ? clubDisplay(found.club) : t("უკლუბო")}
               </span>
             </span>
           </div>

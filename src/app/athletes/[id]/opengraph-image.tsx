@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { db } from "@/lib/db";
 import { CATEGORY_LABELS, categoryFor } from "@/lib/labels";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const alt = "GNDSF სპორტსმენის პროფილი";
 export const size = { width: 1200, height: 630 };
@@ -27,7 +28,7 @@ export default async function OgImage({ params }: { params: Promise<{ id: string
   const name = athlete ? `${athlete.firstName} ${athlete.lastName}` : "სპორტსმენი";
   const gid = athlete?.gid ?? "";
   const cat = athlete ? CATEGORY_LABELS[categoryFor(athlete.birthDate)] : "";
-  const club = athlete?.clubMemberships[0]?.club.name ?? "";
+  const club = clubDisplay(athlete?.clubMemberships[0]?.club) ?? "";
   const points = athlete?.rankingPoints.reduce((s, p) => s + p.points, 0) ?? 0;
   const logoSrc = `data:image/png;base64,${logo.toString("base64")}`;
 

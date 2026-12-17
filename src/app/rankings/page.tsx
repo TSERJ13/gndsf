@@ -24,14 +24,14 @@ async function load(): Promise<RankRow[]> {
     where: { computedAt: { gte: seasonStart() } },
     orderBy: [{ position: "asc" }],
     include: {
-      athlete: { select: { ...person, clubMemberships: { where: { endDate: null }, select: { club: { select: { name: true } } } } } },
+      athlete: { select: { ...person, clubMemberships: { where: { endDate: null }, select: { club: { select: { name: true, nameEn: true, nameLang: true } } } } } },
       partnership: {
         select: {
           photoUrl: true,
           leader: { select: person },
           follower: { select: person },
-          club: { select: { name: true } },
-          secondClub: { select: { name: true } },
+          club: { select: { name: true, nameEn: true, nameLang: true } },
+          secondClub: { select: { name: true, nameEn: true, nameLang: true } },
         },
       },
     },

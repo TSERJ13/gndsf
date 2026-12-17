@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/rbac";
 import { upcomingTransitions, transitionsEmailText } from "@/lib/transitions";
 import { mailConfigured, sendLeadershipNotice } from "@/lib/mail";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 // Trainer (club manager) → president / vice-president / general secretary:
 // "these athletes of my club change age category on 1 January".
@@ -22,8 +23,8 @@ export async function notifyTransitions() {
   try {
     await sendLeadershipNotice({
       senderName: user.name ?? user.email ?? "კლუბის მენეჯერი",
-      subject: `კატეგორიის ცვლილება ${year} — ${club?.name ?? "კლუბი"} (${list.length} სპორტსმენი)`,
-      text: transitionsEmailText(list, club?.name ?? null),
+      subject: `კატეგორიის ცვლილება ${year} — ${clubDisplay(club) ?? "კლუბი"} (${list.length} სპორტსმენი)`,
+      text: transitionsEmailText(list, clubDisplay(club) ?? null),
     });
   } catch (e) {
     console.error("transition notice failed:", e);

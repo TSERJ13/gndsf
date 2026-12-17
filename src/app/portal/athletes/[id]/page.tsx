@@ -8,6 +8,7 @@ import DeleteAthleteButton from "./DeleteAthleteButton";
 import RegistrationPanel from "./RegistrationPanel";
 import { COUNTRY_KA } from "@/lib/countries";
 import { getT } from "@/lib/i18n/server";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -90,7 +91,7 @@ export default async function AthleteProfile({
                 <div className="truncate text-[14px] text-neutral-500">{[athlete.firstNameEn, athlete.lastNameEn].filter(Boolean).join(" ") || "—"}</div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <span className="rounded-full bg-[#8B1E0F]/10 px-2.5 py-0.5 text-[12px] font-bold text-[#8B1E0F]">{t(CATEGORY_LABELS[categoryFor(athlete.birthDate)])}</span>
-                  <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[12px] font-medium text-neutral-600">{athlete.clubMemberships[0]?.club.name ?? "—"}</span>
+                  <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[12px] font-medium text-neutral-600">{clubDisplay(athlete.clubMemberships[0]?.club) ?? "—"}</span>
                 </div>
               </div>
             </div>

@@ -9,6 +9,7 @@ import { deleteAthleteDoc, verifyAthleteDoc } from "./actions";
 import { aiConfigured } from "@/lib/docai";
 import DocUploader from "./DocUploader";
 import { getT } from "@/lib/i18n/server";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -80,7 +81,7 @@ export default async function AthleteDocuments({
         <div className="min-w-0">
           <h1 className="text-[22px] font-bold leading-tight text-neutral-900">{t("დოკუმენტები")}</h1>
           <p className="truncate text-[13px] text-neutral-500">
-            {athlete.firstName} {athlete.lastName} · {athlete.gid} · {t(CATEGORY_LABELS[categoryFor(athlete.birthDate)])} · {athlete.clubMemberships[0]?.club.name ?? t("უკლუბო")}
+            {athlete.firstName} {athlete.lastName} · {athlete.gid} · {t(CATEGORY_LABELS[categoryFor(athlete.birthDate)])} · {clubDisplay(athlete.clubMemberships[0]?.club) ?? t("უკლუბო")}
           </p>
         </div>
       </div>

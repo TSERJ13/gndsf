@@ -14,6 +14,7 @@ import { AGE_BUCKETS, ageBucket, currencySign, entryName, registrationIsOpen, ye
 import { auth } from "@/auth";
 import { RESULT_ADMINS } from "@/lib/rbac";
 import { getT } from "@/lib/i18n/server";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const dynamic = "force-dynamic";
 
@@ -373,7 +374,7 @@ export default async function CompetitionPage(props: {
                               ) : null}
                             </td>
                             <td className="px-4 py-4 text-gray-600">
-                              {e.club?.name || "Georgia"}
+                              {clubDisplay(e.club) || "Georgia"}
                             </td>
                             <td className="px-4 py-4 text-gray-800 text-center">
                               {e.startNumber || "—"}

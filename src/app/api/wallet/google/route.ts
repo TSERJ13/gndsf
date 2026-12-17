@@ -3,6 +3,7 @@ import { SignJWT, importPKCS8 } from "jose";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { CATEGORY_LABELS, categoryFor } from "@/lib/labels";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 // Google Wallet "Save" link for the athlete's own card (generic pass).
 // Requires (Vercel env): GOOGLE_WALLET_ISSUER_ID, GOOGLE_WALLET_SA_EMAIL,
@@ -42,7 +43,7 @@ export async function GET() {
     barcode: { type: "QR_CODE", value: `https://gndsf.ge/verify/${a.gid}`, alternateText: a.gid },
     textModulesData: [
       { id: "category", header: "კატეგორია", body: CATEGORY_LABELS[categoryFor(a.birthDate)] },
-      { id: "club", header: "კლუბი", body: a.clubMemberships[0]?.club.name ?? "—" },
+      { id: "club", header: "კლუბი", body: clubDisplay(a.clubMemberships[0]?.club) ?? "—" },
       { id: "season", header: "ლიცენზია", body: `${new Date().getFullYear()} სეზონი` },
     ],
   };

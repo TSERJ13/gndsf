@@ -6,6 +6,7 @@ import { loadMe } from "@/lib/athleteApp";
 import { code128Svg } from "@/lib/code128";
 import { Band } from "../Hero";
 import KeepAwake from "./KeepAwake";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -59,7 +60,7 @@ export default async function AthleteCard() {
           <div className="px-5 pt-3">
             <div className={row}><span className="text-neutral-500">{t("დაბადების თარიღი")}</span><span>{fmtDateBase(athlete.birthDate, t.lang)}</span></div>
             <div className={row}><span className="text-neutral-500">{t("ასაკობრივი კატეგორია")}</span><span>{CATEGORY_LABELS[categoryFor(athlete.birthDate)]}</span></div>
-            <div className={row}><span className="text-neutral-500">{t("კლუბი")}</span><span className="text-right">{club?.name ?? "—"}</span></div>
+            <div className={row}><span className="text-neutral-500">{t("კლუბი")}</span><span className="text-right">{clubDisplay(club) ?? "—"}</span></div>
             <div className="flex justify-between gap-4 py-2 text-[13px]"><span className="text-neutral-500">{t("ლიცენზია")}</span><span>{new Date().getFullYear()} {t("სეზონი")}</span></div>
           </div>
 

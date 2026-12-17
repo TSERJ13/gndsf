@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/rbac";
 import { createStaffUser, toggleUserActive, resetUserPassword } from "./actions";
 import { getT } from "@/lib/i18n/server";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -79,7 +80,7 @@ export default async function AdminUsers({
   // Group club managers by club
   const clubManagersByClub: Record<string, typeof clubManagerUsers> = {};
   for (const u of clubManagerUsers) {
-    const clubName = u.club?.name || t("დაუმოწმებელი სტუდია");
+    const clubName = clubDisplay(u.club) || t("დაუმოწმებელი სტუდია");
     if (!clubManagersByClub[clubName]) clubManagersByClub[clubName] = [];
     clubManagersByClub[clubName].push(u);
   }
@@ -87,7 +88,7 @@ export default async function AdminUsers({
   // Group athletes by club
   const athletesByClub: Record<string, typeof athleteUsers> = {};
   for (const u of athleteUsers) {
-    const activeClubName = u.athlete?.clubMemberships?.[0]?.club?.name || t("უატრიბუტო / კლუბის გარეშე");
+    const activeClubName = clubDisplay(u.athlete?.clubMemberships?.[0]?.club) || t("უატრიბუტო / კლუბის გარეშე");
     if (!athletesByClub[activeClubName]) athletesByClub[activeClubName] = [];
     athletesByClub[activeClubName].push(u);
   }

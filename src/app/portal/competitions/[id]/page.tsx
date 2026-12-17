@@ -12,6 +12,7 @@ import {
 import { addEvent, addEntry, commitResults, publishCompetition } from "./actions";
 import { TopturnierImport } from "./TopturnierImport";
 import { getT } from "@/lib/i18n/server";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const dynamic = "force-dynamic";
 
@@ -211,7 +212,7 @@ export default async function CompetitionAdmin({
                         <td className="px-4 py-2.5 text-neutral-600">
                           {t(CATEGORY_LABELS[e.ageCategorySnapshot])}
                         </td>
-                        <td className="px-4 py-2.5 text-neutral-600">{e.club?.name ?? "—"}</td>
+                        <td className="px-4 py-2.5 text-neutral-600">{clubDisplay(e.club) ?? "—"}</td>
                         <td className="px-4 py-2.5 text-right">
                           {canManage ? (
                             <input

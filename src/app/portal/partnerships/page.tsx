@@ -10,6 +10,7 @@ import { CouplePhoto } from "@/components/Photo";
 import PhotoInput from "@/components/PhotoInput";
 import SearchableAthleteSelect from "./SearchableAthleteSelect";
 import { getT } from "@/lib/i18n/server";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -201,7 +202,7 @@ export default async function AdminPartnerships({
                   <span className="min-w-0 flex-1">
                     <span className="block text-[15px] font-bold leading-snug text-neutral-900">{names(p)}</span>
                     <span className="block truncate text-[12.5px] text-neutral-500">
-                      {[p.club?.name, p.secondClub?.name].filter(Boolean).join(" · ") || "—"} · {fmtDate(p.startDate, t.lang)}{t("-დან")}
+                      {[clubDisplay(p.club), clubDisplay(p.secondClub)].filter(Boolean).join(" · ") || "—"} · {fmtDate(p.startDate, t.lang)}{t("-დან")}
                     </span>
                   </span>
                   {canManageCouples && <ChevronDown size={18} className="shrink-0 text-neutral-400 transition-transform group-open:rotate-180" />}

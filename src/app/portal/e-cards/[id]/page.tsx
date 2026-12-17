@@ -6,6 +6,7 @@ import { ArrowLeft, Image as ImageIcon } from "lucide-react";
 import ActionButtons from "./ActionButtons";
 import { resolveStoredFile, type ResolvedDoc } from "@/lib/storage";
 import { getT } from "@/lib/i18n/server";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 async function FilePreview({ file, alt }: { file: ResolvedDoc; alt: string }) {
   const t = await getT();
@@ -69,7 +70,7 @@ export default async function ECardDetailPage({ params }: { params: Promise<{ id
     [t("პირადი ნომერი"), reg.personalNumber],
     [t("ელფოსტა"), reg.email],
     [t("ტელეფონი"), reg.phone || "—"],
-    [t("კლუბი"), reg.club?.name || "—"],
+    [t("კლუბი"), clubDisplay(reg.club) || "—"],
     ...(reg.isParentConsentRequired ? ([[t("მშობელი"), reg.parentName || "—"]] as [string, string][]) : []),
   ];
   const fileCard = "rounded-xl border border-neutral-200 bg-neutral-50 p-3";

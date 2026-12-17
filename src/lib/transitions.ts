@@ -4,6 +4,7 @@
 import { db } from "@/lib/db";
 import { categoryForYear, CATEGORY_LABELS } from "@/lib/labels";
 import type { AgeCategory } from "@prisma/client";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export type Transition = {
   athleteId: string;
@@ -42,7 +43,7 @@ export async function upcomingTransitions(clubId: string | null): Promise<Transi
         gid: a.gid,
         name: `${a.firstName} ${a.lastName}`,
         photoUrl: a.photoUrl,
-        clubName: a.clubMemberships[0]?.club.name ?? null,
+        clubName: clubDisplay(a.clubMemberships[0]?.club) ?? null,
         from,
         to,
         effectiveYear: year + 1,

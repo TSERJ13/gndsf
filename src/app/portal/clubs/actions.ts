@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireRole, REGISTRY_ADMINS } from "@/lib/rbac";
 import { inviteClubManager, parseBulk, EMAIL_RE } from "@/lib/clubAccounts";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 async function audit(userId: string, action: string, entityId: string, detail: string) {
   await db.auditLog.create({ data: { userId, action, entity: "Club", entityId, detail } });
@@ -158,7 +159,7 @@ export async function transferAthlete(formData: FormData) {
         action: "ATHLETE_TRANSFER",
         entity: "Athlete",
         entityId: athleteId,
-        detail: `${athlete.gid}: ${current?.club.name ?? "—"} → ${newClub.name}`,
+        detail: `${athlete.gid}: ${clubDisplay(current?.club) ?? "—"} → ${clubDisplay(newClub)}`,
       },
     });
   });

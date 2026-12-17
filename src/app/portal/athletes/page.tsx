@@ -8,6 +8,7 @@ import FilterBar, { type Filters } from "./FilterBar";
 import BackLink from "@/components/portal/BackLink";
 import { Plus } from "lucide-react";
 import { getT } from "@/lib/i18n/server";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -98,7 +99,7 @@ export default async function AdminAthletes({
     if (f.pair === "solo" && inCouple) return false;
     if (f.docs && docState(a) !== f.docs) return false;
     if (ql) {
-      const hay = `${a.firstName} ${a.lastName} ${a.firstNameEn ?? ""} ${a.lastNameEn ?? ""} ${a.gid} ${a.personalNumber ?? ""} ${club?.name ?? ""} ${club?.city ?? ""}`.toLowerCase();
+      const hay = `${a.firstName} ${a.lastName} ${a.firstNameEn ?? ""} ${a.lastNameEn ?? ""} ${a.gid} ${a.personalNumber ?? ""} ${clubDisplay(club) ?? ""} ${club?.city ?? ""}`.toLowerCase();
       if (!hay.includes(ql)) return false;
     }
     return true;
@@ -176,7 +177,7 @@ export default async function AdminAthletes({
             <div className="min-w-0 flex-1">
               <div className="truncate text-[15px] font-bold text-neutral-900">{a.firstName} {a.lastName}</div>
               <div className="truncate text-[13px] text-neutral-500">
-                {t(CATEGORY_LABELS[categoryFor(a.birthDate)])} · {scope ? a.gid : `${a.clubMemberships[0]?.club.name ?? "—"}${a.clubMemberships[0]?.club.city ? `, ${a.clubMemberships[0].club.city}` : ""}`}
+                {t(CATEGORY_LABELS[categoryFor(a.birthDate)])} · {scope ? a.gid : `${clubDisplay(a.clubMemberships[0]?.club) ?? "—"}${a.clubMemberships[0]?.club.city ? `, ${a.clubMemberships[0].club.city}` : ""}`}
               </div>
             </div>
             <div className="hidden shrink-0 flex-wrap justify-end gap-1.5 md:flex">

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { CATEGORY_LABELS, categoryFor, fmtDate as fmtDateBase } from "@/lib/labels";
 import { getT } from "@/lib/i18n/server";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -80,7 +81,7 @@ export default async function VerifyPage({
             <div className="tnum text-sm text-wine">{athlete.gid}</div>
             <div className="mt-0.5 text-sm text-smoke">
               {CATEGORY_LABELS[categoryFor(athlete.birthDate)]}
-              {club && <> · {club.name}</>}
+              {club && <> · {clubDisplay(club)}</>}
             </div>
           </div>
         </div>

@@ -5,6 +5,7 @@ import { requireRole } from "@/lib/rbac";
 import { resolveStoredFile } from "@/lib/storage";
 import ECardList, { type ECardRow } from "./ECardList";
 import { getT } from "@/lib/i18n/server";
+import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -59,7 +60,7 @@ export default async function ECardsAdminPage({
         email: r.email,
         personalNumber: r.personalNumber,
         minor: r.isParentConsentRequired,
-        club: r.club?.name ?? null,
+        club: clubDisplay(r.club) ?? null,
         createdAt: r.createdAt.toISOString(),
         photoUrl: photo && !photo.isPdf ? photo.url : null,
         gid: a?.gid ?? null,
