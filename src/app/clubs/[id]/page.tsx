@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, Mail, MapPin, Medal, Phone, TrendingUp, Trophy, Users } from "lucide-react";
+import { ChevronRight, Mail, MapPin, Phone, TrendingUp, Trophy, Users } from "lucide-react";
+import MedalIcon from "@/components/MedalIcon";
 import { db } from "@/lib/db";
 import { getLang, getT } from "@/lib/i18n/server";
 import { clubName } from "@/lib/clubName";
-import { CATEGORY_LABELS, DISCIPLINE_LABELS, categoryFor } from "@/lib/labels";
+import { CATEGORY_LABELS, DISCIPLINE_LABELS } from "@/lib/labels";
 import { cityEn, englishName } from "@/lib/translit";
 
 export const dynamic = "force-dynamic";
@@ -96,13 +97,33 @@ export default async function ClubPage({ params }: { params: Promise<{ id: strin
   for (const p of all) if (p.place <= 3) medals[p.place]++;
   const finals = all.filter((p) => p.place <= 6).length;
   const comps = new Set(all.map((p) => p.compId)).size;
-  const podiums = all.filter((p) => p.place <= 3).sort((a, b) => b.date.getTime() - a.date.getTime() || a.place - b.place).slice(0, 12);
+  const byComp = new Map<string, { compId: string; comp: string; date: Date; m: Record<number, number>; finals: number }>();
+  for (const p of all) {
+    const g = byComp.get(p.compId) ?? { compId: p.compId, comp: p.comp, date: p.date, m: { 1: 0, 2: 0, 3: 0 }, finals: 0 };
+    if (p.place <= 3) g.m[p.place]++;
+    if (p.place <= 6) g.finals++;
+    if (p.date < g.date) g.date = p.date;
+    byComp.set(p.compId, g);
+  }
+  const achievements = [...byComp.values()].filter((g) => g.finals > 0).sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, 10);
+  const totalMedals = medals[1] + medals[2] + medals[3];
+  // Who earned what for the studio: per athlete / couple.
+  const byWho = new Map<string, { names: string; m: Record<number, number>; finals: number; best: Podium }>();
+  for (const p of all) {
+    if (!p.names || p.place > 6) continue;
+    const g = byWho.get(p.names) ?? { names: p.names, m: { 1: 0, 2: 0, 3: 0 }, finals: 0, best: p };
+    if (p.place <= 3) g.m[p.place]++;
+    g.finals++;
+    if (p.place < g.best.place || (p.place === g.best.place && p.date > g.best.date)) g.best = p;
+    byWho.set(p.names, g);
+  }
+  const people = [...byWho.values()].sort((a, b) => b.m[1] - a.m[1] || b.m[2] - a.m[2] || b.m[3] - a.m[3] || b.finals - a.finals);
 
   const name = clubName(club);
   const other = club.nameEn ? (name === club.nameEn ? club.name : club.nameEn) : null;
   const city = en ? cityEn(club.city) : club.city;
-  const fmt = (d: Date) => new Intl.DateTimeFormat(en ? "en-GB" : "ka-GE", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(d);
-  const medalColor = (p: number) => (p === 1 ? "bg-[#E8B931] text-[#5a4100]" : p === 2 ? "bg-[#C9CDD2] text-[#3c4046]" : "bg-[#D08A4F] text-[#4a2608]");
+  const MON = [t("იან"), t("თებ"), t("მარ"), t("აპრ"), t("მაი"), t("ივნ"), t("ივლ"), t("აგვ"), t("სექ"), t("ოქტ"), t("ნოე"), t("დეკ")];
+  const mon = (d: Date) => MON[d.getUTCMonth()];
   const card = "overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm";
   const head = (Icon: typeof Trophy, title: string, extra?: React.ReactNode) => (
     <div className="flex items-center gap-3 px-5 py-4">
@@ -137,20 +158,22 @@ export default async function ClubPage({ params }: { params: Promise<{ id: strin
             </div>
           </div>
 
-          <div className="mt-7 grid grid-cols-3 gap-2 sm:grid-cols-6">
-            {[
-              [medals[1], t("ოქრო"), "#E8B931"],
-              [medals[2], t("ვერცხლი"), "#C9CDD2"],
-              [medals[3], t("ბრინჯაო"), "#D08A4F"],
-              [finals, t("ფინალი"), ""],
-              [comps, t("შეჯიბრება"), ""],
-              [couples.length, t("წყვილი"), ""],
-            ].map(([v, l, e]) => (
-              <div key={String(l)} className="rounded-2xl bg-white/10 px-2 py-3 text-center backdrop-blur-sm">
-                <div className="flex items-center justify-center gap-1.5 text-[24px] font-black leading-none tabular-nums">{e ? <span className="h-3 w-3 rounded-full ring-2 ring-white/30" style={{ background: String(e) }} /> : null}{v}</div>
-                <div className="mt-1.5 text-[11.5px] text-white/70">{l}</div>
+          <div className="mt-7 grid grid-cols-3 gap-2 sm:gap-3">
+            {([1, 2, 3] as const).map((pl) => (
+              <div key={pl} className="flex flex-col items-center rounded-2xl bg-white/[0.08] px-2 pb-3 pt-3.5 ring-1 ring-inset ring-white/10 sm:flex-row sm:justify-center sm:gap-3 sm:py-4">
+                <MedalIcon place={pl} size={34} />
+                <div className="mt-1.5 text-center sm:mt-0 sm:text-left">
+                  <div className="text-[28px] font-black leading-none tabular-nums">{medals[pl]}</div>
+                  <div className="mt-1 text-[11.5px] text-white/70">{pl === 1 ? t("ოქრო") : pl === 2 ? t("ვერცხლი") : t("ბრინჯაო")}</div>
+                </div>
               </div>
             ))}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-[13px] text-white/75 sm:justify-start">
+            <span><b className="text-white">{totalMedals}</b> {t("მედალი")}</span>
+            <span><b className="text-white">{finals}</b> {t("ფინალი")}</span>
+            <span><b className="text-white">{comps}</b> {t("შეჯიბრება")}</span>
+            <span><b className="text-white">{couples.length}</b> {t("წყვილი")}</span>
           </div>
         </div>
       </section>
@@ -158,41 +181,74 @@ export default async function ClubPage({ params }: { params: Promise<{ id: strin
       <div className="mx-auto mt-6 grid max-w-[1100px] items-start gap-5 px-4 md:px-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-5">
           <section className={card}>
-            {head(Medal, t("მიღწევები"))}
-            {podiums.length === 0 ? (
+            {head(Trophy, t("მიღწევები"))}
+            {achievements.length === 0 ? (
               <p className="border-t border-neutral-100 px-5 py-8 text-center text-[13.5px] text-neutral-400">{t("პრიზიორი ადგილები ჯერ არ არის.")}</p>
             ) : (
-              podiums.map((p) => (
-                <Link key={p.key} href={`/competitions/${p.compId}`} className="flex items-center gap-3 border-t border-neutral-100 px-5 py-3 transition-colors hover:bg-neutral-50">
-                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[15px] font-black ${medalColor(p.place)}`}>{p.place}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14.5px] font-semibold text-neutral-900">{p.names}</span>
-                    <span className="block truncate text-[12px] text-neutral-500">{p.label} · {p.comp} · {fmt(p.date)}</span>
+              achievements.map((g) => (
+                <Link key={g.compId} href={`/competitions/${g.compId}`} className="flex items-center gap-3 border-t border-neutral-100 px-5 py-3.5 transition-colors hover:bg-neutral-50">
+                  <span className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-[#8B1E0F]/[0.08] text-[#8B1E0F]">
+                    <span className="text-[16px] font-black leading-none tabular-nums">{g.date.getUTCDate()}</span>
+                    <span className="mt-0.5 text-[9.5px] font-bold uppercase leading-none">{mon(g.date)}</span>
                   </span>
-                  <ChevronRight size={16} className="shrink-0 text-neutral-300" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14.5px] font-semibold text-neutral-900">{g.comp}</span>
+                    <span className="block text-[12px] text-neutral-500">{g.date.getUTCFullYear()} · {g.finals} {t("ფინალი")}</span>
+                  </span>
+                  <span className="flex shrink-0 items-end gap-2">
+                    {([1, 2, 3] as const).filter((pl) => g.m[pl] > 0).map((pl) => (
+                      <span key={pl} className="flex items-center gap-0.5">
+                        <MedalIcon place={pl} size={20} />
+                        <span className="text-[13px] font-bold tabular-nums text-neutral-700">{g.m[pl]}</span>
+                      </span>
+                    ))}
+                  </span>
                 </Link>
               ))
             )}
           </section>
+
+          {people.length > 0 && (
+            <section className={card}>
+              {head(Users, t("სპორტსმენების მიღწევები"))}
+              {people.map((g, i) => (
+                <div key={g.names} className="flex items-center gap-3 border-t border-neutral-100 px-5 py-3">
+                  <span className={`w-5 shrink-0 text-center text-[13px] font-bold tabular-nums ${i < 3 ? "text-[#8B1E0F]" : "text-neutral-400"}`}>{i + 1}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14px] font-semibold text-neutral-900">{g.names}</span>
+                    <span className="block truncate text-[11.5px] text-neutral-500">
+                      {en ? `Best: place ${g.best.place}` : `${t("საუკეთესო")}: ${g.best.place} ${t("ადგილი")}`} · {g.best.label}
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 items-end gap-2">
+                    {([1, 2, 3] as const).filter((pl) => g.m[pl] > 0).map((pl) => (
+                      <span key={pl} className="flex items-center gap-0.5">
+                        <MedalIcon place={pl} size={18} />
+                        <span className="text-[13px] font-bold tabular-nums text-neutral-700">{g.m[pl]}</span>
+                      </span>
+                    ))}
+                    {g.m[1] + g.m[2] + g.m[3] === 0 && <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-500">{g.finals} {t("ფინალი")}</span>}
+                  </span>
+                </div>
+              ))}
+            </section>
+          )}
 
           <section className={card}>
             {head(Users, t("სპორტსმენები"), <span className="text-[13px] font-semibold text-neutral-400">{athletes.length}</span>)}
             {athletes.length === 0 ? (
               <p className="border-t border-neutral-100 px-5 py-8 text-center text-[13.5px] text-neutral-400">{t("სპორტსმენები ჯერ არ არის.")}</p>
             ) : (
-              <div className="grid grid-cols-2 gap-px border-t border-neutral-100 bg-neutral-100 sm:grid-cols-3">
+              <div className="grid grid-cols-4 gap-x-2 gap-y-4 border-t border-neutral-100 px-4 py-4 sm:grid-cols-6">
                 {athletes.map((a) => (
-                  <Link key={a.id} href={`/athletes/${a.id}`} className="flex items-center gap-2.5 bg-white px-3.5 py-3 transition-colors hover:bg-neutral-50">
+                  <Link key={a.id} href={`/athletes/${a.id}`} title={pname(a)} className="group flex min-w-0 flex-col items-center gap-1.5 text-center">
                     {a.photoUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={a.photoUrl} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                      <img src={a.photoUrl} alt="" loading="lazy" className="h-12 w-12 rounded-full object-cover ring-2 ring-white transition group-hover:ring-[#8B1E0F]/30" />
                     ) : (
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-[12px] font-bold text-neutral-500">{a.firstName[0]}{a.lastName[0]}</span>
+                      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100 text-[13px] font-bold text-neutral-500 transition group-hover:bg-[#8B1E0F]/10">{a.firstName[0]}{a.lastName[0]}</span>
                     )}
-                    <span className="min-w-0">
-                      <span className="block truncate text-[13.5px] font-semibold text-neutral-900">{pname(a)}</span>
-                      <span className="block truncate text-[11.5px] text-neutral-500">{CATEGORY_LABELS[categoryFor(a.birthDate)]}</span>
-                    </span>
+                    <span className="w-full truncate text-[11.5px] font-medium text-neutral-700">{pname(a).split(" ")[0]}</span>
                   </Link>
                 ))}
               </div>
