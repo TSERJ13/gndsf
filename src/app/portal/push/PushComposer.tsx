@@ -1,4 +1,5 @@
 "use client";
+import Select from "@/components/Select";
 
 import { useState } from "react";
 import { Send } from "lucide-react";
@@ -46,11 +47,11 @@ export default function PushComposer({
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className={label} htmlFor="audience">{t("ვის")}</label>
-            <select id="audience" name="audience" className={input} defaultValue="all">
+            <Select id="audience" name="audience" className={input} defaultValue="all">
               {audiences.map((a) => (
                 <option key={a.value} value={a.value}>{a.label}</option>
               ))}
-            </select>
+            </Select>
           </div>
           <div>
             <label className={label} htmlFor="url">{t("გასახსნელი გვერდი")} <span className="font-normal text-neutral-400">{t("(არასავალდებულო)")}</span></label>

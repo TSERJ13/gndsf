@@ -1,3 +1,4 @@
+import Select from "@/components/Select";
 import PageTitle from "@/components/portal/PageTitle";
 import { Trophy } from "lucide-react";
 import Link from "next/link";
@@ -107,11 +108,11 @@ export default async function AdminCompetitions({
               </div>
               <div>
                 <label className={label} htmlFor="type">{t("ტიპი")}</label>
-                <select id="type" name="type" className={input}>
+                <Select id="type" name="type" className={input}>
                   <option value="NATIONAL">{t(TYPE_LABELS.NATIONAL)}</option>
                   <option value="REGIONAL">{t(TYPE_LABELS.REGIONAL)}</option>
                   <option value="INTERNATIONAL">{t(TYPE_LABELS.INTERNATIONAL)}</option>
-                </select>
+                </Select>
               </div>
               <button className="w-full rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#741909]">
                 {t("შექმნა")}

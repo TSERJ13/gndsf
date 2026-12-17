@@ -1,3 +1,4 @@
+import Select from "@/components/Select";
 import PageTitle from "@/components/portal/PageTitle";
 import { UserCog, ShieldCheck, Store, Users } from "lucide-react";
 import Link from "next/link";
@@ -382,23 +383,23 @@ export default async function AdminUsers({
             </div>
             <div>
               <label className={label} htmlFor="u-role">{t("როლი")}</label>
-              <select id="u-role" name="role" required className={input}>
+              <Select id="u-role" name="role" required className={input}>
                 <option value="GENERAL_SECRETARY">{t("გენერალური მდივანი")}</option>
                 <option value="PRESIDENT">{t("პრეზიდენტი")}</option>
                 <option value="VICE_PRESIDENT">{t("ვიცე-პრეზიდენტი")}</option>
                 <option value="REGIONAL_REP">{t("რეგიონული წარმომადგენელი")}</option>
                 <option value="CLUB_MANAGER">{t("კლუბის მენეჯერი")}</option>
                 <option value="SEMINAR_ORGANIZER">{t("ორგანიზატორი (მხოლოდ თავისი სემინარი / ტურნირი)")}</option>
-              </select>
+              </Select>
             </div>
             <div>
               <label className={label} htmlFor="u-club">{t("კლუბი (მენეჯერისთვის)")}</label>
-              <select id="u-club" name="clubId" className={input}>
+              <Select id="u-club" name="clubId" className={input}>
                 <option value="">—</option>
                 {clubs.map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div>
               <label className={label} htmlFor="u-region">{t("რეგიონი (წარმომადგენლისთვის)")}</label>

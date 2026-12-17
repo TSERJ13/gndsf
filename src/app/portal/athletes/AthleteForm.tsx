@@ -1,4 +1,5 @@
 "use client";
+import Select from "@/components/Select";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
@@ -326,11 +327,11 @@ export default function AthleteForm({
             {clubs ? (
               <div>
                 <label className={label} htmlFor="clubId">{t("კლუბი")}</label>
-                <select id="clubId" name="clubId" required className={input}>
+                <Select id="clubId" name="clubId" required className={input}>
                   {clubs.map((c) => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
-                </select>
+                </Select>
               </div>
             ) : (
               <div>

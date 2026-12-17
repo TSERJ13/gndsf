@@ -1,4 +1,5 @@
 "use client";
+import Select from "@/components/Select";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -367,7 +368,7 @@ export default function CalendarApp(p: Props) {
                     <input placeholder={t("მეწყვილე (არასავალდებულო)")} value={nf.partnerName} onChange={(e) => setNf({ ...nf, partnerName: e.target.value })} />
                     <input placeholder={t("სტუდია")} value={nf.clubName} onChange={(e) => setNf({ ...nf, clubName: e.target.value })} />
                     <div className="ra-row">
-                      <select value={nf.coachId} onChange={(e) => setNf({ ...nf, coachId: e.target.value })}><option value="">{t("მწვრთნელი — მოგვიანებით")}</option>{p.coaches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+                      <Select value={nf.coachId} onChange={(e) => setNf({ ...nf, coachId: e.target.value })}><option value="">{t("მწვრთნელი — მოგვიანებით")}</option>{p.coaches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
                       <label>{t("გაკვეთილი")}<input type="number" min={1} max={20} value={nf.lessons} onChange={(e) => setNf({ ...nf, lessons: Math.max(1, Number(e.target.value) || 1) })} /></label>
                     </div>
                     <div className="ra-row"><input placeholder={t("ტელეფონი")} value={nf.phone} onChange={(e) => setNf({ ...nf, phone: e.target.value })} /><input placeholder={t("ელფოსტა")} value={nf.email} onChange={(e) => setNf({ ...nf, email: e.target.value })} /></div>
