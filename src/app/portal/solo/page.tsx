@@ -1,6 +1,7 @@
 import PageTitle from "@/components/portal/PageTitle";
 import BackLink from "@/components/portal/BackLink";
 import ListFilter from "@/components/portal/ListFilter";
+import DeleteAthleteCardButton from "../athletes/DeleteAthleteCardButton";
 import { ChevronRight, HeartHandshake, User } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -48,11 +49,12 @@ export default async function SoloPage({ searchParams }: { searchParams: Promise
     include: { clubMemberships: { where: { endDate: null }, include: { club: { select: { name: true, nameEn: true, nameLang: true } } }, take: 1 } },
   });
   const filterClubs = scope ? [] : await db.club.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true, nameEn: true, nameLang: true } });
+  const canDelete = can(user, "ATHLETE_DELETE");
   const athletes = all.filter((a) => a.gender === "FEMALE");
   const boys = all.filter((a) => a.gender !== "FEMALE");
   const row = (a: (typeof all)[number]) => (
-    <li key={a.id}>
-      <Link href={`/portal/athletes/${a.id}`} className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-neutral-50 sm:px-4">
+    <li key={a.id} className="flex items-center pr-2 transition-colors hover:bg-neutral-50">
+      <Link href={`/portal/athletes/${a.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-3 pr-2 sm:pl-4">
         <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-neutral-100">
           <AthletePhoto athlete={a} />
         </span>
@@ -64,6 +66,7 @@ export default async function SoloPage({ searchParams }: { searchParams: Promise
         </span>
         <ChevronRight size={18} className="shrink-0 text-neutral-300" />
       </Link>
+      {canDelete && <DeleteAthleteCardButton athleteId={a.id} />}
     </li>
   );
   const chip = (on: boolean) =>

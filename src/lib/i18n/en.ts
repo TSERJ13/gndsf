@@ -1845,4 +1845,7 @@ export const EN: Record<string, string> = {
   "კლუბის მოთხოვნები": "Club requests",
   "წავშალო ეს განაცხადი? თუ ათლეტი უკვე შექმნილია, ის დარჩება.": "Delete this application? An athlete already created from it stays.",
   "ამ კლუბს აქვს ისტორია (სპორტსმენები, შედეგები, წყვილები ან რეგისტრაციები) — წაშლა შეუძლებელია. გახსენით კლუბი და გამოიყენეთ „კლუბის გათიშვა“.": "This club has history (athletes, results, couples or registrations) and cannot be deleted. Open the club and deactivate it instead.",
+  "წავშალო ეს წყვილი? თუ შეჯიბრებაში უკვე მონაწილეობდა, წაშლა ვერ მოხერხდება — მაშინ დაშალეთ.": "Delete this couple? If it has competed, deletion is blocked — split it instead.",
+  "წყვილი წაიშალა.": "Couple deleted.",
+  "ეს წყვილი შეჯიბრებაში მონაწილეობდა — წაშლა შეუძლებელია, რომ შედეგები არ დაიკარგოს. გამოიყენეთ „წყვილის დაშლა“.": "This couple has competed and cannot be deleted, so results are kept. Use “Split couple”.",
 };
