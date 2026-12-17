@@ -2,14 +2,14 @@ import Select from "@/components/Select";
 import PageTitle from "@/components/portal/PageTitle";
 import Link from "next/link";
 import BackLink from "@/components/portal/BackLink";
-import { Camera, ChevronDown, HeartHandshake, Plus, Unlink, UserRound } from "lucide-react";
+import { Camera, ChevronDown, HeartHandshake, Plus, Trash2, Unlink, UserRound } from "lucide-react";
 import ListFilter from "@/components/portal/ListFilter";
 import ConfirmButton from "@/components/portal/ConfirmButton";
 import { db } from "@/lib/db";
 import { requireUser, clubScope, can } from "@/lib/rbac";
 import { redirect } from "next/navigation";
 import { fmtDate } from "@/lib/labels";
-import { formPartnership, splitPartnership, uploadCouplePhoto } from "./actions";
+import { formPartnership, splitPartnership, uploadCouplePhoto, deletePartnership } from "./actions";
 import { CouplePhoto } from "@/components/Photo";
 import PhotoInput from "@/components/PhotoInput";
 import SearchableAthleteSelect from "./SearchableAthleteSelect";
@@ -125,12 +125,14 @@ export default async function AdminPartnerships({
 
       {ok && (
         <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
-          {ok === "formed" ? t("წყვილი შეიქმნა.") : ok === "photo" ? t("ფოტო აიტვირთა.") : t("წყვილი დაიშალა — ისტორია შენარჩუნებულია.")}
+          {ok === "formed" ? t("წყვილი შეიქმნა.") : ok === "photo" ? t("ფოტო აიტვირთა.") : ok === "deleted" ? t("წყვილი წაიშალა.") : t("წყვილი დაიშალა — ისტორია შენარჩუნებულია.")}
         </p>
       )}
       {error && (
         <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
-          {error === "busy"
+          {error === "hasentries"
+            ? t("ეს წყვილი შეჯიბრებაში მონაწილეობდა — წაშლა შეუძლებელია, რომ შედეგები არ დაიკარგოს. გამოიყენეთ „წყვილის დაშლა“.")
+            : error === "busy"
             ? t("ერთ-ერთ ათლეტს უკვე ჰყავს მოქმედი პარტნიორი — ჯერ არსებული წყვილი დაშალეთ.")
             : error === "photo"
               ? t("ფოტო ვერ აიტვირთა — აირჩიეთ სურათის ფაილი.")
@@ -209,8 +211,8 @@ export default async function AdminPartnerships({
       {!showPast && (
         <ul className="mt-4 divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
           {active.map((p) => (
-            <li key={p.id}>
-              <details className="group">
+            <li key={p.id} className="flex items-start">
+              <details className="group min-w-0 flex-1">
                 <summary className="flex cursor-pointer list-none items-center gap-3 px-3 py-2.5 sm:px-4 [&::-webkit-details-marker]:hidden">
                   <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-neutral-100">
                     <CouplePhoto couple={p} />
@@ -254,6 +256,18 @@ export default async function AdminPartnerships({
                   )}
                 </div>
               </details>
+              {canManageCouples && (
+                <form action={deletePartnership} className="shrink-0 py-3.5 pr-2">
+                  <input type="hidden" name="id" value={p.id} />
+                  <ConfirmButton
+                    message={t("წავშალო ეს წყვილი? თუ შეჯიბრებაში უკვე მონაწილეობდა, წაშლა ვერ მოხერხდება — მაშინ დაშალეთ.")}
+                    title={t("წაშლა")}
+                    className="flex h-9 w-9 items-center justify-center rounded-lg text-neutral-400 hover:bg-red-50 hover:text-red-600"
+                  >
+                    <Trash2 size={16} />
+                  </ConfirmButton>
+                </form>
+              )}
             </li>
           ))}
           {active.length === 0 && <li className="py-12 text-center text-neutral-500">{needle || clubQ ? t("ვერაფერი მოიძებნა") : t("წყვილი ჯერ არ არის.")}</li>}
@@ -269,6 +283,18 @@ export default async function AdminPartnerships({
                 <span className="block text-[12.5px] tabular-nums text-neutral-400">{fmtDate(p.startDate, t.lang)} – {p.endDate ? fmtDate(p.endDate, t.lang) : ""}</span>
               </span>
               <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-bold text-neutral-500">{t("დაშლილი")}</span>
+              {canManageCouples && (
+                <form action={deletePartnership}>
+                  <input type="hidden" name="id" value={p.id} />
+                  <ConfirmButton
+                    message={t("წავშალო ეს წყვილი? თუ შეჯიბრებაში უკვე მონაწილეობდა, წაშლა ვერ მოხერხდება — მაშინ დაშალეთ.")}
+                    title={t("წაშლა")}
+                    className="flex h-9 w-9 items-center justify-center rounded-lg text-neutral-400 hover:bg-red-50 hover:text-red-600"
+                  >
+                    <Trash2 size={16} />
+                  </ConfirmButton>
+                </form>
+              )}
             </li>
           ))}
           {past.length === 0 && <li className="py-12 text-center text-neutral-500">{t("დაშლილი წყვილი არ არის.")}</li>}

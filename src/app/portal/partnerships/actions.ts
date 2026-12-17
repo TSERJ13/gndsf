@@ -152,3 +152,23 @@ export async function uploadCouplePhoto(formData: FormData) {
   revalidatePath(`/couples/${id}`);
   redirect("/portal/partnerships?ok=photo");
 }
+
+// Delete a couple created by mistake. Only while it has no competition entries
+// (results belong to the ranking history); otherwise it should be split instead.
+export async function deletePartnership(formData: FormData) {
+  const user = await requireUser();
+  const id = String(formData.get("id"));
+  const p = await db.partnership.findUnique({
+    where: { id },
+    include: { leader: { include: { clubMemberships: { where: { endDate: null } } } }, _count: { select: { entries: true } } },
+  });
+  if (!p) redirect("/portal/partnerships");
+  const scope = clubScope(user);
+  const mine = !!scope && (p.clubId === scope.clubId || p.leader.clubMemberships.some((m) => m.clubId === scope.clubId));
+  if (!(can(user, "PARTNERSHIP_MANAGE_ALL") || (can(user, "PARTNERSHIP_MANAGE_OWN_CLUB") && mine))) redirect("/portal/partnerships");
+  if (p._count.entries > 0) redirect("/portal/partnerships?error=hasentries");
+  await db.$transaction([db.rankingEntry.deleteMany({ where: { partnershipId: id } }), db.partnership.delete({ where: { id } })]);
+  await db.auditLog.create({ data: { userId: user.id, action: "PARTNERSHIP_DELETE", entity: "Partnership", entityId: id, detail: "" } });
+  revalidatePath("/portal/partnerships");
+  redirect("/portal/partnerships?ok=deleted");
+}
