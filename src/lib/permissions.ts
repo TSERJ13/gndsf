@@ -200,7 +200,6 @@ export const CAPABILITY_GROUPS: { label: string; caps: { cap: Capability; label:
   { label: "სისტემა", caps: [
     { cap: "USER_MANAGE", label: "მომხმარებლების მართვა" },
     { cap: "SYSTEM_TOOLS", label: "სისტემის ხელსაწყოები (ქულების გადათვლა, შემოწმება)" },
-    { cap: "MAIL_ACCESS", label: "ფოსტა" },
   ] },
 ];
 export const ASSIGNABLE: Capability[] = CAPABILITY_GROUPS.flatMap((g) => g.caps.map((c) => c.cap));

@@ -98,7 +98,25 @@ export async function updateClub(formData: FormData) {
   const f = fields(formData);
   if (!f.name || !f.city) redirect(`/portal/clubs/${id}?error=fields`);
 
-  await db.club.update({ where: { id }, data: f });
+  const nameLang = formData.get("nameLang") === "en" && f.nameEn ? "en" : "ka";
+  const vis = String(formData.get("contactVisibility") ?? "");
+  let logoUrl: string | undefined;
+  const logo = formData.get("logo");
+  if (logo instanceof File && logo.size > 0) {
+    const { uploadPhoto } = await import("@/lib/image");
+    const url = await uploadPhoto(logo, `clubs/${id}`, "logo");
+    if (!url) redirect(`/portal/clubs/${id}?error=logo`);
+    logoUrl = url;
+  }
+  await db.club.update({
+    where: { id },
+    data: {
+      ...f,
+      nameLang,
+      ...(["public", "members", "hidden"].includes(vis) ? { contactVisibility: vis } : {}),
+      ...(logoUrl ? { logoUrl } : {}),
+    },
+  });
   await audit(user.id, "CLUB_UPDATE", id, f.name);
   refresh(id);
   redirect(`/portal/clubs/${id}?ok=updated`);
