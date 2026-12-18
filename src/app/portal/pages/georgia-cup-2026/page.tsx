@@ -23,7 +23,7 @@ export default async function GcPageEditor({ searchParams }: { searchParams: Pro
       <BackLink href="/portal/pages" label="გვერდები" />
       <PageTitle
         icon={Radio}
-        subtitle={t("ცარიელი = „ტრანსლაცია დაიწყება 19 დეკემბერს“.")}
+        subtitle={t("ცარიელი = „ტრანსლაცია დაიწყება 20 დეკემბერს, 19:00“.")}
         action={
           <a href="/georgia-cup-2026" target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-[13px] font-semibold text-neutral-700 hover:border-[#8B1E0F] hover:text-[#8B1E0F]">
             <ExternalLink size={14} /> {t("გვერდის ნახვა")}

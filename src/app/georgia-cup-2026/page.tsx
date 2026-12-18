@@ -46,7 +46,7 @@ export default async function GeorgiaCupLive() {
             <span className={`gc-dot ${live ? "gc-dot-live" : ""}`} />
             <span className="font-bold tracking-wider">{live ? "LIVE" : t("ტრანსლაცია")}</span>
             <span className="opacity-60">·</span>
-            <span>19–20 {t("დეკემბერი")}</span>
+            <span>20 {t("დეკემბერი")}, 19:00</span>
           </div>
           <h1 className="mt-4 text-[34px] font-black leading-[1.08] tracking-tight md:mt-5 md:text-[60px]">
             <span className="gc-silver">{t("საქართველოს თასი")}</span> <span className="cb-gold">2026</span>
@@ -79,7 +79,7 @@ export default async function GeorgiaCupLive() {
               ) : (
                 <div className="relative flex flex-col items-center gap-0.5 md:flex-row md:gap-2">
                   <span className="text-[13px] text-white/60 md:text-[22px] md:font-bold md:text-white">{t("ტრანსლაცია დაიწყება")}</span>
-                  <span className="text-[19px] font-bold md:text-[22px]">19 {t("დეკემბერს")}, 11:00</span>
+                  <span className="text-[19px] font-bold md:text-[22px]">20 {t("დეკემბერს")}, 19:00</span>
                 </div>
               )}
               {!live && <Countdown to={GC_START.toISOString()} labels={[t("დღე"), t("საათი"), t("წუთი"), t("წამი")]} />}
