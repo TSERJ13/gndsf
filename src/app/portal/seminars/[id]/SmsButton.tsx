@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { sendParticipantSms } from "../actions";
 import { useT } from "@/lib/i18n/client";
 
@@ -44,15 +45,16 @@ export default function SmsButton({ id, name, phone }: { id: string; name: strin
         onClick={() => setOpen(true)}
         title={t("SMS-ის გაგზავნა")}
         aria-label={`SMS — ${name}`}
-        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-neutral-300 text-neutral-600 transition hover:border-[#7a1620] hover:text-[#7a1620]"
+        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-neutral-300 bg-white px-2 text-[11.5px] font-semibold text-neutral-700 transition hover:border-[#7a1620] hover:text-[#7a1620]"
       >
         <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
         </svg>
+        SMS
       </button>
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" onClick={close}>
-          <div className="w-full max-w-md rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+      {open && createPortal(
+        <div className="fixed inset-0 z-[300] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" onClick={close}>
+          <div className="w-full max-w-md rounded-t-2xl bg-white p-5 pb-[calc(20px+env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl sm:pb-5" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="font-semibold">{t("SMS-ის გაგზავნა")}</h3>
@@ -85,7 +87,7 @@ export default function SmsButton({ id, name, phone }: { id: string; name: strin
             </div>
           </div>
         </div>
-      )}
+      , document.body)}
     </>
   );
 }

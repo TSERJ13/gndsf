@@ -189,7 +189,7 @@ async function RegCard({ x, amount }: { x: RegLite; amount?: string }) {
         <span className="max-w-[55%] shrink-0 text-right"><RoleChips x={x} /></span>
       </div>
       <dl className="mt-3 grid grid-cols-1 gap-1 text-xs text-neutral-600">
-        {x.phone && <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-400">{t("ტელეფონი")}</dt><dd className="tabular-nums"><a href={`tel:${x.phone}`} className="underline-offset-2 hover:underline">{x.phone}</a></dd></div>}
+        {x.phone && <div className="flex items-center gap-2"><dt className="w-24 shrink-0 text-neutral-400">{t("ტელეფონი")}</dt><dd className="flex items-center gap-2 tabular-nums"><a href={`tel:${x.phone}`} className="underline-offset-2 hover:underline">{x.phone}</a><SmsButton id={x.id} name={x.fullName} phone={x.phone} /></dd></div>}
         {x.email && <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-400">{t("ელფოსტა")}</dt><dd className="min-w-0 truncate">{x.email}</dd></div>}
         <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-400">{t("დრო")}</dt><dd>{fmtDateTime(x.createdAt, t.lang)}</dd></div>
         {amount !== undefined && <div className="flex gap-2"><dt className="w-24 shrink-0 text-neutral-400">{t("გადასახდელი")}</dt><dd className="font-semibold">{amount}</dd></div>}
