@@ -84,6 +84,7 @@ export const AUDIT_LABELS: Record<string, string> = {
   SEMINAR_CALENDAR_PLACE: "დარბაზი კალენდარში განთავსდა",
   SEMINAR_CALENDAR_UNPLACE: "დარბაზი კალენდრიდან მოიხსნა",
   SEMINAR_SMS: "SMS გაიგზავნა",
+  SMS_CAMPAIGN: "SMS დაგზავნა",
   INVITE_ACCEPTED: "ანგარიში გააქტიურდა",
 };
 

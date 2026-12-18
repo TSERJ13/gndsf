@@ -962,6 +962,33 @@ model PushMessage {
   createdBy String?
 }
 
+// ── SMS manager (Portal → SMS) ──
+model SmsCampaign {
+  id          String         @id @default(uuid())
+  text        String
+  audience    String // studios | athletes | manual
+  total       Int            @default(0)
+  sent        Int            @default(0)
+  failed      Int            @default(0)
+  createdById String?
+  createdAt   DateTime       @default(now())
+  recipients  SmsRecipient[]
+
+  @@index([createdAt])
+}
+
+model SmsRecipient {
+  id         String      @id @default(uuid())
+  campaignId String
+  phone      String
+  name       String
+  ok         Boolean     @default(false)
+  error      String?
+  campaign   SmsCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId])
+}
+
 // A studio application waiting for its e-mail and SMS codes (src/app/studio/apply).
 model StudioSignup {
   id            String    @id @default(uuid())

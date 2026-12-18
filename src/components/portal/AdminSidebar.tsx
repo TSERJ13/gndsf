@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { UserPen, Store, LayoutDashboard, Users, HeartHandshake, Building2, Trophy, Newspaper, CalendarDays, FileText, Settings, Menu, LogOut, PanelLeftClose, PanelLeftOpen, Briefcase, CreditCard, ArrowRightLeft, User, Bell, UserCog, GraduationCap, Wallet, LayoutTemplate } from "lucide-react";
+import { UserPen, Store, LayoutDashboard, Users, HeartHandshake, Building2, Trophy, Newspaper, CalendarDays, FileText, Settings, Menu, LogOut, PanelLeftClose, PanelLeftOpen, Briefcase, CreditCard, ArrowRightLeft, User, Bell, UserCog, GraduationCap, Wallet, LayoutTemplate, MessageSquareText } from "lucide-react";
 import { useT } from "@/lib/i18n/client";
 
 export type NavItem = {
@@ -34,6 +34,7 @@ export const ICONS: Record<string, React.ElementType> = {
   "/portal/pages": LayoutTemplate,
   "/portal/users": UserCog,
   "/portal/push": Bell,
+  "/portal/sms": MessageSquareText,
   "/portal/e-cards": CreditCard,
   "/portal/settings": Settings,
   "/portal/edit-requests": UserPen,
