@@ -123,11 +123,19 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   if (organizerOnly) {
     const tab = "flex flex-1 flex-col items-center gap-1 pb-1.5 pt-2 text-[10.5px] font-bold text-neutral-500 active:text-[#8B1E0F]";
+    // A seminar (congress) organizer and a tournament organizer get separate menus.
+    const [semN, compN] = await Promise.all([
+      safeCount(() => db.seminar.count({ where: { organizerId: user.id } })),
+      safeCount(() => db.competition.count({ where: { organizerId: user.id } })),
+    ]);
+    const showSem = semN > 0 || compN === 0;
+    const showComp = compN > 0;
+    const home = showSem ? "/portal/seminars" : "/portal/tournaments";
     return (
       <div className="min-h-screen bg-[#f6f5f3] text-neutral-900">
         <header className="sticky top-0 z-40 hidden border-b border-neutral-200 bg-white/95 backdrop-blur md:block">
           <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 md:h-14 md:px-8">
-            <a href="/portal/seminars" className="flex min-w-0 items-center gap-2.5">
+            <a href={home} className="flex min-w-0 items-center gap-2.5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/brand/logo-header@2x.png" alt="GNDSF" className="h-10 w-auto shrink-0 md:h-8" />
               <div className="min-w-0 leading-tight">
@@ -136,8 +144,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               </div>
             </a>
             <nav className="hidden items-center gap-1 text-sm font-medium md:flex">
-              <a href="/portal/seminars" className="rounded-lg px-2.5 py-1.5 text-neutral-700 hover:bg-neutral-100">{t("სემინარები")}</a>
-              <a href="/portal/tournaments" className="rounded-lg px-2.5 py-1.5 text-neutral-700 hover:bg-neutral-100">{t("ტურნირები")}</a>
+              {showSem && <a href="/portal/seminars" className="rounded-lg px-2.5 py-1.5 text-neutral-700 hover:bg-neutral-100">{t("სემინარები")}</a>}
+              {showComp && <a href="/portal/tournaments" className="rounded-lg px-2.5 py-1.5 text-neutral-700 hover:bg-neutral-100">{t("ტურნირები")}</a>}
             </nav>
             <div className="flex shrink-0 items-center gap-3">
               <LangSwitch />
@@ -151,8 +159,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <main className="mx-auto max-w-6xl px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-6 md:px-8 md:py-8">{children}</main>
         <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
           <div className="mx-auto flex max-w-lg">
-            <a href="/portal/seminars" className={tab}><GraduationCap size={22} strokeWidth={1.8} />{t("სემინარები")}</a>
-            <a href="/portal/tournaments" className={tab}><Trophy size={22} strokeWidth={1.8} />{t("ტურნირები")}</a>
+            {showSem && <a href="/portal/seminars" className={tab}><GraduationCap size={22} strokeWidth={1.8} />{t("სემინარები")}</a>}
+            {showComp && <a href="/portal/tournaments" className={tab}><Trophy size={22} strokeWidth={1.8} />{t("ტურნირები")}</a>}
             <a href="/" target="_blank" rel="noopener" className={tab}><Globe size={22} strokeWidth={1.8} />gndsf.ge</a>
             <form action="/api/logout" method="post" className="flex flex-1">
               <button className={tab}><LogOut size={22} strokeWidth={1.8} />{t("გასვლა")}</button>

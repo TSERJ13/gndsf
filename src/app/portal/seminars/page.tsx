@@ -30,6 +30,8 @@ export default async function AdminSeminars({ searchParams }: { searchParams: Pr
     include: { _count: { select: { registrations: true, requests: true } } },
   });
 
+  // a tournament-only organizer belongs on their tournaments
+  if (!manage && seminars.length === 0 && (await db.competition.count({ where: { organizerId: user.id } })) > 0) redirect("/portal/tournaments");
   // an organizer with a single seminar goes straight to it
   if (!manage && seminars.length === 1) redirect(`/portal/seminars/${seminars[0].id}`);
 
