@@ -1,3 +1,4 @@
+import QuickPhoto from "@/components/portal/QuickPhoto";
 import PhotoInput from "@/components/PhotoInput";
 import Link from "next/link";
 import type { Athlete } from "@prisma/client";
@@ -149,17 +150,10 @@ export default async function RegistrationPanel({
       )}
 
       {athlete.status === "APPROVED" && canEditPending && (
-        <form action={uploadAthletePhotoAction} className="flex flex-wrap items-end gap-3 rounded-xl border border-neutral-200 bg-white p-5">
-          <input type="hidden" name="id" value={athlete.id} />
-          <div className="flex-1">
-            <div className="font-semibold">{t("ფოტო")}</div>
-            <p className="text-xs text-neutral-500">{t("ავტომატურად შემცირდება საშუალო ზომამდე.")}</p>
-            <PhotoInput />
-          </div>
-          <button className="rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700">
-            {athlete.photoUrl ? t("ფოტოს შეცვლა") : t("ფოტოს ატვირთვა")}
-          </button>
-        </form>
+        <div className="rounded-xl border border-neutral-200 bg-white p-5">
+          <div className="mb-3 font-semibold">{t("ფოტო")}</div>
+          <QuickPhoto action={uploadAthletePhotoAction} id={athlete.id} current={athlete.photoUrl} variant="card" />
+        </div>
       )}
 
       {athlete.status === "APPROVED" && canInvite && (

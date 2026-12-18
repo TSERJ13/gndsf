@@ -1854,4 +1854,8 @@ export const EN: Record<string, string> = {
   "ვერ მოხერხდა": "Couldn't do it",
   "დარწმუნებული ხართ?": "Are you sure?",
   "გასაგებია": "OK",
+  "არჩევისთანავე აიტვირთება და შემცირდება საშუალო ზომამდე.": "Uploads as soon as you pick it, resized to a medium size.",
+  "წყვილის ფოტოს შეცვლა": "Change couple photo",
+  "წყვილის ფოტოს ატვირთვა": "Upload couple photo",
+  "ძებნა: სახელი, GID, პირადი ნომერი…": "Search: name, GID, personal number…",
 };

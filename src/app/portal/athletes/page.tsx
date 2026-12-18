@@ -5,6 +5,8 @@ import { db } from "@/lib/db";
 import { requireUser, clubScope, can } from "@/lib/rbac";
 import { CATEGORY_LABELS, categoryFor, fmtDate } from "@/lib/labels";
 import DeleteAthleteCardButton from "./DeleteAthleteCardButton";
+import QuickPhoto from "@/components/portal/QuickPhoto";
+import { uploadAthletePhotoAction } from "./actions";
 import FilterBar, { type Filters } from "./FilterBar";
 import BackLink from "@/components/portal/BackLink";
 import { Plus, Users } from "lucide-react";
@@ -194,6 +196,11 @@ export default async function AdminAthletes({
               </span>
             )}
             <span className="hidden shrink-0 rounded bg-neutral-100 px-2 py-1 font-mono text-[11px] font-bold tracking-wider text-neutral-600 sm:inline">{a.gid}</span>
+            {(can(user, "ATHLETE_MANAGE_ALL") || (user.role === "CLUB_MANAGER" && can(user, "ATHLETE_MANAGE_OWN_CLUB"))) && (
+              <div className="relative z-10 shrink-0">
+                <QuickPhoto action={uploadAthletePhotoAction} id={a.id} back="/portal/athletes" current={a.photoUrl} />
+              </div>
+            )}
             {can(user, "ATHLETE_DELETE") && (
               <div className="relative z-10 shrink-0">
                 <DeleteAthleteCardButton athleteId={a.id} />
