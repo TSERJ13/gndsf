@@ -20,6 +20,7 @@ const MSG: Record<string, string> = {
   transferred: "ტრანსფერი შესრულდა — ისტორია შენარჩუნებულია.",
   updated: "კლუბი განახლდა.",
   deleted: "კლუბი წაიშალა.",
+  archived: "სტუდიას ისტორია ჰქონდა, ამიტომ გაითიშა და არქივში გადავიდა. მისი სპორტსმენები: არქივი → „სტუდიის გარეშე“.",
 };
 const ERR: Record<string, string> = {
   fields: "სახელი და ქალაქი სავალდებულოა.",
@@ -125,7 +126,7 @@ export default async function AdminClubs({
                   <input type="hidden" name="id" value={c.id} />
                   <input type="hidden" name="from" value="list" />
                   <ConfirmButton
-                    message={t("წავშალო ეს კლუბი? აღდგენა შეუძლებელია.")}
+                    message={t("სტუდია წაიშლება. თუ მას აქვს სპორტსმენები ან ისტორია, ის გაითიშება და არქივში გადავა: სპორტსმენები „სტუდიის გარეშე“ განყოფილებაში აღმოჩნდებიან, მენეჯერები წვდომას დაკარგავენ. ყველაფერი აღდგება.")}
                     title={t("წაშლა")}
                     className="flex h-9 w-9 items-center justify-center rounded-lg text-neutral-400 hover:bg-red-50 hover:text-red-600"
                   >

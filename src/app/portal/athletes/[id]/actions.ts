@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireStaff, can } from "@/lib/rbac";
+import { archiveAthlete } from "@/lib/archive";
 
 export async function requestAthleteEdit(formData: FormData) {
   const user = await requireStaff();
@@ -94,27 +95,18 @@ export async function updateAthleteDirectly(formData: FormData) {
   redirect(`/portal/athletes/${athleteId}?ok=updated`);
 }
 
+// "Delete" = move to the archive: hidden everywhere, history and results kept,
+// can be restored from Portal → Archive.
 export async function deleteAthlete(athleteId: string) {
   const user = await requireStaff();
-  
-  if (!can(user, "ATHLETE_DELETE")) {
-    return { success: false, error: "უფლება არ გაქვთ" };
-  }
-
+  if (!can(user, "ATHLETE_DELETE")) return { success: false, error: "უფლება არ გაქვთ" };
   try {
-    // Attempt to delete athlete and all safe related records
-    await db.$transaction([
-      db.clubMembership.deleteMany({ where: { athleteId } }),
-      db.athleteDocument.deleteMany({ where: { athleteId } }),
-      db.athleteEditRequest.deleteMany({ where: { athleteId } }),
-      db.clubTransferRequest.deleteMany({ where: { athleteId } }),
-      db.user.deleteMany({ where: { athleteId } }),
-      db.partnership.deleteMany({ where: { OR: [{ leaderId: athleteId }, { followerId: athleteId }] } }),
-      db.athlete.delete({ where: { id: athleteId } })
-    ]);
+    await archiveAthlete(athleteId, user.id);
+    revalidatePath("/portal/athletes");
+    revalidatePath("/portal/archive");
     return { success: true };
-  } catch (e: any) {
-    console.error("Delete athlete error", e);
-    return { success: false, error: "სპორტსმენის წაშლა შეუძლებელია, რადგან ის ფიქსირდება ტურნირებზე ან სხვა მნიშვნელოვან ჩანაწერებში." };
+  } catch (e) {
+    console.error("Archive athlete error", e);
+    return { success: false, error: "არქივში გადატანა ვერ მოხერხდა." };
   }
 }
