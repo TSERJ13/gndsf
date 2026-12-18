@@ -1,4 +1,5 @@
 import { currentSeason } from "@/lib/season";
+import { categoryPoints } from "@/lib/compPoints";
 import { clubName } from "@/lib/clubName";
 import { getT } from "@/lib/i18n/server";
 import { AthletePhoto } from "@/components/Photo";
@@ -51,6 +52,7 @@ export default async function AthletePage({
 
   let athlete: any = null;
   let entries: any[] = [];
+  let regs: any[] = [];
   try {
     athlete = await db.athlete.findUnique({
       where: { id },
@@ -87,6 +89,14 @@ export default async function AthletePage({
         },
         orderBy: { event: { competition: { startDate: "desc" } } },
       });
+      // Results from the tournament system (published categories only)
+      regs = await db.compRegistration.findMany({
+        where: { OR: [{ athleteId: id }, { partnerId: id }], place: { not: null }, category: { resultsPublished: true } },
+        include: {
+          competition: true,
+          category: { include: { _count: { select: { registrations: { where: { place: { not: null } } } } } } },
+        },
+      });
     }
   } catch (err) {
     console.error("AthletePage DB error:", err);
@@ -100,6 +110,39 @@ export default async function AthletePage({
     acc[key] = (acc[key] || 0) + rp.points;
     return acc;
   }, {} as Record<string, number>);
+
+  const season = currentSeason();
+  for (const r of regs) {
+    const when: Date = r.category.day ?? r.competition.startDate;
+    if (when < season.gte || when >= season.lt) continue;
+    const pts = categoryPoints(r.category, r.place, r.category._count.registrations);
+    if (!pts) continue;
+    const key = `${r.category.name} · ${r.category.group}`;
+    groupedPoints[key] = (groupedPoints[key] || 0) + pts;
+  }
+  type Row = { id: string; place: string; date: Date; compId: string; comp: string; discipline: string; category: string; city: string };
+  const rows: Row[] = [
+    ...entries.map((e: any) => ({
+      id: e.id,
+      place: e.result ? `${e.result.placement}.` : "-",
+      date: e.event.competition.startDate,
+      compId: e.event.competitionId,
+      comp: e.event.competition.name,
+      discipline: (DISCIPLINE_LABELS as any)[e.event.discipline],
+      category: (CATEGORY_LABELS as any)[e.event.ageCategory],
+      city: e.event.competition.city,
+    })),
+    ...regs.map((r: any) => ({
+      id: r.id,
+      place: r.placeTo ? `${r.place}-${r.placeTo}.` : `${r.place}.`,
+      date: r.category.day ?? r.competition.startDate,
+      compId: r.competitionId,
+      comp: (t.lang === "en" && r.competition.nameEn) || r.competition.name,
+      discipline: r.category.name,
+      category: r.category.group,
+      city: r.competition.city,
+    })),
+  ].sort((a, b) => +b.date - +a.date);
 
   const currentClub = (athlete?.clubMemberships || []).find((m: any) => !m.endDate)?.club;
 
@@ -188,7 +231,7 @@ export default async function AthletePage({
         </div>
       ) : tab === 'competitions' ? (
         <div>
-          {entries.length === 0 ? (
+          {rows.length === 0 ? (
             <p className="text-[15px] text-gray-500">
               No results found.
             </p>
@@ -206,28 +249,16 @@ export default async function AthletePage({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#c49a5b]/20">
-                  {entries.map((e, idx) => (
+                  {rows.map((e, idx) => (
                     <tr key={e.id} className={`${idx % 2 === 1 ? 'bg-[#fcfaf8]' : 'bg-white'} hover:bg-gray-50 transition-colors`}>
-                      <td className="py-4 pr-4 text-black">
-                        {e.result ? `${e.result.placement}.` : "-"}
-                      </td>
-                      <td className="px-4 py-4 text-black whitespace-nowrap">
-                        {fmtDate(e.event.competition.startDate)}
-                      </td>
+                      <td className="py-4 pr-4 text-black">{e.place}</td>
+                      <td className="px-4 py-4 text-black whitespace-nowrap">{fmtDate(e.date)}</td>
                       <td className="px-4 py-4">
-                        <Link href={`/competitions/${e.event.competitionId}`} className="text-[#c49a5b] hover:underline transition-colors">
-                          {e.event.competition.name}
-                        </Link>
+                        <Link href={`/competitions/${e.compId}`} className="text-[#c49a5b] hover:underline transition-colors">{e.comp}</Link>
                       </td>
-                      <td className="px-4 py-4 text-black">
-                        {(DISCIPLINE_LABELS as any)[e.event.discipline]}
-                      </td>
-                      <td className="px-4 py-4 text-black">
-                        {(CATEGORY_LABELS as any)[e.event.ageCategory]}
-                      </td>
-                      <td className="px-4 py-4 text-black">
-                        {e.event.competition.city}
-                      </td>
+                      <td className="px-4 py-4 text-black">{e.discipline}</td>
+                      <td className="px-4 py-4 text-black">{e.category}</td>
+                      <td className="px-4 py-4 text-black">{e.city}</td>
                     </tr>
                   ))}
                 </tbody>
