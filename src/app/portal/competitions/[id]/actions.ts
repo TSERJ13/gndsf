@@ -6,6 +6,17 @@ import { db } from "@/lib/db";
 import { requireCap } from "@/lib/rbac";
 import { categoryFor } from "@/lib/labels";
 import { commitEventResults } from "@/lib/results";
+import { recomputeRankings } from "@/lib/rankings";
+
+// Tournament placings count only while their competition is published.
+async function refreshRankings() {
+  try {
+    await recomputeRankings(db);
+    revalidatePath("/rankings");
+  } catch (e) {
+    console.error("recomputeRankings failed", e);
+  }
+}
 import { parseTopturnier, type TopturnierParticipant } from "@/lib/topturnierParse";
 import { bestMatch, type MatchCandidate } from "@/lib/nameMatch";
 import type { AgeCategory, Discipline, Format, CoupleCategory } from "@prisma/client";
@@ -154,6 +165,7 @@ export async function publishCompetition(formData: FormData) {
       detail: comp.name,
     },
   });
+  await refreshRankings();
   revalidatePath(`/portal/competitions/${id}`);
   redirect(`/portal/competitions/${id}`);
 }
@@ -294,6 +306,7 @@ export async function unpublishCompetition(formData: FormData) {
   const id = String(formData.get("id"));
   const comp = await db.competition.update({ where: { id }, data: { isPublished: false } });
   await db.auditLog.create({ data: { userId: user.id, action: "COMPETITION_UNPUBLISH", entity: "Competition", entityId: id, detail: comp.name } });
+  await refreshRankings();
   revalidatePath(`/portal/competitions/${id}`);
   redirect(`/portal/competitions/${id}?ok=unpublished`);
 }
@@ -307,6 +320,7 @@ export async function deleteCompetition(formData: FormData) {
   const comp = await db.competition.findUnique({ where: { id }, select: { name: true } });
   await db.$transaction([db.compEvent.deleteMany({ where: { competitionId: id } }), db.competition.delete({ where: { id } })]);
   await db.auditLog.create({ data: { userId: user.id, action: "COMPETITION_DELETE", entity: "Competition", entityId: id, detail: comp?.name ?? "" } });
+  await refreshRankings();
   revalidatePath("/portal/competitions");
   redirect("/portal/competitions?ok=deleted");
 }

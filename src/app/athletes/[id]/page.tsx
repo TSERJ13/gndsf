@@ -91,7 +91,7 @@ export default async function AthletePage({
       });
       // Results from the tournament system (published categories only)
       regs = await db.compRegistration.findMany({
-        where: { OR: [{ athleteId: id }, { partnerId: id }], place: { not: null }, category: { resultsPublished: true } },
+        where: { OR: [{ athleteId: id }, { partnerId: id }], place: { not: null }, category: { resultsPublished: true }, competition: { isPublished: true } },
         include: {
           competition: true,
           category: { include: { _count: { select: { registrations: { where: { place: { not: null } } } } } } },
