@@ -281,14 +281,14 @@ body[data-portal] { background: #f6f5f3; }
 body[data-portal] .site-footer { display: none; }
 body[data-portal] .site-main { min-height: 0; animation: none; }
 @media (min-width: 768px) {
-  body[data-portal]:not([data-portal-club]) { padding-top: 0 !important; }
+  body[data-portal]:not([data-portal-club]) { padding-top: env(safe-area-inset-top) !important; }
   body[data-portal]:not([data-portal-club]) .site-header { display: none; }
   /* Studio managers keep the website header: sidebar sits under it, the slim top bar is redundant */
-  body[data-portal][data-portal-club] .admin-sidebar { top: 100px; height: calc(100vh - 100px); }
+  body[data-portal][data-portal-club] .admin-sidebar { top: calc(100px + env(safe-area-inset-top)); height: calc(100vh - 100px - env(safe-area-inset-top)); }
   body[data-portal][data-portal-club] .portal-topbar { display: none; }
 }
 @media (min-width: 1024px) {
-  body[data-portal][data-portal-club] .admin-sidebar { top: 190px; height: calc(100vh - 190px); }
+  body[data-portal][data-portal-club] .admin-sidebar { top: calc(190px + env(safe-area-inset-top)); height: calc(100vh - 190px - env(safe-area-inset-top)); }
 }
 
 /* In the iPhone app nothing may scroll into the status bar / Dynamic Island strip */

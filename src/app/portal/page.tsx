@@ -176,13 +176,14 @@ export default async function Dashboard() {
             </div>
             <div className="min-w-0 flex-1">
               <div className="truncate text-[13px] font-medium text-white/70">{clubName(club)}</div>
-              <h1 className="text-[22px] font-bold leading-tight md:text-[28px]">{t("გამარჯობა")}{firstName ? `, ${firstName}` : ""}</h1>
+              <h1 className="truncate text-[22px] font-bold leading-tight md:text-[28px]">{t("გამარჯობა")}{firstName ? `, ${firstName}` : ""}</h1>
             </div>
             <Link
               href="/portal/athletes/new"
-              className="hidden h-11 shrink-0 items-center justify-center rounded-xl bg-white px-5 text-[15px] font-bold text-[#8B1E0F] transition-transform hover:scale-[1.02] md:inline-flex"
+              aria-label={t("ათლეტის დამატება")}
+              className="hidden h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-white text-[15px] font-bold text-[#8B1E0F] transition-transform hover:scale-[1.02] md:inline-flex xl:w-auto xl:px-5"
             >
-              {t("+ ათლეტის დამატება")}
+              <Plus size={18} strokeWidth={2.5} /><span className="hidden xl:inline">{t("ათლეტის დამატება")}</span>
             </Link>
           </div>
         </header>
