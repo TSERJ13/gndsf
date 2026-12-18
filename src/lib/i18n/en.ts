@@ -1933,4 +1933,6 @@ export const EN: Record<string, string> = {
   "ეს სპორტსმენი უკვე არის ბაზაში": "This athlete is already in the database",
   "სტუდიას ისტორია ჰქონდა, ამიტომ გაითიშა და არქივში გადავიდა. მისი სპორტსმენები: არქივი → „სტუდიის გარეშე“.": "The studio had history, so it was switched off and archived. Its athletes: Archive → “No studio”.",
   "არქივში გადატანა ვერ მოხერხდა.": "Could not move to the archive.",
+  "მომავალი ღონისძიება, კატეგორიების ცვლილება და რეესტრის ხარვეზები.": "Upcoming event, category changes and gaps in the registry.",
+  "შეხსენებები არ არის.": "No reminders.",
 };
