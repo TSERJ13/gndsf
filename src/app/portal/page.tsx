@@ -2,7 +2,7 @@ import { upcomingTransitions } from "@/lib/transitions";
 import Link from "next/link";
 import { clubName } from "@/lib/clubName";
 import FadeImg from "@/components/FadeImg";
-import { Building2, ChevronRight, HeartHandshake, Trophy, Users, Newspaper, Check, User, History, ChevronDown, CreditCard } from "lucide-react";
+import { Bell, Building2, ChevronRight, HeartHandshake, Trophy, Users, Newspaper, Check, User, History, ChevronDown, CreditCard } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireUser, clubScope, can } from "@/lib/rbac";
 import { auditLabel, timeAgo } from "@/lib/auditLabels";
@@ -223,13 +223,13 @@ export default async function Dashboard() {
 
       {todo.length > 0 && (
         <section>
-          <h2 className="mb-3 text-[13px] font-bold text-neutral-500">{t("მოსაგვარებელი")}</h2>
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <h2 className="mb-2 text-[13px] font-bold text-neutral-500">{t("მოსაგვარებელი")}</h2>
+          <div className={`${card} divide-y divide-neutral-100 overflow-hidden`}>
             {todo.map((tx) => (
-              <Link key={tx.href + tx.text} href={tx.href} className={`${card} flex items-center gap-3 p-3.5 transition-colors hover:border-[#8B1E0F] active:bg-neutral-50`}>
-                <span className="flex h-10 min-w-10 items-center justify-center rounded-xl bg-[#8B1E0F] px-2 text-[17px] font-black text-white">{tx.n}</span>
-                <span className="flex-1 text-[14px] font-medium leading-snug text-neutral-800">{tx.text}</span>
-                <ChevronRight size={20} className="text-neutral-400" />
+              <Link key={tx.href + tx.text} href={tx.href} className="flex items-center gap-3 px-3.5 py-2.5 transition-colors hover:bg-neutral-50 active:bg-neutral-100">
+                <span className="flex h-7 min-w-7 items-center justify-center rounded-lg bg-[#8B1E0F] px-1.5 text-[13px] font-black tabular-nums text-white">{tx.n}</span>
+                <span className="min-w-0 flex-1 text-[14px] font-medium leading-snug text-neutral-800">{tx.text}</span>
+                <ChevronRight size={18} className="shrink-0 text-neutral-300" />
               </Link>
             ))}
           </div>
@@ -237,18 +237,23 @@ export default async function Dashboard() {
       )}
 
       {remind.length > 0 && (
-        <section>
-          <h2 className="mb-3 text-[13px] font-bold text-neutral-500">{t("შეხსენებები")}</h2>
-          <div className="grid gap-2.5 sm:grid-cols-2">
+        <details className={`${card} group overflow-hidden`}>
+          <summary className="flex cursor-pointer list-none items-center gap-3 px-3.5 py-3 [&::-webkit-details-marker]:hidden">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-100 text-neutral-500"><Bell size={15} /></span>
+            <span className="flex-1 text-[14px] font-semibold text-neutral-800">{t("შეხსენებები")}</span>
+            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[12px] font-bold tabular-nums text-neutral-600">{remind.length}</span>
+            <ChevronDown size={18} className="shrink-0 text-neutral-400 transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="divide-y divide-neutral-100 border-t border-neutral-100">
             {remind.map((r) => (
-              <Link key={r.href + r.text} href={r.href} className={`${card} flex items-center gap-3 p-3.5 transition-colors hover:border-neutral-400 active:bg-neutral-50`}>
-                <span className={`flex h-10 min-w-10 items-center justify-center whitespace-nowrap rounded-xl px-2 text-[15px] font-black ${r.tone === "warn" ? "bg-amber-50 text-amber-700" : "bg-sky-50 text-sky-700"}`}>{r.n}</span>
-                <span className="flex-1 text-[14px] font-medium leading-snug text-neutral-800">{r.text}</span>
-                <ChevronRight size={20} className="text-neutral-400" />
+              <Link key={r.href + r.text} href={r.href} className="flex items-center gap-3 px-3.5 py-2.5 transition-colors hover:bg-neutral-50 active:bg-neutral-100">
+                <span className={`flex h-7 min-w-7 items-center justify-center whitespace-nowrap rounded-lg px-1.5 text-[12px] font-black tabular-nums ${r.tone === "warn" ? "bg-amber-50 text-amber-700" : "bg-sky-50 text-sky-700"}`}>{r.n}</span>
+                <span className="min-w-0 flex-1 text-[14px] leading-snug text-neutral-700">{r.text}</span>
+                <ChevronRight size={18} className="shrink-0 text-neutral-300" />
               </Link>
             ))}
           </div>
-        </section>
+        </details>
       )}
 
       {!scope && todo.length === 0 && (
