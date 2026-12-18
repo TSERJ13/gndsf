@@ -3,7 +3,7 @@
   "appName": "GNDSF",
   "webDir": "www",
   "server": {
-    "url": "https://gndsf.ge",
+    "url": "https://www.gndsf.ge",
     "cleartext": false,
     "allowNavigation": [
       "gndsf.ge",
