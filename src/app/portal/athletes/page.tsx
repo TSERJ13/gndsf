@@ -9,7 +9,7 @@ import QuickPhoto from "@/components/portal/QuickPhoto";
 import { uploadAthletePhotoAction } from "./actions";
 import FilterBar, { type Filters } from "./FilterBar";
 import BackLink from "@/components/portal/BackLink";
-import { Plus, Users } from "lucide-react";
+import { Plus, Users, FileX, FileClock, BadgeCheck, FileWarning, HeartHandshake, User } from "lucide-react";
 import { getT } from "@/lib/i18n/server";
 import { clubName as clubDisplay } from "@/lib/clubName";
 
@@ -108,11 +108,11 @@ export default async function AdminAthletes({
     return true;
   });
   const cities = Array.from(new Set(clubs.map((c: { city: string }) => c.city).filter(Boolean))).sort() as string[];
-  const DOC_BADGE: Record<string, { text: string; cls: string }> = {
-    none: { text: t("დოკუმენტი არ აქვს"), cls: "bg-red-50 text-red-700" },
-    unchecked: { text: t("არაა შემოწმებული"), cls: "bg-amber-50 text-amber-800" },
-    verified: { text: t("შემოწმებულია"), cls: "bg-green-50 text-green-800" },
-    mismatch: { text: t("არ ემთხვევა"), cls: "bg-red-100 text-red-800" },
+  const DOC_BADGE: Record<string, { text: string; cls: string; Icon: typeof FileX }> = {
+    none: { text: t("დოკუმენტი არ აქვს"), cls: "bg-red-50 text-red-600", Icon: FileX },
+    unchecked: { text: t("არაა შემოწმებული"), cls: "bg-amber-50 text-amber-600", Icon: FileClock },
+    verified: { text: t("შემოწმებულია"), cls: "bg-green-50 text-green-700", Icon: BadgeCheck },
+    mismatch: { text: t("არ ემთხვევა"), cls: "bg-red-100 text-red-700", Icon: FileWarning },
   };
 
   const input =
@@ -184,12 +184,18 @@ export default async function AdminAthletes({
                 {t(CATEGORY_LABELS[categoryFor(a.birthDate)])} · {scope ? a.gid : `${clubDisplay(a.clubMemberships[0]?.club) ?? "—"}${a.clubMemberships[0]?.club.city ? `, ${a.clubMemberships[0].club.city}` : ""}`}
               </div>
             </div>
-            <div className="hidden shrink-0 flex-wrap justify-end gap-1.5 md:flex">
-              <span className={`rounded-full px-2.5 py-1 text-[11.5px] font-bold ${DOC_BADGE[docState(a)].cls}`}>{DOC_BADGE[docState(a)].text}</span>
-              <span className={`rounded-full px-2.5 py-1 text-[11.5px] font-bold ${a.asLeader.length + a.asFollower.length > 0 ? "bg-sky-50 text-sky-800" : "bg-neutral-100 text-neutral-600"}`}>
-                {a.asLeader.length + a.asFollower.length > 0 ? t("წყვილშია") : t("სოლო")}
-              </span>
-            </div>
+            {(() => {
+              const d = DOC_BADGE[docState(a)];
+              const paired = a.asLeader.length + a.asFollower.length > 0;
+              const pairText = paired ? t("წყვილშია") : t("სოლო");
+              const PairIcon = paired ? HeartHandshake : User;
+              return (
+                <div className="hidden shrink-0 gap-1.5 md:flex">
+                  <span title={d.text} aria-label={d.text} className={`flex h-8 w-8 items-center justify-center rounded-full ${d.cls}`}><d.Icon size={16} strokeWidth={2.2} /></span>
+                  <span title={pairText} aria-label={pairText} className={`flex h-8 w-8 items-center justify-center rounded-full ${paired ? "bg-sky-50 text-sky-700" : "bg-neutral-100 text-neutral-500"}`}><PairIcon size={16} strokeWidth={2.2} /></span>
+                </div>
+              );
+            })()}
             {STATUS_BADGE[a.status] && (
               <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${STATUS_BADGE[a.status].cls}`}>
                 {t(STATUS_BADGE[a.status].text)}
