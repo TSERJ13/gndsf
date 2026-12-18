@@ -84,7 +84,7 @@ export default async function RankingsPage({ searchParams }: { searchParams: Pro
         rows={rows}
         initial={{ fmt, disc, cat }}
         formats={[{ key: "COUPLE", label: t("წყვილები") }, { key: "SOLO", label: t("სოლო") }]}
-        disciplines={DISCIPLINES.map((d) => ({ key: d, label: DISCIPLINE_LABELS[d] }))}
+        disciplines={DISCIPLINES.map((d) => ({ key: d, label: d === "TEN_DANCE" ? "St + La" : DISCIPLINE_LABELS[d] }))}
         categories={CATEGORIES.map((c) => ({ key: c, label: CATEGORY_LABELS[c] }))}
       />
     </div>

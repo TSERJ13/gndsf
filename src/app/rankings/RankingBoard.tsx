@@ -69,8 +69,8 @@ export default function RankingBoard({
     // keep the address shareable without reloading
     window.history.replaceState(null, "", `/rankings?${new URLSearchParams(next)}`);
   };
-  // 10 dance is a couples-only programme.
-  const discOptions = filter.fmt === "SOLO" ? disciplines.filter((d) => d.key !== "TEN_DANCE") : disciplines;
+  // Combination (St + La) boards exist for couples and soloists alike.
+  const discOptions = disciplines;
   const list = rows.filter((r) => r.fmt === filter.fmt && r.disc === filter.disc && r.cat === filter.cat);
 
   return (
@@ -80,7 +80,7 @@ export default function RankingBoard({
           label={t("ფორმატი")}
           options={formats}
           value={filter.fmt}
-          onChange={(fmt) => set(fmt === "SOLO" && filter.disc === "TEN_DANCE" ? { fmt, disc: "LATIN" } : { fmt })}
+          onChange={(fmt) => set({ fmt })}
         />
         <Segmented label={t("დისციპლინა")} options={discOptions} value={filter.disc} onChange={(disc) => set({ disc })} />
       </div>
