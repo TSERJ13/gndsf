@@ -2,7 +2,7 @@ import Select from "@/components/Select";
 import PageTitle from "@/components/portal/PageTitle";
 import Link from "next/link";
 import BackLink from "@/components/portal/BackLink";
-import { Camera, ChevronDown, HeartHandshake, Plus, Trash2, Unlink, UserRound } from "lucide-react";
+import { ChevronDown, HeartHandshake, Plus, Trash2, Unlink, UserRound } from "lucide-react";
 import ListFilter from "@/components/portal/ListFilter";
 import ConfirmButton from "@/components/portal/ConfirmButton";
 import { db } from "@/lib/db";
@@ -11,9 +11,9 @@ import { redirect } from "next/navigation";
 import { fmtDate } from "@/lib/labels";
 import { formPartnership, splitPartnership, uploadCouplePhoto, deletePartnership } from "./actions";
 import { CouplePhoto } from "@/components/Photo";
-import PhotoInput from "@/components/PhotoInput";
 import SearchableAthleteSelect from "./SearchableAthleteSelect";
 import CoupleDialog from "./CoupleDialog";
+import QuickPhoto from "@/components/portal/QuickPhoto";
 import { getT } from "@/lib/i18n/server";
 import { clubName as clubDisplay } from "@/lib/clubName";
 
@@ -231,12 +231,10 @@ export default async function AdminPartnerships({
                   </div>
                   {canManageCouples && (
                     <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
-                      <form action={uploadCouplePhoto} className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-neutral-200 bg-white p-1.5 pl-3">
-                        <input type="hidden" name="id" value={p.id} />
-                        <Camera size={15} className="shrink-0 text-neutral-400" />
-                        <PhotoInput className="block w-full min-w-0 text-[12.5px] text-neutral-500 file:mr-2 file:h-8 file:cursor-pointer file:rounded-lg file:border-0 file:bg-neutral-100 file:px-3 file:text-[12.5px] file:font-semibold file:text-neutral-800" />
-                        <button className="h-8 shrink-0 rounded-lg bg-[#8B1E0F] px-3 text-[12.5px] font-semibold text-white hover:bg-[#741909]">{t("ფოტოს შენახვა")}</button>
-                      </form>
+                      <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-[12.5px] text-neutral-500">
+                        <QuickPhoto action={uploadCouplePhoto} id={p.id} current={p.photoUrl} />
+                        {p.photoUrl ? t("წყვილის ფოტოს შეცვლა") : t("წყვილის ფოტოს ატვირთვა")}
+                      </div>
                       <form action={splitPartnership}>
                         <input type="hidden" name="id" value={p.id} />
                         <ConfirmButton
@@ -250,6 +248,11 @@ export default async function AdminPartnerships({
                   )}
                 </div>
               </details>
+              {canManageCouples && (
+                <div className="shrink-0 py-3.5">
+                  <QuickPhoto action={uploadCouplePhoto} id={p.id} current={p.photoUrl} />
+                </div>
+              )}
               {canManageCouples && (
                 <form action={deletePartnership} className="shrink-0 py-3.5 pr-2">
                   <input type="hidden" name="id" value={p.id} />

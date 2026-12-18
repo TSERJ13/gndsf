@@ -241,8 +241,13 @@ export async function uploadAthletePhotoAction(formData: FormData) {
   const ownClub = athlete.clubMemberships.some((m) => m.clubId === user.clubId);
   if (!(can(user, "ATHLETE_MANAGE_ALL") || (can(user, "ATHLETE_MANAGE_OWN_CLUB") && ownClub))) redirect("/portal");
   const url = await savePhoto(formData.get("photo"), athlete.gid);
-  if (!url) redirect(`/portal/athletes/${id}?photo=bad`);
+  const back = String(formData.get("back") ?? "");
+  const ret = back.startsWith("/portal/") ? back : `/portal/athletes/${id}`;
+  const sep = ret.includes("?") ? "&" : "?";
+  if (!url) redirect(`${ret}${sep}photo=bad`);
   await db.athlete.update({ where: { id }, data: { photoUrl: url } });
   revalidatePath(`/athletes/${id}`);
-  redirect(`/portal/athletes/${id}?photo=ok`);
+  revalidatePath("/portal/athletes");
+  revalidatePath("/portal/solo");
+  redirect(`${ret}${sep}photo=ok`);
 }

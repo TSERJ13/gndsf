@@ -6,6 +6,7 @@ import AdminSidebar from "@/components/portal/AdminSidebar";
 import PortalMobileNav from "@/components/portal/PortalMobileNav";
 import { getT } from "@/lib/i18n/server";
 import LangSwitch from "@/components/LangSwitch";
+import BareFlag from "@/components/BareFlag";
 
 const ROLE_LABELS: Record<string, string> = {
   ATHLETE: "ათლეტი",
@@ -125,6 +126,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     const tab = "flex flex-1 flex-col items-center gap-1 pb-1.5 pt-2 text-[10.5px] font-bold text-neutral-500 active:text-[#8B1E0F]";
     return (
       <div className="min-h-screen bg-[#f6f5f3] text-neutral-900">
+        <BareFlag />
         <header className="sticky top-[env(safe-area-inset-top)] z-40 border-b border-neutral-200 bg-white/95 backdrop-blur">
           <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 md:h-14 md:px-8">
             <a href="/portal/seminars" className="flex min-w-0 items-center gap-2.5">

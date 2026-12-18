@@ -2,6 +2,8 @@ import PageTitle from "@/components/portal/PageTitle";
 import BackLink from "@/components/portal/BackLink";
 import ListFilter from "@/components/portal/ListFilter";
 import DeleteAthleteCardButton from "../athletes/DeleteAthleteCardButton";
+import QuickPhoto from "@/components/portal/QuickPhoto";
+import { uploadAthletePhotoAction } from "../athletes/actions";
 import { ChevronRight, HeartHandshake, User } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -50,6 +52,7 @@ export default async function SoloPage({ searchParams }: { searchParams: Promise
   });
   const filterClubs = scope ? [] : await db.club.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true, nameEn: true, nameLang: true } });
   const canDelete = can(user, "ATHLETE_DELETE");
+  const canPhoto = can(user, "ATHLETE_MANAGE_ALL") || (!!scope && can(user, "ATHLETE_MANAGE_OWN_CLUB"));
   const athletes = all.filter((a) => a.gender === "FEMALE");
   const boys = all.filter((a) => a.gender !== "FEMALE");
   const row = (a: (typeof all)[number]) => (
@@ -74,6 +77,7 @@ export default async function SoloPage({ searchParams }: { searchParams: Promise
         <HeartHandshake size={15} />
         <span className="hidden sm:inline">{t("დაწყვილება")}</span>
       </Link>
+      {canPhoto && <QuickPhoto action={uploadAthletePhotoAction} id={a.id} back="/portal/solo" current={a.photoUrl} />}
       {canDelete && <DeleteAthleteCardButton athleteId={a.id} />}
     </li>
   );
