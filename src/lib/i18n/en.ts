@@ -1773,7 +1773,7 @@ export const EN: Record<string, string> = {
   "სიმბოლო": "characters",
   "ცარიელია": "Empty",
   "საიტის დამატებითი გვერდები — თითოეულს აქვს თავისი შესავსები ველები.": "Extra site pages — each with its own fields to fill in.",
-  "ცარიელი = „ტრანსლაცია დაიწყება 19 დეკემბერს“.": "Empty = “The broadcast starts on 19 December”.",
+  "ცარიელი = „ტრანსლაცია დაიწყება 20 დეკემბერს, 19:00“.": "Empty = “The broadcast starts on 20 December, 19:00”.",
   "გვერდის ნახვა": "View page",
   "YouTube-ის ეთერის ბმული": "YouTube live link",
   "ბმულიდან ვიდეოს ID ვერ ამოვიცანი — შეამოწმეთ ბმული.": "Couldn't read a video ID from this link — please check it.",

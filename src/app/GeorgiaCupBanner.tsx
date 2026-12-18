@@ -57,7 +57,7 @@ export default async function GeorgiaCupBanner() {
         <span className={`gc-dot ${live ? "gc-dot-live" : ""}`} />
         <span className="font-bold tracking-wider">{live ? "LIVE" : t("ტრანსლაცია")}</span>
         <span className="opacity-60">·</span>
-        <span>19–20 {t("დეკემბერი")}</span>
+        <span>20 {t("დეკემბერი")}, 19:00</span>
       </div>
 
       <div className="cb-shine" />
