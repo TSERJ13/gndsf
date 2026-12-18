@@ -74,7 +74,7 @@ export default function AdminSidebar({
 
   return (
     <aside
-      className={`admin-sidebar relative flex flex-col border-r border-neutral-200 bg-white transition-[width] duration-300 md:sticky md:top-0 md:h-screen ${c ? "w-[72px]" : "w-64"}`}
+      className={`admin-sidebar relative flex flex-col border-r border-neutral-200 bg-white transition-[width] duration-300 md:sticky md:top-[env(safe-area-inset-top)] md:h-[calc(100vh-env(safe-area-inset-top))] ${c ? "w-[72px]" : "w-64"}`}
     >
       <div className={`flex h-14 shrink-0 items-center border-b border-neutral-100 ${c ? "justify-center px-2" : "gap-2.5 pl-4 pr-2"}`}>
         {!c && (
