@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "957658672592",
+    "project_id": "gndsf-80fe8",
+    "storage_bucket": "gndsf-80fe8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:957658672592:android:f24bc0925e88ad08b55dd5",
+        "android_client_info": {
+          "package_name": "ge.gndsf.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAoXkeDmd33YRuSSj-hJAEXSgoxaRt8jBM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
