@@ -180,7 +180,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <AdminSidebar nav={nav} userRole={t(ROLE_LABELS[user.role])} userName={user.name ?? user.email ?? ""} userEmail={user.email ?? ""} />
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
-          <div className="sticky top-0 z-30 hidden h-14 items-center justify-end gap-2 border-b border-neutral-200 bg-white/90 px-8 backdrop-blur md:flex">
+          <div className="portal-topbar sticky top-0 z-30 hidden h-14 items-center justify-end gap-2 border-b border-neutral-200 bg-white/90 px-8 backdrop-blur md:flex">
             <a href="/" target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900">
               <Globe size={15} /> gndsf.ge
               <ExternalLink size={13} className="text-neutral-400" />
