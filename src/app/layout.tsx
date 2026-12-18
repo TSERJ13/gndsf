@@ -134,8 +134,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT_SCRIPT }} />
       </head>
-      <body style={{ fontFamily: SANS }} data-portal={portal ? "1" : undefined} suppressHydrationWarning className="min-h-screen flex flex-col bg-white text-black pt-[calc(100px+env(safe-area-inset-top))] lg:pt-[190px]">
-        <PortalFlag />
+      <body style={{ fontFamily: SANS }} data-portal={portal ? "1" : undefined} data-portal-club={portal && userRole === "CLUB_MANAGER" ? "1" : undefined} suppressHydrationWarning className="min-h-screen flex flex-col bg-white text-black pt-[calc(100px+env(safe-area-inset-top))] lg:pt-[190px]">
+        <PortalFlag club={userRole === "CLUB_MANAGER"} />
         <LangProvider lang={lang}>
         <AppIntro />
         <script dangerouslySetInnerHTML={{ __html: INTRO_READY_SCRIPT }} />
