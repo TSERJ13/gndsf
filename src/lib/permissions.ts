@@ -57,6 +57,7 @@ export type Capability =
   | "SETTINGS_ACCESS"
   | "PAGES_MANAGE" // საიტის დამატებითი გვერდები (ტრანსლაცია, წესები)
   | "PUSH_SEND" // აპის შეტყობინებების გაგზავნა
+  | "SMS_SEND" // SMS მენეჯერი: სტუდიებისა და ათლეტებისთვის SMS-ის გაგზავნა
   | "SYSTEM_TOOLS" // სისტემის შემოწმება, ქულების გადათვლა
   | "ATHLETE_APPROVE"; // კლუბის მიერ დამატებული ათლეტის დამტკიცება/დაბრუნება
 
@@ -94,6 +95,7 @@ const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
     "ATHLETE_APPROVE",
     "PAGES_MANAGE",
     "PUSH_SEND",
+    "SMS_SEND",
     "SYSTEM_TOOLS",
   ],
   PRESIDENT: [
@@ -120,6 +122,7 @@ const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
     "ATHLETE_APPROVE",
     "PAGES_MANAGE",
     "PUSH_SEND",
+    "SMS_SEND",
     "SYSTEM_TOOLS",
   ],
   // Same rights as the admin (federation decision).
@@ -142,6 +145,7 @@ const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
     "MAIL_ACCESS",
     "SETTINGS_ACCESS",
     "PUSH_SEND",
+    "SMS_SEND",
   ],
   REGIONAL_REP: ["SETTINGS_ACCESS"],
   CLUB_MANAGER: [
@@ -196,6 +200,7 @@ export const CAPABILITY_GROUPS: { label: string; caps: { cap: Capability; label:
     { cap: "DOCUMENT_MANAGE", label: "დოკუმენტები" },
     { cap: "PAGES_MANAGE", label: "გვერდები (ტრანსლაცია, წესები)" },
     { cap: "PUSH_SEND", label: "აპის შეტყობინებები" },
+    { cap: "SMS_SEND", label: "SMS მენეჯერი" },
   ] },
   { label: "სისტემა", caps: [
     { cap: "USER_MANAGE", label: "მომხმარებლების მართვა" },

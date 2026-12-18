@@ -111,6 +111,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { g: G.site, href: "/portal/documents", label: t("დოკუმენტები"), show: !isClub && can(user, "DOCUMENT_MANAGE") },
     { g: G.site, href: "/portal/pages", label: t("გვერდები"), show: can(user, "PAGES_MANAGE") },
     { g: G.site, href: "/portal/push", label: t("აპის შეტყობინებები"), show: !isClub && can(user, "PUSH_SEND") },
+    { g: G.site, href: "/portal/sms", label: t("SMS მენეჯერი"), show: !isClub && can(user, "SMS_SEND") },
     { g: G.system, href: "/portal/users", label: t("მომხმარებლები"), show: can(user, "USER_MANAGE") },
     { g: G.system, href: "/portal/settings", label: t("პარამეტრები"), show: !organizerOnly },
   ]
