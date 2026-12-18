@@ -29,5 +29,6 @@
         "alert"
       ]
     }
-  }
+  },
+  "appendUserAgent": "GNDSFApp"
 }

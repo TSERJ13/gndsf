@@ -94,7 +94,7 @@ export async function recomputeRankings(db: Tx) {
 
   // ── Couple boards ──
   const couples = await db.partnership.findMany({
-    where: { endDate: null },
+    where: { endDate: null, leader: { status: "APPROVED", isActive: true }, follower: { status: "APPROVED", isActive: true } },
     include: { leader: true, follower: true },
   });
   for (const p of couples) {
@@ -119,6 +119,7 @@ export async function recomputeRankings(db: Tx) {
   const soloists = await db.athlete.findMany({
     where: {
       isActive: true,
+      status: "APPROVED",
       OR: [
         { soloEntries: { some: {} } },
         { id: { in: [...extra.keys()].filter((k) => k.startsWith("solo|")).map((k) => k.split("|")[1]) } },
