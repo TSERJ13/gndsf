@@ -7,6 +7,17 @@ import { requireCompAccess } from "@/lib/compAccess";
 import { parseTopturnier } from "@/lib/topturnierParse";
 import { bestMatch } from "@/lib/nameMatch";
 import { toLatin } from "@/lib/translit";
+import { recomputeRankings } from "@/lib/rankings";
+
+// Published placings feed the leaderboards; a failed rebuild must not lose the saved results.
+async function refreshRankings() {
+  try {
+    await recomputeRankings(db);
+    revalidatePath("/rankings");
+  } catch (e) {
+    console.error("recomputeRankings failed", e);
+  }
+}
 
 const str = (v: FormDataEntryValue | null) => String(v ?? "").trim();
 const back = (id: string, catId: string, q = "") => `/portal/competitions/${id}/results?cat=${catId}${q}`;
@@ -32,6 +43,7 @@ export async function saveCategoryResults(formData: FormData) {
   await db.$transaction(
     regs.map((r) => db.compRegistration.update({ where: { id: r.id }, data: parsePlace(str(formData.get(`place_${r.id}`))) })),
   );
+  await refreshRankings();
   revalidatePath(`/competitions/${cat.competitionId}`);
   redirect(back(cat.competitionId, cat.id, "&ok=saved"));
 }
@@ -71,6 +83,7 @@ export async function importCategoryResults(formData: FormData) {
     }));
   }
   if (updates.length) await db.$transaction(updates);
+  await refreshRankings();
   revalidatePath(`/competitions/${cat.competitionId}`);
   redirect(back(cat.competitionId, cat.id, `&ok=import&m=${matched}&n=${parsed.participants.length}`));
 }
@@ -79,6 +92,7 @@ export async function togglePublished(formData: FormData) {
   const cat = await categoryFor(str(formData.get("catId")));
   const c = await db.compCategory.findUniqueOrThrow({ where: { id: cat.id }, select: { resultsPublished: true } });
   await db.compCategory.update({ where: { id: cat.id }, data: { resultsPublished: !c.resultsPublished } });
+  await refreshRankings();
   revalidatePath(`/competitions/${cat.competitionId}`);
   redirect(back(cat.competitionId, cat.id, "&ok=pub"));
 }

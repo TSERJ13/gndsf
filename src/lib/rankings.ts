@@ -11,11 +11,64 @@
 import type { AgeCategory, Discipline, PrismaClient } from "@prisma/client";
 import { categoryFor } from "./labels";
 import { currentSeason, seasonStart } from "./season";
+import { categoryPoints } from "./compPoints";
 
 type Tx = Omit<PrismaClient, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">;
 type Row = { partnershipId?: string; athleteId?: string; total: number };
 
 const DISCIPLINES: Discipline[] = ["STANDARD", "LATIN", "TEN_DANCE"];
+
+const STD = new Set(["W", "T", "V", "VW", "F", "Q", "SF"]);
+const LAT = new Set(["S", "CHA", "R", "PD", "J"]);
+
+/** Board discipline of a tournament category: from its group name, else its dances. */
+export function compDiscipline(c: { name: string; group: string; dances: string }): Discipline | null {
+  const g = `${c.group} ${c.name}`;
+  if (/combination|st\s*\+\s*l[at]|10-?\s?dance/i.test(g)) return "TEN_DANCE";
+  if (/standard|\bst\b/i.test(g)) return "STANDARD";
+  if (/latin|\bl[at]\b/i.test(g)) return "LATIN";
+  const d = c.dances.toUpperCase().split(/\s+/).filter(Boolean);
+  const st = d.some((x) => STD.has(x)), la = d.some((x) => LAT.has(x));
+  if (st && la) return "TEN_DANCE";
+  if (st) return "STANDARD";
+  if (la) return "LATIN";
+  return null;
+}
+
+/**
+ * Points from the tournament system (CompRegistration placings in published
+ * categories, current season), keyed "solo|athleteId|disc" and
+ * "pair|idA|idB|disc" (ids sorted).
+ */
+async function tournamentPoints(db: Tx) {
+  const season = currentSeason();
+  const regs = await db.compRegistration.findMany({
+    where: { place: { not: null }, category: { resultsPublished: true } },
+    select: {
+      athleteId: true, partnerId: true, place: true,
+      competition: { select: { startDate: true } },
+      category: { select: { id: true, name: true, group: true, dances: true, format: true, day: true } },
+    },
+  });
+  const field = new Map<string, number>();
+  for (const r of regs) field.set(r.category.id, (field.get(r.category.id) ?? 0) + 1);
+  const out = new Map<string, number>();
+  for (const r of regs) {
+    if (!r.athleteId) continue; // guests count toward the field size only
+    const when = r.category.day ?? r.competition.startDate;
+    if (when < season.gte || when >= season.lt) continue;
+    const disc = compDiscipline(r.category);
+    if (!disc) continue;
+    const pts = categoryPoints(r.category, r.place!, field.get(r.category.id)!);
+    if (!pts) continue;
+    let key: string;
+    if (r.category.format === "SOLO") key = `solo|${r.athleteId}|${disc}`;
+    else if (r.category.format === "COUPLE" && r.partnerId) key = `pair|${[r.athleteId, r.partnerId].sort().join("|")}|${disc}`;
+    else continue;
+    out.set(key, (out.get(key) ?? 0) + pts);
+  }
+  return out;
+}
 
 export async function recomputeRankings(db: Tx) {
   const earnedAt = currentSeason();
@@ -32,6 +85,7 @@ export async function recomputeRankings(db: Tx) {
     ]),
   );
 
+  const extra = await tournamentPoints(db);
   const boards = new Map<string, Row[]>();
   const push = (key: string, row: Row) => {
     if (!boards.has(key)) boards.set(key, []);
@@ -56,14 +110,20 @@ export async function recomputeRankings(db: Tx) {
         },
         _sum: { points: true },
       });
-      const total = agg._sum.points ?? 0;
+      const total = (agg._sum.points ?? 0) + (extra.get(`pair|${[p.leaderId, p.followerId].sort().join("|")}|${disc}`) ?? 0);
       if (total > 0) push(`${cat}|${disc}|COUPLE`, { partnershipId: p.id, total });
     }
   }
 
   // ── Solo boards ──
   const soloists = await db.athlete.findMany({
-    where: { isActive: true, soloEntries: { some: {} } },
+    where: {
+      isActive: true,
+      OR: [
+        { soloEntries: { some: {} } },
+        { id: { in: [...extra.keys()].filter((k) => k.startsWith("solo|")).map((k) => k.split("|")[1]) } },
+      ],
+    },
     select: { id: true, birthDate: true },
   });
   for (const a of soloists) {
@@ -77,7 +137,7 @@ export async function recomputeRankings(db: Tx) {
         },
         _sum: { points: true },
       });
-      const total = agg._sum.points ?? 0;
+      const total = (agg._sum.points ?? 0) + (extra.get(`solo|${a.id}|${disc}`) ?? 0);
       if (total > 0) push(`${cat}|${disc}|SOLO`, { athleteId: a.id, total });
     }
   }
