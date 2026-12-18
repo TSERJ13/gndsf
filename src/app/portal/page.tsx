@@ -1,3 +1,4 @@
+import { upcomingTransitions } from "@/lib/transitions";
 import Link from "next/link";
 import { clubName } from "@/lib/clubName";
 import FadeImg from "@/components/FadeImg";
@@ -116,6 +117,33 @@ export default async function Dashboard() {
     scope && pendingAthletes > 0 && { n: pendingAthletes, text: t("ათლეტი ფედერაციის განხილვაშია"), href: "/portal/athletes?status=PENDING" },
   ].filter(Boolean) as { n: number; text: string; href: string }[];
 
+  // Federation: helpful reminders (not decisions) — next event, category changes, gaps in the registry.
+  const remind: { n: string | number; text: string; href: string; tone: "info" | "warn" }[] = [];
+  if (!scope) {
+    const now = new Date();
+    const [nextComp, transitions, noDocs, noPhotoAll, noManager] = await Promise.all([
+      safe(db.competition.findFirst({ where: { startDate: { gte: new Date(now.toDateString()) } }, orderBy: { startDate: "asc" }, select: { id: true, name: true, nameEn: true, startDate: true } }), null),
+      safe(upcomingTransitions(null), []),
+      safe(db.athlete.count({ where: { isActive: true, status: "APPROVED", documents: { none: {} } } }), 0),
+      safe(db.athlete.count({ where: { isActive: true, status: "APPROVED", photoUrl: null } }), 0),
+      safe(db.club.count({ where: { isActive: true, managers: { none: {} } } }), 0),
+    ]);
+    if (nextComp) {
+      const days = Math.round((new Date(nextComp.startDate.toDateString()).getTime() - new Date(now.toDateString()).getTime()) / 86400000);
+      if (days <= 30)
+        remind.push({
+          n: days === 0 ? t("დღეს") : days === 1 ? t("ხვალ") : `${days} ${t("დღე")}`,
+          text: (t.lang === "en" && nextComp.nameEn) || nextComp.name,
+          href: `/portal/competitions/${nextComp.id}`,
+          tone: "info",
+        });
+    }
+    if (transitions.length > 0) remind.push({ n: transitions.length, text: t("ათლეტი 1 იანვრიდან ახალ კატეგორიაში გადადის"), href: "/portal/workspace/transitions", tone: "info" });
+    if (noDocs > 0) remind.push({ n: noDocs, text: t("ათლეტს დოკუმენტი არ აქვს ატვირთული"), href: "/portal/athletes?docs=none", tone: "warn" });
+    if (noPhotoAll > 0) remind.push({ n: noPhotoAll, text: t("ათლეტს ფოტო არ აქვს"), href: "/portal/athletes", tone: "warn" });
+    if (noManager > 0) remind.push({ n: noManager, text: t("სტუდიას მენეჯერი არ ჰყავს"), href: "/portal/clubs", tone: "warn" });
+  }
+
   const firstName = user.name && !/ადმინ|პრეზიდენტ/.test(user.name) ? user.name.split(" ")[0] : "";
 
   // Big tappable tiles. They replace both the old small number boxes and the
@@ -200,6 +228,21 @@ export default async function Dashboard() {
               <Link key={tx.href + tx.text} href={tx.href} className={`${card} flex items-center gap-3 p-3.5 transition-colors hover:border-[#8B1E0F] active:bg-neutral-50`}>
                 <span className="flex h-10 min-w-10 items-center justify-center rounded-xl bg-[#8B1E0F] px-2 text-[17px] font-black text-white">{tx.n}</span>
                 <span className="flex-1 text-[14px] font-medium leading-snug text-neutral-800">{tx.text}</span>
+                <ChevronRight size={20} className="text-neutral-400" />
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {remind.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-[13px] font-bold text-neutral-500">{t("შეხსენებები")}</h2>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {remind.map((r) => (
+              <Link key={r.href + r.text} href={r.href} className={`${card} flex items-center gap-3 p-3.5 transition-colors hover:border-neutral-400 active:bg-neutral-50`}>
+                <span className={`flex h-10 min-w-10 items-center justify-center whitespace-nowrap rounded-xl px-2 text-[15px] font-black ${r.tone === "warn" ? "bg-amber-50 text-amber-700" : "bg-sky-50 text-sky-700"}`}>{r.n}</span>
+                <span className="flex-1 text-[14px] font-medium leading-snug text-neutral-800">{r.text}</span>
                 <ChevronRight size={20} className="text-neutral-400" />
               </Link>
             ))}
