@@ -23,8 +23,22 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Release signing from the environment (never committed):
+    //   GNDSF_KEYSTORE=/path/to/gndsf-upload.jks GNDSF_KEYSTORE_PASSWORD=… ./gradlew bundleRelease
+    def ks = System.getenv('GNDSF_KEYSTORE')
+    signingConfigs {
+        release {
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('GNDSF_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('GNDSF_KEY_ALIAS') ?: 'gndsf'
+                keyPassword System.getenv('GNDSF_KEY_PASSWORD') ?: System.getenv('GNDSF_KEYSTORE_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (ks) signingConfig = signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
