@@ -292,8 +292,3 @@ html.native-app body.safe-mask::after {
   height: env(safe-area-inset-top); background: #fff; pointer-events: none;
 }
 
-/* Organizer panel: its own header, no website chrome (also after client-side navigation) */
-body[data-bare] .site-header,
-body[data-bare] .site-footer,
-body[data-bare] [data-tabbar] { display: none !important; }
-body[data-bare] { padding-top: env(safe-area-inset-top) !important; background: #f6f5f3; }
