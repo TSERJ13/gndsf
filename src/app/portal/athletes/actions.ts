@@ -10,6 +10,7 @@ import { federationNewApplication } from "@/lib/notify";
 import { uploadPhoto } from "@/lib/image";
 import { forgetCodes, isConfirmed, normalizeTarget } from "@/lib/contactCodes";
 import { clubName as clubDisplay } from "@/lib/clubName";
+import { findExistingAthlete } from "@/lib/archive";
 
 const text = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const opt = (fd: FormData, k: string) => text(fd, k) || null;
@@ -31,7 +32,8 @@ export type CreateAthleteError = "club" | "fields" | "contact" | "verify" | "exi
 // The contact person (the athlete from 18, else the parent) must have confirmed
 // both the phone and the e-mail with a code on the form.
 // Returns an error to show on the form, or redirects to the new athlete's page.
-export async function createAthlete(formData: FormData): Promise<{ error: CreateAthleteError; gid?: string }> {
+export type ExistingWhere = "archived" | "nostudio" | "club";
+export async function createAthlete(formData: FormData): Promise<{ error: CreateAthleteError; gid?: string; where?: ExistingWhere; id?: string }> {
   const user = await requireUser();
 
   const canAny = can(user, "ATHLETE_MANAGE_ALL");
@@ -59,6 +61,13 @@ export async function createAthlete(formData: FormData): Promise<{ error: Create
   // Georgians: 11-digit personal ID. Foreigners: ID or passport number.
   if (citizenship === "GE" && !/^\d{11}$/.test(personalNumber)) return { error: "fields" };
 
+  // One person = one record: same personal number, or same name + surname + birth date.
+  const existing = await findExistingAthlete(personalNumber, firstName, lastName, birthDate);
+  if (existing) {
+    const where: ExistingWhere = !existing.isActive ? "archived" : existing.clubMemberships.length ? "club" : "nostudio";
+    return { error: "exists", gid: existing.gid, where, id: canAny ? existing.id : undefined };
+  }
+
   const minor = isMinor(birthDate);
   // The contact person: the parent for minors, else the athlete.
   const parentName = opt(formData, "parentName");
@@ -74,9 +83,6 @@ export async function createAthlete(formData: FormData): Promise<{ error: Create
   ]);
   if (!emailOk || !phoneOk) return { error: "verify" };
 
-  // One person = one athlete record (personal number is unique).
-  const existing = await db.athlete.findUnique({ where: { personalNumber } });
-  if (existing) return { error: "exists", gid: existing.gid };
 
   const last = await db.athlete.findFirst({ orderBy: { gid: "desc" }, select: { gid: true } });
   const nextNum = (parseInt(last?.gid.replace(/\D/g, "") ?? "1000", 10) || 1000) + 1;
@@ -250,4 +256,18 @@ export async function uploadAthletePhotoAction(formData: FormData) {
   revalidatePath("/portal/athletes");
   revalidatePath("/portal/solo");
   redirect(`${ret}${sep}photo=ok`);
+}
+
+// Step-1 check on the registration form (before any SMS/e-mail code is sent):
+// is this person already in the database — active, in the archive, or without a studio?
+export async function checkExistingAthlete(input: { personalNumber: string; firstName: string; lastName: string; birthDate: string }): Promise<{ gid: string; where: ExistingWhere; id?: string } | null> {
+  const user = await requireUser();
+  if (!can(user, "ATHLETE_MANAGE_ALL") && !can(user, "ATHLETE_MANAGE_OWN_CLUB")) return null;
+  const birthDate = new Date(input.birthDate);
+  const personalNumber = String(input.personalNumber ?? "").replace(/\s+/g, "").toUpperCase();
+  if (!personalNumber || Number.isNaN(+birthDate)) return null;
+  const e = await findExistingAthlete(personalNumber, String(input.firstName ?? "").trim(), String(input.lastName ?? "").trim(), birthDate);
+  if (!e) return null;
+  const where: ExistingWhere = !e.isActive ? "archived" : e.clubMemberships.length ? "club" : "nostudio";
+  return { gid: e.gid, where, id: can(user, "ATHLETE_MANAGE_ALL") ? e.id : undefined };
 }

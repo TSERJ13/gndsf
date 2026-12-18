@@ -103,6 +103,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { g: G.registry, href: "/portal/partnerships", label: t("წყვილები"), show: isRegistryAdmin || isClub },
     { g: G.registry, href: "/portal/solo", label: t("სოლო"), show: isRegistryAdmin || isClub },
     { g: G.registry, href: "/portal/clubs", label: t("კლუბები"), show: !isClub && can(user, "CLUB_MANAGE") },
+    { g: G.registry, href: "/portal/archive", label: t("არქივი"), show: !isClub && can(user, "ATHLETE_MANAGE_ALL") },
     { g: G.events, href: "/portal/competitions", label: t("შეჯიბრებები"), show: !isClub && can(user, "COMPETITION_VIEW") },
     { g: G.events, href: "/portal/tournaments", label: t("ტურნირები"), show: isClub },
     { g: G.events, href: "/portal/seminars", label: t("სემინარები"), show: can(user, "SEMINAR_MANAGE") || can(user, "SEMINAR_ORGANIZE") },

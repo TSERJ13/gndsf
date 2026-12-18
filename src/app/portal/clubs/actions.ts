@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { archiveClub } from "@/lib/archive";
 import { requireCap } from "@/lib/rbac";
 import { inviteClubManager, parseBulk, EMAIL_RE } from "@/lib/clubAccounts";
 import { clubName as clubDisplay } from "@/lib/clubName";
@@ -137,6 +138,8 @@ export async function toggleClubActive(formData: FormData) {
   }
 
   const c = await db.club.update({ where: { id }, data: { isActive: !club.isActive } });
+  // switching a studio back on gives its managers their access back
+  if (c.isActive) await db.user.updateMany({ where: { clubId: id, role: "CLUB_MANAGER" }, data: { isActive: true } });
   await audit(user.id, c.isActive ? "CLUB_ACTIVATE" : "CLUB_DEACTIVATE", id, c.name);
   refresh(id);
   redirect(`/portal/clubs/${id}?ok=toggled`);
@@ -204,8 +207,13 @@ export async function deleteClub(formData: FormData) {
       },
     },
   });
-  if (Object.values(c._count).some((n) => n > 0))
-    redirect(formData.get("from") === "list" ? "/portal/clubs?error=history" : `/portal/clubs/${id}?error=history`);
+  // With history the studio is archived instead: athletes → "no studio", managers lose access.
+  if (Object.values(c._count).some((n) => n > 0)) {
+    await archiveClub(id, user.id);
+    revalidatePath("/portal/clubs");
+    revalidatePath("/portal/archive");
+    redirect("/portal/clubs?ok=archived");
+  }
   await db.$transaction([
     db.user.updateMany({ where: { clubId: id }, data: { clubId: null } }),
     db.clubRegistration.updateMany({ where: { createdClubId: id }, data: { createdClubId: null } }),

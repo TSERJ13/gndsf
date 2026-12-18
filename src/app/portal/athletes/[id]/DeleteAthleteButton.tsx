@@ -37,7 +37,7 @@ export default function DeleteAthleteButton({ athleteId }: { athleteId: string }
       <ConfirmDialog
         open={isOpen}
         title={t("ნამდვილად გსურთ სპორტსმენის წაშლა?")}
-        message={t("ეს ქმედება შეუქცევადია. თუ სპორტსმენი ფიქსირდება ტურნირებზე, წაშლა შეიზღუდება.")}
+        message={t("სპორტსმენი გადავა არქივში: გაქრება სიებიდან, მაგრამ მონაცემები და შედეგები შეინახება. არქივიდან ნებისმიერ დროს აღდგება.")}
         busy={isDeleting}
         error={error}
         onClose={() => {

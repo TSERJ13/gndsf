@@ -288,7 +288,7 @@ export default async function EditClub({
       </form>
           <form action={deleteClub}>
             <input type="hidden" name="id" value={c.id} />
-            <ConfirmButton message={t("წავშალო ეს კლუბი? აღდგენა შეუძლებელია.")} className="w-full rounded-xl border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">
+            <ConfirmButton message={t("სტუდია წაიშლება. თუ მას აქვს სპორტსმენები ან ისტორია, ის გაითიშება და არქივში გადავა: სპორტსმენები „სტუდიის გარეშე“ განყოფილებაში აღმოჩნდებიან, მენეჯერები წვდომას დაკარგავენ. ყველაფერი აღდგება.")} className="w-full rounded-xl border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">
               {t("კლუბის წაშლა")}
             </ConfirmButton>
           </form>

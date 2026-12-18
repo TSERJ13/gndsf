@@ -10,7 +10,7 @@ import CountryPicker from "@/components/CountryPicker";
 import VerifiedField from "@/app/studio/apply/VerifiedField";
 import { englishName } from "@/lib/translit";
 import { CATEGORY_LABELS, categoryForYear } from "@/lib/labels";
-import { createAthlete, type CreateAthleteError } from "./actions";
+import { checkExistingAthlete, createAthlete, type CreateAthleteError, type ExistingWhere } from "./actions";
 import { checkAthleteCode, sendAthleteCode } from "./verify";
 import { useT } from "@/lib/i18n/client";
 
@@ -24,7 +24,7 @@ const MESSAGES: Record<CreateAthleteError, string> = {
   fields: "შეავსეთ ყველა სავალდებულო ველი.",
   contact: "შეიყვანეთ საკონტაქტო პირის მონაცემები.",
   verify: "ჯერ დაამოწმეთ ტელეფონი და ელფოსტა კოდით.",
-  exists: "ამ პირადი ნომრით ათლეტი უკვე რეგისტრირებულია",
+  exists: "ეს სპორტსმენი უკვე არის ბაზაში",
   failed: "ვერ გაიგზავნა. სცადეთ თავიდან.",
 };
 
@@ -101,7 +101,8 @@ export default function AthleteForm({
   const formEl = useRef<HTMLFormElement>(null);
   const alertEl = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState(0);
-  const [error, setError] = useState<{ code: CreateAthleteError; gid?: string } | null>(null);
+  const [error, setError] = useState<{ code: CreateAthleteError; gid?: string; where?: ExistingWhere; id?: string } | null>(null);
+  const [checking, setChecking] = useState(false);
   const [pending, start] = useTransition();
   const [photo, setPhoto] = useState<string | null>(null);
 
@@ -140,6 +141,13 @@ export default function AthleteForm({
     if (step === 0) {
       if (!first || !last || age === null || !gender || !field("personalNumber")) return setError({ code: "fields" });
       if (citizenship === "GE" && !/^\d{11}$/.test(field("personalNumber"))) return setError({ code: "fields" });
+      // already in the database (active, archived or without a studio)? — tell before any code is sent
+      setChecking(true);
+      checkExistingAthlete({ personalNumber: field("personalNumber"), firstName: first, lastName: last, birthDate: birth })
+        .then((found) => (found ? setError({ code: "exists", ...found }) : go(1)))
+        .catch(() => go(1))
+        .finally(() => setChecking(false));
+      return;
     }
     if (step === 1) {
       if (minor && !field("parentName")) return setError({ code: "fields" });
@@ -171,7 +179,7 @@ export default function AthleteForm({
             try {
               // On success the action redirects to the new athlete's page.
               const result = await createAthlete(data);
-              if (result && "error" in result) setError({ code: result.error, gid: result.gid });
+              if (result && "error" in result) setError({ code: result.error, gid: result.gid, where: result.where, id: result.id });
             } catch (err) {
               // a redirect is thrown by Next and must pass through
               if (err && typeof err === "object" && "digest" in err && String((err as { digest: unknown }).digest).startsWith("NEXT_REDIRECT")) throw err;
@@ -346,7 +354,17 @@ export default function AthleteForm({
         {error && (
           <div ref={alertEl} role="alert" className="rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-[14px] text-red-800">
             {t(MESSAGES[error.code])}
-            {error.code === "exists" && error.gid ? ` (${error.gid}). ${t("თუ სხვა კლუბშია, გამოიყენეთ ტრანსფერი")}.` : ""}
+            {error.code === "exists" && error.gid ? ` (${error.gid}). ` : ""}
+            {error.code === "exists" && (error.where === "archived"
+              ? t("ის არქივშია — ახალი რეგისტრაცია საჭირო არ არის, ის აღდგება.")
+              : error.where === "nostudio"
+                ? t("ის ამჟამად სტუდიის გარეშეა — შეგიძლიათ სტუდიაში ჩასვათ.")
+                : t("თუ სხვა კლუბშია, გამოიყენეთ ტრანსფერი") + ".")}
+            {error.code === "exists" && error.where !== "club" && (error.id ? (
+              <Link href={`/portal/archive?q=${encodeURIComponent(error.gid ?? "")}`} className="ml-1 font-semibold underline">{t("არქივში ნახვა")}</Link>
+            ) : (
+              <span className="ml-1">{t("აღსადგენად მიმართეთ ფედერაციას.")}</span>
+            ))}
           </div>
         )}
 
@@ -357,7 +375,7 @@ export default function AthleteForm({
             <Link href="/portal/athletes" className="rounded-lg px-4 py-2.5 text-[14px] font-semibold text-gray-600 hover:bg-gray-100">{t("გაუქმება")}</Link>
           )}
           {step < 2 ? (
-            <button type="button" onClick={next} className="rounded-lg bg-[#8B1E0F] px-7 py-2.5 text-[15px] font-bold text-white hover:bg-[#741909]">{t("შემდეგი →")}</button>
+            <button type="button" onClick={next} disabled={checking} className="rounded-lg bg-[#8B1E0F] px-7 py-2.5 text-[15px] font-bold text-white hover:bg-[#741909] disabled:opacity-60">{checking ? t("მოწმდება…") : t("შემდეგი →")}</button>
           ) : (
             <button disabled={pending} className="rounded-lg bg-[#8B1E0F] px-7 py-2.5 text-[15px] font-bold text-white transition-opacity hover:bg-[#741909] disabled:opacity-60">
               {pending ? t("იგზავნება…") : autoApprove ? t("რეგისტრაცია") : t("განაცხადის გაგზავნა")}
