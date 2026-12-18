@@ -1,5 +1,15 @@
 // Plain Georgian names for audit-log action codes (dashboard, workspace).
 export const AUDIT_LABELS: Record<string, string> = {
+  DOCUMENT_UPDATE: "დოკუმენტი განახლდა",
+  USER_PERMISSIONS_RESET: "უფლებები დაბრუნდა საწყისზე",
+  USER_PERMISSIONS_SET: "უფლებები შეიცვალა",
+  USER_UPDATE: "ანგარიში განახლდა",
+  PARTNERSHIP_DELETE: "წყვილი წაიშალა",
+  COMPETITION_DELETE: "შეჯიბრება წაიშალა",
+  COMPETITION_UNPUBLISH: "შეჯიბრების გამოქვეყნება გაუქმდა",
+  COMPETITION_UPDATE: "შეჯიბრება განახლდა",
+  CLUB_DELETE: "სტუდია წაიშალა",
+  ECARD_DELETE: "E-Card განაცხადი წაიშალა",
   ATHLETE_APPROVE: "ათლეტი დამტკიცდა",
   ATHLETE_CREATE: "ათლეტი დაემატა",
   ATHLETE_RESUBMIT: "ათლეტი ხელახლა გაიგზავნა",
@@ -77,7 +87,7 @@ export const AUDIT_LABELS: Record<string, string> = {
   INVITE_ACCEPTED: "ანგარიში გააქტიურდა",
 };
 
-export const auditLabel = (code: string) => AUDIT_LABELS[code] ?? code;
+export const auditLabel = (code: string) => AUDIT_LABELS[code] ?? "ცვლილება";
 
 export function timeAgo(d: Date, now = new Date(), lang: "ka" | "en" = "ka") {
   const en = lang === "en";
