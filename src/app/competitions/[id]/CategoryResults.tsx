@@ -7,6 +7,7 @@ type P = { firstName: string; lastName: string } | null;
 type Row = {
   id: string;
   athleteId: string | null;
+  partnerId?: string | null;
   athlete: P;
   partner: P;
   proName: string | null;
@@ -78,11 +79,7 @@ export function CategoryResults({
                         )}
                       </td>
                       <td className="px-3 py-3">
-                        {r.athleteId && !r.partner ? (
-                          <Link href={`/athletes/${r.athleteId}`} className="text-[#c8923a] hover:underline">{entryName(r)}</Link>
-                        ) : (
-                          <span className="text-[#c8923a]">{entryName(r)}</span>
-                        )}
+                        <Names r={r} />
                       </td>
                       <td className="px-3 py-3 text-gray-700">{clubName(r.club) || r.guestClub || "—"}</td>
                       <td className="px-3 py-3 text-center tabular-nums text-gray-800">{r.startNumber ?? "—"}</td>
@@ -97,5 +94,26 @@ export function CategoryResults({
         </section>
       ))}
     </div>
+  );
+}
+
+// Each registered dancer links to their profile; guests and pros stay plain text.
+function Names({ r }: { r: Row }) {
+  if (r.guestName) return <span className="text-[#c8923a]">{entryName(r)}</span>;
+  const nm = (p: P) => (p ? `${p.firstName} ${p.lastName}` : "");
+  const parts: { id: string | null; name: string }[] = [
+    { id: r.athleteId, name: nm(r.athlete) },
+    { id: r.partnerId ?? null, name: nm(r.partner) },
+    { id: null, name: r.proName ?? "" },
+  ].filter((x) => x.name);
+  return (
+    <span className="text-[#c8923a]">
+      {parts.map((x, i) => (
+        <span key={i}>
+          {i > 0 && " - "}
+          {x.id ? <Link href={`/athletes/${x.id}`} className="hover:underline">{x.name}</Link> : x.name}
+        </span>
+      ))}
+    </span>
   );
 }

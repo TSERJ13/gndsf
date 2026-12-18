@@ -43,7 +43,7 @@ export function compDiscipline(c: { name: string; group: string; dances: string 
 async function tournamentPoints(db: Tx) {
   const season = currentSeason();
   const regs = await db.compRegistration.findMany({
-    where: { place: { not: null }, category: { resultsPublished: true } },
+    where: { place: { not: null }, category: { resultsPublished: true }, competition: { isPublished: true } },
     select: {
       athleteId: true, partnerId: true, place: true,
       competition: { select: { startDate: true } },
