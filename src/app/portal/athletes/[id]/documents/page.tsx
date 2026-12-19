@@ -11,6 +11,8 @@ import DocUploader from "./DocUploader";
 import { getT } from "@/lib/i18n/server";
 import { clubName as clubDisplay } from "@/lib/clubName";
 import BackLink from "@/components/portal/BackLink";
+import ConfirmButton from "@/components/portal/ConfirmButton";
+import { AlertTriangle, CheckCircle2, ChevronDown, FileText, Info, Trash2, XCircle } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -59,32 +61,21 @@ export default async function AthleteDocuments({
   const storageReady = !!process.env.BLOB_READ_WRITE_TOKEN;
   const aiReady = aiConfigured() && can(user, "ATHLETE_MANAGE_ALL");
 
-  const BADGE: Record<string, { cls: string; label: string }> = {
-    MATCH: { cls: "bg-green-100 text-green-800", label: t("✓ ემთხვევა") },
-    MISMATCH: { cls: "bg-red-100 text-red-800", label: t("⚠ შეუსაბამობა") },
-    UNREADABLE: { cls: "bg-neutral-100 text-neutral-600", label: t("— ვერ წაიკითხა") },
+  const BADGE: Record<string, { cls: string; label: string; Icon: typeof CheckCircle2 }> = {
+    MATCH: { cls: "bg-green-50 text-green-700", label: t("ემთხვევა"), Icon: CheckCircle2 },
+    MISMATCH: { cls: "bg-red-50 text-red-700", label: t("შეუსაბამობა"), Icon: AlertTriangle },
+    UNREADABLE: { cls: "bg-neutral-100 text-neutral-600", label: t("ვერ წაიკითხა"), Icon: XCircle },
   };
 
   return (
     <div>
       <BackLink href={`/portal/athletes/${id}`} label="ათლეტის პროფილი" />
-      <div className="flex flex-wrap items-center gap-3">
-        <Link
-          href={`/portal/athletes/${athlete.id}`}
-          aria-label={t("პროფილი")}
-          title={t("პროფილი")}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-neutral-300 bg-white text-neutral-700 transition-colors hover:border-[#8B1E0F] hover:text-[#8B1E0F]"
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M19 12H5M12 19l-7-7 7-7" />
-          </svg>
-        </Link>
-        <div className="min-w-0">
-          <h1 className="text-[22px] font-bold leading-tight text-neutral-900">{t("დოკუმენტები")}</h1>
-          <p className="truncate text-[13px] text-neutral-500">
-            {athlete.firstName} {athlete.lastName} · {athlete.gid} · {t(CATEGORY_LABELS[categoryFor(athlete.birthDate)])} · {clubDisplay(athlete.clubMemberships[0]?.club) ?? t("უკლუბო")}
-          </p>
-        </div>
+      <div className="mt-1">
+        <h1 className="text-[22px] font-bold leading-tight text-neutral-900">{t("დოკუმენტები")}</h1>
+        <p className="mt-0.5 text-[13px] text-neutral-500">
+          {athlete.firstName} {athlete.lastName} · {athlete.gid}
+          <span className="hidden sm:inline"> · {t(CATEGORY_LABELS[categoryFor(athlete.birthDate)])} · {clubDisplay(athlete.clubMemberships[0]?.club) ?? t("უკლუბო")}</span>
+        </p>
       </div>
       {ok === "uploaded" && (
         <p className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
@@ -104,67 +95,82 @@ export default async function AthleteDocuments({
 
       <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <ul className="h-fit divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
-          {athlete.documents.map((d) => (
-            <li key={d.id} className="px-5 py-4">
-              <div className="flex items-start gap-4">
-                <DocPreview id={d.id} url={d.url} name={d.name} contentType={d.contentType} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <a href={d.url} target="_blank" className="truncate text-[15px] font-semibold text-neutral-900 hover:text-[#8B1E0F] hover:underline">
+          {athlete.documents.map((d) => {
+            const lines = (d.verifyNote ?? "").split("\n").filter(Boolean).map((l: string) => ({
+              kind: l.startsWith("⚠") ? "bad" : l.startsWith("✓") ? "ok" : "info",
+              text: l.replace(/^[⚠✓–]\s*/, ""),
+            }));
+            const okN = lines.filter((l) => l.kind === "ok").length;
+            const badN = lines.filter((l) => l.kind === "bad").length;
+            const badge = d.verifyStatus ? BADGE[d.verifyStatus] : undefined;
+            return (
+              <li key={d.id} className="p-4">
+                <div className="flex items-start gap-3">
+                  <DocPreview id={d.id} url={d.url} name={d.name} contentType={d.contentType} />
+                  <div className="min-w-0 flex-1">
+                    <a href={d.url} target="_blank" className="block truncate text-[15px] font-semibold text-neutral-900 hover:text-[#8B1E0F]">
                       {d.name}
                     </a>
-                    {d.verifyStatus && BADGE[d.verifyStatus] && (
-                      <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${BADGE[d.verifyStatus].cls}`}>
-                        {BADGE[d.verifyStatus].label}
+                    <div className="mt-0.5 truncate text-xs tabular-nums text-neutral-500">
+                      {fmtBytes(d.size)} · {fmtDate(d.createdAt, t.lang)}
+                      {d.uploadedBy && <> · {d.uploadedBy.name}</>}
+                    </div>
+                    {badge && (
+                      <span className={`mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-semibold ${badge.cls}`}>
+                        <badge.Icon size={13} />
+                        {badge.label}
                       </span>
                     )}
                   </div>
-                  <div className="mt-0.5 text-xs tabular-nums text-neutral-500">
-                    {fmtBytes(d.size)} · {fmtDate(d.createdAt, t.lang)}
-                    {d.uploadedBy && <> · {d.uploadedBy.name}</>}
-                  </div>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  {aiReady && (
-                    <form action={verifyAthleteDoc}>
-                      <input type="hidden" name="id" value={d.id} />
-                      <AiCheckButton docId={d.id} />
-                    </form>
-                  )}
-                  <form action={deleteAthleteDoc}>
+                  <form action={deleteAthleteDoc} className="shrink-0">
                     <input type="hidden" name="id" value={d.id} />
-                    <button className="rounded-full border border-red-200 px-3 py-1 text-xs text-red-700 hover:bg-red-50">
-                      {t("წაშლა")}
-                    </button>
+                    <ConfirmButton
+                      message={t("დოკუმენტი წაიშალოს?")}
+                      title={t("წაშლა")}
+                      className="flex h-9 w-9 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                    >
+                      <Trash2 size={17} />
+                    </ConfirmButton>
                   </form>
                 </div>
-              </div>
-              {d.verifyNote && (
-                <ul className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                  {d.verifyNote.split("\n").map((l: string, i: number) => {
-                    const kind = l.startsWith("⚠") ? "bad" : l.startsWith("✓") ? "ok" : "info";
-                    const text = l.replace(/^[⚠✓–]\s*/, "");
-                    const cls =
-                      kind === "bad"
-                        ? "border-red-200 bg-red-50 text-red-800"
-                        : kind === "ok"
-                          ? "border-green-200 bg-green-50 text-green-900"
-                          : "border-neutral-200 bg-neutral-50 text-neutral-700";
-                    return (
-                      <li key={i} className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-[13px] leading-snug ${cls}`}>
-                        <span className={`mt-px flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white ${kind === "bad" ? "bg-red-600" : kind === "ok" ? "bg-green-600" : "bg-neutral-400"}`}>
-                          {kind === "bad" ? "!" : kind === "ok" ? "✓" : "i"}
-                        </span>
-                        <span>{text}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </li>
-          ))}
+
+                {lines.length > 0 && (
+                  <details open={badN > 0} className="group mt-3 rounded-xl border border-neutral-200">
+                    <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-[13px] [&::-webkit-details-marker]:hidden">
+                      <span className="font-semibold text-neutral-800">{t("შემოწმების შედეგი")}</span>
+                      <span className="text-neutral-500">
+                        {okN}/{lines.filter((l) => l.kind !== "info").length} {t("ემთხვევა")}
+                      </span>
+                      <ChevronDown size={16} className="ml-auto text-neutral-400 transition-transform group-open:rotate-180" />
+                    </summary>
+                    <ul className="divide-y divide-neutral-100 border-t border-neutral-100">
+                      {lines.map((l, i) => (
+                        <li key={i} className="flex items-start gap-2 px-3 py-2 text-[13px] leading-snug text-neutral-700">
+                          {l.kind === "bad" ? (
+                            <AlertTriangle size={15} className="mt-px shrink-0 text-red-600" />
+                          ) : l.kind === "ok" ? (
+                            <CheckCircle2 size={15} className="mt-px shrink-0 text-green-600" />
+                          ) : (
+                            <Info size={15} className="mt-px shrink-0 text-neutral-400" />
+                          )}
+                          <span className={l.kind === "bad" ? "text-red-800" : ""}>{l.text}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+
+                {aiReady && (
+                  <form action={verifyAthleteDoc} className="mt-3">
+                    <input type="hidden" name="id" value={d.id} />
+                    <AiCheckButton docId={d.id} again={lines.length > 0} />
+                  </form>
+                )}
+              </li>
+            );
+          })}
           {athlete.documents.length === 0 && (
-            <li className="px-5 py-10 text-center"><div className="text-[15px] font-semibold text-neutral-700">{t("დოკუმენტები ჯერ არ არის")}</div><p className="mt-1 text-[13px] text-neutral-500">{t("ატვირთეთ დაბადების მოწმობა ან პირადობა. ფაილის არჩევა მარჯვნივ შეგიძლიათ.")}</p></li>
+            <li className="px-5 py-10 text-center"><FileText size={28} className="mx-auto mb-2 text-neutral-300" /><div className="text-[15px] font-semibold text-neutral-700">{t("დოკუმენტები ჯერ არ არის")}</div><p className="mt-1 text-[13px] text-neutral-500">{t("ატვირთეთ დაბადების მოწმობა ან პირადობა. ფაილის არჩევა მარჯვნივ შეგიძლიათ.")}</p></li>
           )}
         </ul>
 
