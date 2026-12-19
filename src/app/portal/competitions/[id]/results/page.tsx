@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireCompAccess } from "@/lib/compAccess";
 import { entryName, yearsLabel } from "@/lib/tournament";
-import { importCategoryResults, saveCategoryResults, togglePublished } from "./actions";
+import { saveCategoryResults, togglePublished } from "./actions";
+import BulkImport from "./BulkImport";
 import { getT } from "@/lib/i18n/server";
 import { clubName as clubDisplay } from "@/lib/clubName";
 import BackLink from "@/components/portal/BackLink";
@@ -61,6 +62,9 @@ export default async function TournamentResultsAdmin({
       )}
       {error && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">{t("ჩასმულ ტექსტში შედეგები ვერ მოიძებნა — ჩასვით TopTurnier-ის გვერდის „Competition Listing“ ან „Result of the Final“ ნაწილი.")}</p>}
 
+      <BulkImport compId={comp.id} />
+
+      <h2 className="pt-2 text-[13px] font-bold text-neutral-500">{t("კატეგორიების მიხედვით — ნახვა და ხელით შესწორება")}</h2>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
         <nav className="space-y-1.5">
           {withEntries.length === 0 && <p className="rounded-xl border border-dashed border-neutral-300 p-4 text-sm text-neutral-500">{t("ჯერ რეგისტრაცია არ არის.")}</p>}
@@ -101,15 +105,6 @@ export default async function TournamentResultsAdmin({
                 </form>
               </div>
 
-              <details className="rounded-2xl border border-neutral-200 bg-white shadow-sm">
-                <summary className="cursor-pointer list-none p-4 text-sm font-semibold text-neutral-900">{t("TopTurnier-დან ჩასმა")}</summary>
-                <form action={importCategoryResults} className="border-t border-neutral-100 p-4">
-                  <input type="hidden" name="catId" value={cat.id} />
-                  <p className="mb-2 text-xs text-neutral-500">{t("TopTurnier-ის შედეგების გვერდზე მონიშნეთ ყველაფერი (Ctrl+A), დააკოპირეთ და ჩასვით. მონაწილეები დაემთხვევა სასტარტო ნომრით, მერე სახელით.")}</p>
-                  <textarea name="text" rows={6} required className={input} placeholder="Competition Listing …" />
-                  <button className="mt-2 rounded-xl bg-neutral-900 px-4 py-2 text-sm font-semibold text-white">{t("ადგილების ჩაწერა")}</button>
-                </form>
-              </details>
 
               <form action={saveCategoryResults} className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
                 <input type="hidden" name="catId" value={cat.id} />
