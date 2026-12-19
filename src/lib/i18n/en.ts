@@ -1935,4 +1935,11 @@ export const EN: Record<string, string> = {
   "არქივში გადატანა ვერ მოხერხდა.": "Could not move to the archive.",
   "მომავალი ღონისძიება, კატეგორიების ცვლილება და რეესტრის ხარვეზები.": "Upcoming event, category changes and gaps in the registry.",
   "შეხსენებები არ არის.": "No reminders.",
+  "AI შემოწმება": "AI check",
+  "დოკუმენტი წაიშალოს?": "Delete this document?",
+  "ემთხვევა": "match",
+  "ვერ წაიკითხა": "Unreadable",
+  "შემოწმების შედეგი": "Check result",
+  "შეუსაბამობა": "Mismatch",
+  "ხელახლა შემოწმება": "Check again",
 };
