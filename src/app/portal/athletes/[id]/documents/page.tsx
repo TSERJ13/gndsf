@@ -93,7 +93,7 @@ export default async function AthleteDocuments({
         </p>
       )}
 
-      <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+      <div className="mt-5 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <ul className="h-fit divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
           {athlete.documents.map((d) => {
             const lines = (d.verifyNote ?? "").split("\n").filter(Boolean).map((l: string) => ({
@@ -170,14 +170,14 @@ export default async function AthleteDocuments({
             );
           })}
           {athlete.documents.length === 0 && (
-            <li className="px-5 py-10 text-center"><FileText size={28} className="mx-auto mb-2 text-neutral-300" /><div className="text-[15px] font-semibold text-neutral-700">{t("დოკუმენტები ჯერ არ არის")}</div><p className="mt-1 text-[13px] text-neutral-500">{t("ატვირთეთ დაბადების მოწმობა ან პირადობა. ფაილის არჩევა მარჯვნივ შეგიძლიათ.")}</p></li>
+            <li className="px-5 py-10 text-center"><FileText size={28} className="mx-auto mb-2 text-neutral-300" /><div className="text-[15px] font-semibold text-neutral-700">{t("დოკუმენტები ჯერ არ არის")}</div><p className="mt-1 text-[13px] text-neutral-500">{t("ატვირთეთ დაბადების მოწმობა ან პირადობა.")}</p></li>
           )}
         </ul>
 
         {storageReady ? (
-          <DocUploader athleteId={athlete.id} />
+          <div className="order-first lg:order-none"><DocUploader athleteId={athlete.id} /></div>
         ) : (
-          <p className="h-fit rounded-lg border border-amber-300 bg-amber-50 p-4 text-xs text-amber-800">
+          <p className="order-first h-fit rounded-lg border border-amber-300 lg:order-none bg-amber-50 p-4 text-xs text-amber-800">
             {t("ფაილების საცავი არ არის კონფიგურირებული — Vercel-ში შექმენით Blob store (Storage → Create Database → Blob) და გააკეთეთ Redeploy.")}
           </p>
         )}

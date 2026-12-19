@@ -2,6 +2,7 @@ import Select from "@/components/Select";
 import PageTitle from "@/components/portal/PageTitle";
 import { Trophy } from "lucide-react";
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { db } from "@/lib/db";
 import { can, requireCap } from "@/lib/rbac";
 import { fmtDate } from "@/lib/labels";
@@ -65,23 +66,24 @@ export default async function AdminCompetitions({
             <li key={c.id}>
               <Link
                 href={`/portal/competitions/${c.id}`}
-                className="flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-neutral-50"
+                className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-neutral-50"
               >
-                <div className="min-w-0">
-                  <div className="truncate text-[15px] font-semibold text-neutral-900">{c.name}</div>
-                  <div className="mt-0.5 text-[12.5px] text-neutral-500">
-                    {t(c.city)} · {fmtDate(c.startDate, t.lang)}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 text-[15px] font-semibold leading-snug text-neutral-900">{c.name}</div>
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${c.isPublished ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>
+                      {c.isPublished ? t("გამოქვეყნებული") : t("დრაფტი")}
+                    </span>
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-neutral-500">
+                    <span>{t(c.city)} · {fmtDate(c.startDate, t.lang)}</span>
+                    <span className="rounded-full bg-neutral-100 px-2 py-px text-[11px] font-semibold text-neutral-600">
+                      {(t(TYPE_LABELS[c.type] ?? c.type)).split(" (")[0]}
+                    </span>
+                    {c._count.events > 0 && <span className="tabular-nums">{c._count.events} {t("ივენთი")}</span>}
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-semibold text-neutral-600">
-                    {(t(TYPE_LABELS[c.type] ?? c.type)).split(" (")[0]}
-                  </span>
-                  <span className="text-[12px] tabular-nums text-neutral-500">{c._count.events} {t("ივენთი")}</span>
-                  <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${c.isPublished ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>
-                    {c.isPublished ? t("გამოქვეყნებული") : t("დრაფტი")}
-                  </span>
-                </div>
+                <ChevronRight size={18} className="shrink-0 text-neutral-300" />
               </Link>
             </li>
           ))}
