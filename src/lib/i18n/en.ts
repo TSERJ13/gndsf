@@ -1942,4 +1942,6 @@ export const EN: Record<string, string> = {
   "შემოწმების შედეგი": "Check result",
   "შეუსაბამობა": "Mismatch",
   "ხელახლა შემოწმება": "Check again",
+  "ატვირთეთ დაბადების მოწმობა ან პირადობა.": "Upload a birth certificate or ID.",
+  "ფაილის არჩევა": "Choose file",
 };

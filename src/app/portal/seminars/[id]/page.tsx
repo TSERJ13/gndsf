@@ -308,7 +308,7 @@ export default async function AdminSeminar({
         {error && <p className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">{error === "mail" ? t("წერილი ვერ გაიგზავნა (გადაამოწმეთ ელფოსტა და გაკვეთილების დრო).") : error === "slot" ? t("დაგეგმილად რომ მონიშნოთ, ყველა გაკვეთილს დრო უნდა ჰქონდეს (დასრულება დაწყების შემდეგ).") : t("გადაამოწმეთ შევსებული ველები (დრო/დასრულება დაწყების შემდეგ უნდა იყოს).")}</p>}
 
         <div className="flex flex-col gap-2 xl:flex-row xl:items-center">
-        <nav className="flex min-w-0 flex-1 flex-wrap gap-1 rounded-xl bg-neutral-200/70 p-1 [scrollbar-width:none] md:flex-nowrap md:overflow-x-auto md:bg-neutral-100">
+        <nav className="-mx-4 flex min-w-0 flex-1 gap-1 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:rounded-xl md:bg-neutral-100 md:p-1 [&::-webkit-scrollbar]:hidden">
           {visibleTabs.filter(([k]) => k !== "prices" && k !== "calendar").map(([k, l]) => {
             const n = k === "people" ? s.registrations.filter((x) => x.role !== "JUDGE").length : k === "judges" ? tx.byRole.JUDGE  : k === "requests" ? tx.requests : null;
             return (
@@ -316,10 +316,10 @@ export default async function AdminSeminar({
                 key={k}
                 href={k === "calendar" ? `/seminar-calendar/${s.id}` : tabHref(k)}
                 target={k === "calendar" ? "_blank" : undefined}
-                className={`flex shrink-0 grow items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 md:grow-0 md:justify-start text-sm font-medium transition md:px-4 ${tab === k ? "bg-white text-[#7a1620] shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`}
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-medium transition md:rounded-lg md:px-4 ${tab === k ? "bg-[#7a1620] text-white shadow-sm md:bg-white md:text-[#7a1620]" : "bg-white text-neutral-600 ring-1 ring-neutral-200 hover:text-neutral-900 md:bg-transparent md:ring-0"}`}
               >
                 {t(l)}{k === "calendar" && <span aria-hidden className="text-[11px] opacity-60">↗</span>}
-                {n !== null && <span className={`rounded-full px-1.5 text-[11px] ${tab === k ? "bg-[#7a1620]/10 text-[#7a1620]" : "bg-white text-neutral-600"}`}>{n}</span>}
+                {n !== null && <span className={`rounded-full px-1.5 text-[11px] ${tab === k ? "bg-white/20 md:bg-[#7a1620]/10 md:text-[#7a1620]" : "bg-neutral-100 text-neutral-600 md:bg-white"}`}>{n}</span>}
               </Link>
             );
           })}

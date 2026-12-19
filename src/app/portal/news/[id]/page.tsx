@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import FilePick from "@/components/portal/FilePick";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireCap } from "@/lib/rbac";
@@ -59,7 +60,7 @@ export default async function EditNews({
         </div>
         <div>
           <label className={label} htmlFor="coverFile">{t("ან ატვირთეთ ფოტო")}</label>
-          <input id="coverFile" name="coverFile" type="file" accept="image/*" className={`${input} file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-neutral-100 file:text-neutral-700 hover:file:bg-neutral-200 cursor-pointer p-0`} />
+          <FilePick id="coverFile" name="coverFile" accept="image/*" hint="JPG, PNG" />
         </div>
         <div>
           <label className={label} htmlFor="body">{t("ტექსტი")}</label>

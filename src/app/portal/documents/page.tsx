@@ -1,4 +1,5 @@
 import Select from "@/components/Select";
+import FilePick from "@/components/portal/FilePick";
 import PageTitle from "@/components/portal/PageTitle";
 import { FileText, ExternalLink, PencilLine, Trash2 } from "lucide-react";
 import { db } from "@/lib/db";
@@ -113,7 +114,7 @@ export default async function AdminDocuments({
             </div>
             <div>
               <label className={label} htmlFor="file">{t("PDF ფაილი (მაქს. 15 MB)")}</label>
-              <input id="file" name="file" type="file" accept="application/pdf" required className={`${input} file:mr-3 file:rounded file:border-0 file:bg-neutral-100 file:px-3 file:py-1`} />
+              <FilePick id="file" name="file" accept="application/pdf" required hint="PDF" />
             </div>
             <button className="w-full rounded-xl bg-[#8B1E0F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741909]">
               {t("ატვირთვა")}

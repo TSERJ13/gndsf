@@ -59,17 +59,7 @@ export default async function AthleteProfile({
   return (
     <div className="max-w-6xl">
       <BackLink href="/portal/athletes" label="ათლეტები" />
-      <div className="flex flex-wrap items-center gap-3">
-        <Link
-          href="/portal/athletes"
-          aria-label={t("ათლეტები")}
-          title={t("ათლეტები")}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-neutral-300 bg-white text-neutral-700 transition-colors hover:border-[#8B1E0F] hover:text-[#8B1E0F]"
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M19 12H5M12 19l-7-7 7-7" />
-          </svg>
-        </Link>
+      <div className="mt-1 flex flex-wrap items-center gap-2">
         <h1 className="text-[22px] font-bold leading-tight text-neutral-900">{athlete.firstName} {athlete.lastName}</h1>
         <span className="rounded-full bg-neutral-100 px-2.5 py-1 font-mono text-[12px] font-bold tracking-wider text-neutral-600">{athlete.gid}</span>
       </div>

@@ -1,4 +1,5 @@
 import PageTitle from "@/components/portal/PageTitle";
+import FilePick from "@/components/portal/FilePick";
 import { ChevronDown, Newspaper, Plus, Trash2 } from "lucide-react";
 import ConfirmButton from "@/components/portal/ConfirmButton";
 import Link from "next/link";
@@ -85,7 +86,7 @@ export default async function AdminNews({
           <div className="mt-5 grid gap-3 border-t border-neutral-100 pt-5 md:grid-cols-2">
             <div>
               <label className={label} htmlFor="coverFile">{t("ან ატვირთეთ ფოტო")}</label>
-              <input id="coverFile" name="coverFile" type="file" accept="image/*" className={`${input} cursor-pointer p-0 file:mr-4 file:rounded-full file:border-0 file:bg-neutral-100 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-neutral-700 hover:file:bg-neutral-200`} />
+              <FilePick id="coverFile" name="coverFile" accept="image/*" hint="JPG, PNG" />
             </div>
             <div>
               <label className={label} htmlFor="coverUrl">{t("ყდის სურათის ბმული (არასავალდებულო)")}</label>
