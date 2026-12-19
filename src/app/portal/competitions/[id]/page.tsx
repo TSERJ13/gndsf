@@ -84,6 +84,14 @@ export default async function CompetitionAdmin({
             {t("კატეგორიები და რეგისტრაცია")}
           </Link>
         )}
+        {canManage && (
+          <Link
+            href={`/portal/competitions/${comp.id}/results`}
+            className="rounded-xl border border-[#8B1E0F]/30 bg-white px-4 py-2 text-sm font-semibold text-[#8B1E0F] hover:bg-[#8B1E0F] hover:text-white"
+          >
+            {t("შედეგები")}
+          </Link>
+        )}
         {canManage && !comp.isPublished && (
           <form action={publishCompetition}>
             <input type="hidden" name="id" value={comp.id} />
