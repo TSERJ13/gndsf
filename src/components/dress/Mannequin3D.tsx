@@ -106,7 +106,7 @@ export default function Mannequin3D({ outfit, className, label }: { outfit: Outf
 
       // drag to turn; slow auto-turn when idle
       let dragging = false, lastX = 0, idleAt = 0, vel = 0;
-      const down = (e: PointerEvent) => { dragging = true; lastX = e.clientX; renderer.domElement.style.cursor = "grabbing"; };
+      const down = (e: PointerEvent) => { e.preventDefault(); dragging = true; lastX = e.clientX; renderer.domElement.style.cursor = "grabbing"; document.body.style.userSelect = "none"; };
       const move = (e: PointerEvent) => {
         if (!dragging) return;
         const dx = e.clientX - lastX;
@@ -114,7 +114,7 @@ export default function Mannequin3D({ outfit, className, label }: { outfit: Outf
         vel = dx * 0.012;
         figure.rotation.y += vel;
       };
-      const up = () => { if (!dragging) return; dragging = false; idleAt = performance.now(); renderer.domElement.style.cursor = "grab"; };
+      const up = () => { if (!dragging) return; dragging = false; idleAt = performance.now(); renderer.domElement.style.cursor = "grab"; document.body.style.userSelect = ""; };
       renderer.domElement.addEventListener("pointerdown", down);
       window.addEventListener("pointermove", move);
       window.addEventListener("pointerup", up);
@@ -200,7 +200,7 @@ function ringAt(rings: Ring[], y: number): Ring {
 }
 
 /** Surface of stacked rounded rings between two heights; `inflate` pushes it outwards. */
-function torsoGeo(THREE: T, rings: Ring[], from: number, to: number, inflate: number, opts: { flare?: number } = {}) {
+function torsoGeo(THREE: T, rings: Ring[], from: number, to: number, inflate: number, opts: { flare?: number; arc?: [number, number] } = {}) {
   const rows = Math.max(8, Math.round((to - from) * 90)), cols = 72;
   const pos: number[] = [], uv: number[] = [], idx: number[] = [];
   for (let i = 0; i <= rows; i++) {
@@ -208,7 +208,7 @@ function torsoGeo(THREE: T, rings: Ring[], from: number, to: number, inflate: nu
     const [, w, dF, dB] = ringAt(rings, y);
     const fl = opts.flare ? opts.flare * Math.max(0, (to - y) / (to - from)) : 0;
     for (let j = 0; j <= cols; j++) {
-      const a = (j / cols) * Math.PI * 2;
+      const a = opts.arc ? opts.arc[0] + ((opts.arc[1] - opts.arc[0]) * j) / cols : (j / cols) * Math.PI * 2;
       const c = Math.cos(a), s = Math.sin(a);
       // superellipse: a little squarer than an ellipse, like a real ribcage
       const e = 2.5;
@@ -388,16 +388,11 @@ function buildFigure(THREE: T, root: THREE_NS.Group, o: Outfit) {
   if (top) {
     const tm = fabric(top.color, top.kind === "bodice" || top.kind === "bra");
     if (top.kind === "bra") {
+      // fitted crop top following the bust, with thin straps
+      add(torsoGeo(THREE, rings, 1.19, 1.335, 0.006), tm);
       [-1, 1].forEach((sd) => {
-        const cup = add(new THREE.SphereGeometry(0.056, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), tm);
-        cup.position.set(sd * 0.058, 1.27, front(1.27) - 0.028);
-        cup.rotation.x = Math.PI / 2;
-        cup.scale.set(1, 0.85, 0.75);
-      });
-      add(torsoGeo(THREE, rings, 1.215, 1.245, 0.004), tm);
-      [-1, 1].forEach((sd) => {
-        const strap = add(limbGeo(THREE, v(sd * 0.06, 1.3, front(1.3)), v(sd * 0.095, 1.47, 0.0), [[0, 0.006], [1, 0.006]], 0, 0, 1, false), tm);
-        strap.scale.set(1, 1, 1);
+        add(limbGeo(THREE, v(sd * 0.065, 1.33, front(1.33, 0.004)), v(sd * 0.09, 1.475, 0.02), [[0, 0.007], [1, 0.006]], 0, 0, 1, false), tm);
+        add(limbGeo(THREE, v(sd * 0.09, 1.475, -0.02), v(sd * 0.075, 1.33, -ringAt(rings, 1.33)[3] - 0.004), [[0, 0.006], [1, 0.007]], 0, 0, 1, false), tm);
       });
     } else {
       // a top worn with a skirt is tucked into its waistband
@@ -437,8 +432,8 @@ function buildFigure(THREE: T, root: THREE_NS.Group, o: Outfit) {
           flap.position.set(sd * 0.1, 0.93, front(0.93, 0.03) - 0.012);
         });
       } else {
-        // white waistcoat below the cut + tails at the back
-        add(torsoGeo(THREE, rings, 0.98, 1.1, 0.016), fabric("#f6f6f4"));
+        // white waistcoat points showing below the front cut + tails at the back
+        add(torsoGeo(THREE, rings, 0.99, 1.1, 0.026, { arc: [Math.PI * 0.2, Math.PI * 0.8] }), fabric("#f6f6f4"));
         [-1, 1].forEach((sd) => {
           const g = new THREE.BoxGeometry(0.1, 0.62, 0.012, 1, 8, 1);
           const p = g.attributes.position as THREE_NS.BufferAttribute;
