@@ -24,10 +24,10 @@ function Seg<V extends string>({ value, onChange, options }: { value: V; onChang
           type="button"
           onClick={() => onChange(o.v)}
           aria-pressed={value === o.v}
-          className={`rounded-xl px-2 py-2.5 text-center text-[13.5px] font-semibold leading-tight transition ${value === o.v ? "bg-white text-[#8B1E0F] shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`}
+          className={`flex min-h-[48px] flex-col items-center justify-center whitespace-nowrap rounded-xl px-2 py-2 text-center text-[14px] font-semibold leading-tight transition ${value === o.v ? "bg-white text-[#8B1E0F] shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`}
         >
           {o.label}
-          {o.sub && <span className="mt-0.5 block text-[11px] font-normal text-neutral-400">{o.sub}</span>}
+          {o.sub && <span className="mt-0.5 block text-[11px] font-medium text-neutral-400">{o.sub}</span>}
         </button>
       ))}
     </div>
@@ -50,8 +50,8 @@ export default function DressExplorer() {
     <div className="space-y-6">
       <div className="space-y-2.5">
         <Seg value={age} onChange={(v) => { setAge(v); setPick(0); }} options={AGES.map((a) => ({ v: a.key, label: tx(a.label), sub: tx(a.sub) || undefined }))} />
-        <div className="grid grid-cols-2 gap-2.5">
-          <Seg value={g} onChange={(v) => { setG(v); setPick(0); }} options={[{ v: "F", label: lang === "en" ? "Girls / Ladies" : "გოგონა / ქალი" }, { v: "M", label: lang === "en" ? "Boys / Men" : "ბიჭი / კაცი" }]} />
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          <Seg value={g} onChange={(v) => { setG(v); setPick(0); }} options={[{ v: "F", label: lang === "en" ? "Girls / Ladies" : "გოგონები" }, { v: "M", label: lang === "en" ? "Boys / Men" : "ბიჭები" }]} />
           <Seg value={d} onChange={(v) => { setD(v); setPick(0); }} options={[{ v: "ST", label: lang === "en" ? "Standard" : "სტანდარტი" }, { v: "LA", label: lang === "en" ? "Latin" : "ლათინური" }]} />
         </div>
       </div>
@@ -69,9 +69,9 @@ export default function DressExplorer() {
             <Mannequin3D outfit={look.outfit} label={tx(look.name)} className="h-[420px] w-full md:h-[520px]" />
           )}
           <div className={`pointer-events-none absolute inset-x-0 bottom-3 justify-center ${photo ? "hidden" : "flex"}`}>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 text-[11.5px] text-neutral-500 backdrop-blur">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/80 px-3 py-1 text-[11.5px] text-neutral-500 backdrop-blur">
               <Hand size={13} />
-              {lang === "en" ? "Drag to turn" : "გადაატრიალეთ თითით"}
+              {lang === "en" ? "Drag to turn" : "ატრიალეთ"}
             </span>
           </div>
           {list.length > 1 && (

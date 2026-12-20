@@ -9,9 +9,9 @@ export type Disc = "ST" | "LA";
 export type Verdict = "no" | "limit" | "free";
 
 export const AGES: { key: Age; label: L; sub: L }[] = [
-  { key: "juv", label: { ka: "იუვენალები", en: "Juvenile" }, sub: { ka: "ყველაზე პატარები", en: "Youngest" } },
-  { key: "jun1", label: { ka: "იუნიორები I", en: "Junior I" }, sub: { ka: "", en: "" } },
-  { key: "senior", label: { ka: "იუნიორები II და უფროსები", en: "Junior II and older" }, sub: { ka: "Youth, Adult, Senior", en: "Youth, Adult, Senior" } },
+  { key: "juv", label: { ka: "იუვენალები", en: "Juvenile" }, sub: { ka: "Juvenile", en: "Youngest" } },
+  { key: "jun1", label: { ka: "იუნიორები I", en: "Junior I" }, sub: { ka: "Junior I", en: "Junior I" } },
+  { key: "senior", label: { ka: "უფროსები", en: "Junior II+" }, sub: { ka: "Junior II+", en: "Youth · Adult · Senior" } },
 ];
 
 export const C = {
