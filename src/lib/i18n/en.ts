@@ -1961,4 +1961,6 @@ export const EN: Record<string, string> = {
   "YouTube-ის ან Facebook-ის ეთერის ბმული": "YouTube or Facebook live link",
   "უყურეთ ტრანსლაციას Facebook-ზე": "Watch the broadcast on Facebook",
   "ტრანსლაცია გაიხსნება Facebook-ზე": "The broadcast opens on Facebook",
+  "უყურეთ Facebook-ზე": "Watch on Facebook",
+  "ტრანსლაცია მიმდინარეობს GNDSF-ის Facebook გვერდზე": "Streaming live on the GNDSF Facebook page",
 };
