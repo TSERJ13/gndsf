@@ -30,7 +30,7 @@ export type Look = { id: string; name: L; outfit: Outfit; items: { text: L; colo
 
 // Realistic mannequin photos in /public/dress. A look shows its photo when the
 // file is listed here, otherwise the 3D model.
-const PHOTOS = new Set(["m-tails", "m-suit"]);
+const PHOTOS = new Set<string>();
 const PHOTO_OF: Record<string, string> = {
   "juv-m": "m-juv", "jun1-m-st": "m-jun1-st", tails: "m-tails", suit: "m-suit", "la-m:jun1": "m-jun1-la", "la-m:senior": "m-la",
   "juv-f-st": "f-juv-st", "juv-f-la": "f-juv-la", "f-st:jun1": "f-jun1-st", "f-st:senior": "f-st", "f-la:jun1": "f-jun1-la", "f-la:senior": "f-la",
@@ -67,7 +67,7 @@ export function looks(age: Age, g: Gender, d: Disc): Look[] {
         {
           id: "la-m",
           name: { ka: "ნებისმიერი ფერის პერანგი", en: "Any colour shirt" },
-          outfit: { gender: "M", top: { kind: "latinShirt", color: age === "jun1" ? C.royal : C.black, sleeve: "long" }, bottom: { kind: "trousers", color: age === "jun1" ? C.royal : C.navy }, shoes: shoesM },
+          outfit: { gender: "M", age: age === "jun1" ? "teen" : "adult", top: { kind: "latinShirt", color: age === "jun1" ? C.royal : C.black, sleeve: "long" }, bottom: { kind: "trousers", color: age === "jun1" ? C.royal : C.navy }, shoes: shoesM },
           items: [
             { text: { ka: "ნებისმიერი ფერის პერანგი ან ზედა (ჩატანებული ან გარეთ)", en: "Shirt/top in any colour (tucked in or out)" } },
             { text: { ka: "გახსნა — მაქსიმუმ მკერდის ძვლამდე", en: "May be opened down to the breastbone" } },
@@ -81,7 +81,7 @@ export function looks(age: Age, g: Gender, d: Disc): Look[] {
         {
           id: "jun1-m-st",
           name: { ka: "პერანგი, ჟილეტი და ჰალსტუხი", en: "Shirt, vest and tie" },
-          outfit: { gender: "M", top: { kind: "shirt", color: C.white, sleeve: "long" }, jacket: { kind: "vest", color: C.black }, bottom: { kind: "trousers", color: C.black }, tie: { kind: "tie", color: C.black }, socks: C.black, shoes: shoesM },
+          outfit: { gender: "M", age: "teen", top: { kind: "shirt", color: C.white, sleeve: "long" }, jacket: { kind: "vest", color: C.black }, bottom: { kind: "trousers", color: C.black }, tie: { kind: "tie", color: C.black }, socks: C.black, shoes: shoesM },
           items: [
             { text: { ka: "თეთრი გრძელსახელოიანი პერანგი ან თეთრი/შავი ყელიანი მაისური", en: "White long-sleeved shirt or white/black polo-neck top" }, color: C.white },
             { text: { ka: "შავი ჟილეტი — სურვილისამებრ", en: "Black vest — optional" }, color: C.black },
@@ -147,7 +147,7 @@ export function looks(age: Age, g: Gender, d: Disc): Look[] {
       {
         id: "f-st",
         name: { ka: "სტანდარტის კაბა", en: "Standard dress" },
-        outfit: { gender: "F", top: { kind: "bodice", color, sleeve: age === "senior" ? "long" : "none", neck: age === "senior" ? "v" : "round" }, bottom: { kind: "skirt", color, length: "long", flare: 0.75 }, hair: "bun", shoes: shoesF(0.05) },
+        outfit: { gender: "F", age: age === "jun1" ? "teen" : "adult", top: { kind: "bodice", color, sleeve: age === "senior" ? "long" : "none", neck: age === "senior" ? "v" : "round" }, bottom: { kind: "skirt", color, length: "long", flare: 0.75 }, hair: "bun", shoes: shoesF(0.05) },
         items: [
           { text: age === "jun1" ? { ka: "საშეჯიბრო კაბა — ნებისმიერი ფერის, კანის ფერის გარდა", en: "Competition dress — any colour except skin colour" } : { ka: "საშეჯიბრო კაბა — ნებისმიერი ფერის", en: "Competition dress — any colour" }, color },
           { text: { ka: "გრძელი ქვედაბოლო, ორივე მუხლს ფარავს; ჭრილი — მაქსიმუმ მუხლამდე", en: "Long skirt covering both knees; a split may not go above the knee" } },
@@ -160,8 +160,8 @@ export function looks(age: Age, g: Gender, d: Disc): Look[] {
       id: "f-la",
       name: { ka: "ლათინურის კაბა", en: "Latin dress" },
       outfit: age === "senior"
-        ? { gender: "F", top: { kind: "bra", color, sleeve: "none" }, bottom: { kind: "skirt", color, length: "short", flare: 0.5, fringe: true, waist: 1.03 }, hair: "ponytail", shoes: shoesF(0.06) }
-        : { gender: "F", top: { kind: "bodice", color, sleeve: "none", neck: "v" }, bottom: { kind: "skirt", color, length: "short", flare: 0.6, fringe: true }, hair: "ponytail", shoes: shoesF(0.05) },
+        ? { gender: "F", top: { kind: "bra", color, sleeve: "none" }, bottom: { kind: "skirt", color, length: "short", flare: 0.5, fringe: true, low: true }, hair: "ponytail", shoes: shoesF(0.06) }
+        : { gender: "F", age: "teen", top: { kind: "bodice", color, sleeve: "none", neck: "v" }, bottom: { kind: "skirt", color, length: "short", flare: 0.6, fringe: true }, hair: "ponytail", shoes: shoesF(0.05) },
       items: [
         { text: age === "jun1" ? { ka: "საშეჯიბრო კაბა — ნებისმიერი ფერის, კანის ფერის გარდა", en: "Competition dress — any colour except skin colour" } : { ka: "საშეჯიბრო კაბა — ნებისმიერი ფერის", en: "Competition dress — any colour" }, color },
         { text: { ka: "ქვედაბოლო ქსოვილის, ფოჩების, ბუმბულის ან მძივების; გვერდებზე შეიძლება იყოს გახსნილი", en: "Skirt of fabric, fringe, feathers or beads; may be open at the sides" } },
