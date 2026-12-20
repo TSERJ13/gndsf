@@ -30,7 +30,7 @@ export type Look = { id: string; name: L; outfit: Outfit; items: { text: L; colo
 
 // Realistic mannequin photos in /public/dress. A look shows its photo when the
 // file is listed here, otherwise the 3D model.
-const PHOTOS = new Set(["m-tails", "m-suit"]);
+const PHOTOS = new Set<string>();
 const PHOTO_OF: Record<string, string> = {
   "juv-m": "m-juv", "jun1-m-st": "m-jun1-st", tails: "m-tails", suit: "m-suit", "la-m:jun1": "m-jun1-la", "la-m:senior": "m-la",
   "juv-f-st": "f-juv-st", "juv-f-la": "f-juv-la", "f-st:jun1": "f-jun1-st", "f-st:senior": "f-st", "f-la:jun1": "f-jun1-la", "f-la:senior": "f-la",
