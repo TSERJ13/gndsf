@@ -2,12 +2,11 @@
 
 import { useState } from "react";
 import { Maximize2 } from "lucide-react";
-import { facebookEmbed } from "@/lib/live";
 import { useT } from "@/lib/i18n/client";
 
 // Facebook live in the site's frame. Facebook's own player handles sound and
 // play; we add the LIVE badge and a full-screen button.
-export default function FacebookPlayer({ url, title }: { url: string; title: string }) {
+export default function FacebookPlayer({ src, title }: { src: string; title: string }) {
   const t = useT();
   const [box, setBox] = useState<HTMLDivElement | null>(null);
   const full = () => {
@@ -20,7 +19,7 @@ export default function FacebookPlayer({ url, title }: { url: string; title: str
   return (
     <div ref={setBox} className="group relative aspect-video overflow-hidden bg-black" aria-label={title}>
       <iframe
-        src={facebookEmbed(url)}
+        src={src}
         title={title}
         className="absolute inset-0 h-full w-full border-0"
         allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share; fullscreen"
