@@ -1958,4 +1958,5 @@ export const EN: Record<string, string> = {
   "შენახულია": "Saved",
   "— არ შეინახოს —": "— don't save —",
   "„ვერ მოიძებნა“ — ასეთი მონაწილე ამ კატეგორიაში რეგისტრირებული არ არის. დანარჩენი შეინახება, მას კი ქვემოთ, კატეგორიაში ხელით მიუთითებთ ადგილს.": "“Not found” — no such entry is registered in this category. The rest will be saved; set this one's place by hand below.",
+  "YouTube-ის ან Facebook-ის ეთერის ბმული": "YouTube or Facebook live link",
 };

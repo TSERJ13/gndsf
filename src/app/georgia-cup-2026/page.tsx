@@ -5,6 +5,7 @@ import LiveShare from "./LiveShare";
 import PlayTease from "./PlayTease";
 import Countdown from "./Countdown";
 import LivePlayer from "./LivePlayer";
+import FacebookPlayer from "./FacebookPlayer";
 
 export const dynamic = "force-dynamic";
 
@@ -68,7 +69,9 @@ export default async function GeorgiaCupLive() {
         <div aria-hidden className="pointer-events-none absolute -inset-x-4 -inset-y-8 rounded-[48px] md:-inset-x-10 bg-[radial-gradient(closest-side,rgba(224,185,95,.16),transparent)] blur-2xl" />
         <div className="relative rounded-[22px] md:rounded-[30px] bg-gradient-to-b from-[#e0b95f]/80 via-[#e0b95f]/15 to-[#e0b95f]/45 p-[1.5px] shadow-[0_40px_90px_-30px_rgba(0,0,0,.9)]">
         <div className="relative overflow-hidden rounded-[20.5px] md:rounded-[28.5px] bg-[#050203] ring-1 ring-inset ring-white/5">
-          {stream.id ? (
+          {stream.fb ? (
+            <FacebookPlayer url={stream.fb} title={t("საქართველოს თასი 2026 — ტრანსლაცია")} />
+          ) : stream.id ? (
             <LivePlayer id={stream.id} title={t("საქართველოს თასი 2026 — ტრანსლაცია")} />
           ) : (
             <div className="relative flex min-h-[260px] flex-col items-center justify-center gap-2.5 px-4 py-7 text-center md:aspect-video md:min-h-0 md:p-6">
