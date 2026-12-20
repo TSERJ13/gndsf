@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { Ban, CheckCircle2, Hand } from "lucide-react";
 import { useLang } from "@/lib/i18n/client";
 import type { Neck, Outfit, Sleeve } from "./Mannequin3D";
+import { JUV_EXAMPLES } from "@/lib/dressRules";
 
 const Mannequin3D = dynamic(() => import("./Mannequin3D"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-3xl bg-neutral-100" /> });
 
@@ -62,6 +63,15 @@ export default function JuvenileBuilder() {
   const L = (ka: string, en: string) => (lang === "en" ? en : ka);
 
   return (
+    <div className="space-y-6">
+    {JUV_EXAMPLES.length > 0 && (
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {JUV_EXAMPLES.map((src) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={src} src={src} alt={L("დაშვებული კაბის მაგალითი", "Allowed dress example")} loading="lazy" className="aspect-[9/16] w-full rounded-2xl object-cover" />
+        ))}
+      </div>
+    )}
     <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] md:items-start">
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-[#f7f3ef] to-[#ece4dc]">
         <Mannequin3D outfit={outfit} label={L("იუვენალი გოგონას კაბა", "Juvenile girl's dress")} className="h-[400px] w-full md:h-[480px]" />
@@ -110,6 +120,7 @@ export default function JuvenileBuilder() {
           ))}
         </ul>
       </div>
+    </div>
     </div>
   );
 }
