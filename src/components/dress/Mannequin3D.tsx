@@ -79,6 +79,20 @@ export default function Mannequin3D({ outfit, className, label }: { outfit: Outf
       scene.add(figure);
       figure.rotation.y = -0.3;
 
+      // frame the whole figure (arms spread) so it fills the view on any screen
+      let aspect = 1;
+      const fit = () => {
+        const prevY = figure.rotation.y;
+        figure.rotation.y = 0;
+        const box = new THREE.Box3().setFromObject(figure);
+        figure.rotation.y = prevY;
+        if (box.isEmpty()) return;
+        const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+        const t = Math.tan((camera.fov * Math.PI) / 360);
+        const dist = Math.max((size.y * 1.12) / (2 * t), (size.x * 1.08) / (2 * t * aspect)) + size.z;
+        camera.position.set(0, c.y + size.y * 0.04, dist);
+        camera.lookAt(0, c.y, 0);
+      };
       const build = (o: Outfit) => {
         figure.traverse((m) => {
           const mesh = m as THREE_NS.Mesh;
@@ -88,12 +102,15 @@ export default function Mannequin3D({ outfit, className, label }: { outfit: Outf
         });
         figure.clear();
         buildFigure(THREE, figure, o);
+        fit();
       };
       api.current = { build };
       build(latest.current);
 
       const resize = () => {
         const w = el.clientWidth, h = el.clientHeight;
+        aspect = w / Math.max(h, 1);
+        fit();
         renderer.setSize(w, h, false);
         renderer.domElement.style.width = "100%";
         renderer.domElement.style.height = "100%";

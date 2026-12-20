@@ -75,9 +75,9 @@ export default function JuvenileBuilder() {
     <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] md:items-start">
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-[#f7f3ef] to-[#ece4dc]">
         <Mannequin3D outfit={outfit} label={L("იუვენალი გოგონას კაბა", "Juvenile girl's dress")} className="h-[400px] w-full md:h-[480px]" />
-        <span className="pointer-events-none absolute bottom-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 text-[11.5px] text-neutral-500 backdrop-blur">
+        <span className="pointer-events-none absolute bottom-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-white/80 px-3 py-1 text-[11.5px] text-neutral-500 backdrop-blur">
           <Hand size={13} />
-          {L("გადაატრიალეთ თითით", "Drag to turn")}
+          {L("ატრიალეთ", "Drag to turn")}
         </span>
         <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-green-600 px-2.5 py-1 text-[12px] font-semibold text-white shadow-sm">
           <CheckCircle2 size={13} />
