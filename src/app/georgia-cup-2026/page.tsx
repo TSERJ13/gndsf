@@ -1,6 +1,6 @@
 import { CalendarDays, MapPin } from "lucide-react";
 import { getT } from "@/lib/i18n/server";
-import { facebookEmbed, gcLiveNow, gcStream, GC_START } from "@/lib/live";
+import { gcLiveNow, gcStream, GC_START } from "@/lib/live";
 import LiveShare from "./LiveShare";
 import PlayTease from "./PlayTease";
 import Countdown from "./Countdown";
@@ -70,7 +70,7 @@ export default async function GeorgiaCupLive() {
         <div className="relative rounded-[22px] md:rounded-[30px] bg-gradient-to-b from-[#e0b95f]/80 via-[#e0b95f]/15 to-[#e0b95f]/45 p-[1.5px] shadow-[0_40px_90px_-30px_rgba(0,0,0,.9)]">
         <div className="relative overflow-hidden rounded-[20.5px] md:rounded-[28.5px] bg-[#050203] ring-1 ring-inset ring-white/5">
           {stream.fb ? (
-            <FacebookPlayer src={facebookEmbed(stream.fb)} title={t("საქართველოს თასი 2026 — ტრანსლაცია")} />
+            <FacebookPlayer url={stream.fb} title={t("საქართველოს თასი 2026 — ტრანსლაცია")} cta={t("უყურეთ ტრანსლაციას Facebook-ზე")} note={t("ტრანსლაცია გაიხსნება Facebook-ზე")} />
           ) : stream.id ? (
             <LivePlayer id={stream.id} title={t("საქართველოს თასი 2026 — ტრანსლაცია")} />
           ) : (
