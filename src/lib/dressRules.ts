@@ -52,7 +52,7 @@ export function looks(age: Age, g: Gender, d: Disc): Look[] {
         {
           id: "juv-m",
           name: { ka: "თეთრი პერანგი და შავი შარვალი", en: "White shirt, black trousers" },
-          outfit: { gender: "M", child: true, top: { kind: "shirt", color: C.white, sleeve: "long" }, bottom: { kind: "trousers", color: C.black, stripe: true }, tie: { kind: "tie", color: C.black }, socks: C.black, shoes: shoesM },
+          outfit: { gender: "M", child: true, model: "/dress/real/juv-m.glb", top: { kind: "shirt", color: C.white, sleeve: "long" }, bottom: { kind: "trousers", color: C.black, stripe: true }, tie: { kind: "tie", color: C.black }, socks: C.black, shoes: shoesM },
           items: [
             { text: { ka: "თეთრი, გრძელსახელოიანი პერანგი ან თეთრი/შავი ყელიანი (polo neck) მაისური", en: "White long-sleeved shirt or white/black polo-neck top" }, color: C.white },
             { text: { ka: "მხოლოდ შავი შარვალი (გვერდზე ატლასის ზოლი დაშვებულია)", en: "Black only trousers (satin side stripe allowed)" }, color: C.black },

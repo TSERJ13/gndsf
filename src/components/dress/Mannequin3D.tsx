@@ -26,6 +26,8 @@ export type Outfit = {
   shoes?: { color: string; heel: number; style?: "oxford" | "court" | "sandal" };
   socks?: string;
   skin?: string;
+  // a finished, realistic model (GLB) shown instead of the assembled mannequin
+  model?: string;
 };
 
 type Foot = { heelZ: number; toeZ: number; ballZ: number; x: number; ankleY: number };
@@ -55,6 +57,7 @@ export default function Mannequin3D({ outfit, className, label }: { outfit: Outf
     (async () => {
       const THREE = await import("three");
       const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
+      const { MeshoptDecoder } = await import("three/examples/jsm/libs/meshopt_decoder.module.js");
       if (disposed || !host.current) return;
       const el = host.current;
       const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -111,8 +114,9 @@ export default function Mannequin3D({ outfit, className, label }: { outfit: Outf
       };
 
       const loader = new GLTFLoader();
+      loader.setMeshoptDecoder(MeshoptDecoder);
       const loadBody = (name: string) => {
-        if (!glbP.has(name)) glbP.set(name, loader.loadAsync(`${BASE}/${name}.glb`).then((g) => g.scene));
+        if (!glbP.has(name)) glbP.set(name, loader.loadAsync(name.startsWith("/") ? name : `${BASE}/${name}.glb`).then((g) => g.scene));
         return glbP.get(name)!;
       };
       if (!metaP) metaP = fetch(`${BASE}/meta.json`).then((r) => r.json());
@@ -130,6 +134,21 @@ export default function Mannequin3D({ outfit, className, label }: { outfit: Outf
       const build = async (o: Outfit) => {
         const my = ++token;
         const age = o.age ?? (o.child ? "child" : "adult");
+        if (o.model) {
+          const src = await loadBody(o.model);
+          if (disposed || my !== token) return;
+          clear();
+          // normalise to a real height for the age, standing on the floor
+          const m = src.clone();
+          const box = new THREE.Box3().setFromObject(m);
+          const k = (age === "child" ? 1.38 : age === "teen" ? 1.58 : 1.75) / (box.max.y - box.min.y);
+          m.scale.setScalar(k);
+          const c = box.getCenter(new THREE.Vector3());
+          m.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+          figure.add(m);
+          fit();
+          return;
+        }
         const name = `${o.gender === "F" ? "f" : "m"}-${age}`;
         const [src, metas] = await Promise.all([loadBody(name), metaP!]);
         if (disposed || my !== token) return;
