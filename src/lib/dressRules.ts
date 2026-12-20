@@ -28,6 +28,19 @@ export const C = {
 
 export type Look = { id: string; name: L; outfit: Outfit; items: { text: L; color?: string }[] };
 
+// Realistic mannequin photos in /public/dress. A look shows its photo when the
+// file is listed here, otherwise the 3D model.
+const PHOTOS = new Set(["m-tails", "m-suit"]);
+const PHOTO_OF: Record<string, string> = {
+  "juv-m": "m-juv", "jun1-m-st": "m-jun1-st", tails: "m-tails", suit: "m-suit", "la-m:jun1": "m-jun1-la", "la-m:senior": "m-la",
+  "juv-f-st": "f-juv-st", "juv-f-la": "f-juv-la", "f-st:jun1": "f-jun1-st", "f-st:senior": "f-st", "f-la:jun1": "f-jun1-la", "f-la:senior": "f-la",
+};
+export function photoFor(age: Age, id: string): string | null {
+  const name = PHOTO_OF[`${id}:${age}`] ?? PHOTO_OF[id];
+  return name && PHOTOS.has(name) ? `/dress/${name}.jpg` : null;
+}
+export const JUV_EXAMPLES = ["f-juv-ex1", "f-juv-ex2", "f-juv-ex3", "f-juv-ex4"].filter((n) => PHOTOS.has(n)).map((n) => `/dress/${n}.jpg`);
+
 const shoesM = { color: C.black, heel: 0.025 };
 const shoesF = (h: number) => ({ color: "#d9b38c", heel: h });
 

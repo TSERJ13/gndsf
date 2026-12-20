@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { Ban, CheckCircle2, Footprints, Gem, Hand, Scissors, Sparkles, TriangleAlert, Wand2 } from "lucide-react";
 import { useLang } from "@/lib/i18n/client";
-import { AGES, looks, ruleRows, type Age, type Disc, type Gender, type L, type Verdict } from "@/lib/dressRules";
+import { AGES, looks, photoFor, ruleRows, type Age, type Disc, type Gender, type L, type Verdict } from "@/lib/dressRules";
 
 const Mannequin3D = dynamic(() => import("./Mannequin3D"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-3xl bg-neutral-100" /> });
 
@@ -44,6 +44,7 @@ export default function DressExplorer() {
   const list = useMemo(() => looks(age, g, d), [age, g, d]);
   const look = list[Math.min(pick, list.length - 1)];
   const rows = useMemo(() => ruleRows(age, g), [age, g]);
+  const photo = photoFor(age, look.id);
 
   return (
     <div className="space-y-6">
@@ -57,8 +58,17 @@ export default function DressExplorer() {
 
       <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] md:items-start">
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-[#f7f3ef] to-[#ece4dc]">
-          <Mannequin3D outfit={look.outfit} label={tx(look.name)} className="h-[420px] w-full md:h-[520px]" />
-          <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
+          {photo ? (
+            <div className="relative h-[460px] w-full overflow-hidden md:h-[560px]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={photo} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-2xl" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={photo} alt={tx(look.name)} className="relative mx-auto h-full w-auto object-contain" />
+            </div>
+          ) : (
+            <Mannequin3D outfit={look.outfit} label={tx(look.name)} className="h-[420px] w-full md:h-[520px]" />
+          )}
+          <div className={`pointer-events-none absolute inset-x-0 bottom-3 justify-center ${photo ? "hidden" : "flex"}`}>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 text-[11.5px] text-neutral-500 backdrop-blur">
               <Hand size={13} />
               {lang === "en" ? "Drag to turn" : "გადაატრიალეთ თითით"}
