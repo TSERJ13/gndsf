@@ -163,10 +163,18 @@ export default function LivePlayer({ id, title, live = true }: { id: string; tit
           <div ref={host} />
         </div>
       </div>
-      {/* our cover while loading, paused or finished: YouTube's title, logo and suggestions stay hidden */}
-      <div className={`pointer-events-none absolute inset-0 z-[5] flex items-center justify-center bg-[#050203] transition-opacity duration-500 ${!started ? "opacity-100" : !playing ? "opacity-90" : "opacity-0"}`}>
-        <div className="gc-bg opacity-40" />
-        <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-white/95 text-[#8B1E0F] shadow-[0_10px_40px_rgba(224,185,95,.35)] md:h-20 md:w-20">
+      {/* our cover while loading, paused or finished: the video's own thumbnail
+          (the tournament poster) instead of YouTube's title, logo and suggestions */}
+      <div className={`pointer-events-none absolute inset-0 z-[5] flex items-center justify-center bg-[#050203] transition-opacity duration-500 ${!started || !playing ? "opacity-100" : "opacity-0"}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={`https://i.ytimg.com/vi/${id}/maxresdefault.jpg`}
+          onError={(e) => { const i = e.currentTarget; if (!i.src.includes("hqdefault")) i.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`; }}
+          alt=""
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+        <div className="absolute inset-0 bg-black/25" />
+        <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-white/95 text-[#8B1E0F] shadow-[0_10px_40px_rgba(0,0,0,.45)] md:h-20 md:w-20">
           <Play size={30} className="ml-1" fill="currentColor" />
         </span>
       </div>
