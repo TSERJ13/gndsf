@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, Pause, Play, RotateCcw, RotateCw, Volume2, VolumeX } from "lucide-react";
 import { useT } from "@/lib/i18n/client";
 
-type YTPlayer = { playVideo(): void; pauseVideo(): void; mute(): void; unMute(): void; destroy(): void; getCurrentTime(): number; getDuration(): number; seekTo(s: number, allow: boolean): void };
+type YTPlayer = { getPlayerState?(): number; playVideo(): void; pauseVideo(): void; mute(): void; unMute(): void; destroy(): void; getCurrentTime(): number; getDuration(): number; seekTo(s: number, allow: boolean): void; setPlaybackQuality?(q: string): void };
 declare global {
   interface Window {
     YT?: { Player: new (el: HTMLElement, opts: unknown) => YTPlayer; PlayerState: { PLAYING: number } };
@@ -22,9 +22,14 @@ export default function LivePlayer({ id, title, live = true }: { id: string; tit
   const host = useRef<HTMLDivElement>(null);
   const player = useRef<YTPlayer | null>(null);
   const [playing, setPlaying] = useState(true);
+  const [started, setStarted] = useState(false);
   const [muted, setMuted] = useState(true);
   const [ready, setReady] = useState(false);
-  const [isFull, setIsFull] = useState(false);
+  const [realFull, setRealFull] = useState(false);
+  // CSS full screen: used where the Fullscreen API is missing (iPhone) and when
+  // a phone is turned sideways, so the video fills the landscape screen.
+  const [pseudo, setPseudo] = useState(false);
+  const isFull = realFull || pseudo;
   const [time, setTime] = useState(0);
   const [dur, setDur] = useState(0);
   const [drag, setDrag] = useState<number | null>(null);
@@ -44,7 +49,7 @@ export default function LivePlayer({ id, title, live = true }: { id: string; tit
   }, [live, ready]);
 
   useEffect(() => {
-    const on = () => setIsFull(!!(document.fullscreenElement ?? (document as Document & { webkitFullscreenElement?: Element }).webkitFullscreenElement));
+    const on = () => setRealFull(!!(document.fullscreenElement ?? (document as Document & { webkitFullscreenElement?: Element }).webkitFullscreenElement));
     document.addEventListener("fullscreenchange", on);
     document.addEventListener("webkitfullscreenchange", on);
     return () => {
@@ -53,16 +58,41 @@ export default function LivePlayer({ id, title, live = true }: { id: string; tit
     };
   }, []);
 
+  // phone turned sideways: fill the screen; back upright: normal again
+  useEffect(() => {
+    const mq = window.matchMedia("(orientation: landscape) and (max-height: 560px) and (pointer: coarse)");
+    const on = () => setPseudo(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+
+  // keep the page from scrolling behind the full-screen video
+  useEffect(() => {
+    if (!pseudo) return;
+    const prev = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    return () => { document.documentElement.style.overflow = prev; };
+  }, [pseudo]);
+
   useEffect(() => {
     const make = () => {
       if (!host.current || !window.YT) return;
       player.current = new window.YT.Player(host.current, {
         videoId: id,
         host: "https://www.youtube-nocookie.com",
-        playerVars: { autoplay: 1, mute: 1, controls: 0, rel: 0, playsinline: 1, iv_load_policy: 3, disablekb: 1, fs: 0, modestbranding: 1 },
+        playerVars: { autoplay: 1, mute: 1, controls: 0, rel: 0, playsinline: 1, iv_load_policy: 3, disablekb: 1, fs: 0, modestbranding: 1, vq: "hd1080" },
         events: {
-          onReady: () => setReady(true),
-          onStateChange: (e: { data: number }) => setPlaying(e.data === window.YT!.PlayerState.PLAYING),
+          onReady: (e: { target: YTPlayer }) => {
+            // ask for the highest quality; YouTube still adapts to the connection
+            try { e.target.setPlaybackQuality?.("hd1080"); } catch {}
+            setReady(true);
+          },
+          onStateChange: (e: { data: number }) => {
+            const on = e.data === window.YT!.PlayerState.PLAYING;
+            setPlaying(on);
+            if (on) setStarted(true);
+          },
         },
       });
     };
@@ -85,13 +115,19 @@ export default function LivePlayer({ id, title, live = true }: { id: string; tit
     setMuted(!muted);
   };
   const full = () => {
-    const el = box.current as (HTMLDivElement & { webkitRequestFullscreen?: () => void }) | null;
+    const el = box.current as (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> | void }) | null;
     if (!el) return;
     const d = document as Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => void };
-    if (document.fullscreenElement) document.exitFullscreen();
-    else if (d.webkitFullscreenElement) d.webkitExitFullscreen?.();
-    else if (el.requestFullscreen) el.requestFullscreen();
-    else el.webkitRequestFullscreen?.();
+    const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+    if (pseudo) return setPseudo(false);
+    if (document.fullscreenElement) return void document.exitFullscreen();
+    if (d.webkitFullscreenElement) return d.webkitExitFullscreen?.();
+    const req = el.requestFullscreen?.bind(el) ?? el.webkitRequestFullscreen?.bind(el);
+    if (!req) return setPseudo(true);
+    Promise.resolve(req())
+      // phones: turn the video sideways (Android; iPhone ignores this)
+      .then(() => o?.lock?.("landscape").catch(() => {}))
+      .catch(() => setPseudo(true));
   };
   const seek = (sec: number) => {
     const to = Math.max(0, Math.min(dur || sec, sec));
@@ -107,9 +143,23 @@ export default function LivePlayer({ id, title, live = true }: { id: string; tit
   const btn = "flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur transition hover:bg-black/75";
 
   return (
-    <div ref={box} className="group relative aspect-video overflow-hidden bg-black" aria-label={title}>
-      <div className="absolute inset-0 [&>iframe]:h-full [&>iframe]:w-full">
-        <div ref={host} />
+    <div
+      ref={box}
+      className={`group overflow-hidden bg-black ${pseudo ? "fixed inset-0 z-[400] h-[100dvh] w-screen" : realFull ? "relative h-full w-full" : "relative aspect-video"}`}
+      aria-label={title}
+    >
+      {/* drawn at twice the size and scaled down, so YouTube serves HD on phones too */}
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute left-0 top-0 h-[200%] w-[200%] origin-top-left scale-50 [&>iframe]:h-full [&>iframe]:w-full">
+          <div ref={host} />
+        </div>
+      </div>
+      {/* our cover while loading, paused or finished: YouTube's title, logo and suggestions stay hidden */}
+      <div className={`pointer-events-none absolute inset-0 z-[5] flex items-center justify-center bg-[#050203] transition-opacity duration-500 ${!started ? "opacity-100" : !playing ? "opacity-90" : "opacity-0"}`}>
+        <div className="gc-bg opacity-40" />
+        <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-white/95 text-[#8B1E0F] shadow-[0_10px_40px_rgba(224,185,95,.35)] md:h-20 md:w-20">
+          <Play size={30} className="ml-1" fill="currentColor" />
+        </span>
       </div>
       {/* our layer: clicks stay on the site (no jump to YouTube) */}
       <button type="button" onClick={toggle} aria-label={playing ? t("პაუზა") : t("ჩართვა")} className="absolute inset-0 z-10 cursor-pointer" />
