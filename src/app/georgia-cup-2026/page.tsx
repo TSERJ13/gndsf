@@ -72,7 +72,7 @@ export default async function GeorgiaCupLive() {
           {stream.fb ? (
             <FacebookPlayer url={stream.fb} title={t("საქართველოს თასი 2026 — ტრანსლაცია")} cta={t("უყურეთ Facebook-ზე")} note={t("ტრანსლაცია მიმდინარეობს GNDSF-ის Facebook გვერდზე")} />
           ) : stream.id ? (
-            <LivePlayer id={stream.id} title={t("საქართველოს თასი 2026 — ტრანსლაცია")} />
+            <LivePlayer id={stream.id} live={live} title={t("საქართველოს თასი 2026 — ტრანსლაცია")} />
           ) : (
             <div className="relative flex min-h-[260px] flex-col items-center justify-center gap-2.5 px-4 py-7 text-center md:aspect-video md:min-h-0 md:p-6">
               <div className="gc-bg opacity-40" />
