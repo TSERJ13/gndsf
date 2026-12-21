@@ -70,9 +70,14 @@ export default function LivePlayer({ id, title, live = true }: { id: string; tit
   // keep the page from scrolling behind the full-screen video
   useEffect(() => {
     if (!pseudo) return;
-    const prev = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = "hidden";
-    return () => { document.documentElement.style.overflow = prev; };
+    const html = document.documentElement;
+    const prev = html.style.overflow;
+    html.style.overflow = "hidden";
+    html.dataset.videoFull = "1"; // globals.css: lift the page's transforms so the video covers the screen
+    return () => {
+      html.style.overflow = prev;
+      delete html.dataset.videoFull;
+    };
   }, [pseudo]);
 
   useEffect(() => {
@@ -122,7 +127,11 @@ export default function LivePlayer({ id, title, live = true }: { id: string; tit
     if (pseudo) return setPseudo(false);
     if (document.fullscreenElement) return void document.exitFullscreen();
     if (d.webkitFullscreenElement) return d.webkitExitFullscreen?.();
-    const req = el.requestFullscreen?.bind(el) ?? el.webkitRequestFullscreen?.bind(el);
+    // iPhone has no full screen for page elements: asking for it hands the
+    // video to iOS's own player (YouTube title, logo, no seek bar). Use ours.
+    const dd = document as Document & { webkitFullscreenEnabled?: boolean };
+    const can = document.fullscreenEnabled || dd.webkitFullscreenEnabled;
+    const req = can ? el.requestFullscreen?.bind(el) ?? el.webkitRequestFullscreen?.bind(el) : undefined;
     if (!req) return setPseudo(true);
     Promise.resolve(req())
       // phones: turn the video sideways (Android; iPhone ignores this)
