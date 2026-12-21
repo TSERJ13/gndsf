@@ -16,7 +16,7 @@ declare global {
 // videos and annotations are switched off and our controls sit on top, so it
 // looks like the site's player. (YouTube keeps a small mark of its own; ads
 // depend on the channel's monetisation settings.)
-export default function LivePlayer({ id, title }: { id: string; title: string }) {
+export default function LivePlayer({ id, title, live = true }: { id: string; title: string; live?: boolean }) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
@@ -73,7 +73,7 @@ export default function LivePlayer({ id, title }: { id: string; title: string })
       {/* our layer: clicks stay on the site (no jump to YouTube) */}
       <button type="button" onClick={toggle} aria-label={playing ? t("პაუზა") : t("ჩართვა")} className="absolute inset-0 z-10 cursor-pointer" />
       <div className="pointer-events-none absolute left-3 top-3 z-20 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-bold tracking-wider text-white backdrop-blur">
-        <span className="gc-dot gc-dot-live" />LIVE
+        {live ? <><span className="gc-dot gc-dot-live" />LIVE</> : t("ჩანაწერი")}
       </div>
       {muted && ready && (
         <button type="button" onClick={sound} className="absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white px-4 py-2 text-[13.5px] font-bold text-[#8B1E0F] shadow-lg">
