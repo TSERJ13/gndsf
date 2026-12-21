@@ -115,8 +115,21 @@ export function looks(age: Age, g: Gender, d: Disc): Look[] {
 
   // female
   if (age === "juv") {
+    // the one-colour dress is allowed in both disciplines; Standard also allows a white top with a black skirt
+    const dress: Look =
+      {
+        id: "juv-f-la",
+        name: { ka: "ერთფეროვანი მარტივი კაბა", en: "Simple one-colour dress" },
+        outfit: { gender: "F", child: true, model: "/dress/real/juv-f.glb", top: { kind: "bodice", color: C.red, sleeve: "short", neck: "round" }, bottom: { kind: "skirt", color: C.red, length: "knee", flare: 0.65 }, hair: "bun", socks: C.white, shoes: shoesF(0.03) },
+        items: [
+          { text: { ka: "მარტივი ერთფეროვანი კაბა (კანის ფერის გარდა) + შორტი", en: "Simple one-colour dress (not skin colour) + panties" }, color: C.red },
+          { text: { ka: "ან ერთფეროვანი ლეოტარდი, იმავე ფერის ქვედაბოლოთი", en: "Or a one-colour leotard with a same-colour skirt attached" } },
+          { text: { ka: "დაშვებული ყელი, სახელო და ქვედაბოლო — იხილეთ ქვემოთ, კონსტრუქტორში", en: "Allowed necklines, sleeves and skirts — see the builder below" } },
+        ],
+      };
     if (d === "ST")
       return [
+        dress,
         {
           id: "juv-f-st",
           name: { ka: "თეთრი ბლუზა და შავი ქვედაბოლო", en: "White blouse, black skirt" },
@@ -128,18 +141,7 @@ export function looks(age: Age, g: Gender, d: Disc): Look[] {
           ],
         },
       ];
-    return [
-      {
-        id: "juv-f-la",
-        name: { ka: "ერთფეროვანი მარტივი კაბა", en: "Simple one-colour dress" },
-        outfit: { gender: "F", child: true, model: "/dress/real/juv-f.glb", top: { kind: "bodice", color: C.red, sleeve: "short", neck: "round" }, bottom: { kind: "skirt", color: C.red, length: "knee", flare: 0.65 }, hair: "bun", socks: C.white, shoes: shoesF(0.03) },
-        items: [
-          { text: { ka: "მარტივი ერთფეროვანი კაბა (კანის ფერის გარდა) + შორტი", en: "Simple one-colour dress (not skin colour) + panties" }, color: C.red },
-          { text: { ka: "ან ერთფეროვანი ლეოტარდი, იმავე ფერის ქვედაბოლოთი", en: "Or a one-colour leotard with a same-colour skirt attached" } },
-          { text: { ka: "დაშვებული ყელი, სახელო და ქვედაბოლო — იხილეთ ქვემოთ, კონსტრუქტორში", en: "Allowed necklines, sleeves and skirts — see the builder below" } },
-        ],
-      },
-    ];
+    return [dress];
   }
   const color = age === "jun1" ? (d === "ST" ? C.royal : C.teal) : d === "ST" ? C.purple : C.red;
   if (d === "ST")
