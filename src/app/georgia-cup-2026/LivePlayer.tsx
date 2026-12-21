@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Maximize2, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { Maximize2, Minimize2, Pause, Play, RotateCcw, RotateCw, Volume2, VolumeX } from "lucide-react";
 import { useT } from "@/lib/i18n/client";
 
-type YTPlayer = { playVideo(): void; pauseVideo(): void; mute(): void; unMute(): void; destroy(): void };
+type YTPlayer = { playVideo(): void; pauseVideo(): void; mute(): void; unMute(): void; destroy(): void; getCurrentTime(): number; getDuration(): number; seekTo(s: number, allow: boolean): void };
 declare global {
   interface Window {
     YT?: { Player: new (el: HTMLElement, opts: unknown) => YTPlayer; PlayerState: { PLAYING: number } };
@@ -24,6 +24,34 @@ export default function LivePlayer({ id, title, live = true }: { id: string; tit
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(true);
   const [ready, setReady] = useState(false);
+  const [isFull, setIsFull] = useState(false);
+  const [time, setTime] = useState(0);
+  const [dur, setDur] = useState(0);
+  const [drag, setDrag] = useState<number | null>(null);
+
+  // the recording's position, for the seek bar
+  useEffect(() => {
+    if (live || !ready) return;
+    const tick = () => {
+      const p = player.current;
+      if (!p?.getDuration) return;
+      setDur(p.getDuration() || 0);
+      setTime(p.getCurrentTime() || 0);
+    };
+    tick();
+    const h = window.setInterval(tick, 500);
+    return () => window.clearInterval(h);
+  }, [live, ready]);
+
+  useEffect(() => {
+    const on = () => setIsFull(!!(document.fullscreenElement ?? (document as Document & { webkitFullscreenElement?: Element }).webkitFullscreenElement));
+    document.addEventListener("fullscreenchange", on);
+    document.addEventListener("webkitfullscreenchange", on);
+    return () => {
+      document.removeEventListener("fullscreenchange", on);
+      document.removeEventListener("webkitfullscreenchange", on);
+    };
+  }, []);
 
   useEffect(() => {
     const make = () => {
@@ -59,10 +87,23 @@ export default function LivePlayer({ id, title, live = true }: { id: string; tit
   const full = () => {
     const el = box.current as (HTMLDivElement & { webkitRequestFullscreen?: () => void }) | null;
     if (!el) return;
+    const d = document as Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => void };
     if (document.fullscreenElement) document.exitFullscreen();
+    else if (d.webkitFullscreenElement) d.webkitExitFullscreen?.();
     else if (el.requestFullscreen) el.requestFullscreen();
     else el.webkitRequestFullscreen?.();
   };
+  const seek = (sec: number) => {
+    const to = Math.max(0, Math.min(dur || sec, sec));
+    player.current?.seekTo(to, true);
+    setTime(to);
+  };
+  const fmt = (x: number) => {
+    const v = Math.max(0, Math.floor(x));
+    const h = Math.floor(v / 3600), m = Math.floor((v % 3600) / 60), s = v % 60;
+    return `${h ? `${h}:${String(m).padStart(2, "0")}` : m}:${String(s).padStart(2, "0")}`;
+  };
+  const shown = drag ?? time;
   const btn = "flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur transition hover:bg-black/75";
 
   return (
@@ -72,7 +113,7 @@ export default function LivePlayer({ id, title, live = true }: { id: string; tit
       </div>
       {/* our layer: clicks stay on the site (no jump to YouTube) */}
       <button type="button" onClick={toggle} aria-label={playing ? t("პაუზა") : t("ჩართვა")} className="absolute inset-0 z-10 cursor-pointer" />
-      <div className="pointer-events-none absolute left-3 top-3 z-20 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-bold tracking-wider text-white backdrop-blur">
+      <div className={`pointer-events-none absolute left-3 top-3 z-20 items-center ${isFull ? "hidden" : "inline-flex"} gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-bold tracking-wider text-white backdrop-blur`}>
         {live ? <><span className="gc-dot gc-dot-live" />LIVE</> : t("ჩანაწერი")}
       </div>
       {muted && ready && (
@@ -80,11 +121,37 @@ export default function LivePlayer({ id, title, live = true }: { id: string; tit
           <span className="inline-flex items-center gap-2"><VolumeX size={17} />{t("ხმის ჩართვა")}</span>
         </button>
       )}
-      <div className="absolute inset-x-0 bottom-0 z-20 flex items-center gap-2 bg-gradient-to-t from-black/70 to-transparent p-3 opacity-100 transition md:opacity-0 md:group-hover:opacity-100">
-        <button type="button" onClick={toggle} aria-label={playing ? t("პაუზა") : t("ჩართვა")} className={btn}>{playing ? <Pause size={18} /> : <Play size={18} />}</button>
-        <button type="button" onClick={sound} aria-label={t("ხმა")} className={btn}>{muted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button>
-        <span className="ml-auto" />
-        <button type="button" onClick={full} aria-label={t("სრულ ეკრანზე")} className={btn}><Maximize2 size={17} /></button>
+      <div
+        className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/75 to-transparent px-3 pt-6 opacity-100 transition md:opacity-0 md:group-hover:opacity-100 ${isFull ? "pb-[max(12px,env(safe-area-inset-bottom))] pl-[max(12px,env(safe-area-inset-left))] pr-[max(12px,env(safe-area-inset-right))]" : "pb-3"}`}
+      >
+        {!live && dur > 0 && (
+          <div className="mb-1.5 flex items-center gap-2.5 text-[11.5px] font-semibold tabular-nums text-white/90">
+            <span className="w-12 text-right">{fmt(shown)}</span>
+            <input
+              type="range"
+              min={0}
+              max={dur}
+              step={1}
+              value={shown}
+              aria-label={t("გადახვევა")}
+              onChange={(e) => setDrag(Number(e.target.value))}
+              onPointerUp={(e) => { seek(Number((e.target as HTMLInputElement).value)); setDrag(null); }}
+              onKeyUp={(e) => { seek(Number((e.target as HTMLInputElement).value)); setDrag(null); }}
+              onTouchEnd={(e) => { seek(Number((e.target as HTMLInputElement).value)); setDrag(null); }}
+              className="h-1.5 min-w-0 flex-1 cursor-pointer accent-[#e0b95f]"
+              style={{ background: `linear-gradient(to right, #e0b95f ${(shown / dur) * 100}%, rgba(255,255,255,.3) ${(shown / dur) * 100}%)`, borderRadius: 9999, appearance: "none", WebkitAppearance: "none" }}
+            />
+            <span className="w-12">{fmt(dur)}</span>
+          </div>
+        )}
+        <div className="flex items-center gap-2">
+          {!live && <button type="button" onClick={() => seek(time - 10)} aria-label={t("10 წამით უკან")} className={btn}><RotateCcw size={17} /></button>}
+          <button type="button" onClick={toggle} aria-label={playing ? t("პაუზა") : t("ჩართვა")} className={btn}>{playing ? <Pause size={18} /> : <Play size={18} />}</button>
+          {!live && <button type="button" onClick={() => seek(time + 10)} aria-label={t("10 წამით წინ")} className={btn}><RotateCw size={17} /></button>}
+          <button type="button" onClick={sound} aria-label={t("ხმა")} className={btn}>{muted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button>
+          <span className="ml-auto" />
+          <button type="button" onClick={full} aria-label={t("სრულ ეკრანზე")} className={btn}>{isFull ? <Minimize2 size={17} /> : <Maximize2 size={17} />}</button>
+        </div>
       </div>
     </div>
   );

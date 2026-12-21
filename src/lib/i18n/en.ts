@@ -1963,4 +1963,7 @@ export const EN: Record<string, string> = {
   "ტრანსლაცია გაიხსნება Facebook-ზე": "The broadcast opens on Facebook",
   "უყურეთ Facebook-ზე": "Watch on Facebook",
   "ტრანსლაცია მიმდინარეობს GNDSF-ის Facebook გვერდზე": "Streaming live on the GNDSF Facebook page",
+  "გადახვევა": "Seek",
+  "10 წამით უკან": "Back 10 seconds",
+  "10 წამით წინ": "Forward 10 seconds",
 };
