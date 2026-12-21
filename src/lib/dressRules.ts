@@ -132,7 +132,7 @@ export function looks(age: Age, g: Gender, d: Disc): Look[] {
       {
         id: "juv-f-la",
         name: { ka: "ერთფეროვანი მარტივი კაბა", en: "Simple one-colour dress" },
-        outfit: { gender: "F", child: true, top: { kind: "bodice", color: C.red, sleeve: "short", neck: "round" }, bottom: { kind: "skirt", color: C.red, length: "knee", flare: 0.65 }, hair: "bun", socks: C.white, shoes: shoesF(0.03) },
+        outfit: { gender: "F", child: true, model: "/dress/real/juv-f.glb", top: { kind: "bodice", color: C.red, sleeve: "short", neck: "round" }, bottom: { kind: "skirt", color: C.red, length: "knee", flare: 0.65 }, hair: "bun", socks: C.white, shoes: shoesF(0.03) },
         items: [
           { text: { ka: "მარტივი ერთფეროვანი კაბა (კანის ფერის გარდა) + შორტი", en: "Simple one-colour dress (not skin colour) + panties" }, color: C.red },
           { text: { ka: "ან ერთფეროვანი ლეოტარდი, იმავე ფერის ქვედაბოლოთი", en: "Or a one-colour leotard with a same-colour skirt attached" } },
