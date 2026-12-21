@@ -298,3 +298,7 @@ html.native-app body.safe-mask::after {
   height: env(safe-area-inset-top); background: #fff; pointer-events: none;
 }
 
+
+/* full-screen video (LivePlayer): a transform on an ancestor would trap
+   position:fixed inside it, so drop the page's entrance transforms */
+html[data-video-full] .site-main { transform: none !important; animation: none !important; }
