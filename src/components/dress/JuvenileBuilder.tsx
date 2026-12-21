@@ -1,13 +1,10 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
-import { Ban, CheckCircle2, Hand } from "lucide-react";
+import { useState } from "react";
+import { Ban, CheckCircle2 } from "lucide-react";
 import { useLang } from "@/lib/i18n/client";
-import type { Neck, Outfit, Sleeve } from "./Mannequin3D";
+import DressSketch, { type SketchNeck as Neck, type SketchSleeve as Sleeve } from "./DressSketch";
 import { JUV_EXAMPLES } from "@/lib/dressRules";
-
-const Mannequin3D = dynamic(() => import("./Mannequin3D"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-3xl bg-neutral-100" /> });
 
 type Opt<V> = { v: V; ka: string; en: string };
 const NECKS: Opt<Neck>[] = [
@@ -27,12 +24,12 @@ const SLEEVES: Opt<Sleeve>[] = [
   { v: "puffShort", ka: "ფუშფუშა", en: "Puff" },
 ];
 type SkirtKey = "half1" | "half2" | "half3" | "pleated" | "basque";
-const SKIRTS: (Opt<SkirtKey> & { flare: number; pleats?: number; basque?: boolean })[] = [
-  { v: "half1", ka: "1 ნახევარწრე", en: "1 half circle", flare: 0.3 },
-  { v: "half2", ka: "2 ნახევარწრე", en: "2 half circles", flare: 0.6 },
-  { v: "half3", ka: "3 ნახევარწრე", en: "3 half circles", flare: 0.9 },
-  { v: "pleated", ka: "პლისე", en: "Pleated", flare: 0.45, pleats: 22 },
-  { v: "basque", ka: "V-წელით", en: "V-waist", flare: 0.6, basque: true },
+const SKIRTS: Opt<SkirtKey>[] = [
+  { v: "half1", ka: "1 ნახევარწრე", en: "1 half circle" },
+  { v: "half2", ka: "2 ნახევარწრე", en: "2 half circles" },
+  { v: "half3", ka: "3 ნახევარწრე", en: "3 half circles" },
+  { v: "pleated", ka: "პლისე", en: "Pleated" },
+  { v: "basque", ka: "V-წელით", en: "V-waist" },
 ];
 const COLORS = ["#c0192c", "#2346b5", "#0f8b8d", "#6d2bb3", "#e0567a", "#151515", "#f2c230", "#1f7a3a"];
 
@@ -55,11 +52,6 @@ export default function JuvenileBuilder() {
   const [sl, setSl] = useState<Sleeve>("short");
   const [sk, setSk] = useState<SkirtKey>("half2");
   const [color, setColor] = useState(COLORS[0]);
-  const skirt = SKIRTS.find((s) => s.v === sk)!;
-  const outfit = useMemo<Outfit>(
-    () => ({ gender: "F", child: true, top: { kind: "bodice", color, sleeve: sl, neck }, bottom: { kind: "skirt", color, length: "knee", flare: skirt.flare, pleats: skirt.pleats, basque: skirt.basque }, hair: "bun", socks: "#f5f5f3", shoes: { color: "#d9b38c", heel: 0.03 } }),
-    [neck, sl, skirt, color],
-  );
   const L = (ka: string, en: string) => (lang === "en" ? en : ka);
 
   return (
@@ -74,11 +66,7 @@ export default function JuvenileBuilder() {
     )}
     <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] md:items-start">
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-[#f7f3ef] to-[#ece4dc]">
-        <Mannequin3D outfit={outfit} label={L("იუვენალი გოგონას კაბა", "Juvenile girl's dress")} className="h-[400px] w-full md:h-[480px]" />
-        <span className="pointer-events-none absolute bottom-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-white/80 px-3 py-1 text-[11.5px] text-neutral-500 backdrop-blur">
-          <Hand size={13} />
-          {L("ატრიალეთ", "Drag to turn")}
-        </span>
+        <DressSketch neck={neck} sleeve={sl} skirt={sk} color={color} label={L("იუვენალი გოგონას კაბა", "Juvenile girl's dress")} className="mx-auto h-[420px] w-full py-4 md:h-[500px]" />
         <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-green-600 px-2.5 py-1 text-[12px] font-semibold text-white shadow-sm">
           <CheckCircle2 size={13} />
           {L("დაშვებულია", "Allowed")}
