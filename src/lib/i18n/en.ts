@@ -1981,4 +1981,6 @@ export const EN: Record<string, string> = {
   "ვიდეო": "video",
   "ვიდეო აქ ვერ ჩაიტვირთა.": "The video couldn't load here.",
   "YouTube-ზე ნახვა": "Watch on YouTube",
+  "დაამატე": "Add to",
+  "ბარათის გახსნა": "Open card",
 };

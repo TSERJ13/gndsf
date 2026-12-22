@@ -68,45 +68,56 @@ export default async function AthleteHome() {
             <Image src="/brand/logo-header@2x.png" alt="" width={40} height={40} className="brightness-0 invert opacity-80" />
           </div>
 
-          <Link href="/athlete/card" aria-label={t("ჩემი ციფრული ბარათი")} className="relative block overflow-hidden rounded-[28px] bg-[#fffaf3] p-5 text-neutral-900 shadow-2xl ring-1 ring-[#c49a5b]/50">
-            <Image src="/brand/logo-header@2x.png" alt="" width={220} height={220} className="pointer-events-none absolute -bottom-10 -left-10 opacity-[0.05]" />
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Image src="/brand/logo-header@2x.png" alt="" width={26} height={26} />
-                <div className="text-[11px] font-bold uppercase leading-tight tracking-[0.16em] text-[#8B1E0F]">GNDSF<br /><span className="font-medium text-neutral-500">{t("სპორტსმენის ლიცენზია")} · {new Date().getFullYear()}</span></div>
+          <Link href="/athlete/card" aria-label={t("ჩემი ციფრული ბარათი")} className="relative block overflow-hidden rounded-[26px] bg-[#fffaf3] text-neutral-900 shadow-2xl ring-1 ring-[#c49a5b]/45">
+            {/* emblem watermark */}
+            <Image src="/brand/logo-header@2x.png" alt="" width={260} height={260} className="pointer-events-none absolute -bottom-14 -left-12 opacity-[0.06]" />
+            <div className="relative p-5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <Image src="/brand/logo-header@2x.png" alt="" width={28} height={28} />
+                  <div className="leading-tight">
+                    <div className="text-[12px] font-bold uppercase tracking-[0.18em] text-[#8B1E0F]">GNDSF</div>
+                    <div className="text-[11px] text-neutral-500">{t("სპორტსმენის ლიცენზია")} · {new Date().getFullYear()}</div>
+                  </div>
+                </div>
+                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${athlete.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${athlete.isActive ? "bg-green-600" : "bg-red-600"}`} />
+                  {athlete.isActive ? t("აქტიური") : t("შეჩერებული")}
+                </span>
               </div>
-              <span className={`rounded-full px-2.5 py-1 text-[10.5px] font-bold ${athlete.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
-                {athlete.isActive ? t("აქტიური") : t("შეჩერებული")}
-              </span>
-            </div>
 
-            <div className="mt-4 flex gap-4">
-              <div className="relative h-[124px] w-[96px] shrink-0 overflow-hidden rounded-2xl bg-[#f0e8dd] ring-1 ring-black/5">
-                {athlete.photoUrl ? (
-                  <Image src={athlete.photoUrl} alt="" fill className="object-cover" unoptimized />
-                ) : (
-                  <div className="flex h-full items-center justify-center text-4xl font-bold text-[#c49a5b]">{athlete.firstName[0]}</div>
-                )}
+              <div className="mt-4 flex items-center gap-4">
+                <div className="relative h-[112px] w-[88px] shrink-0 overflow-hidden rounded-2xl bg-[#f0e8dd] shadow-sm ring-1 ring-black/5">
+                  {athlete.photoUrl ? (
+                    <Image src={athlete.photoUrl} alt="" fill className="object-cover" unoptimized />
+                  ) : (
+                    <div className="flex h-full items-center justify-center text-4xl font-bold text-[#c49a5b]">{athlete.firstName[0]}</div>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[20px] font-bold leading-[1.15] [overflow-wrap:anywhere]">{athlete.firstName} {athlete.lastName}</div>
+                  {nameEn && <div className="mt-0.5 truncate text-[12.5px] text-neutral-500">{nameEn}</div>}
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    <span className="rounded-full bg-[#8B1E0F]/10 px-2.5 py-1 text-[11.5px] font-semibold text-[#8B1E0F]">{CATEGORY_LABELS[categoryFor(athlete.birthDate)]}</span>
+                    {club && <span className="max-w-full truncate rounded-full bg-neutral-900/5 px-2.5 py-1 text-[11.5px] font-medium text-neutral-700">{clubDisplay(club)}</span>}
+                  </div>
+                  {partner && <div className="mt-1.5 truncate text-[12px] text-neutral-500">{partner.firstName} {partner.lastName}</div>}
+                </div>
               </div>
-              <div className="min-w-0 flex-1">
-                <div className="text-[23px] font-bold leading-[1.1]">{athlete.firstName}<br />{athlete.lastName}</div>
-                {nameEn && <div className="mt-1 truncate text-[12px] text-neutral-500">{nameEn}</div>}
-                <div className="mt-2 text-[12.5px] font-semibold text-[#8B1E0F]">{CATEGORY_LABELS[categoryFor(athlete.birthDate)]}</div>
-                {club && <div className="truncate text-[12.5px] text-neutral-600">{clubDisplay(club)}</div>}
-                {partner && <div className="truncate text-[12px] text-neutral-500">{partner.firstName} {partner.lastName}</div>}
-              </div>
-            </div>
 
-            <div className="my-4 h-px bg-gradient-to-r from-transparent via-[#c49a5b] to-transparent" />
+              <div className="my-4 h-px bg-gradient-to-r from-transparent via-[#c49a5b]/70 to-transparent" />
 
-            <div className="flex items-end justify-between gap-3">
-              <div>
-                <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-400">GID</div>
-                <div className="text-[20px] font-bold tracking-[0.14em] text-[#8B1E0F] tabular-nums">{athlete.gid}</div>
-                <div className="mt-1 text-[11px] text-neutral-400">{t("გახსნა")} ›</div>
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-neutral-400">GID</div>
+                  <div className="truncate text-[18px] font-bold tracking-[0.12em] text-[#8B1E0F] tabular-nums">{athlete.gid}</div>
+                  <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-[#8B1E0F] px-3 py-1.5 text-[11.5px] font-semibold text-white">
+                    {t("ბარათის გახსნა")} <span aria-hidden>›</span>
+                  </span>
+                </div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={qr} alt="QR" width={92} height={92} className="shrink-0 rounded-xl bg-white p-1.5 shadow-sm ring-1 ring-black/5" />
               </div>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={qr} alt="QR" width={104} height={104} className="shrink-0 rounded-xl bg-white p-1 ring-1 ring-black/5" />
             </div>
           </Link>
 
