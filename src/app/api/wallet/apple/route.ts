@@ -42,18 +42,15 @@ export async function GET(req: Request) {
 
   // the athlete's photo as the pass thumbnail (4:5, cropped to the face area)
   const thumbs: Record<string, Buffer> = {};
-  if (a.photoUrl?.startsWith("https://")) {
+  const src = await photoBytes(a.photoUrl);
+  if (src) {
     try {
-      const r = await fetch(a.photoUrl, { signal: AbortSignal.timeout(6000) });
-      if (r.ok) {
-        const sharp = (await import("sharp")).default;
-        const src = Buffer.from(await r.arrayBuffer());
-        for (const [name, k] of [["thumbnail.png", 1], ["thumbnail@2x.png", 2], ["thumbnail@3x.png", 3]] as const) {
-          thumbs[name] = await sharp(src).rotate().resize(72 * k, 90 * k, { fit: "cover", position: "attention" }).png().toBuffer();
-        }
+      const sharp = (await import("sharp")).default;
+      for (const [name, k] of [["thumbnail.png", 1], ["thumbnail@2x.png", 2], ["thumbnail@3x.png", 3]] as const) {
+        thumbs[name] = await sharp(src).rotate().resize(72 * k, 90 * k, { fit: "cover", position: "attention" }).png().toBuffer();
       }
-    } catch {
-      /* no photo on the pass */
+    } catch (e) {
+      console.error("wallet thumbnail", e);
     }
   }
 
@@ -69,7 +66,7 @@ export async function GET(req: Request) {
     organizationName: "GNDSF",
     serialNumber: a.gid,
     description: "GNDSF სპორტსმენის ლიცენზია",
-    logoText: "სპორტსმენის ლიცენზია",
+    logoText: "ლიცენზია",
     backgroundColor: "rgb(122,24,14)",
     foregroundColor: "rgb(255,255,255)",
     labelColor: "rgb(232,196,118)",
@@ -128,4 +125,20 @@ export async function GET(req: Request) {
       "Content-Disposition": `attachment; filename="gndsf-${a.gid}.pkpass"`,
     },
   });
+}
+
+// photos are stored as data: URIs, site paths or absolute links
+async function photoBytes(url: string | null | undefined): Promise<Buffer | null> {
+  if (!url) return null;
+  try {
+    if (url.startsWith("data:")) {
+      const comma = url.indexOf(",");
+      return comma > 0 ? Buffer.from(url.slice(comma + 1), "base64") : null;
+    }
+    const abs = url.startsWith("http") ? url : `https://www.gndsf.ge${url.startsWith("/") ? "" : "/"}${url}`;
+    const r = await fetch(abs, { signal: AbortSignal.timeout(6000) });
+    return r.ok ? Buffer.from(await r.arrayBuffer()) : null;
+  } catch {
+    return null;
+  }
 }
