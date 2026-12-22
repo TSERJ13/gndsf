@@ -20,7 +20,7 @@ const ICONS: Record<string, string> = {
   "/videos": "M3 6h13v12H3V6Zm13 4 5-3v10l-5-3",
 };
 // Shown as a short list under the main section tiles.
-const SECONDARY = ["/", "/clubs", "/contact"];
+const SECONDARY = ["/", "/clubs", "/videos", "/contact"];
 
 function Icon({ d, size = 22 }: { d: string; size?: number }) {
   return (

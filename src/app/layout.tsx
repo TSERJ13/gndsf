@@ -63,13 +63,13 @@ export async function generateMetadata(): Promise<Metadata> {
 const TOP_NAV = [
   { label: "ᲩᲕᲔᲜᲡ ᲨᲔᲡᲐᲮᲔᲑ", href: "/" },
   { label: "ᲙᲚᲣᲑᲔᲑᲘ", href: "/clubs" },
+  { label: "ᲕᲘᲓᲔᲝ", href: "/videos" },
   { label: "ᲙᲝᲜᲢᲐᲥᲢᲘ", href: "/contact" },
 ];
 
 // Main Tier WDSF Navigation
 const MAIN_NAV = [
   { label: "ᲡᲘᲐᲮᲚᲔᲔᲑᲘ", href: "/news" },
-  { label: "ᲕᲘᲓᲔᲝ", href: "/videos" },
   { label: "ᲐᲗᲚᲔᲢᲔᲑᲘ", href: "/athletes" },
   { label: "ᲠᲔᲘᲢᲘᲜᲒᲘ", href: "/rankings" },
   { label: "ᲙᲐᲚᲔᲜᲓᲐᲠᲘ", href: "/calendar" },
