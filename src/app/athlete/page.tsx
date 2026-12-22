@@ -9,6 +9,8 @@ import { loadMe, loadUpcoming, daysUntil, fmtPoints } from "@/lib/athleteApp";
 import { DateChip, SectionTitle, card } from "./Hero";
 import { dayLong, loadAthleteSchedule } from "@/lib/clubTournament";
 import { clubName as clubDisplay } from "@/lib/clubName";
+import WalletButtons from "./card/WalletButtons";
+import { appleWalletReady, googleWalletReady, walletToken } from "@/lib/walletToken";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -120,6 +122,8 @@ export default async function AthleteHome() {
               </div>
             </div>
           </Link>
+
+          <WalletButtons apple={appleWalletReady()} google={googleWalletReady()} token={walletToken(athlete.id)} />
 
           <div className="mt-4 flex gap-2.5">
             {chip(fmtPoints(points._sum.points ?? 0), t("ქულა"))}
