@@ -1,10 +1,10 @@
-import Link from "next/link";
 import { CalendarDays, Clapperboard } from "lucide-react";
 import { getT } from "@/lib/i18n/server";
 import { fmtDate } from "@/lib/labels";
 import { publishedVideos, videoTitle } from "@/lib/videos";
 import GcCover from "@/components/video/GcCover";
 import ThumbCover from "@/components/video/ThumbCover";
+import VideoPopupCard from "@/components/video/VideoPopupCard";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -29,10 +29,13 @@ export default async function VideosPage() {
         ) : (
           <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
             {videos.map((v) => (
-              <Link key={v.id} href={`/videos/${v.id}`} className="group block overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-[0_4px_20px_rgb(0,0,0,0.05)] transition-transform hover:-translate-y-1">
-                <div className="relative aspect-video w-full overflow-hidden">
-                  {v.cover === "gc2026" ? <GcCover title={t("საქართველოს თასი")} awards={t("წლის სპორტსმენის დაჯილდოვება")} /> : <ThumbCover youtubeId={v.youtubeId} />}
-                </div>
+              <VideoPopupCard
+                key={v.id}
+                youtubeId={v.youtubeId}
+                title={videoTitle(v, t.lang)}
+                thumb={v.cover === "gc2026" ? <GcCover title={t("საქართველოს თასი")} awards={t("წლის სპორტსმენის დაჯილდოვება")} /> : <ThumbCover youtubeId={v.youtubeId} />}
+                playerCover={v.cover === "gc2026" ? undefined : <ThumbCover youtubeId={v.youtubeId} />}
+              >
                 <div className="p-5">
                   <h2 className="text-[16.5px] font-bold leading-snug text-neutral-900 transition-colors group-hover:text-[#8B1E0F]">{videoTitle(v, t.lang)}</h2>
                   {v.eventDate && (
@@ -42,7 +45,7 @@ export default async function VideosPage() {
                     </div>
                   )}
                 </div>
-              </Link>
+              </VideoPopupCard>
             ))}
           </div>
         )}
