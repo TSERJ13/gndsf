@@ -69,6 +69,7 @@ const TOP_NAV = [
 // Main Tier WDSF Navigation
 const MAIN_NAV = [
   { label: "ᲡᲘᲐᲮᲚᲔᲔᲑᲘ", href: "/news" },
+  { label: "ᲕᲘᲓᲔᲝ", href: "/videos" },
   { label: "ᲐᲗᲚᲔᲢᲔᲑᲘ", href: "/athletes" },
   { label: "ᲠᲔᲘᲢᲘᲜᲒᲘ", href: "/rankings" },
   { label: "ᲙᲐᲚᲔᲜᲓᲐᲠᲘ", href: "/calendar" },

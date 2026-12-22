@@ -1014,3 +1014,18 @@ model StudioSignup {
 
   @@index([createdAt])
 }
+
+// Video archive (/videos): recordings of tournaments and events, hosted on YouTube.
+model Video {
+  id          String    @id @default(cuid())
+  title       String
+  titleEn     String?
+  youtubeId   String
+  // "gc2026" = the site's own Georgia Cup 2026 cover; null = the YouTube thumbnail
+  cover       String?
+  eventDate   DateTime?
+  published   Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+
+  @@index([published, eventDate])
+}

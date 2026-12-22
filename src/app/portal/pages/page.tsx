@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, ExternalLink, FileText, LayoutTemplate, Radio } from "lucide-react";
+import { ChevronRight, Clapperboard, ExternalLink, FileText, LayoutTemplate, Radio } from "lucide-react";
 import PageTitle from "@/components/portal/PageTitle";
 import { requireCap } from "@/lib/rbac";
 import { db } from "@/lib/db";
@@ -21,8 +21,17 @@ export default async function PagesIndex() {
   const stream = val(GC_STREAM_KEY);
   const terms = val("terms.text");
   const over = new Date() >= GC_END;
+  const videoCount = await db.video.count({ where: { published: true } }).catch(() => 0);
 
   const pages = [
+    {
+      href: "/portal/pages/videos",
+      public: "/videos",
+      icon: Clapperboard,
+      title: t("ვიდეო არქივი"),
+      desc: t("ტურნირებისა და ღონისძიებების ჩანაწერები YouTube-იდან."),
+      status: videoCount ? { text: `${videoCount} ${t("ვიდეო")}`, tone: "green" } : { text: t("ცარიელია"), tone: "amber" },
+    },
     {
       href: "/portal/pages/georgia-cup-2026",
       public: "/georgia-cup-2026",
