@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireStaff, can } from "@/lib/rbac";
 import { archiveAthlete } from "@/lib/archive";
+import { pushAthletePass } from "@/lib/applePass";
 
 export async function requestAthleteEdit(formData: FormData) {
   const user = await requireStaff();
@@ -91,6 +92,7 @@ export async function updateAthleteDirectly(formData: FormData) {
     }
   });
 
+  await pushAthletePass(athleteId);
   revalidatePath(`/portal/athletes/${athleteId}`);
   redirect(`/portal/athletes/${athleteId}?ok=updated`);
 }

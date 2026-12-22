@@ -11,6 +11,7 @@ import { uploadPhoto } from "@/lib/image";
 import { forgetCodes, isConfirmed, normalizeTarget } from "@/lib/contactCodes";
 import { clubName as clubDisplay } from "@/lib/clubName";
 import { findExistingAthlete } from "@/lib/archive";
+import { pushAthletePass } from "@/lib/applePass";
 
 const text = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const opt = (fd: FormData, k: string) => text(fd, k) || null;
@@ -252,6 +253,7 @@ export async function uploadAthletePhotoAction(formData: FormData) {
   const sep = ret.includes("?") ? "&" : "?";
   if (!url) redirect(`${ret}${sep}photo=bad`);
   await db.athlete.update({ where: { id }, data: { photoUrl: url } });
+  await pushAthletePass(id);
   revalidatePath(`/athletes/${id}`);
   revalidatePath("/portal/athletes");
   revalidatePath("/portal/solo");
