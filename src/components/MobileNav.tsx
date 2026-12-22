@@ -17,8 +17,9 @@ const ICONS: Record<string, string> = {
   "/calendar": "M4 6h16v15H4V6Zm0 5h16M8 3v5m8-5v5",
   "/competitions": "M8 4h8v6a4 4 0 0 1-8 0V4Zm0 2H4v1a4 4 0 0 0 4 4m8-5h4v1a4 4 0 0 1-4 4m-4 3v4m-4 3h8",
   "/documents": "M6 3h8l5 5v13H6V3Zm8 0v5h5M9 13h6M9 17h6",
+  "/videos": "M3 6h13v12H3V6Zm13 4 5-3v10l-5-3",
 };
-// Shown as a short list under the six main section tiles.
+// Shown as a short list under the main section tiles.
 const SECONDARY = ["/", "/clubs", "/contact"];
 
 function Icon({ d, size = 22 }: { d: string; size?: number }) {
@@ -122,10 +123,10 @@ export default function MobileNav({
 
           <nav className="flex-1 overflow-y-auto px-4 pt-4 pb-4">
             <ul className="grid grid-cols-2 gap-2.5">
-              {main.map((n) => {
+              {main.map((n, i) => {
                 const on = selected(n.href);
                 return (
-                  <li key={n.href}>
+                  <li key={n.href} className={main.length % 2 && i === main.length - 1 ? "col-span-2" : undefined}>
                     <Link
                       href={n.href}
                       onClick={(e) => go(e, n.href)}

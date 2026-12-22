@@ -8,6 +8,7 @@ import { fmtDate } from "@/lib/labels";
 import NewsCarousel from "./NewsCarousel";
 import CongressBanner from "./CongressBanner";
 import GeorgiaCupBanner from "./GeorgiaCupBanner";
+import { GC_END } from "@/lib/live";
 import BannerRotator from "./BannerRotator";
 import { getT } from "@/lib/i18n/server";
 
@@ -54,7 +55,7 @@ export default async function Home() {
       {/* ══ CONGRESS BANNER ══ */}
       <div className="mx-auto max-w-[1400px] px-6 pt-5 md:pt-6">
         <BannerRotator>
-          <GeorgiaCupBanner />
+          {new Date() < GC_END && <GeorgiaCupBanner />}
           <CongressBanner />
         </BannerRotator>
       </div>

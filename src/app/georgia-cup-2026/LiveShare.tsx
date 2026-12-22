@@ -20,7 +20,7 @@ const Tg = () => (
 );
 
 // One share button; tapping it fans out every place the page can be shared to.
-export default function LiveShare({ title }: { title: string }) {
+export default function LiveShare({ title, url = PAGE }: { title: string; url?: string }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -44,7 +44,7 @@ export default function LiveShare({ title }: { title: string }) {
     };
   }, [open]);
 
-  const u = encodeURIComponent(PAGE);
+  const u = encodeURIComponent(url);
   const go = (href: string) => window.open(href, "_blank", "noopener");
 
   const items: { key: string; label: string; icon: React.ReactNode; run: () => void }[] = [
@@ -58,14 +58,14 @@ export default function LiveShare({ title }: { title: string }) {
       icon: copied ? <Check size={18} className="text-green-400" /> : <Link2 size={18} />,
       run: async () => {
         try {
-          await navigator.clipboard.writeText(PAGE);
+          await navigator.clipboard.writeText(url);
           setCopied(true);
           setTimeout(() => setCopied(false), 1600);
         } catch {}
       },
     },
     ...(canNative
-      ? [{ key: "more", label: t("სხვა"), icon: <MoreHorizontal size={20} />, run: async () => { try { await navigator.share({ title, url: PAGE }); } catch {} } }]
+      ? [{ key: "more", label: t("სხვა"), icon: <MoreHorizontal size={20} />, run: async () => { try { await navigator.share({ title, url }); } catch {} } }]
       : []),
   ];
 
