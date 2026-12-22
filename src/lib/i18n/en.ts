@@ -1979,4 +1979,6 @@ export const EN: Record<string, string> = {
   "გამოჩენა": "Show",
   "წავშალოთ ეს ვიდეო არქივიდან?": "Delete this video from the archive?",
   "ვიდეო": "video",
+  "ვიდეო აქ ვერ ჩაიტვირთა.": "The video couldn't load here.",
+  "YouTube-ზე ნახვა": "Watch on YouTube",
 };

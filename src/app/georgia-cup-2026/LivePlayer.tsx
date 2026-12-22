@@ -22,7 +22,9 @@ export default function LivePlayer({ id, title, live = true, cover }: { id: stri
   const box = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const player = useRef<YTPlayer | null>(null);
-  const [playing, setPlaying] = useState(true);
+  const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const wantPlay = useRef(false);
   const [started, setStarted] = useState(false);
   const [muted, setMuted] = useState(true);
   const [ready, setReady] = useState(false);
@@ -92,7 +94,15 @@ export default function LivePlayer({ id, title, live = true, cover }: { id: stri
           onReady: (e: { target: YTPlayer }) => {
             // ask for the highest quality; YouTube still adapts to the connection
             try { e.target.setPlaybackQuality?.("hd1080"); } catch {}
+            // start muted (browsers allow that without a tap); a tap made while loading plays now
+            try { e.target.mute(); e.target.playVideo(); } catch {}
+            if (wantPlay.current) e.target.playVideo();
             setReady(true);
+            setFailed(false);
+          },
+          // 2 bad id, 100 removed or private, 101/150 owner blocks embedding; others (e.g. 5) can pass
+          onError: (e: { data: number }) => {
+            if ([2, 100, 101, 150].includes(e.data)) setFailed(true);
           },
           onStateChange: (e: { data: number }) => {
             const on = e.data === window.YT!.PlayerState.PLAYING;
@@ -114,7 +124,21 @@ export default function LivePlayer({ id, title, live = true, cover }: { id: stri
     return () => player.current?.destroy();
   }, [id]);
 
-  const toggle = () => (playing ? player.current?.pauseVideo() : player.current?.playVideo());
+  const toggle = () => {
+    if (!ready) {
+      wantPlay.current = true; // still loading: play as soon as it is ready
+      return;
+    }
+    if (playing) player.current?.pauseVideo();
+    else player.current?.playVideo();
+  };
+
+  // nothing after 15 s: offer YouTube instead of a cover that never starts
+  useEffect(() => {
+    if (ready) return;
+    const h = window.setTimeout(() => setFailed(true), 15000);
+    return () => window.clearTimeout(h);
+  }, [ready]);
   const sound = () => {
     if (muted) player.current?.unMute();
     else player.current?.mute();
@@ -168,6 +192,14 @@ export default function LivePlayer({ id, title, live = true, cover }: { id: stri
       <div className={`pointer-events-none absolute inset-0 z-[5] transition-opacity duration-500 ${!started || !playing ? "opacity-100" : "opacity-0"}`}>
         {cover ?? <GcCover title={t("საქართველოს თასი")} awards={t("წლის სპორტსმენის დაჯილდოვება")} />}
       </div>
+      {failed && (
+        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-black/70 px-6 text-center text-white backdrop-blur-sm">
+          <p className="text-[14px] text-white/85 md:text-[16px]">{t("ვიდეო აქ ვერ ჩაიტვირთა.")}</p>
+          <a href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white px-5 py-2.5 text-[14px] font-bold text-[#8B1E0F] shadow-lg">
+            {t("YouTube-ზე ნახვა")}
+          </a>
+        </div>
+      )}
       {/* our layer: clicks stay on the site (no jump to YouTube) */}
       <button type="button" onClick={toggle} aria-label={playing ? t("პაუზა") : t("ჩართვა")} className="absolute inset-0 z-10 cursor-pointer" />
       <div className={`pointer-events-none absolute left-3 top-3 z-20 items-center ${isFull || !started || !playing ? "hidden" : "inline-flex"} gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-bold tracking-wider text-white backdrop-blur`}>
@@ -179,15 +211,16 @@ export default function LivePlayer({ id, title, live = true, cover }: { id: stri
         </button>
       )}
       <div
-        className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/75 to-transparent px-3 pt-6 opacity-100 transition md:opacity-0 md:group-hover:opacity-100 ${isFull ? "pb-[max(12px,env(safe-area-inset-bottom))] pl-[max(12px,env(safe-area-inset-left))] pr-[max(12px,env(safe-area-inset-right))]" : "pb-3"}`}
+        className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/75 to-transparent px-3 pt-6 opacity-100 transition ${playing ? "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100" : ""} ${isFull ? "pb-[max(12px,env(safe-area-inset-bottom))] pl-[max(12px,env(safe-area-inset-left))] pr-[max(12px,env(safe-area-inset-right))]" : "pb-3"}`}
       >
-        {!live && dur > 0 && (
+        {!live && (
           <div className="mb-1.5 flex items-center gap-2.5 text-[11.5px] font-semibold tabular-nums text-white/90">
             <span className="w-12 text-right">{fmt(shown)}</span>
             <input
               type="range"
               min={0}
-              max={dur}
+              max={dur || 1}
+              disabled={!dur}
               step={1}
               value={shown}
               aria-label={t("გადახვევა")}
@@ -196,9 +229,9 @@ export default function LivePlayer({ id, title, live = true, cover }: { id: stri
               onKeyUp={(e) => { seek(Number((e.target as HTMLInputElement).value)); setDrag(null); }}
               onTouchEnd={(e) => { seek(Number((e.target as HTMLInputElement).value)); setDrag(null); }}
               className="h-1.5 min-w-0 flex-1 cursor-pointer accent-[#e0b95f]"
-              style={{ background: `linear-gradient(to right, #e0b95f ${(shown / dur) * 100}%, rgba(255,255,255,.3) ${(shown / dur) * 100}%)`, borderRadius: 9999, appearance: "none", WebkitAppearance: "none" }}
+              style={{ background: `linear-gradient(to right, #e0b95f ${dur ? (shown / dur) * 100 : 0}%, rgba(255,255,255,.3) ${dur ? (shown / dur) * 100 : 0}%)`, borderRadius: 9999, appearance: "none", WebkitAppearance: "none" }}
             />
-            <span className="w-12">{fmt(dur)}</span>
+            <span className="w-12">{dur ? fmt(dur) : "--:--"}</span>
           </div>
         )}
         <div className="flex items-center gap-2">
