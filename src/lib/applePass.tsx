@@ -6,6 +6,8 @@ import { db } from "@/lib/db";
 import { CATEGORY_LABELS, categoryFor } from "@/lib/labels";
 import { clubName as clubDisplay } from "@/lib/clubName";
 import { seasonStart } from "@/lib/season";
+import { englishName } from "@/lib/translit";
+import { ImageResponse } from "next/og";
 import type { Discipline } from "@prisma/client";
 
 // Apple Wallet licence pass. Passes carry a webServiceURL, so Wallet registers
@@ -76,28 +78,17 @@ export async function buildApplePass(where: { id: string } | { gid: string }): P
     ["icon.png", "icon@2x.png", "logo.png", "logo@2x.png", "logo@3x.png"].map((f) => readFile(path.join(assets, f))),
   );
 
-  // the athlete's photo as the pass thumbnail (4:5, cropped to the face area)
-  const thumbs: Record<string, Buffer> = {};
-  const src = await photoBytes(a.photoUrl);
-  if (src) {
-    try {
-      const sharp = (await import("sharp")).default;
-      for (const [name, k] of [["thumbnail.png", 1], ["thumbnail@2x.png", 2], ["thumbnail@3x.png", 3]] as const) {
-        thumbs[name] = await sharp(src).rotate().resize(72 * k, 90 * k, { fit: "cover", position: "attention" }).png().toBuffer();
-      }
-    } catch (e) {
-      console.error("wallet thumbnail", e);
-    }
-  }
-
-  const club = clubDisplay(a.clubMemberships[0]?.club) ?? "—";
+  const club = a.clubMemberships[0]?.club;
+  const clubEn = club ? club.nameEn || englishName(club.name) : "";
   const season = String(new Date().getFullYear());
-  const nameEn = a.firstNameEn && a.lastNameEn ? `${a.firstNameEn} ${a.lastNameEn}` : "";
+  const nameEn = a.firstNameEn && a.lastNameEn ? `${a.firstNameEn} ${a.lastNameEn}` : englishName(`${a.firstName} ${a.lastName}`);
   const nameKa = `${a.firstName} ${a.lastName}`;
   const birth = a.birthDate ? new Date(a.birthDate).toISOString().slice(0, 10).split("-").reverse().join(".") : "—";
   const category = CATEGORY_LABELS[categoryFor(a.birthDate)];
   const rating = best ? `#${best.position}` : "—";
   const ratingLabel = best ? `რეიტინგი · ${DISC_KA[best.discipline]}` : "რეიტინგი";
+
+  const strip = await renderStrip({ photo: await photoBytes(a.photoUrl), nameKa, nameEn, clubEn, category });
 
   const passJson = {
     formatVersion: 1,
@@ -121,24 +112,20 @@ export async function buildApplePass(where: { id: string } | { gid: string }): P
         altText: a.gid,
       },
     ],
-    generic: {
+    storeCard: {
       headerFields: [{ key: "season", label: "სეზონი", value: season }],
-      // beside the photo: the rating, big; the name runs full width underneath
-      // (no rating yet: the category takes that place)
-      primaryFields: best
-        ? [{ key: "rating", label: ratingLabel, value: rating, changeMessage: "რეიტინგი: %@" }]
-        : [{ key: "category", label: "კატეგორია", value: category }],
-      secondaryFields: [{ key: "name", label: nameEn || "სპორტსმენი", value: nameKa }],
-      auxiliaryFields: [
+      // photo, name and club are drawn into the strip image (renderStrip)
+      secondaryFields: [
         { key: "gid", label: "GID", value: a.gid },
-        ...(best ? [{ key: "category", label: "კატეგორია", value: category }] : []),
+        { key: "rating", label: ratingLabel, value: rating, changeMessage: "რეიტინგი: %@" },
         { key: "status", label: "სტატუსი", value: a.isActive ? "აქტიური" : "შეჩერებული", changeMessage: "სტატუსი: %@" },
       ],
       backFields: [
-        { key: "b-name", label: "სპორტსმენი", value: `${nameKa}${nameEn ? ` · ${nameEn}` : ""}` },
+        { key: "b-name", label: "სპორტსმენი", value: `${nameKa} · ${nameEn}` },
         ...(best ? [{ key: "b-rating", label: ratingLabel, value: `${rating} · ${best.totalPoints} ქულა` }] : []),
         { key: "b-birth", label: "დაბადების თარიღი", value: birth },
-        { key: "b-club", label: "კლუბი", value: club },
+        { key: "b-club", label: "კლუბი", value: clubDisplay(club) || "—" },
+        { key: "b-category", label: "კატეგორია", value: category },
         { key: "b-verify", label: "ლიცენზიის შემოწმება", value: `https://gndsf.ge/verify/${a.gid}` },
         { key: "b-org", label: "გამცემი", value: "საქართველოს სპორტცეკვების ეროვნული ფედერაცია · gndsf.ge" },
       ],
@@ -154,7 +141,7 @@ export async function buildApplePass(where: { id: string } | { gid: string }): P
       "logo.png": logo,
       "logo@2x.png": logo2x,
       "logo@3x.png": logo3x,
-      ...thumbs,
+      ...strip,
     },
     {
       wwdr: Buffer.from(cfg.wwdr, "base64"),
@@ -220,4 +207,67 @@ export async function pushAthletePass(athleteId: string) {
   } catch (e) {
     console.error("wallet push", e);
   }
+}
+
+/**
+ * The pass's strip (375×144 pt): photo with the category under it, the
+ * Georgian name large, the English name and the club in English beneath.
+ */
+async function renderStrip(d: { photo: Buffer | null; nameKa: string; nameEn: string; clubEn: string; category: string }) {
+  const K = 3; // drawn at @3x, scaled down for @2x/@1x
+  const W = 375 * K, H = 144 * K;
+  const sharp = (await import("sharp")).default;
+  const fonts = path.join(process.cwd(), "src/assets/fonts");
+  const [regular, bold] = await Promise.all([
+    readFile(path.join(fonts, "NotoSansGeorgian-Regular.ttf")),
+    readFile(path.join(fonts, "NotoSansGeorgian-Bold.ttf")),
+  ]);
+  let photo: string | null = null;
+  if (d.photo) {
+    try {
+      const jpg = await sharp(d.photo).rotate().resize(80 * K, 100 * K, { fit: "cover", position: "attention" }).jpeg({ quality: 88 }).toBuffer();
+      photo = `data:image/jpeg;base64,${jpg.toString("base64")}`;
+    } catch (e) {
+      console.error("wallet photo", e);
+    }
+  }
+  const nameSize = d.nameKa.length > 22 ? 19 : d.nameKa.length > 16 ? 22 : 25;
+  const img = new ImageResponse(
+    (
+      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "flex-start", padding: `${8 * K}px ${16 * K}px 0`, background: "rgb(122,24,14)", fontFamily: "Noto", color: "#fff" }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 80 * K }}>
+          {photo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={photo} width={80 * K} height={100 * K} style={{ borderRadius: 8 * K, border: `${1.5 * K}px solid rgba(255,255,255,0.85)` }} />
+          ) : (
+            <div style={{ width: 80 * K, height: 100 * K, borderRadius: 8 * K, background: "rgba(255,255,255,0.12)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30 * K, fontWeight: 700 }}>
+              {d.nameKa.slice(0, 1)}
+            </div>
+          )}
+          <div style={{ marginTop: 6 * K, padding: `${2 * K}px ${8 * K}px`, borderRadius: 99 * K, background: "rgba(232,196,118,0.18)", color: "rgb(232,196,118)", fontSize: 11 * K, fontWeight: 700, letterSpacing: 0.5 * K }}>
+            {d.category}
+          </div>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", flex: 1, marginLeft: 16 * K, marginTop: 10 * K }}>
+          <div style={{ fontSize: nameSize * K, fontWeight: 700, lineHeight: 1.15 }}>{d.nameKa}</div>
+          <div style={{ marginTop: 5 * K, fontSize: 14 * K, color: "rgb(232,196,118)", fontWeight: 700 }}>{d.nameEn}</div>
+          {d.clubEn && <div style={{ marginTop: 4 * K, fontSize: 12.5 * K, color: "rgba(255,255,255,0.78)" }}>{d.clubEn}</div>}
+        </div>
+      </div>
+    ),
+    {
+      width: W,
+      height: H,
+      fonts: [
+        { name: "Noto", data: regular, weight: 400, style: "normal" },
+        { name: "Noto", data: bold, weight: 700, style: "normal" },
+      ],
+    },
+  );
+  const at3 = Buffer.from(await img.arrayBuffer());
+  return {
+    "strip@3x.png": at3,
+    "strip@2x.png": await sharp(at3).resize(375 * 2, 144 * 2).png().toBuffer(),
+    "strip.png": await sharp(at3).resize(375, 144).png().toBuffer(),
+  };
 }
