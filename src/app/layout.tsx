@@ -80,6 +80,7 @@ const MAIN_NAV = [
 const NAV_FLAT = [...TOP_NAV, ...MAIN_NAV];
 
 import { auth } from "@/auth";
+import NoImageSave from "@/components/NoImageSave";
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const lang = await getLang();
@@ -101,6 +102,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     return (
       <html lang={lang} suppressHydrationWarning>
         <body style={{ fontFamily: SANS }} className="safe-mask min-h-screen bg-[#f6f5f3] pt-[env(safe-area-inset-top)] text-neutral-900">
+          <NoImageSave />
           <LangProvider lang={lang}>{children}</LangProvider>
         </body>
       </html>
@@ -115,6 +117,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT_SCRIPT }} />
         </head>
         <body style={{ fontFamily: SANS }} className="min-h-screen bg-[#f6f3f1] text-black">
+          <NoImageSave />
           <LangProvider lang={lang}>
             <AppIntro />
             <script dangerouslySetInnerHTML={{ __html: INTRO_READY_SCRIPT }} />
@@ -136,6 +139,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT_SCRIPT }} />
       </head>
       <body style={{ fontFamily: SANS }} data-portal={portal ? "1" : undefined} data-portal-club={portal && userRole === "CLUB_MANAGER" ? "1" : undefined} suppressHydrationWarning className="min-h-screen flex flex-col bg-white text-black pt-[calc(100px+env(safe-area-inset-top))] lg:pt-[calc(190px+env(safe-area-inset-top))]">
+          <NoImageSave />
         <PortalFlag club={userRole === "CLUB_MANAGER"} />
         <LangProvider lang={lang}>
         <AppIntro />

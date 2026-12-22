@@ -302,3 +302,10 @@ html.native-app body.safe-mask::after {
 /* full-screen video (LivePlayer): a transform on an ancestor would trap
    position:fixed inside it, so drop the page's entrance transforms */
 html[data-video-full] .site-main { transform: none !important; animation: none !important; }
+
+/* photos cannot be saved: no long-press menu (iOS/Android), no drag */
+img, picture, video {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}

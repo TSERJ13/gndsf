@@ -24,58 +24,72 @@ export default async function AthleteCard() {
   let barcode = "";
   try { barcode = code128Svg(athlete.gid, { height: 64, module: 2 }); } catch { /* GID with unsupported characters: QR only */ }
   const nameEn = athlete.firstNameEn && athlete.lastNameEn ? `${athlete.firstNameEn} ${athlete.lastNameEn}` : null;
-  const row = "flex justify-between gap-4 border-b border-black/5 py-2 text-[13px]";
 
   return (
     <div>
       <Band title={t("ჩემი ბარათი")} />
       <div className="mx-auto max-w-lg px-4 pt-4">
-        <div className="overflow-hidden rounded-3xl bg-white shadow-lg ring-1 ring-black/5">
-          <div className="flex items-center justify-between bg-gradient-to-r from-[#8B1E0F] to-[#B83A14] px-5 py-3 text-white">
-            <div className="flex items-center gap-2.5">
-              <Image src="/brand/logo-header.png" alt="" width={30} height={30} className="brightness-0 invert" />
-              <div>
-                <div className="text-[13px] font-bold tracking-[0.12em]">GNDSF</div>
-                <div className="text-[9px] uppercase tracking-wider text-white/75">{t("სპორტსმენის ლიცენზია")}</div>
+        <div className="relative overflow-hidden rounded-[26px] bg-[#fffaf3] shadow-xl ring-1 ring-[#c49a5b]/45">
+          {/* emblem watermark */}
+          <Image src="/brand/logo-header@2x.png" alt="" width={300} height={300} className="pointer-events-none absolute -left-14 top-40 opacity-[0.05]" />
+          <div className="relative p-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <Image src="/brand/logo-header@2x.png" alt="" width={30} height={30} />
+                <div className="leading-tight">
+                  <div className="text-[12.5px] font-bold uppercase tracking-[0.18em] text-[#8B1E0F]">GNDSF</div>
+                  <div className="text-[11px] text-neutral-500">{t("სპორტსმენის ლიცენზია")} · {new Date().getFullYear()}</div>
+                </div>
+              </div>
+              <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${athlete.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
+                <span className={`h-1.5 w-1.5 rounded-full ${athlete.isActive ? "bg-green-600" : "bg-red-600"}`} />
+                {athlete.isActive ? t("აქტიური") : t("შეჩერებული")}
+              </span>
+            </div>
+
+            <div className="mt-5 flex items-center gap-4">
+              <div className="relative h-[128px] w-[100px] shrink-0 overflow-hidden rounded-2xl bg-[#f0e8dd] shadow-sm ring-1 ring-black/5">
+                {athlete.photoUrl ? (
+                  <Image src={athlete.photoUrl} alt="" fill className="object-cover" unoptimized />
+                ) : (
+                  <div className="flex h-full items-center justify-center text-4xl font-bold text-[#c49a5b]">{athlete.firstName[0]}</div>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[21px] font-bold leading-[1.15] [overflow-wrap:anywhere]">{athlete.firstName} {athlete.lastName}</div>
+                {nameEn && <div className="mt-0.5 truncate text-[12.5px] text-neutral-500">{nameEn}</div>}
+                <div className="mt-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-neutral-400">GID</div>
+                <div className="text-[18px] font-bold tracking-[0.12em] text-[#8B1E0F] tabular-nums">{athlete.gid}</div>
               </div>
             </div>
-            <span className={`rounded-full px-3 py-0.5 text-[11px] font-bold ${athlete.isActive ? "bg-green-500/25 text-green-100" : "bg-black/30 text-red-100"}`}>
-              {athlete.isActive ? t("აქტიური") : t("შეჩერებული")}
-            </span>
-          </div>
 
-          <div className="flex items-start justify-between gap-3 px-5 pt-4">
-            <div className="min-w-0">
-              <div className="text-[22px] font-bold leading-tight">{athlete.firstName} {athlete.lastName}</div>
-              {nameEn && <div className="text-[13px] text-neutral-500">{nameEn}</div>}
-              <div className="mt-2 text-[18px] font-bold tracking-[0.12em] text-[#8B1E0F] tabular-nums">{athlete.gid}</div>
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              {[
+                [t("დაბადების თარიღი"), fmtDateBase(athlete.birthDate, t.lang)],
+                [t("ასაკობრივი კატეგორია"), CATEGORY_LABELS[categoryFor(athlete.birthDate)]],
+                [t("კლუბი"), clubDisplay(club) ?? "—"],
+                [t("ლიცენზია"), `${new Date().getFullYear()} ${t("სეზონი")}`],
+              ].map(([k, v]) => (
+                <div key={k} className="rounded-2xl bg-white/80 px-3 py-2.5 ring-1 ring-black/5">
+                  <div className="text-[10.5px] font-medium text-neutral-500">{k}</div>
+                  <div className="mt-0.5 truncate text-[13.5px] font-semibold text-neutral-900">{v}</div>
+                </div>
+              ))}
             </div>
-            <div className="relative h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-neutral-100">
-              {athlete.photoUrl ? (
-                <Image src={athlete.photoUrl} alt="" fill className="object-cover" unoptimized />
-              ) : (
-                <div className="flex h-full items-center justify-center text-3xl font-bold text-neutral-300">{athlete.firstName[0]}</div>
+
+            <div className="my-5 h-px bg-gradient-to-r from-transparent via-[#c49a5b]/70 to-transparent" />
+
+            <div className="flex flex-col items-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={qr} alt={`QR: ${verifyUrl}`} width={210} height={210} className="rounded-2xl bg-white p-2 shadow-sm ring-1 ring-black/5" />
+              {barcode && (
+                <div className="mt-4 w-full max-w-[280px]">
+                  <div className="h-12 w-full overflow-hidden" dangerouslySetInnerHTML={{ __html: barcode }} />
+                  <div className="mt-1 text-center text-[11.5px] tracking-[0.25em] text-neutral-600 tabular-nums">{athlete.gid}</div>
+                </div>
               )}
+              <p className="mt-3 text-center text-[11px] text-neutral-400">{t("სკანირება ადასტურებს ლიცენზიას gndsf.ge-ზე")}</p>
             </div>
-          </div>
-
-          <div className="px-5 pt-3">
-            <div className={row}><span className="text-neutral-500">{t("დაბადების თარიღი")}</span><span>{fmtDateBase(athlete.birthDate, t.lang)}</span></div>
-            <div className={row}><span className="text-neutral-500">{t("ასაკობრივი კატეგორია")}</span><span>{CATEGORY_LABELS[categoryFor(athlete.birthDate)]}</span></div>
-            <div className={row}><span className="text-neutral-500">{t("კლუბი")}</span><span className="text-right">{clubDisplay(club) ?? "—"}</span></div>
-            <div className="flex justify-between gap-4 py-2 text-[13px]"><span className="text-neutral-500">{t("ლიცენზია")}</span><span>{new Date().getFullYear()} {t("სეზონი")}</span></div>
-          </div>
-
-          <div className="flex flex-col items-center px-5 pb-6 pt-2">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qr} alt={`QR: ${verifyUrl}`} width={220} height={220} className="rounded-xl" />
-            {barcode && (
-              <div className="mt-4 w-full max-w-[280px]">
-                <div className="h-14 w-full overflow-hidden" dangerouslySetInnerHTML={{ __html: barcode }} />
-                <div className="mt-1 text-center text-[12px] tracking-[0.25em] text-neutral-600 tabular-nums">{athlete.gid}</div>
-              </div>
-            )}
-            <p className="mt-3 text-center text-[11px] text-neutral-400">{t("სკანირება ადასტურებს ლიცენზიას gndsf.ge-ზე")}</p>
           </div>
         </div>
         <WalletButtons apple={appleWalletReady()} google={googleWalletReady()} token={walletToken(athlete.id)} />
