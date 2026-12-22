@@ -1029,3 +1029,15 @@ model Video {
 
   @@index([published, eventDate])
 }
+
+// Apple Wallet devices that added an athlete's pass (for live pass updates).
+model WalletDevice {
+  id        String   @id @default(cuid())
+  deviceId  String
+  pushToken String
+  serial    String
+  createdAt DateTime @default(now())
+
+  @@unique([deviceId, serial])
+  @@index([serial])
+}

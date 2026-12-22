@@ -8,12 +8,14 @@ import { parseTopturnier } from "@/lib/topturnierParse";
 import { bestMatch } from "@/lib/nameMatch";
 import { toLatin } from "@/lib/translit";
 import { recomputeRankings } from "@/lib/rankings";
+import { pushPassUpdates } from "@/lib/applePass";
 
 // Published placings feed the leaderboards; a failed rebuild must not lose the saved results.
 async function refreshRankings() {
   try {
     await recomputeRankings(db);
     revalidatePath("/rankings");
+    await pushPassUpdates().catch((e) => console.error("wallet push", e));
   } catch (e) {
     console.error("recomputeRankings failed", e);
   }

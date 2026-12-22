@@ -7,12 +7,14 @@ import { requireCap } from "@/lib/rbac";
 import { categoryFor } from "@/lib/labels";
 import { commitEventResults } from "@/lib/results";
 import { recomputeRankings } from "@/lib/rankings";
+import { pushPassUpdates } from "@/lib/applePass";
 
 // Tournament placings count only while their competition is published.
 async function refreshRankings() {
   try {
     await recomputeRankings(db);
     revalidatePath("/rankings");
+    await pushPassUpdates().catch((e) => console.error("wallet push", e));
   } catch (e) {
     console.error("recomputeRankings failed", e);
   }

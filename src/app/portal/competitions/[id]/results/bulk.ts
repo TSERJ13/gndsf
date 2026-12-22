@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireCompAccess } from "@/lib/compAccess";
 import { recomputeRankings } from "@/lib/rankings";
+import { pushPassUpdates } from "@/lib/applePass";
 import { matchParticipants, pageTitle, parsePage, splitPaste, titleScore, type MatchedRow } from "@/lib/topturnierBulk";
 import type { TopturnierParticipant } from "@/lib/topturnierParse";
 
@@ -175,6 +176,7 @@ export async function applyBulkResults(compId: string, items: { catId: string; r
   try {
     await recomputeRankings(db);
     revalidatePath("/rankings");
+    await pushPassUpdates().catch((e) => console.error("wallet push", e));
   } catch (e) {
     console.error("recomputeRankings failed", e);
   }

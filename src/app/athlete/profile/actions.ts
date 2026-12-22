@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { signOut } from "@/auth";
 import { requireAthleteApp } from "@/lib/athleteApp";
 import { uploadPhoto as uploadResized } from "@/lib/image";
+import { pushAthletePass } from "@/lib/applePass";
 
 export async function appLogout() {
   await signOut({ redirectTo: "/athlete/login" });
@@ -26,6 +27,7 @@ export async function appUploadPhoto(formData: FormData) {
   }
   if (!photoUrl) redirect("/athlete/profile?error=type");
   await db.athlete.update({ where: { id: athleteId }, data: { photoUrl } });
+  await pushAthletePass(athleteId);
   await db.auditLog.create({
     data: { userId, action: "ATHLETE_PHOTO_UPLOAD", entity: "Athlete", entityId: athleteId, detail: `app ${Math.round(file.size / 1024)} KB` },
   });

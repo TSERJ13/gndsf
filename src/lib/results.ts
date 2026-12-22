@@ -4,6 +4,7 @@
 import { db } from "./db";
 import { getSoloScore, getCoupleScore, coupleColumnFor, validUntilFrom } from "./points";
 import { recomputeRankings } from "./rankings";
+import { pushPassUpdates } from "./applePass";
 
 export async function commitEventResults(
   eventId: string,
@@ -87,6 +88,8 @@ export async function commitEventResults(
       },
     });
   }, { timeout: 30000 });
+  // Wallet passes show the rating: devices fetch fresh ones
+  if (recompute) await pushPassUpdates().catch((e) => console.error("wallet push", e));
 }
 
 // Re-scores every committed result with the current points rules and
@@ -109,6 +112,7 @@ export async function rescoreAll(userId: string | null) {
     count += placements.length;
   }
   await db.$transaction((tx) => recomputeRankings(tx), { timeout: 60000 });
+  await pushPassUpdates().catch((e) => console.error("wallet push", e));
   await db.auditLog.create({
     data: { userId, action: "RESCORE_ALL", entity: "CompEvent", detail: `${events.length} ივენთი, ${count} შედეგი გადაითვალა` },
   });
