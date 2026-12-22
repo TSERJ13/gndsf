@@ -27,7 +27,7 @@ export default function WalletButtons({ apple, google, token }: { apple: boolean
     const ipadOs = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
     setOs(/iPhone|iPad|iPod/.test(ua) || ipadOs || /Macintosh/.test(ua) ? "apple" : /Android/.test(ua) ? "android" : "other");
     const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
-    setInApp(!!cap?.isNativePlatform?.());
+    setInApp(!!cap?.isNativePlatform?.() || /GNDSFApp/.test(ua));
   }, []);
   if (!os) return null;
   const showApple = apple && os === "apple";
