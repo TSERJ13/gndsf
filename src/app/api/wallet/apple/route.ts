@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { auth } from "@/auth";
+import { verifyWalletToken } from "@/lib/walletToken";
 import { db } from "@/lib/db";
 import { CATEGORY_LABELS, categoryFor } from "@/lib/labels";
 import { clubName as clubDisplay } from "@/lib/clubName";
@@ -10,7 +11,7 @@ import { clubName as clubDisplay } from "@/lib/clubName";
 // Requires (Vercel env, base64-encoded PEMs): APPLE_PASS_SIGNER_CERT,
 // APPLE_PASS_SIGNER_KEY, APPLE_PASS_KEY_PASSPHRASE (optional), APPLE_WWDR_CERT,
 // APPLE_PASS_TYPE_ID (e.g. pass.ge.gndsf.license), APPLE_TEAM_ID.
-export async function GET() {
+export async function GET(req: Request) {
   const signerCert = process.env.APPLE_PASS_SIGNER_CERT;
   const signerKey = process.env.APPLE_PASS_SIGNER_KEY;
   const wwdr = process.env.APPLE_WWDR_CERT;
@@ -23,8 +24,10 @@ export async function GET() {
     );
   }
 
-  const session = await auth();
-  const athleteId = (session?.user as { athleteId?: string } | undefined)?.athleteId;
+  // a signed link (opened in Safari from the app) or the signed-in athlete
+  const athleteId =
+    verifyWalletToken(new URL(req.url).searchParams.get("t")) ??
+    ((await auth())?.user as { athleteId?: string } | undefined)?.athleteId;
   if (!athleteId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const a = await db.athlete.findUniqueOrThrow({

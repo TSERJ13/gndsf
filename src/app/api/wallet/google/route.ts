@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { SignJWT, importPKCS8 } from "jose";
 import { auth } from "@/auth";
+import { verifyWalletToken } from "@/lib/walletToken";
 import { db } from "@/lib/db";
 import { CATEGORY_LABELS, categoryFor } from "@/lib/labels";
 import { clubName as clubDisplay } from "@/lib/clubName";
@@ -8,7 +9,7 @@ import { clubName as clubDisplay } from "@/lib/clubName";
 // Google Wallet "Save" link for the athlete's own card (generic pass).
 // Requires (Vercel env): GOOGLE_WALLET_ISSUER_ID, GOOGLE_WALLET_SA_EMAIL,
 // GOOGLE_WALLET_SA_KEY (service-account private key, PKCS8 PEM, \n-escaped).
-export async function GET() {
+export async function GET(req: Request) {
   const issuerId = process.env.GOOGLE_WALLET_ISSUER_ID;
   const saEmail = process.env.GOOGLE_WALLET_SA_EMAIL;
   const saKey = process.env.GOOGLE_WALLET_SA_KEY;
@@ -19,8 +20,10 @@ export async function GET() {
     );
   }
 
-  const session = await auth();
-  const athleteId = (session?.user as { athleteId?: string } | undefined)?.athleteId;
+  // a signed link (opened in Safari from the app) or the signed-in athlete
+  const athleteId =
+    verifyWalletToken(new URL(req.url).searchParams.get("t")) ??
+    ((await auth())?.user as { athleteId?: string } | undefined)?.athleteId;
   if (!athleteId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const a = await db.athlete.findUniqueOrThrow({

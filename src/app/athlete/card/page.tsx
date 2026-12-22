@@ -6,6 +6,8 @@ import { loadMe } from "@/lib/athleteApp";
 import { code128Svg } from "@/lib/code128";
 import { Band } from "../Hero";
 import KeepAwake from "./KeepAwake";
+import WalletButtons from "./WalletButtons";
+import { appleWalletReady, googleWalletReady, walletToken } from "@/lib/walletToken";
 import { clubName as clubDisplay } from "@/lib/clubName";
 
 export const dynamic = "force-dynamic";
@@ -76,6 +78,7 @@ export default async function AthleteCard() {
             <p className="mt-3 text-center text-[11px] text-neutral-400">{t("სკანირება ადასტურებს ლიცენზიას gndsf.ge-ზე")}</p>
           </div>
         </div>
+        <WalletButtons apple={appleWalletReady()} google={googleWalletReady()} token={walletToken(athlete.id)} />
         <KeepAwake hint={t("ბარათის ჩვენებისას ეკრანი ჩართული დარჩება")} />
       </div>
     </div>
