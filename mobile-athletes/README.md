@@ -19,6 +19,12 @@ Xcode-ში:
 1. **App** → Signing & Capabilities → Team = შენი, *Automatically manage signing* ✔.
 2. **+ Capability** → **Push Notifications**; Background Modes → *Remote notifications* ✔.
 3. Info → **App Uses Non-Exempt Encryption = NO** (Info.plist: `ITSAppUsesNonExemptEncryption` = false).
+3a. **კამერა / ფოტოები (სავალდებულო!)** — მათ გარეშე აპი ფოტოს გადაღებისას ითიშება (Apple 2.1(a) rejection):
+   ```
+   cd ios/App/App
+   /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string The camera is used to take a profile photo for the athlete licence." Info.plist
+   /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string The photo library is used to choose a profile photo for the athlete licence." Info.plist
+   ```
 4. `ios/App/App/capacitor.config.json`-ში იგივეა, რაც აქ `capacitor.config.json`-ში; ხატულა/splash იგივე წესით, რაც მთავარ აპში (`mobile/PUBLISHING.md`), `npx @capacitor/assets generate`.
 5. Build ნომერი → Product → Archive → Distribute App → App Store Connect.
 
