@@ -3,7 +3,7 @@ import { STUDIO_APPLY_OPEN } from "@/lib/flags";
 import Link from "next/link";
 import { getLang, getT } from "@/lib/i18n/server";
 import FadeImg from "@/components/FadeImg";
-import { cityEn } from "@/lib/translit";
+import { cityEn, toLatin } from "@/lib/translit";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -11,8 +11,9 @@ export async function generateMetadata() {
   return { title: t("კლუბები") };
 }
 
-export default async function ClubsPage() {
+export default async function ClubsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const t = await getT();
+  const q = ((await searchParams).q ?? "").trim();
   const en = (await getLang()) === "en";
   let clubs: any[] = [];
   try {
@@ -23,6 +24,15 @@ export default async function ClubsPage() {
     });
   } catch (err) {
     console.error("ClubsPage DB error:", err);
+  }
+  // match the name, English name or city, in Georgian or Latin letters
+  if (q) {
+    const norm = (x: string | null | undefined) => (x ?? "").toLowerCase();
+    const needle = norm(q), needleLat = norm(toLatin(q));
+    clubs = clubs.filter((c) => {
+      const hay = [c.name, c.nameEn, c.city, toLatin(c.name ?? ""), toLatin(c.city ?? ""), cityEn(c.city ?? "")].map(norm).join(" | ");
+      return hay.includes(needle) || hay.includes(needleLat);
+    });
   }
   
   return (
@@ -45,15 +55,16 @@ export default async function ClubsPage() {
           <input
             type="search"
             name="q"
-            placeholder="Search clubs..."
+            defaultValue={q}
+            placeholder={t("კლუბის ძებნა...")}
             className="w-full sm:w-[320px] rounded-full border border-gray-300 bg-white px-5 py-2.5 text-[14px] outline-none transition-all placeholder:text-gray-400 focus:border-[#B83A14]"
           />
           <div className="flex items-center gap-2">
-            <button type="button" className="btn-red rounded-full transition-colors px-6 py-2.5 text-[14px] font-bold text-white shadow-sm">
-              Go
+            <button type="submit" className="btn-red rounded-full transition-colors px-6 py-2.5 text-[14px] font-bold text-white shadow-sm">
+              {t("ძებნა")}
             </button>
             <Link href="/clubs" className="btn-red rounded-full transition-colors px-6 py-2.5 text-[14px] font-bold text-white shadow-sm inline-block">
-              Clear
+              {t("გასუფთავება")}
             </Link>
           </div>
         </div>
