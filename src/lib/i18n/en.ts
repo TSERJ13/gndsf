@@ -1984,4 +1984,6 @@ export const EN: Record<string, string> = {
   "დაამატე": "Add to",
   "ბარათის გახსნა": "Open card",
   "კლუბის ძებნა...": "Search clubs...",
+  "სპორტსმენი, კლუბი, ტურნირი, სიახლე...": "Athlete, club, competition, news...",
+  "ვერაფერი მოიძებნა. სცადეთ სხვა სიტყვა.": "Nothing found. Try another word.",
 };
