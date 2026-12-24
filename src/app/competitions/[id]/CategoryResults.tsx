@@ -32,7 +32,7 @@ export function CategoryResults({
   base,
   labels,
 }: {
-  category: { format: string; name: string; group: string };
+  category: { format: string; name: string; group: string; rated?: boolean };
   rows: Row[];
   base: number;
   labels: { who: string; club: string; start: string };

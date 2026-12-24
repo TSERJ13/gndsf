@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireCompAccess } from "@/lib/compAccess";
 import { entryName, yearsLabel } from "@/lib/tournament";
-import { saveCategoryResults, togglePublished } from "./actions";
+import { saveCategoryResults, togglePublished, toggleRated } from "./actions";
 import BulkImport from "./BulkImport";
 import { getT } from "@/lib/i18n/server";
 import { clubName as clubDisplay } from "@/lib/clubName";
@@ -79,6 +79,7 @@ export default async function TournamentResultsAdmin({
               >
                 <span className={`w-6 shrink-0 text-right tabular-nums ${on ? "text-white/70" : "text-neutral-400"}`}>{c.number}</span>
                 <span className="min-w-0 flex-1 truncate font-medium">{c.name}</span>
+                {!c.rated && <span title={t("რეიტინგში არ ითვლება")} className={`shrink-0 text-[10.5px] font-semibold ${on ? "text-white/70" : "text-neutral-400"}`}>{t("რეიტ. გარეშე")}</span>}
                 <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${c.resultsPublished ? (on ? "bg-white/20" : "bg-green-100 text-green-800") : on ? "bg-white/15" : "bg-neutral-100 text-neutral-500"}`}>
                   {c.resultsPublished ? t("გამოქვ.") : `${done}/${c._count.registrations}`}
                 </span>
@@ -97,12 +98,20 @@ export default async function TournamentResultsAdmin({
                   <div className="text-lg font-bold text-neutral-900">{cat.number}. {cat.name}</div>
                   <div className="text-xs text-neutral-500">{cat.group} · {yearsLabel(cat.minAge, cat.maxAge, year)}{cat.dances ? ` · ${cat.dances}` : ""}</div>
                 </div>
+                <div className="flex flex-wrap gap-2">
+                <form action={toggleRated}>
+                  <input type="hidden" name="catId" value={cat.id} />
+                  <button className={`rounded-xl px-4 py-2 text-sm font-semibold ${cat.rated ? "bg-green-50 text-green-800 ring-1 ring-green-200" : "bg-neutral-100 text-neutral-600 ring-1 ring-neutral-200"}`} title={t("დააჭირეთ შესაცვლელად")}>
+                    {cat.rated ? t("რეიტინგში ითვლება") : t("რეიტინგში არ ითვლება")}
+                  </button>
+                </form>
                 <form action={togglePublished}>
                   <input type="hidden" name="catId" value={cat.id} />
                   <button className={`rounded-xl px-4 py-2 text-sm font-semibold ${cat.resultsPublished ? "border border-neutral-300 text-neutral-700" : "bg-[#8B1E0F] text-white"}`}>
                     {cat.resultsPublished ? t("გამოქვეყნების გაუქმება") : t("შედეგების გამოქვეყნება")}
                   </button>
                 </form>
+                </div>
               </div>
 
 

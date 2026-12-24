@@ -62,6 +62,13 @@ export default function BulkImport({ compId }: { compId: string }) {
     }
   }
 
+  const setRated = (i: number, rated: boolean) => {
+    if (!data) return;
+    const items = data.items.slice();
+    items[i] = { ...items[i], rated };
+    setData({ ...data, items });
+  };
+
   async function changeCat(i: number, catId: string) {
     if (!data) return;
     const it = data.items[i];
@@ -79,7 +86,7 @@ export default function BulkImport({ compId }: { compId: string }) {
         compId,
         data.items
           .filter((i) => (i.catId === NEW && i.parts.length) || (i.catId && i.rows.length))
-          .map((i) => (i.catId === NEW ? { catId: NEW, rows: [], title: i.title, parts: i.parts } : { catId: i.catId!, rows: i.rows })),
+          .map((i) => (i.catId === NEW ? { catId: NEW, rows: [], title: i.title, parts: i.parts, rated: i.rated } : { catId: i.catId!, rows: i.rows, rated: i.rated })),
         publish,
       );
       setDone(res);
@@ -93,6 +100,7 @@ export default function BulkImport({ compId }: { compId: string }) {
     }
   }
 
+  const ratedCount = data?.items.filter((i) => i.catId && i.rated).length ?? 0;
   const ready = data?.items.filter((i) => (i.catId === NEW && i.parts.length) || (i.catId && i.rows.length)) ?? [];
   const matched = ready.reduce((n, i) => n + (i.catId === NEW ? i.parts.length : i.rows.length), 0);
   const missing = data?.items.reduce((n, i) => n + i.missing.length, 0) ?? 0;
@@ -185,8 +193,8 @@ export default function BulkImport({ compId }: { compId: string }) {
           )}
           {data.items.length > 0 && (
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl bg-neutral-50 px-2 py-2.5"><div className="text-[20px] font-black tabular-nums text-neutral-900">{ready.length}</div><div className="text-[11.5px] text-neutral-500">{t("კატეგორია")}</div></div>
-              <div className="rounded-xl bg-green-50 px-2 py-2.5"><div className="text-[20px] font-black tabular-nums text-green-700">{matched}</div><div className="text-[11.5px] text-green-700">{t("დაემთხვა")}</div></div>
+              <div className="rounded-xl bg-neutral-50 px-2 py-2.5"><div className="text-[20px] font-black tabular-nums text-neutral-900">{ready.length}</div><div className="text-[11.5px] text-neutral-500">{t("კატეგორია")} · {ratedCount} {t("რეიტინგში")}</div></div>
+              <div className="rounded-xl bg-green-50 px-2 py-2.5"><div className="text-[20px] font-black tabular-nums text-green-700">{matched}</div><div className="text-[11.5px] text-green-700">{data.items.some((i) => i.catId === NEW) ? t("შედეგი შეინახება") : t("დაემთხვა")}</div></div>
               <div className={`rounded-xl px-2 py-2.5 ${missing ? "bg-amber-50" : "bg-neutral-50"}`}><div className={`text-[20px] font-black tabular-nums ${missing ? "text-amber-700" : "text-neutral-400"}`}>{missing}</div><div className={`text-[11.5px] ${missing ? "text-amber-700" : "text-neutral-500"}`}>{t("ვერ მოიძებნა")}</div></div>
             </div>
           )}
@@ -206,6 +214,10 @@ export default function BulkImport({ compId }: { compId: string }) {
                       </span>
                     )}
                   </div>
+                  <label className={`flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium transition ${it.rated ? "bg-green-50 text-green-800" : "bg-neutral-100 text-neutral-600"}`}>
+                    <input type="checkbox" checked={it.rated} onChange={(e) => setRated(i, e.target.checked)} className="h-4 w-4 accent-[#8B1E0F]" />
+                    {it.rated ? t("რეიტინგში ითვლება") : t("რეიტინგში არ ითვლება")}
+                  </label>
                   <Select value={it.catId ?? ""} onChange={(e) => changeCat(i, e.target.value)} placeholder={t("აირჩიეთ კატეგორია")}>
                     <option value="">{t("— არ შეინახოს —")}</option>
                     <option value={NEW}>{t("+ ახალი კატეგორია ამ გვერდიდან")}</option>
