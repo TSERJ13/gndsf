@@ -215,16 +215,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
                 {/* Right Side: language + search */}
                 <div className="flex items-center gap-6">
-                <div className="flex h-[28px] w-[220px] items-center border border-gray-300 bg-white">
-                  <input 
-                    type="text" 
-                    placeholder={t("ძებნა საიტზე...")} 
-                    className="w-full px-3 text-[12px] outline-none text-black placeholder:text-gray-400" 
+                <form action="/search" role="search" className="flex h-[28px] w-[220px] items-center border border-gray-300 bg-white">
+                  <input
+                    type="search"
+                    name="q"
+                    aria-label={t("ძებნა საიტზე...")}
+                    placeholder={t("ძებნა საიტზე...")}
+                    className="w-full px-3 text-[12px] outline-none text-black placeholder:text-gray-400"
                   />
-                  <button className="btn-red h-full px-4 text-[12px] font-bold text-white transition-colors">
+                  <button type="submit" className="btn-red h-full px-4 text-[12px] font-bold text-white transition-colors">
                     go
                   </button>
-                </div>
+                </form>
                 <LangSwitch />
               </div>
             </div>
