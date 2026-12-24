@@ -1983,4 +1983,5 @@ export const EN: Record<string, string> = {
   "YouTube-ზე ნახვა": "Watch on YouTube",
   "დაამატე": "Add to",
   "ბარათის გახსნა": "Open card",
+  "კლუბის ძებნა...": "Search clubs...",
 };
