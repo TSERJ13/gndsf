@@ -8,7 +8,7 @@ import { clubApplicationReceived, federationNewApplication } from "@/lib/notify"
 import { confirmCode, isConfirmed, issueCode, type Channel } from "@/lib/contactCodes";
 import { uploadPhoto } from "@/lib/image";
 import { normalizeGePhone } from "@/lib/gosms";
-import { checkApplication, LOGO_MAX_BYTES, type ApplyError } from "./validate";
+import { checkApplication, LOGO_MAX_BYTES, toLatin, type ApplyError } from "./validate";
 
 // Public actions — no auth required.
 // The phone and the e-mail are each confirmed with a code right in the form; the
@@ -46,7 +46,7 @@ export async function submitApplication(formData: FormData): Promise<{ ok: true 
   const text = (key: string, max = 120) => String(formData.get(key) ?? "").trim().slice(0, max);
   const fields = {
     name: text("name"),
-    nameEn: text("nameEn"),
+    nameEn: toLatin(text("nameEn")),
     city: text("city", 80),
     phone: text("phone", 40),
     contactName: text("contactName"),
