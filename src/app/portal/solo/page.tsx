@@ -43,7 +43,7 @@ export default async function SoloPage({ searchParams }: { searchParams: Promise
           ? { clubMemberships: { some: { clubId: clubQ, endDate: null } } }
           : {}),
       ...(q
-        ? { OR: [{ firstName: { contains: q, mode: "insensitive" as const } }, { lastName: { contains: q, mode: "insensitive" as const } }, { gid: { contains: q, mode: "insensitive" as const } }] }
+        ? { AND: q.split(/\s+/).map((w) => ({ OR: [{ firstName: { contains: w, mode: "insensitive" as const } }, { lastName: { contains: w, mode: "insensitive" as const } }, { firstNameEn: { contains: w, mode: "insensitive" as const } }, { lastNameEn: { contains: w, mode: "insensitive" as const } }, { gid: { contains: w, mode: "insensitive" as const } }] })) }
         : {}),
     },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],

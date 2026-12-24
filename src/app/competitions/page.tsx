@@ -1,6 +1,6 @@
 import { getEventColors } from "@/lib/eventColorsDb";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { toLatin } from "@/lib/translit";
 import { db } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
 
@@ -59,21 +59,12 @@ export default async function CompetitionsPage(props: {
     console.error("CompetitionsPage DB error:", err);
   }
 
-  // Strict substring matching to avoid false positives
-  const matchedComps = q ? comps.filter(c => {
-    const qL = q.toLowerCase();
-    const nL = c.name.toLowerCase();
-    const nEnL = c.nameEn?.toLowerCase() || "";
-    return nL.includes(qL) || (nEnL && nEnL.includes(qL));
-  }) : [];
-
-  // Auto-redirect if exactly one match is found
-  if (q && matchedComps.length === 1) {
-    redirect(`/competitions/${matchedComps[0].id}`);
-  }
-
-  // Filter comps for display if there's a search, but don't require published if searching
-  const displayComps = q ? matchedComps : comps.filter(c => c.isPublished);
+  // published competitions only; name, English name or city, Georgian or Latin letters
+  const norm = (x: string | null | undefined) => (x ?? "").toLowerCase();
+  const words = (q ?? "").trim().split(/\s+/).filter(Boolean);
+  const hay = (c: (typeof comps)[number]) => [c.name, c.nameEn, c.city].flatMap((x) => [norm(x), norm(toLatin(x ?? ""))]).join(" | ");
+  const published = comps.filter((c) => c.isPublished);
+  const displayComps = words.length ? published.filter((c) => { const h = hay(c); return words.every((w) => h.includes(norm(w)) || h.includes(norm(toLatin(w)))); }) : published;
 
   const colors = await getEventColors();
   const colorOf = (type: string) => (type === 'INTERNATIONAL' ? colors.intl : colors.geo);
@@ -99,27 +90,23 @@ export default async function CompetitionsPage(props: {
             type="search"
             name="q"
             defaultValue={q || ""}
-            placeholder="Search competitions..."
+            placeholder={t("ძებნა: სახელი ან ქალაქი")}
             className="w-full sm:w-[320px] rounded-none border border-gray-300 bg-white px-5 py-2.5 text-[14px] outline-none transition-all placeholder:text-gray-400 focus:border-black"
           />
           <div className="flex items-center gap-2">
             <button type="submit" className="btn-red px-6 py-2.5 text-[14px] font-bold text-white rounded-none">
-              Go
+              {t("ძებნა")}
             </button>
             <Link href="/competitions" className="bg-gray-100 hover:bg-gray-200 text-gray-700 transition-colors px-6 py-2.5 text-[14px] font-bold inline-block border border-gray-200 rounded-none">
-              Clear
+              {t("გასუფთავება")}
             </Link>
           </div>
         </div>
-        <button type="button" className="text-[14px] font-bold text-gray-800 hover:text-black flex items-center gap-2">
-          Advanced filter
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-        </button>
       </form>
 
       {displayComps.length === 0 && (
         <div className="py-10 text-center text-gray-500">
-          {t("გამოქვეყნებული შედეგები ჯერ არ არის.")}
+          {q ? t("ვერაფერი მოიძებნა. სცადეთ სხვა სიტყვა.") : t("გამოქვეყნებული შედეგები ჯერ არ არის.")}
         </div>
       )}
 

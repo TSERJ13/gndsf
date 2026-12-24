@@ -169,7 +169,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
                 {/* Mobile Nav Button */}
                 {/* Phones: language only — the menu lives in the bottom tab bar */}
-                <div className="flex items-center gap-4 lg:hidden">
+                <div className="flex items-center gap-3 lg:hidden">
+                  <Link href="/search" aria-label={t("ძებნა")} className="flex h-9 w-9 items-center justify-center rounded-full text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-[#8B1E0F]">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <circle cx="11" cy="11" r="7" />
+                      <path d="m20 20-3.5-3.5" />
+                    </svg>
+                  </Link>
                   <LangSwitch />
                 </div>
               </div>

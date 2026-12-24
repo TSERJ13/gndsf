@@ -1,5 +1,6 @@
 "use client";
 
+import { matchesAll } from "@/lib/textMatch";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Building2, Check, CheckCircle2, Hash, Search, Send, UserPlus, Users } from "lucide-react";
@@ -56,11 +57,11 @@ export default function SmsComposer({
     const needle = q.trim().toLowerCase();
     if (aud === "studios")
       return clubs
-        .filter((c) => !needle || c.name.toLowerCase().includes(needle) || c.city.toLowerCase().includes(needle))
+        .filter((c) => matchesAll(needle, [c.name, c.city]))
         .map((c) => ({ id: c.id, name: c.name, sub: `${c.city} · ${c.athletes} ${t("ათლეტი")}`, phone: c.phone }));
     if (aud === "athletes")
       return athletes
-        .filter((a) => (!club || a.clubId === club) && (!needle || a.name.toLowerCase().includes(needle)))
+        .filter((a) => (!club || a.clubId === club) && matchesAll(needle, [a.name]))
         .map((a) => ({
           id: a.id,
           name: a.name,

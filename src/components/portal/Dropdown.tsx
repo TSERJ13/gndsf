@@ -1,5 +1,6 @@
 "use client";
 
+import { matchesAll } from "@/lib/textMatch";
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { useT } from "@/lib/i18n/client";
@@ -40,7 +41,7 @@ export default function Dropdown({
     };
   }, [open]);
 
-  const list = q ? options.filter((o) => (o.label + " " + (o.hint ?? "")).toLowerCase().includes(q.toLowerCase())) : options;
+  const list = q ? options.filter((o) => matchesAll(q, [o.label, o.hint])) : options;
   const pick = (v: string) => {
     onChange(v);
     setOpen(false);

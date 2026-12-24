@@ -1,4 +1,5 @@
 import PageTitle from "@/components/portal/PageTitle";
+import { matchesAll } from "@/lib/nameSearch";
 import Link from "next/link";
 import FadeImg from "@/components/FadeImg";
 import { db } from "@/lib/db";
@@ -91,7 +92,6 @@ export default async function AdminAthletes({
     if (st.includes("MATCH")) return "verified";
     return "unchecked";
   };
-  const ql = f.q.toLowerCase();
   const list = athletes.filter((a: (typeof athletes)[number]) => {
     const club = a.clubMemberships[0]?.club;
     if (f.club && club?.id !== f.club) return false;
@@ -101,9 +101,8 @@ export default async function AdminAthletes({
     if (f.pair === "couple" && !inCouple) return false;
     if (f.pair === "solo" && inCouple) return false;
     if (f.docs && docState(a) !== f.docs) return false;
-    if (ql) {
-      const hay = `${a.firstName} ${a.lastName} ${a.firstNameEn ?? ""} ${a.lastNameEn ?? ""} ${a.gid} ${a.personalNumber ?? ""} ${clubDisplay(club) ?? ""} ${club?.city ?? ""}`.toLowerCase();
-      if (!hay.includes(ql)) return false;
+    if (f.q) {
+      if (!matchesAll(f.q, [a.firstName, a.lastName, a.firstNameEn, a.lastNameEn, a.gid, a.personalNumber, clubDisplay(club), club?.city])) return false;
     }
     return true;
   });
