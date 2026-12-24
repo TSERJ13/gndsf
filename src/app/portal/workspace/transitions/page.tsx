@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { matchesAll } from "@/lib/nameSearch";
 import { ArrowRight, TrendingUp } from "lucide-react";
 import PageTitle from "@/components/portal/PageTitle";
 import BackLink from "@/components/portal/BackLink";
@@ -29,7 +30,7 @@ export default async function TransitionsPage({ searchParams }: { searchParams: 
   const byClub = all.filter((x) => !sp.club || x.clubId === sp.club);
   const counts = new Map<string, number>();
   byClub.forEach((x) => counts.set(x.to, (counts.get(x.to) ?? 0) + 1));
-  const list = byClub.filter((x) => (!sp.to || x.to === sp.to) && (!q || `${x.name} ${x.gid}`.toLowerCase().includes(q)));
+  const list = byClub.filter((x) => (!sp.to || x.to === sp.to) && (!q || matchesAll(q, [x.name, x.gid])));
   const year = new Date().getFullYear() + 1;
   const initials = (n: string) => n.split(" ").map((p) => p[0]).slice(0, 2).join("");
   const href = (to: string) => {

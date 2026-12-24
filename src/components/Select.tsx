@@ -4,6 +4,7 @@
 // defaultValue / value + onChange, required, <option> children). The list opens
 // in our style, floats above cards (portal), and gets a search box when long.
 // Inside a <form> it submits like a native select (hidden input with `name`).
+import { matchesAll } from "@/lib/textMatch";
 import { Children, isValidElement, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search } from "lucide-react";
@@ -118,7 +119,7 @@ export default function Select({
     setQ("");
     btn.current?.focus();
   };
-  const list = q ? opts.filter((o) => o.label.toLowerCase().includes(q.toLowerCase())) : opts;
+  const list = q ? opts.filter((o) => matchesAll(q, [o.label])) : opts;
   const shown = current && current.value !== "" ? current.label : current?.label || placeholder || t("— აირჩიეთ —");
   const muted = !current || current.value === "";
 

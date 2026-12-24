@@ -1,5 +1,6 @@
 "use client";
 
+import { matchesAll } from "@/lib/textMatch";
 import { useState, useRef, useEffect } from "react";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { useT } from "@/lib/i18n/client";
@@ -32,7 +33,7 @@ export default function SearchableAthleteSelect({
   const [selected, setSelected] = useState<AthleteOption | null>(() => options.find((o) => o.id === defaultId) ?? null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const filtered = options.filter((o) => `${o.firstName} ${o.lastName} ${o.gid} ${o.club ?? ""}`.toLowerCase().includes(query.toLowerCase()));
+  const filtered = options.filter((o) => matchesAll(query, [o.firstName, o.lastName, o.gid, o.club]));
 
   useEffect(() => {
     onPick?.(selected);

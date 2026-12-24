@@ -1,4 +1,5 @@
 "use client";
+import { matchesAll } from "@/lib/textMatch";
 import Select from "@/components/Select";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -283,7 +284,7 @@ export default function CalendarApp(p: Props) {
   };
 
   // ── side rail ───────────────────────────────────────────────
-  const matchQ = (r: Req) => `${r.name} ${r.partner} ${r.club}`.toLowerCase().includes(q.toLowerCase());
+  const matchQ = (r: Req) => matchesAll(q, [r.name, r.partner, r.club]);
   const isWait = (r: Req) => placed(r.id) < r.lessons;
   const list = reqs.filter(matchQ).sort((a, b) => Number(isWait(b)) - Number(isWait(a)) || a.name.localeCompare(b.name, "ka"));
   const waitN = reqs.filter(isWait).length;

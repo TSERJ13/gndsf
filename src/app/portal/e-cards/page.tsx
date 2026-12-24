@@ -52,7 +52,7 @@ export default async function ECardsAdminPage({
             isActive: true,
             ...(clubQ ? { clubMemberships: { some: { clubId: clubQ, endDate: null } } } : {}),
             ...(q
-              ? { OR: [{ firstName: { contains: q, mode: "insensitive" as const } }, { lastName: { contains: q, mode: "insensitive" as const } }, { gid: { contains: q, mode: "insensitive" as const } }, { personalNumber: { contains: q } }] }
+              ? { AND: q.split(/\s+/).map((w) => ({ OR: [{ firstName: { contains: w, mode: "insensitive" as const } }, { lastName: { contains: w, mode: "insensitive" as const } }, { firstNameEn: { contains: w, mode: "insensitive" as const } }, { lastNameEn: { contains: w, mode: "insensitive" as const } }, { gid: { contains: w, mode: "insensitive" as const } }, { personalNumber: { contains: w } }] })) }
               : {}),
           },
           include: { clubMemberships: { where: { endDate: null }, include: { club: { select: { name: true, nameEn: true, nameLang: true } } }, take: 1 } },

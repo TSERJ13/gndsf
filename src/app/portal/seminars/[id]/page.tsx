@@ -1,3 +1,4 @@
+import { matchesAll } from "@/lib/textMatch";
 import ConfirmButton from "@/components/portal/ConfirmButton";
 import Link from "next/link";
 import RoleEditor from "./RoleEditor";
@@ -497,7 +498,7 @@ export default async function AdminSeminar({
           x.role !== "JUDGE" &&
           (!sp.role || x.role === sp.role || x.extraRoles.includes(sp.role as typeof x.role)) &&
           (!sp.status || x.status === sp.status) &&
-          (!q || `${x.fullName} ${x.clubName ?? ""} ${x.phone ?? ""} ${x.email ?? ""}`.toLowerCase().includes(q)),
+          matchesAll(q, [x.fullName, x.clubName, x.phone, x.email]),
         ).sort((a, b) => a.fullName.localeCompare(b.fullName, "ka"));
         return (
           <section className="space-y-4">

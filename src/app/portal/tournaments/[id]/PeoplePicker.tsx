@@ -1,5 +1,6 @@
 "use client";
 
+import { matchesAll } from "@/lib/textMatch";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { HeartHandshake, Search, User } from "lucide-react";
@@ -16,7 +17,7 @@ export function PeoplePicker({ people, selected }: { people: Person[]; selected:
   const [q, setQ] = useState("");
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return people.filter((p) => p.kind === kind && (!s || p.name.toLowerCase().includes(s)));
+    return people.filter((p) => p.kind === kind && matchesAll(s, [p.name]));
   }, [people, kind, q]);
   const n = (k: "solo" | "couple") => people.filter((p) => p.kind === k && !p.disabled).length;
 

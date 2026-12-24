@@ -1,5 +1,6 @@
 "use client";
 
+import { matchesAll } from "@/lib/textMatch";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -96,7 +97,7 @@ export function ShareSheet({ d, onClose }: { d: CardData; onClose: () => void })
       document.body.style.overflow = prev;
     };
   }, []);
-  const list = d.people.filter((p) => p.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const list = d.people.filter((p) => matchesAll(q, [p.name]));
   return createPortal(
     <div className="fixed inset-0 z-[200] flex items-end justify-center md:items-center">
       <div className="absolute inset-0 bg-black/45" onClick={onClose} />

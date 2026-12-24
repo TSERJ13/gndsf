@@ -1,5 +1,6 @@
 "use client";
 
+import { matchesAll } from "@/lib/textMatch";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { Banknote, Check, Search, X } from "lucide-react";
@@ -42,7 +43,7 @@ export default function CollectSheet({ competitionId, payers, cur }: { competiti
   const total = payers.reduce((s, p) => s + p.amount, 0);
   const list = useMemo(() => {
     const ql = q.trim().toLowerCase();
-    return payers.filter((p) => (only === "all" ? true : only === "done" ? state[p.key] : !state[p.key]) && (!ql || p.name.toLowerCase().includes(ql)));
+    return payers.filter((p) => (only === "all" ? true : only === "done" ? state[p.key] : !state[p.key]) && matchesAll(ql, [p.name]));
   }, [payers, q, only, state]);
 
   const toggle = (p: Payer) => {

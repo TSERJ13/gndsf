@@ -1,3 +1,4 @@
+import { matchesAll } from "@/lib/textMatch";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { loadReport } from "@/lib/seminar-report";
@@ -48,7 +49,7 @@ export default async function SharePage({
   const s = r.seminar;
   const tab = tabs.some(([k]) => k === sp.tab) ? sp.tab! : "people";
   const q = (sp.q ?? "").trim().toLowerCase();
-  const match = (txt: string) => !q || txt.toLowerCase().includes(q);
+  const match = (txt: string) => matchesAll(q, [txt]);
   const people = s.registrations.filter((x) => x.role !== "JUDGE" && match(`${x.fullName} ${x.clubName ?? ""} ${x.phone ?? ""}`)).sort((a, b) => a.fullName.localeCompare(b.fullName, "ka"));
   const judges = s.registrations.filter((x) => x.role === "JUDGE" && match(`${x.fullName} ${x.clubName ?? ""} ${x.phone ?? ""}`)).sort((a, b) => (b.examCategory ?? 0) - (a.examCategory ?? 0) || a.fullName.localeCompare(b.fullName, "ka"));
   const reqs = s.requests.filter((x) => match(`${x.fullName ?? ""} ${x.partnerName ?? ""} ${x.clubName ?? ""} ${x.contactPhone ?? ""}`));

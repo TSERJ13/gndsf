@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { CATEGORIES, CATEGORY_LABELS, categoryFor } from "@/lib/labels";
 import type { AgeCategory } from "@prisma/client";
 import { getT } from "@/lib/i18n/server";
+import { athleteIdsMatching } from "@/lib/nameSearch";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -29,17 +30,8 @@ export default async function AthletesPage({
   const { q, cat, tab: tabParam } = await searchParams;
   const tab = tabParam === "solo" || tabParam === "couples" ? tabParam : "all";
 
-  const nameFilter = q
-    ? {
-        OR: [
-          { firstName: { contains: q, mode: "insensitive" as const } },
-          { lastName: { contains: q, mode: "insensitive" as const } },
-          { firstNameEn: { contains: q, mode: "insensitive" as const } },
-          { lastNameEn: { contains: q, mode: "insensitive" as const } },
-          { gid: { contains: q, mode: "insensitive" as const } },
-        ],
-      }
-    : {};
+  const ids = q?.trim() ? await athleteIdsMatching(q).catch(() => [] as string[]) : null;
+  const nameFilter = ids ? { id: { in: ids } } : {};
 
   let couples: any[] = [];
   if (tab === "couples") {

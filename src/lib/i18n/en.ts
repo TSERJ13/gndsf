@@ -1986,4 +1986,5 @@ export const EN: Record<string, string> = {
   "კლუბის ძებნა...": "Search clubs...",
   "სპორტსმენი, კლუბი, ტურნირი, სიახლე...": "Athlete, club, competition, news...",
   "ვერაფერი მოიძებნა. სცადეთ სხვა სიტყვა.": "Nothing found. Try another word.",
+  "ძებნა: სახელი ან ქალაქი": "Search: name or city",
 };

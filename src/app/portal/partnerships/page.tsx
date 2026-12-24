@@ -1,4 +1,5 @@
 import Select from "@/components/Select";
+import { matchesAll } from "@/lib/nameSearch";
 import PageTitle from "@/components/portal/PageTitle";
 import Link from "next/link";
 import BackLink from "@/components/portal/BackLink";
@@ -100,7 +101,7 @@ export default async function AdminPartnerships({
   const match = (p: { clubId?: string | null; secondClubId?: string | null; leader: { firstName: string; lastName: string; gid: string }; follower: { firstName: string; lastName: string; gid: string } }) =>
     (!clubQ || p.clubId === clubQ || p.secondClubId === clubQ) &&
     (!needle ||
-      [p.leader.firstName, p.leader.lastName, p.leader.gid, p.follower.firstName, p.follower.lastName, p.follower.gid].join(" ").toLowerCase().includes(needle));
+      matchesAll(needle, [p.leader.firstName, p.leader.lastName, p.leader.gid, p.follower.firstName, p.follower.lastName, p.follower.gid]));
   const active = activeAll.filter(match);
   const past = pastAll.filter(match);
 
