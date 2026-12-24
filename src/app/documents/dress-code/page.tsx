@@ -9,7 +9,7 @@ export async function generateMetadata() {
   const t = await getT();
   return {
     title: t.lang === "en" ? "Dress regulations" : "ჩაცმის წესები",
-    description: t.lang === "en" ? "WDSF dress regulations explained with 3D models: what juveniles, juniors and adults may wear in Standard and Latin." : "WDSF-ის ჩაცმის წესები 3D მოდელებით: რა უნდა ეცვათ იუვენალებს, იუნიორებს და უფროსებს სტანდარტსა და ლათინურში.",
+    description: t.lang === "en" ? "WDSF dress regulations with the official figures: what juveniles, juniors and adults may wear in Standard and Latin, and a juvenile dress checker." : "WDSF-ის ჩაცმის წესები ოფიციალური ნახატებით: რა უნდა ეცვათ იუვენალებს, იუნიორებს და უფროსებს სტანდარტსა და ლათინურში, და იუვენალის კაბის შემოწმება.",
   };
 }
 
@@ -38,8 +38,8 @@ export default async function DressCodePage() {
         <h1 className="mt-2 text-3xl font-light uppercase tracking-wide text-black md:text-[42px]">{en ? "Dress regulations" : "ჩაცმის წესები"}</h1>
         <p className="mt-3 text-[15px] leading-relaxed text-neutral-600">
           {en
-            ? "Choose the age group, gender and discipline — the model shows what may be worn, and the cards below show what is allowed or not."
-            : "აირჩიეთ ასაკი, სქესი და დისციპლინა — მოდელი გაჩვენებთ, რა უნდა ეცვას სპორტსმენს, ბარათები კი — რა არის დაშვებული და რა აკრძალული."}
+            ? "Choose the age group, gender and discipline — the WDSF figure shows what may be worn, and the cards show what is allowed or not."
+            : "აირჩიეთ ასაკი, სქესი და დისციპლინა — WDSF-ის ნახატი გაჩვენებთ, რა უნდა ეცვას სპორტსმენს, ბარათები კი — რა არის დაშვებული და რა აკრძალული."}
         </p>
       </header>
 
@@ -48,8 +48,8 @@ export default async function DressCodePage() {
       </section>
 
       <section className="mt-16">
-        <H icon={Shirt} sub={en ? "Every combination below is allowed for juvenile girls." : "იუვენალი გოგონებისთვის — ქვემოთ ნებისმიერი კომბინაცია დაშვებულია."}>
-          {en ? "Build a juvenile dress" : "ააწყეთ იუვენალის კაბა"}
+        <H icon={Shirt} sub={en ? "Pick the neckline, sleeves and skirt from the WDSF drawings, then length, colour and fabric — the checker tells you whether the dress is allowed." : "აირჩიეთ ყელი, სახელო და ქვედაბოლო WDSF-ის ნახატებიდან, შემდეგ სიგრძე, ფერი და ქსოვილი — შემოწმება გეტყვით, დაშვებულია თუ არა კაბა."}>
+          {en ? "Build and check a juvenile dress" : "ააწყვე და შეამოწმე იუვენალის კაბა"}
         </H>
         <JuvenileBuilder />
       </section>
@@ -69,6 +69,21 @@ export default async function DressCodePage() {
         <div className="space-y-8">
           <div>
             <H icon={Ban}>{en ? "Coverage for girls and ladies" : "დაფარვის წესები გოგონებისთვის"}</H>
+            <div className="mb-3 grid grid-cols-2 gap-2.5">
+              {[
+                { src: "/dress/wdsf/cover-ok.png", ok: true, t: en ? "Minimum coverage" : "მინიმალური დაფარვა" },
+                { src: "/dress/wdsf/cover-no.png", ok: false, t: en ? "Not permitted" : "დაუშვებელია" },
+              ].map((x) => (
+                <figure key={x.src} className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={x.src} alt={x.t} className="h-36 w-full object-cover grayscale" />
+                  <figcaption className={`flex items-center gap-1.5 px-3 py-2 text-[12.5px] font-semibold ${x.ok ? "text-green-700" : "text-red-700"}`}>
+                    {x.ok ? <ShieldCheck size={14} /> : <Ban size={14} />}
+                    {x.t}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
             <ul className="divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white">
               {COVERAGE.map((c, i) => (
                 <li key={i} className="px-4 py-3 text-[14px] leading-relaxed text-neutral-700">{tx(c)}</li>
@@ -107,8 +122,8 @@ export default async function DressCodePage() {
       <p className="mt-14 flex items-start gap-2 text-[12.5px] leading-relaxed text-neutral-400">
         <FileText size={15} className="mt-0.5 shrink-0" />
         {en
-          ? "Based on the WDSF Dress Regulations (WDSF AGM, Rome, 12 June 2016). The models are illustrations; the official WDSF text prevails."
-          : "დაფუძნებულია WDSF-ის ჩაცმის წესებზე (WDSF-ის საერთო კრება, რომი, 2016 წლის 12 ივნისი). მოდელები საილუსტრაციოა; სადავო შემთხვევაში მოქმედებს WDSF-ის ოფიციალური ტექსტი."}
+          ? "Based on the WDSF Dress Regulations (WDSF AGM, Rome, 12 June 2016); the figures are taken from that document. The official WDSF text prevails."
+          : "დაფუძნებულია WDSF-ის ჩაცმის წესებზე (WDSF-ის საერთო კრება, რომი, 2016 წლის 12 ივნისი); ნახატები ამავე დოკუმენტიდანაა. სადავო შემთხვევაში მოქმედებს WDSF-ის ოფიციალური ტექსტი."}
       </p>
     </div>
   );
