@@ -1996,4 +1996,5 @@ export const EN: Record<string, string> = {
   "შედეგი შეინახება": "results to save",
   "დააჭირეთ შესაცვლელად": "Click to change",
   "რეიტ. გარეშე": "unrated",
+  "რეიტინგის გადათვლა": "Recalculate rating",
 };

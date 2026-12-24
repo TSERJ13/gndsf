@@ -107,3 +107,11 @@ export async function toggleRated(formData: FormData) {
   revalidatePath(`/competitions/${cat.competitionId}`);
   redirect(back(cat.competitionId, cat.id, "&ok=rated"));
 }
+
+export async function recalcRating(formData: FormData) {
+  const compId = str(formData.get("compId"));
+  await requireCompAccess(compId);
+  await refreshRankings();
+  revalidatePath(`/competitions/${compId}`);
+  redirect(`/portal/competitions/${compId}/results?ok=recalc`);
+}

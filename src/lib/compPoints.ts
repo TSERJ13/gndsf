@@ -4,7 +4,7 @@ import { getCoupleScore, getSoloScore, type CoupleCategoryKey } from "./points";
 // tables in points.ts. Returns null when the category has no column in
 // those tables (e.g. Pro-Am, Stage, Basic qualifications, mixed Junior 1+2).
 export function categoryPoints(
-  c: { format: string; name: string; group: string; rated?: boolean },
+  c: { format: string; name: string; group: string; rated?: boolean; dances?: string },
   place: number,
   participants: number,
 ): number | null {
@@ -16,7 +16,9 @@ export function categoryPoints(
   try {
     if (c.format === "SOLO") return getSoloScore(participants, Math.min(place, participants));
     if (c.format !== "COUPLE") return null;
-    const col = coupleColumn(`${c.name} ${c.group}`);
+    // federation decision: the 10-dance programme (St + Lat, 10 dances) uses the Adult column
+    const tenDance = (c.dances ?? "").trim().split(/\s+/).filter(Boolean).length >= 10 || /10-?\s?dance/i.test(`${c.name} ${c.group}`);
+    const col = tenDance ? "ADULT" : coupleColumn(`${c.name} ${c.group}`);
     return col ? getCoupleScore(col, place) : null;
   } catch {
     return null;
