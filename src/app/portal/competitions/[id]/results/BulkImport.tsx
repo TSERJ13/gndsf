@@ -10,11 +10,14 @@ import { applyBulkResults, previewBulkResults, rematchBulkItem, type BulkPreview
 // One place to load a whole tournament's results: TopTurnier HTML files, a
 // results website link or pasted text. Every page is matched to a category
 // and to the registered athletes, shown for checking, then saved at once.
+const NEW = "__new";
+
 export default function BulkImport({ compId }: { compId: string }) {
   const t = useT();
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<File[]>([]);
+  const [showAll, setShowAll] = useState(false);
   const [url, setUrl] = useState("");
   const [text, setText] = useState("");
   const [over, setOver] = useState(false);
@@ -23,9 +26,25 @@ export default function BulkImport({ compId }: { compId: string }) {
   const [publish, setPublish] = useState(true);
   const [done, setDone] = useState<{ saved: number; categories: number } | null>(null);
 
-  const addFiles = (list: FileList | null) => {
+  // A ZIP of TopTurnier's output folder is unpacked here: every category folder
+  // has an erg.htm (final result with rounds) — only those pages are needed.
+  const addFiles = async (list: FileList | null) => {
     if (!list) return;
-    setFiles((f) => [...f, ...Array.from(list).filter((x) => !f.some((y) => y.name === x.name && y.size === x.size))]);
+    const picked: File[] = [];
+    for (const f of Array.from(list)) {
+      if (!/\.zip$/i.test(f.name)) { picked.push(f); continue; }
+      const { unzipSync } = await import("fflate");
+      const all = unzipSync(new Uint8Array(await f.arrayBuffer()));
+      const names = Object.keys(all).filter((n) => /\.html?$/i.test(n) && !n.startsWith("__MACOSX"));
+      const erg = names.filter((n) => /(^|\/)erg\.html?$/i.test(n));
+      for (const n of erg.length ? erg : names) {
+        const parts = n.split("/");
+        // a File name cannot hold "/", so the category folder goes in front
+        const label = parts.length > 1 ? `${parts[parts.length - 2]} · ${parts[parts.length - 1]}` : n;
+        picked.push(new File([all[n]], label, { type: "text/html" }));
+      }
+    }
+    setFiles((f) => [...f, ...picked.filter((x) => !f.some((y) => y.name === x.name && y.size === x.size))]);
     setDone(null);
   };
 
@@ -46,7 +65,7 @@ export default function BulkImport({ compId }: { compId: string }) {
   async function changeCat(i: number, catId: string) {
     if (!data) return;
     const it = data.items[i];
-    const m = catId ? await rematchBulkItem(compId, catId, it.parts) : { rows: [], missing: it.parts.map((p) => `${p.placement}. ${p.name}`) };
+    const m = catId && catId !== NEW ? await rematchBulkItem(compId, catId, it.parts) : { rows: [], missing: catId === NEW ? [] : it.parts.map((p) => `${p.placement}. ${p.name}`) };
     const items = data.items.slice();
     items[i] = { ...it, catId: catId || null, rows: m.rows, missing: m.missing };
     setData({ ...data, items });
@@ -58,7 +77,9 @@ export default function BulkImport({ compId }: { compId: string }) {
     try {
       const res = await applyBulkResults(
         compId,
-        data.items.filter((i) => i.catId && i.rows.length).map((i) => ({ catId: i.catId!, rows: i.rows })),
+        data.items
+          .filter((i) => (i.catId === NEW && i.parts.length) || (i.catId && i.rows.length))
+          .map((i) => (i.catId === NEW ? { catId: NEW, rows: [], title: i.title, parts: i.parts } : { catId: i.catId!, rows: i.rows })),
         publish,
       );
       setDone(res);
@@ -72,8 +93,8 @@ export default function BulkImport({ compId }: { compId: string }) {
     }
   }
 
-  const ready = data?.items.filter((i) => i.catId && i.rows.length) ?? [];
-  const matched = ready.reduce((n, i) => n + i.rows.length, 0);
+  const ready = data?.items.filter((i) => (i.catId === NEW && i.parts.length) || (i.catId && i.rows.length)) ?? [];
+  const matched = ready.reduce((n, i) => n + (i.catId === NEW ? i.parts.length : i.rows.length), 0);
   const missing = data?.items.reduce((n, i) => n + i.missing.length, 0) ?? 0;
   const input = "w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#8B1E0F]";
 
@@ -107,18 +128,24 @@ export default function BulkImport({ compId }: { compId: string }) {
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#8B1E0F]/10 text-[#8B1E0F]"><FileUp size={19} /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-[14px] font-semibold text-neutral-800">{t("აირჩიეთ ან ჩააგდეთ ფაილები")}</span>
-              <span className="block text-[12px] text-neutral-500">{t("TopTurnier-ის HTML გვერდები — შეგიძლიათ ბევრი ერთად")}</span>
+              <span className="block text-[12px] text-neutral-500">{t("TopTurnier-ის საქაღალდის ZIP ან HTML გვერდები — ბევრი ერთად")}</span>
             </span>
-            <input ref={fileRef} type="file" multiple accept=".htm,.html,.txt,text/html,text/plain" className="sr-only" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+            <input ref={fileRef} type="file" multiple accept=".zip,.htm,.html,.txt,application/zip,text/html,text/plain" className="sr-only" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
           </label>
           {files.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {files.map((f, i) => (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {files.length > 8 && <span className="text-[12px] font-semibold text-neutral-600">{files.length} {t("ფაილი")}:</span>}
+              {(showAll ? files : files.slice(0, 8)).map((f, i) => (
                 <span key={i} className="inline-flex max-w-full items-center gap-1 rounded-full bg-neutral-100 py-1 pl-2.5 pr-1 text-[12px] text-neutral-700">
                   <span className="truncate">{f.name}</span>
                   <button type="button" aria-label={t("წაშლა")} onClick={() => setFiles(files.filter((_, j) => j !== i))} className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-neutral-200"><X size={12} /></button>
                 </span>
               ))}
+              {files.length > 8 && (
+                <button type="button" onClick={() => setShowAll((v) => !v)} className="rounded-full px-2.5 py-1 text-[12px] font-semibold text-[#8B1E0F] hover:bg-[#8B1E0F]/5">
+                  {showAll ? t("ნაკლები") : `+${files.length - 8}`}
+                </button>
+              )}
             </div>
           )}
 
@@ -167,15 +194,21 @@ export default function BulkImport({ compId }: { compId: string }) {
           <ul className="space-y-2">
             {data.items.map((it, i) => (
               <li key={i} className={`rounded-xl border ${it.catId ? "border-neutral-200" : "border-amber-300 bg-amber-50/40"}`}>
+                {it.catId === NEW && <p className="border-b border-neutral-100 px-3 py-2 text-[12px] text-blue-800">{t("ასეთი კატეგორია ტურნირში არ არის — შეიქმნება. ბაზაში არსებული სპორტსმენები სახელით დაემთხვევა, დანარჩენები სტუმრად ჩაიწერება.")}</p>}
                 <div className="space-y-2 p-3">
                   <div className="flex items-start gap-2">
                     <span className="min-w-0 flex-1 text-[13px] text-neutral-500"><span className="font-semibold text-neutral-800">{it.title}</span>{it.source !== it.title && <span className="block truncate text-[11.5px]">{it.source}</span>}</span>
-                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11.5px] font-bold tabular-nums ${it.rows.length === it.parts.length ? "bg-green-100 text-green-800" : it.rows.length ? "bg-amber-100 text-amber-800" : "bg-neutral-100 text-neutral-500"}`}>
-                      {it.rows.length}/{it.parts.length}
-                    </span>
+                    {it.catId === NEW ? (
+                      <span className="shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-[11.5px] font-bold text-blue-800">{t("ახალი")} · {it.parts.length}</span>
+                    ) : (
+                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11.5px] font-bold tabular-nums ${it.rows.length === it.parts.length ? "bg-green-100 text-green-800" : it.rows.length ? "bg-amber-100 text-amber-800" : "bg-neutral-100 text-neutral-500"}`}>
+                        {it.rows.length}/{it.parts.length}
+                      </span>
+                    )}
                   </div>
                   <Select value={it.catId ?? ""} onChange={(e) => changeCat(i, e.target.value)} placeholder={t("აირჩიეთ კატეგორია")}>
                     <option value="">{t("— არ შეინახოს —")}</option>
+                    <option value={NEW}>{t("+ ახალი კატეგორია ამ გვერდიდან")}</option>
                     {data.cats.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
                   </Select>
                 </div>

@@ -79,7 +79,9 @@ function parseRankCell(cell: string): { placement: number; tie?: [number, number
  * under exactly one group — the furthest round they reached.
  */
 function parseCompetitionListing(lines: string[]): TopturnierParticipant[] | null {
-  const startIdx = lines.findIndex((l) => /^[–+-]?\s*Competition Listing\s*$/.test(l.trim()));
+  // "Competition Listing" on results websites; "Final result" in the erg.htm
+  // page that TopTurnier for Windows writes into each category folder
+  const startIdx = lines.findIndex((l) => /^[–+-]?\s*(Competition Listing|Final result)\s*$/.test(l.trim()));
   if (startIdx === -1) return null;
 
   // Section ends at the next known section header, or end of text.
