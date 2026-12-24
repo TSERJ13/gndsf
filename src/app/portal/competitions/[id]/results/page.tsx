@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireCompAccess } from "@/lib/compAccess";
 import { entryName, yearsLabel } from "@/lib/tournament";
-import { saveCategoryResults, togglePublished, toggleRated } from "./actions";
+import { recalcRating, saveCategoryResults, togglePublished, toggleRated } from "./actions";
 import BulkImport from "./BulkImport";
 import { getT } from "@/lib/i18n/server";
 import { clubName as clubDisplay } from "@/lib/clubName";
@@ -64,7 +64,13 @@ export default async function TournamentResultsAdmin({
 
       <BulkImport compId={comp.id} />
 
-      <h2 className="pt-2 text-[13px] font-bold text-neutral-500">{t("კატეგორიების მიხედვით — ნახვა და ხელით შესწორება")}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <h2 className="text-[13px] font-bold text-neutral-500">{t("კატეგორიების მიხედვით — ნახვა და ხელით შესწორება")}</h2>
+        <form action={recalcRating}>
+          <input type="hidden" name="compId" value={comp.id} />
+          <button className="rounded-xl border border-neutral-300 bg-white px-3 py-1.5 text-[12.5px] font-semibold text-neutral-700 hover:border-[#8B1E0F]/50">{t("რეიტინგის გადათვლა")}</button>
+        </form>
+      </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
         <nav className="space-y-1.5">
           {withEntries.length === 0 && <p className="rounded-xl border border-dashed border-neutral-300 p-4 text-sm text-neutral-500">{t("ჯერ რეგისტრაცია არ არის.")}</p>}

@@ -185,25 +185,61 @@ async function createFromPage(compId: string, title: string, parts: TopturnierPa
     where: { status: "APPROVED" },
     select: { id: true, firstName: true, lastName: true, firstNameEn: true, lastNameEn: true, clubMemberships: { where: { endDate: null }, select: { clubId: true }, take: 1 } },
   });
+  const byId = new Map(athletes.map((a) => [a.id, a]));
   const cands = athletes.map((a) => ({
     entryId: a.id,
     labels: [`${a.firstName} ${a.lastName}`, `${a.lastName} ${a.firstName}`, `${a.firstNameEn ?? toLatin(a.firstName)} ${a.lastNameEn ?? toLatin(a.lastName)}`, `${toLatin(a.firstName)} ${toLatin(a.lastName)}`],
   }));
+  // exact name (Georgian or Latin, either order)
+  // (all of them: two athletes can share a name)
+  const exactIds = (name: string) => cands.filter((c) => bestMatch(toLatin(name), [c], 0.99)).map((c) => c.entryId);
+  // same surname and the first name starts the same way ("ელენე" ~ "ელენიკო") — used only for a known couple's partner
+  const lat = (x: string) => toLatin(x).toLowerCase().trim();
+  const close = (name: string, a: { firstName: string; lastName: string; firstNameEn: string | null; lastNameEn: string | null }) => {
+    const w = lat(name).split(/\s+/);
+    if (w.length < 2) return false;
+    const lasts = [lat(a.lastName), (a.lastNameEn ?? "").toLowerCase()].filter(Boolean);
+    const firsts = [lat(a.firstName), (a.firstNameEn ?? "").toLowerCase()].filter(Boolean);
+    const [f1, l1] = lasts.includes(w[w.length - 1]) ? [w[0], w[w.length - 1]] : [w[w.length - 1], w[0]];
+    return lasts.includes(l1) && firsts.some((f) => f.slice(0, 3) === f1.slice(0, 3));
+  };
+  const pairs = solo ? [] : await db.partnership.findMany({ where: { endDate: null }, select: { leaderId: true, followerId: true } });
+
   const used = new Set<string>();
   let matched = 0;
   for (const p of parts) {
-    const m = solo ? bestMatch(toLatin(p.name), cands.filter((c) => !used.has(c.entryId)), 0.99) : null;
-    const a = m ? athletes.find((x) => x.id === m.entryId) : undefined;
+    let athleteId: string | null = null, partnerId: string | null = null;
+    if (solo) {
+      const m = bestMatch(toLatin(p.name), cands.filter((c) => !used.has(c.entryId)), 0.99);
+      athleteId = m?.entryId ?? null;
+    } else {
+      // "ლუკა ახვლედიანი / ანა გიუაშვილი": one partner exact, the other exact or close, and they are a couple
+      const [n1, n2] = p.name.split(/\s+[/&]\s+/);
+      if (n1 && n2) {
+        const e1 = exactIds(n1), e2 = exactIds(n2);
+        const pair = pairs.find((q) => {
+          const ids = [q.leaderId, q.followerId];
+          const fits = (ex: string[], n: string, id: string) => ex.includes(id) || close(n, byId.get(id)!);
+          // one partner by exact name, the other by exact or close name
+          return ids.some((id, k) => e1.includes(id) && fits(e2, n2, ids[1 - k])) || ids.some((id, k) => e2.includes(id) && fits(e1, n1, ids[1 - k]));
+        });
+        if (pair && byId.has(pair.leaderId) && byId.has(pair.followerId) && !used.has(pair.leaderId)) {
+          athleteId = pair.leaderId;
+          partnerId = pair.followerId;
+        }
+      }
+    }
+    const a = athleteId ? byId.get(athleteId) : undefined;
     if (a) { used.add(a.id); matched++; }
-    const [guestClub] = (p.country ?? "").split(" / ");
     await db.compRegistration.create({
       data: {
         competitionId: compId,
         categoryId: cat.id,
         athleteId: a?.id ?? null,
+        partnerId,
         clubId: a?.clubMemberships[0]?.clubId ?? null,
         guestName: a ? null : p.name,
-        guestClub: a ? null : p.country || guestClub || null,
+        guestClub: a ? null : p.country || null,
         startNumber: p.startNumber,
         place: p.placement,
         placeTo: p.placementTie ? p.placementTie[1] : null,
