@@ -1,4 +1,5 @@
 import { getT } from "@/lib/i18n/server";
+import NewsBody from "@/components/NewsBody";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { fmtDate as fmtDateBase } from "@/lib/labels";
@@ -18,7 +19,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!a) return { title: (await getT())("სიახლე") };
   const title: string = en && a.titleEn ? a.titleEn : a.title;
   const text: string = en && a.bodyEn ? a.bodyEn : a.body;
-  const desc: string = en && a.bodyEn ? text.slice(0, 160) : a.excerpt ?? text.slice(0, 160);
+  const plain = text.replace(/\[\[\/?quote[^\]]*\]\]/g, "");
+  const desc: string = en && a.bodyEn ? plain.slice(0, 160) : a.excerpt ?? plain.slice(0, 160);
   return {
     title,
     description: desc,
@@ -61,7 +63,9 @@ export default async function NewsArticle({ params }: { params: Promise<{ slug: 
           <img src={article.coverUrl} alt={title} className="absolute inset-0 h-full w-full object-cover object-[50%_62%]" />
         </div>
       )}
-      <div className="mt-6 whitespace-pre-line leading-relaxed">{body}</div>
+      <div className="mt-6">
+        <NewsBody text={body} />
+      </div>
       <ShareButtons url={`https://gndsf.ge/news/${article.slug}`} title={title} />
     </article>
   );
