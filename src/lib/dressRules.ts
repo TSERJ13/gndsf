@@ -27,7 +27,7 @@ export const C = {
 
 /** img: the figure from the official WDSF table (public/dress/wdsf) */
 export type Look = { id: string; name: L; img: string; items: { text: L; color?: string }[] };
-const W = (n: string) => `/dress/wdsf/${n}.png`;
+const W = (n: string) => `/dress/wdsf/${n}.svg`;
 
 /** Examples of allowed juvenile dresses, from the WDSF appendix. */
 export const JUV_EXAMPLES = [1, 2, 3, 4].map((i) => W(`example-${i}`));
@@ -132,7 +132,7 @@ export function looks(age: Age, g: Gender, d: Disc): Look[] {
       dress,
       {
         id: "juv-f-leo",
-        name: { ka: "ლეოტარდი ქვედაბოლოთი", en: "Leotard with skirt" },
+        name: { ka: "ლეოტარდი მიმაგრებული ქვედაბოლოთი", en: "Leotard with attached skirt" },
         img: W("juv-f-leotard"),
         items: [
           { text: { ka: "ერთფეროვანი ლეოტარდი (კანის ფერის გარდა)", en: "One-colour leotard (not skin colour)" }, color: C.red },
