@@ -9,7 +9,7 @@ import { JUV_EXAMPLES } from "@/lib/dressRules";
 // pictures are the allowed cuts from the WDSF appendix II; the rest of the
 // choices (length, colour, fabric, decoration) are checked against the rules.
 
-const img = (n: string) => `/dress/wdsf/${n}.png`;
+const img = (n: string) => `/dress/wdsf/${n}.svg`;
 type T = { ka: string; en: string };
 const NECKS: T[] = [
   { ka: "მრგვალი, მაღალი", en: "Round, high" },

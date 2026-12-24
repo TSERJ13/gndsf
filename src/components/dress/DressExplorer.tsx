@@ -54,20 +54,20 @@ export default function DressExplorer() {
 
       <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] md:items-start">
         <div className="relative overflow-hidden rounded-3xl border border-neutral-200 bg-white">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img key={look.img} src={look.img} alt={tx(look.name)} className="mx-auto block h-[380px] w-full object-contain px-6 pb-10 pt-16 md:h-[480px]" />
-          <span className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-neutral-100 px-3 py-1 text-[11px] font-medium text-neutral-500">
-            {lang === "en" ? "Figure from the official WDSF rules" : "ნახატი WDSF-ის ოფიციალური წესებიდან"}
-          </span>
           {list.length > 1 && (
-            <div className="absolute inset-x-3 top-3 flex justify-center gap-1.5">
+            <div className="flex gap-1.5 border-b border-neutral-100 p-2">
               {list.map((l, i) => (
-                <button key={l.id} type="button" onClick={() => setPick(i)} className={`rounded-full px-3 py-1.5 text-[12.5px] font-semibold shadow-sm transition ${i === pick ? "bg-[#8B1E0F] text-white" : "bg-white/90 text-neutral-700"}`}>
+                <button key={l.id} type="button" onClick={() => setPick(i)} aria-pressed={i === pick} className={`flex-1 rounded-2xl px-3 py-2 text-[13px] font-semibold leading-tight transition ${i === pick ? "bg-[#8B1E0F] text-white" : "bg-neutral-50 text-neutral-700 hover:bg-neutral-100"}`}>
                   {tx(l.name)}
                 </button>
               ))}
             </div>
           )}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img key={look.img} src={look.img} alt={tx(look.name)} className="mx-auto block h-[360px] w-full object-contain px-6 pb-12 pt-6 md:h-[460px]" />
+          <span className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-neutral-100 px-3 py-1 text-[11px] font-medium text-neutral-500">
+            {lang === "en" ? "Figure from the official WDSF rules" : "ნახატი WDSF-ის ოფიციალური წესებიდან"}
+          </span>
         </div>
 
         <div className="space-y-4">
