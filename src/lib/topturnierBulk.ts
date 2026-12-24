@@ -93,9 +93,10 @@ export function matchParticipants(parts: TopturnierParticipant[], regs: RegForMa
   for (const p of parts) {
     let reg = regs.find((r) => r.startNumber != null && r.startNumber === p.startNumber && !used.has(r.id));
     // a start number alone is trusted only when the name does not contradict it
-    if (reg && p.name && !bestMatch(p.name, [{ entryId: reg.id, labels: labels(reg) }], 0.2)) reg = undefined;
+    if (reg && p.name && !bestMatch(toLatin(p.name), [{ entryId: reg.id, labels: labels(reg) }], 0.2)) reg = undefined;
     if (!reg) {
-      const m = bestMatch(p.name, cands.filter((c) => !used.has(c.entryId)), 0.5);
+      // names are compared in Latin letters (the matcher drops other scripts)
+      const m = bestMatch(toLatin(p.name), cands.filter((c) => !used.has(c.entryId)), 0.5);
       reg = m ? regs.find((r) => r.id === m.entryId) : undefined;
     }
     if (!reg) {
