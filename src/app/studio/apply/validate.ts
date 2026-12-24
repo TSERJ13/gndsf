@@ -20,3 +20,11 @@ export function checkApplication(f: Fields): ApplyError | null {
   if (f.password !== f.passwordConfirm) return "mismatch";
   return null;
 }
+
+// The English name is written with Latin letters: Georgian letters typed there are converted.
+const LATIN: Record<string, string> = {
+  ა: "a", ბ: "b", გ: "g", დ: "d", ე: "e", ვ: "v", ზ: "z", თ: "t", ი: "i", კ: "k", ლ: "l", მ: "m", ნ: "n", ო: "o",
+  პ: "p", ჟ: "zh", რ: "r", ს: "s", ტ: "t", უ: "u", ფ: "p", ქ: "k", ღ: "gh", ყ: "q", შ: "sh", ჩ: "ch", ც: "ts",
+  ძ: "dz", წ: "ts", ჭ: "ch", ხ: "kh", ჯ: "j", ჰ: "h",
+};
+export const toLatin = (v: string) => v.replace(/[\u10D0-\u10FF]/g, (c) => LATIN[c] ?? "");

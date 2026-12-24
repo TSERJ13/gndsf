@@ -13,3 +13,9 @@ test("studio application checks", () => {
   assert.equal(checkApplication({ ...ok, password: "123", passwordConfirm: "123" }), "shortpass");
   assert.equal(checkApplication({ ...ok, passwordConfirm: "87654321" }), "mismatch");
 });
+
+import { toLatin } from "../src/app/studio/apply/validate";
+test("English name: Georgian letters become Latin", () => {
+  assert.equal(toLatin("სს Dance"), "ss Dance");
+  assert.equal(toLatin("არაბესკი"), "arabeski");
+});
