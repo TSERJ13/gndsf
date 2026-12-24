@@ -8,6 +8,7 @@ import { pushPassUpdates } from "@/lib/applePass";
 import { matchParticipants, pageTitle, parsePage, splitPaste, titleScore, type MatchedRow } from "@/lib/topturnierBulk";
 import type { TopturnierParticipant } from "@/lib/topturnierParse";
 import { bestMatch } from "@/lib/nameMatch";
+import { defaultRated } from "@/lib/compPoints";
 import { toLatin } from "@/lib/translit";
 
 export type BulkItem = {
@@ -17,6 +18,8 @@ export type BulkItem = {
   parts: TopturnierParticipant[];
   rows: MatchedRow[];
   missing: string[];
+  /** counts for the rating (new categories: suggested from the title; existing: their setting) */
+  rated: boolean;
 };
 export type BulkPreview = { items: BulkItem[]; cats: { id: string; label: string }[]; error?: string };
 
@@ -94,7 +97,7 @@ async function loadCats(compId: string) {
     where: { competitionId: compId, registrations: { some: {} } },
     orderBy: [{ number: "asc" }],
     select: {
-      id: true, number: true, name: true, group: true,
+      id: true, number: true, name: true, group: true, rated: true,
       registrations: { select: { id: true, startNumber: true, guestName: true, athlete: true, partner: true } },
     },
   });
@@ -147,6 +150,7 @@ export async function previewBulkResults(compId: string, formData: FormData): Pr
       parts: parsed.participants,
       rows: ok ? best!.m.rows : [],
       missing: ok ? best!.m.missing : [],
+      rated: ok ? cats.find((c) => c.id === best!.id)!.rated : defaultRated(title),
     });
   }
   return { items, cats: catList, error: pages.length && !items.length ? "none" : undefined };
@@ -164,7 +168,7 @@ export async function rematchBulkItem(compId: string, catId: string, parts: Topt
 const DANCE_CODES = new Set(["W", "T", "V", "VW", "F", "Q", "SF", "S", "CHA", "R", "PD", "J"]);
 
 /** A category made from a TopTurnier page title, with an entry per participant (athletes matched by name, others as guests). */
-async function createFromPage(compId: string, title: string, parts: TopturnierParticipant[]) {
+async function createFromPage(compId: string, title: string, parts: TopturnierParticipant[], rated: boolean) {
   const comp = await db.competition.findUniqueOrThrow({ where: { id: compId }, select: { startDate: true } });
   const last = await db.compCategory.findFirst({ where: { competitionId: compId }, orderBy: { number: "desc" }, select: { number: true } });
   // "28/Nov/2026 - 24 - OPEN S 5-dance Adult 2007+ S Cha R Pd J Latin -" → "S 5-dance Adult 2007+ S Cha R Pd J Latin"
@@ -175,7 +179,7 @@ async function createFromPage(compId: string, title: string, parts: TopturnierPa
   const solo = /^S\s/.test(name) || /solo/i.test(name) || parts.every((p) => !/\s[/&]\s|\s-\s/.test(p.name));
   const group = /latin|\blat\b/i.test(name) && /st\s*\+\s*l|standard.*latin|10-?dance/i.test(name) ? "St+Lat" : /latin|\blat\b|\blt\b/i.test(name) ? "Latin" : /standard|\bst\b/i.test(name) ? "Standard" : "";
   const cat = await db.compCategory.create({
-    data: { competitionId: compId, number: (last?.number ?? 0) + 1, name, group, format: solo ? "SOLO" : "COUPLE", dances, day: comp.startDate },
+    data: { competitionId: compId, number: (last?.number ?? 0) + 1, name, group, format: solo ? "SOLO" : "COUPLE", dances, day: comp.startDate, rated },
   });
   const athletes = await db.athlete.findMany({
     where: { status: "APPROVED" },
@@ -210,12 +214,12 @@ async function createFromPage(compId: string, title: string, parts: TopturnierPa
   return { catId: cat.id, saved: parts.length, matched };
 }
 
-export async function applyBulkResults(compId: string, items: { catId: string; rows: MatchedRow[]; title?: string; parts?: TopturnierParticipant[] }[], publish: boolean) {
+export async function applyBulkResults(compId: string, items: { catId: string; rows: MatchedRow[]; title?: string; parts?: TopturnierParticipant[]; rated?: boolean }[], publish: boolean) {
   await requireCompAccess(compId);
   const created: string[] = [];
   let createdSaved = 0;
   for (const it of items.filter((i) => i.catId === NEW_CAT && i.parts?.length && i.title)) {
-    const r = await createFromPage(compId, it.title!, it.parts!);
+    const r = await createFromPage(compId, it.title!, it.parts!, it.rated !== false);
     created.push(r.catId);
     createdSaved += r.saved;
     if (publish) await db.compCategory.update({ where: { id: r.catId }, data: { resultsPublished: true } });
@@ -234,7 +238,7 @@ export async function applyBulkResults(compId: string, items: { catId: string; r
           data: { place: r.place, placeTo: r.placeTo, round: r.round },
         }),
       ),
-      ...(publish ? [db.compCategory.update({ where: { id: it.catId }, data: { resultsPublished: true } })] : []),
+      db.compCategory.update({ where: { id: it.catId }, data: { ...(publish ? { resultsPublished: true } : {}), ...(it.rated !== undefined ? { rated: it.rated } : {}) } }),
     ]);
     saved += it.rows.length;
   }

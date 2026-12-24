@@ -1991,4 +1991,9 @@ export const EN: Record<string, string> = {
   "+ ახალი კატეგორია ამ გვერდიდან": "+ New category from this page",
   "ასეთი კატეგორია ტურნირში არ არის — შეიქმნება. ბაზაში არსებული სპორტსმენები სახელით დაემთხვევა, დანარჩენები სტუმრად ჩაიწერება.": "No such category in this tournament — it will be created. Athletes in the database are matched by name, others are saved as guests.",
   "ფაილი": "files",
+  "რეიტინგში ითვლება": "Counts for the rating",
+  "რეიტინგში არ ითვლება": "Does not count for the rating",
+  "შედეგი შეინახება": "results to save",
+  "დააჭირეთ შესაცვლელად": "Click to change",
+  "რეიტ. გარეშე": "unrated",
 };

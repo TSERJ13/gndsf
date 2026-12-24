@@ -4,10 +4,11 @@ import { getCoupleScore, getSoloScore, type CoupleCategoryKey } from "./points";
 // tables in points.ts. Returns null when the category has no column in
 // those tables (e.g. Pro-Am, Stage, Basic qualifications, mixed Junior 1+2).
 export function categoryPoints(
-  c: { format: string; name: string; group: string },
+  c: { format: string; name: string; group: string; rated?: boolean },
   place: number,
   participants: number,
 ): number | null {
+  if (c.rated === false) return null;
   if (/\(basic\)/i.test(c.group) || /pro-?am|stage/i.test(c.group)) return null;
   // A B / C final re-dances couples already placed 7th and lower in the main
   // category; their points come from that main result, not again from here.
@@ -45,4 +46,9 @@ export function roundLabel(place: number, recorded?: string | null): string {
   if (place <= 96) return "1/16 Final";
   if (place <= 192) return "1/32 Final";
   return "1/64 Final";
+}
+
+/** Suggested "counts for the rating" for a category made from a results page title. */
+export function defaultRated(title: string): boolean {
+  return !/beginner|\b[B-D]\s*-?\s*final\b|\b[12]-?dance\b/i.test(title);
 }
