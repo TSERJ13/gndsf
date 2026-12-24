@@ -9,6 +9,9 @@ export function categoryPoints(
   participants: number,
 ): number | null {
   if (/\(basic\)/i.test(c.group) || /pro-?am|stage/i.test(c.group)) return null;
+  // A B / C final re-dances couples already placed 7th and lower in the main
+  // category; their points come from that main result, not again from here.
+  if (/\b[B-D]\s*-?\s*final\b/i.test(c.name)) return null;
   try {
     if (c.format === "SOLO") return getSoloScore(participants, Math.min(place, participants));
     if (c.format !== "COUPLE") return null;
