@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   // "GNDSF Athletes" app (/athlete), on the web and inside the main GNDSF app.
   async redirects() {
     return [
+      { source: "/documents", destination: "/rules", permanent: true },
+      { source: "/documents/:path*", destination: "/rules/:path*", permanent: true },
       { source: "/organizer", destination: "/login", permanent: false },
       { source: "/about", destination: "/terms", permanent: false },
       { source: "/cabinet", destination: "/athlete", permanent: false },

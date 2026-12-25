@@ -8,7 +8,7 @@ import { requireCap } from "@/lib/rbac";
 const MAX_BYTES = 15 * 1024 * 1024; // 15 MB
 
 function refresh() {
-  for (const p of ["/portal/documents", "/documents"]) revalidatePath(p);
+  for (const p of ["/portal/documents", "/rules"]) revalidatePath(p);
 }
 
 // PDF upload: Vercel Blob in production, /public/uploads fallback in dev

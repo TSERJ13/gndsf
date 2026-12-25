@@ -74,7 +74,7 @@ const MAIN_NAV = [
   { label: "ᲠᲔᲘᲢᲘᲜᲒᲘ", href: "/rankings" },
   { label: "ᲙᲐᲚᲔᲜᲓᲐᲠᲘ", href: "/calendar" },
   { label: "ᲨᲔᲓᲔᲒᲔᲑᲘ", href: "/competitions" },
-  { label: "ᲬᲔᲡᲔᲑᲘ", href: "/documents" },
+  { label: "ᲬᲔᲡᲔᲑᲘ", href: "/rules" },
 ];
 
 const NAV_FLAT = [...TOP_NAV, ...MAIN_NAV];

@@ -33,7 +33,7 @@ export default async function SyllabusPage() {
 
   return (
     <div className="mx-auto max-w-[1000px] px-4 pb-24 pt-8 md:px-6 md:pt-10">
-      <Link href="/documents" className="inline-flex items-center gap-1 text-[13px] font-semibold text-neutral-500 hover:text-[#8B1E0F]">
+      <Link href="/rules" className="inline-flex items-center gap-1 text-[13px] font-semibold text-neutral-500 hover:text-[#8B1E0F]">
         <ChevronLeft size={16} />
         {en ? "Rules and regulations" : "წესები და რეგულაციები"}
       </Link>

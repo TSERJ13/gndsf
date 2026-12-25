@@ -26,14 +26,14 @@ export default async function DocumentsPage() {
 
   const guides = [
     {
-      href: "/documents/dress-code",
+      href: "/rules/dress-code",
       icon: Shirt,
       tag: "WDSF",
       title: en ? "Dress regulations" : "ჩაცმის წესები",
       text: en ? "What to wear in each age group, with the official figures and a dress checker" : "რა უნდა ეცვას თითოეულ ასაკში და კაბის შემოწმება",
     },
     {
-      href: "/documents/syllabus",
+      href: "/rules/syllabus",
       icon: ListChecks,
       tag: "WDSF",
       title: en ? "WDSF Syllabus" : "WDSF სილაბუსი",
