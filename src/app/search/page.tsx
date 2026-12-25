@@ -14,7 +14,7 @@ export async function generateMetadata() {
 
 const PAGES: { ka: string; en: string; href: string; keys: string }[] = [
   { ka: "ჩაცმის წესები", en: "Dress regulations", href: "/documents/dress-code", keys: "kaba kostiumi dress code wdsf chacmis tesebi" },
-  { ka: "წესები და დოკუმენტები", en: "Rules and documents", href: "/documents", keys: "docs rules dokumentebi tesebi" },
+  { ka: "წესები და რეგულაციები", en: "Rules and regulations", href: "/documents", keys: "docs rules regulations dokumentebi tesebi regulaciebi" },
   { ka: "რეიტინგი", en: "Rankings", href: "/rankings", keys: "reitingi ranking qulebi" },
   { ka: "კალენდარი", en: "Calendar", href: "/calendar", keys: "kalendari calendar" },
   { ka: "შეჯიბრებები და შედეგები", en: "Competitions and results", href: "/competitions", keys: "shedegebi results tournaments turnirebi" },
