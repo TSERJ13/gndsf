@@ -6,7 +6,7 @@ import { ChevronRight, Shirt } from "lucide-react";
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
   const t = await getT();
-  return { title: t("დოკუმენტები") };
+  return { title: t("წესები და რეგულაციები") };
 }
 
 export default async function DocumentsPage() {
@@ -25,20 +25,20 @@ export default async function DocumentsPage() {
   return (
     <div className="mx-auto max-w-[1200px] px-4 md:px-6 pt-10 pb-24">
       <h1 className="text-3xl md:text-4xl lg:text-[40px] font-light uppercase text-black mb-10 tracking-wide">
-        {t("წესები და დოკუმენტები")}
+        {t("წესები და რეგულაციები")}
       </h1>
 
       <Link href="/documents/dress-code" className="group mb-10 flex items-center gap-4 rounded-2xl border border-neutral-200 bg-gradient-to-r from-[#8B1E0F] to-[#5c1209] p-5 text-white shadow-sm transition hover:shadow-md">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15"><Shirt size={24} /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-[17px] font-bold">{t.lang === "en" ? "Dress regulations" : "ჩაცმის წესები"}</span>
-          <span className="block text-[13px] text-white/75">{t.lang === "en" ? "What to wear in each age group — explained with 3D models" : "რა უნდა ეცვას თითოეულ ასაკში — 3D მოდელებით"}</span>
+          <span className="block text-[13px] text-white/75">{t.lang === "en" ? "What to wear in each age group, with the official WDSF figures and a dress checker" : "რა უნდა ეცვას თითოეულ ასაკში — WDSF-ის ნახატებით და კაბის შემოწმებით"}</span>
         </span>
         <ChevronRight size={22} className="shrink-0 text-white/70 transition-transform group-hover:translate-x-0.5" />
       </Link>
 
       {docs.length === 0 && (
-        <p className="mt-10 text-center text-[15px] text-gray-500">{t("დოკუმენტები ჯერ არ არის ატვირთული.")}</p>
+        <p className="mt-10 text-center text-[15px] text-gray-500">{t("სხვა წესები ჯერ არ არის ატვირთული.")}</p>
       )}
 
       <div className="space-y-12">

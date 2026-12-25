@@ -1997,4 +1997,8 @@ export const EN: Record<string, string> = {
   "დააჭირეთ შესაცვლელად": "Click to change",
   "რეიტ. გარეშე": "unrated",
   "რეიტინგის გადათვლა": "Recalculate rating",
+  "ᲬᲔᲡᲔᲑᲘ": "RULES",
+  "წესები": "Rules",
+  "წესები და რეგულაციები": "Rules and regulations",
+  "სხვა წესები ჯერ არ არის ატვირთული.": "Other rules have not been uploaded yet.",
 };

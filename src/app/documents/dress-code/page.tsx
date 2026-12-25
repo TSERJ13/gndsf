@@ -31,7 +31,7 @@ export default async function DressCodePage() {
     <div className="mx-auto max-w-[1200px] px-4 pb-24 pt-8 md:px-6 md:pt-10">
       <Link href="/documents" className="inline-flex items-center gap-1 text-[13px] font-semibold text-neutral-500 hover:text-[#8B1E0F]">
         <ChevronLeft size={16} />
-        {en ? "Rules and documents" : "წესები და დოკუმენტები"}
+        {en ? "Rules and regulations" : "წესები და რეგულაციები"}
       </Link>
       <header className="mt-4 max-w-3xl">
         <div className="text-[12px] font-bold uppercase tracking-[0.18em] text-[#8B1E0F]">WDSF Dress Regulations</div>
