@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
 import Link from "next/link";
-import { ChevronRight, Shirt } from "lucide-react";
+import { ChevronRight, ListChecks, Shirt } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -35,6 +35,15 @@ export default async function DocumentsPage() {
           <span className="block text-[13px] text-white/75">{t.lang === "en" ? "What to wear in each age group, with the official WDSF figures and a dress checker" : "რა უნდა ეცვას თითოეულ ასაკში — WDSF-ის ნახატებით და კაბის შემოწმებით"}</span>
         </span>
         <ChevronRight size={22} className="shrink-0 text-white/70 transition-transform group-hover:translate-x-0.5" />
+      </Link>
+
+      <Link href="/documents/syllabus" className="group -mt-6 mb-10 flex items-center gap-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm transition hover:border-[#8B1E0F]/30 hover:shadow-md">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#8B1E0F]/10 text-[#8B1E0F]"><ListChecks size={24} /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[17px] font-bold text-neutral-900">{t.lang === "en" ? "WDSF Syllabus" : "WDSF სილაბუსი"}</span>
+          <span className="block text-[13px] text-neutral-500">{t.lang === "en" ? "Figures allowed for Juvenile I/II and basic competitions, dance by dance" : "დაშვებული ფიგურები იუვენალებისა და საბაზისო შეჯიბრებებისთვის — ცეკვების მიხედვით"}</span>
+        </span>
+        <ChevronRight size={22} className="shrink-0 text-neutral-400 transition-transform group-hover:translate-x-0.5" />
       </Link>
 
       {docs.length === 0 && (
