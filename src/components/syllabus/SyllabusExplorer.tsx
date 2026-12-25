@@ -179,13 +179,13 @@ export default function SyllabusExplorer() {
   return (
     <div>
       <div className="flex flex-col gap-3 md:flex-row md:items-center">
-        <div className="inline-flex shrink-0 rounded-2xl bg-neutral-100 p-1">
+        <div className="grid shrink-0 grid-cols-2 rounded-2xl bg-neutral-100 p-1 md:inline-grid">
           {(["st", "la"] as const).map((d) => (
             <button
               key={d}
               type="button"
               onClick={() => pickDisc(d)}
-              className={`rounded-xl px-5 py-2 text-[14px] font-bold transition ${disc === d && !searching ? "bg-white text-[#8B1E0F] shadow-sm" : "text-neutral-500"}`}
+              className={`rounded-xl px-5 py-2 text-center text-[14px] font-bold transition ${disc === d && !searching ? "bg-white text-[#8B1E0F] shadow-sm" : "text-neutral-500"}`}
             >
               {d === "st" ? (en ? "Standard" : "სტანდარტი") : en ? "Latin" : "ლათინო"}
             </button>
