@@ -297,7 +297,9 @@ export default async function SeminarPage({
           </div>
           {hasPrices && (
             <PricesDrop
-              seminar={[...regPrices.map((p) => ({ k: p.label, name: p.label, v: p.v })), ...examPrices.map((e) => ({ k: `e${e.c}`, name: `${t("სამსაჯო გამოცდა")} · ${e.c} ${t("კატეგორია")}`, v: e.v }))]}
+              seminar={[...regPrices.map((p) => ({ k: p.label, name: p.label, v: p.v })), ...(examPrices.length > 1 && examPrices.every((e) => e.v === examPrices[0].v)
+                ? [{ k: "exam", name: t("სამსაჯო გამოცდა"), v: examPrices[0].v }]
+                : examPrices.map((e) => ({ k: `e${e.c}`, name: `${t("სამსაჯო გამოცდა")} · ${e.c} ${t("კატეგორია")}`, v: e.v })))]}
               lessons={indPrices.map(({ c, price }) => ({
                 id: c.id,
                 name: (lang === "en" && c.nameEn) || c.name,
