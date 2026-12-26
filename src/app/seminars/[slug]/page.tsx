@@ -117,10 +117,26 @@ async function PersonFields({ club = true, partner = false }: { club?: boolean; 
   );
 }
 
-async function ParticipantForm({ slug, role, button }: { slug: string; role: SeminarParticipantRole; button: string }) {
+function PriceCard({ rows, label }: { rows: { name?: string; value: string }[]; label: string }) {
+  if (!rows.length) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-[#c49a5b]/30 bg-[#c49a5b]/[0.08] px-4 py-3.5">
+      <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#c49a5b]">{label}</span>
+      {rows.map((r, i) => (
+        <span key={i} className="flex items-baseline gap-2">
+          {r.name && <span className="text-sm text-white/60">{r.name}</span>}
+          <span className="text-xl font-bold tabular-nums text-[#e6c88f]">{r.value}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+async function ParticipantForm({ slug, role, button, price }: { slug: string; role: SeminarParticipantRole; button: string; price?: React.ReactNode }) {
   const t = await getT();
   return (
     <SmsForm action={registerParticipant} className="space-y-6" buttonLabel={button} buttonClass={submit}>
+      {price}
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="role" value={role} />
       <PersonFields club={role !== "JUDGE"} />
@@ -175,26 +191,41 @@ export default async function SeminarPage({
     .map((c) => ({ c, price: c.priceIndividual ?? seminar.priceIndividual }))
     .filter((x): x is { c: (typeof seminar.coaches)[number]; price: number } => x.price != null && x.price > 0);
 
+  const fromP = (v: string) => (lang === "en" ? `from ${v}` : `${v}-დან`);
+  const gc = groupCurrencies(seminar);
+  const money = (n: number | null | undefined, c: string) => (n != null && n > 0 ? fmtMoney(n, c) : null);
+  const priceLabel = t("მონაწილეობის ფასი");
+  const one = (n: number | null | undefined) => {
+    const v = money(n, gc.reg);
+    return { hint: v ?? undefined, card: v ? <PriceCard label={priceLabel} rows={[{ value: v }]} /> : undefined };
+  };
+  const pA = one(seminar.priceAthlete), pC = one(seminar.priceCoach), pJ = one(seminar.priceJudge);
+  const examRows = EXAM_CATEGORIES.map((c) => ({ c, v: money(c === 3 ? seminar.priceExam3 : c === 2 ? seminar.priceExam2 : seminar.priceExam1, gc.exam) }))
+    .filter((x): x is { c: 3 | 2 | 1; v: string } => !!x.v)
+    .map((x) => ({ name: `${x.c} ${t("კატეგორია")}`, value: x.v }));
+  const examVals = [...new Set(examRows.map((r) => r.value))];
+  const examHint = examVals.length === 1 ? examVals[0] : examVals.length > 1 ? fromP(examRows.map((r) => r.value).sort((a, b) => parseFloat(a) - parseFloat(b))[0]) : undefined;
+
   const tabs = [
     {
-      id: "athlete", label: t("ათლეტი"),
-      node: <ParticipantForm slug={slug} role="ATHLETE" button={t("ათლეტის რეგისტრაცია")} />,
+      id: "athlete", label: t("ათლეტი"), hint: pA.hint,
+      node: <ParticipantForm slug={slug} role="ATHLETE" button={t("ათლეტის რეგისტრაცია")} price={pA.card} />,
     },
     {
-      id: "coach", label: t("მწვრთნელი"),
-      node: <ParticipantForm slug={slug} role="COACH" button={t("მწვრთნელის რეგისტრაცია")} />,
+      id: "coach", label: t("მწვრთნელი"), hint: pC.hint,
+      node: <ParticipantForm slug={slug} role="COACH" button={t("მწვრთნელის რეგისტრაცია")} price={pC.card} />,
     },
     {
-      id: "referee", label: t("მსაჯი"),
-      node: <ParticipantForm slug={slug} role="SEMINAR_JUDGE" button={t("მსაჯის რეგისტრაცია")} />,
+      id: "referee", label: t("მსაჯი"), hint: pJ.hint,
+      node: <ParticipantForm slug={slug} role="SEMINAR_JUDGE" button={t("მსაჯის რეგისტრაცია")} price={pJ.card} />,
     },
     {
-      id: "judge", label: t("სამსაჯო გამოცდა"),
-      node: <ParticipantForm slug={slug} role="JUDGE" button={t("გამოცდაზე რეგისტრაცია")} />,
+      id: "judge", label: t("სამსაჯო გამოცდა"), hint: examHint,
+      node: <ParticipantForm slug={slug} role="JUDGE" button={t("გამოცდაზე რეგისტრაცია")} price={examRows.length ? <PriceCard label={t("გამოცდის ფასი")} rows={examRows} /> : undefined} />,
     },
     ...(indOpen
       ? [{
-          id: "individual", label: t("ინდივიდუალური"),
+          id: "individual", label: t("ინდივიდუალური"), hint: indPrices.length ? fromP(fmtMoney(Math.min(...indPrices.map((x) => x.price)), indCur)) : undefined,
           node: (
             <div className="space-y-5">
               <p className="text-sm text-white/70">{t("ინდივიდუალური გაკვეთილისთვის მოგვწერეთ WhatsApp-ზე — მიუთითეთ სახელი, გვარი, მეწყვილე და სასურველი ლექტორი. დროს და ლექტორს ჩვენ დაგიდასტურებთ.")}</p>
