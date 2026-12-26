@@ -19,6 +19,7 @@ import { registerParticipant } from "./actions";
 import SmsForm from "./SmsForm";
 import RegistrationTabs from "./RegistrationTabs";
 import { getT, getLang } from "@/lib/i18n/server";
+import { fmtMoney, groupCurrencies } from "@/lib/currency";
 
 export const dynamic = "force-dynamic";
 
@@ -169,6 +170,11 @@ export default async function SeminarPage({
   const regOpen = seminar.registrationOpen && !deadlinePassed;
   const indOpen = seminar.individualOpen && !deadlinePassed;
 
+  const indCur = groupCurrencies(seminar).individual;
+  const indPrices = seminar.coaches
+    .map((c) => ({ c, price: c.priceIndividual ?? seminar.priceIndividual }))
+    .filter((x): x is { c: (typeof seminar.coaches)[number]; price: number } => x.price != null && x.price > 0);
+
   const tabs = [
     {
       id: "athlete", label: t("ათლეტი"),
@@ -192,6 +198,32 @@ export default async function SeminarPage({
           node: (
             <div className="space-y-5">
               <p className="text-sm text-white/70">{t("ინდივიდუალური გაკვეთილისთვის მოგვწერეთ WhatsApp-ზე — მიუთითეთ სახელი, გვარი, მეწყვილე და სასურველი ლექტორი. დროს და ლექტორს ჩვენ დაგიდასტურებთ.")}</p>
+              {indPrices.length > 0 && (
+                <div>
+                  <div className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-[#c49a5b]">{t("ფასები — ერთი გაკვეთილი")}</div>
+                  <ul className="divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
+                    {indPrices.map(({ c, price }) => (
+                      <li key={c.id} className="flex items-center gap-3 px-4 py-3">
+                        {c.photoUrl ? (
+                          <img src={c.photoUrl} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
+                        ) : (
+                          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-sm font-bold text-white/70">{c.name.slice(0, 1)}</span>
+                        )}
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[15px] font-semibold text-white">{c.name}</span>
+                          {(c.country || c.discipline) && (
+                            <span className="block truncate text-xs text-white/50">{[c.country ? t(c.country) : null, c.discipline === "LATIN" ? "Latin" : c.discipline === "STANDARD" ? "Standard" : null].filter(Boolean).join(" · ")}</span>
+                          )}
+                        </span>
+                        <span className="shrink-0 text-right">
+                          <span className="block text-lg font-bold tabular-nums text-[#e6c88f]">{fmtMoney(price, indCur)}</span>
+                          <span className="block text-[11px] text-white/45">{t("გაკვეთილი")}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <div className="grid gap-3 sm:grid-cols-2">
                 {WHATSAPP.map((n) => (
                   <a

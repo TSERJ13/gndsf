@@ -2001,4 +2001,5 @@ export const EN: Record<string, string> = {
   "წესები": "Rules",
   "წესები და რეგულაციები": "Rules and regulations",
   "სხვა წესები ჯერ არ არის ატვირთული.": "Other rules have not been uploaded yet.",
+  "ფასები — ერთი გაკვეთილი": "Prices — one lesson",
 };
