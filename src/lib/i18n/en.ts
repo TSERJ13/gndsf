@@ -2007,4 +2007,5 @@ export const EN: Record<string, string> = {
   "ფასი ერთ გაკვეთილზე, ლექტორის მიხედვით": "Price per lesson, by lecturer",
   "ფოტო სხვა ლექტორისგან": "Photo from another lecturer",
   "ფოტოს მოხსნა": "Remove photo",
+  "მონაწილეობა, გამოცდა და ინდივიდუალური გაკვეთილები": "Participation, exam and individual lessons",
 };

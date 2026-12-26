@@ -18,6 +18,7 @@ import {
 import { registerParticipant } from "./actions";
 import SmsForm from "./SmsForm";
 import RegistrationTabs from "./RegistrationTabs";
+import PricesPanel from "./PricesPanel";
 import { getT, getLang } from "@/lib/i18n/server";
 import { fmtMoney, groupCurrencies } from "@/lib/currency";
 
@@ -296,34 +297,22 @@ export default async function SeminarPage({
 
         {/* Prices */}
         {hasPrices && (
-          <div id="prices" className="scroll-mt-24 border-t border-white/10 px-5 py-10 md:px-10">
-            <h2 className="text-xs font-bold uppercase tracking-[0.25em] text-[#c49a5b]">{t("ფასები")}</h2>
+          <PricesPanel title={t("ფასები")} hint={t("მონაწილეობა, გამოცდა და ინდივიდუალური გაკვეთილები")}>
             {(regPrices.length > 0 || examPrices.length > 0) && (
-              <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-                {regPrices.map((p) => (
-                  <div key={p.label} className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-4">
-                    <div className="text-[13px] font-semibold text-white/60">{p.label}</div>
-                    <div className="mt-1 text-2xl font-bold tabular-nums text-[#e6c88f]">{p.v}</div>
-                    <div className="text-[11px] text-white/40">{t("მონაწილეობა")}</div>
-                  </div>
-                ))}
-                {examPrices.length > 0 && (
-                  <div className={`rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-4 ${regPrices.length % 2 === 0 ? "col-span-2 md:col-span-1" : ""}`}>
-                    <div className="text-[13px] font-semibold text-white/60">{t("სამსაჯო გამოცდა")}</div>
-                    <div className="mt-1.5 space-y-1">
-                      {examPrices.map((e) => (
-                        <div key={e.c} className="flex items-baseline justify-between gap-2">
-                          <span className="text-[13px] text-white/55">{e.c} {t("კატეგორია")}</span>
-                          <span className="text-lg font-bold tabular-nums text-[#e6c88f]">{e.v}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+              <div>
+                <h3 className="text-[15px] font-bold text-white">{t("მონაწილეობა")}</h3>
+                <ul className="mt-3 divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04]">
+                  {[...regPrices.map((p) => ({ k: p.label, name: p.label, v: p.v })), ...examPrices.map((e) => ({ k: `e${e.c}`, name: `${t("სამსაჯო გამოცდა")} · ${e.c} ${t("კატეგორია")}`, v: e.v }))].map((r) => (
+                    <li key={r.k} className="flex items-center justify-between gap-4 px-4 py-3.5">
+                      <span className="text-[15px] text-white/80">{r.name}</span>
+                      <span className="shrink-0 text-xl font-bold tabular-nums text-[#e6c88f]">{r.v}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
             {indPrices.length > 0 && (
-              <div className="mt-8">
+              <div>
                 <h3 className="text-[15px] font-bold text-white">{t("ინდივიდუალური გაკვეთილი")}</h3>
                 <p className="mt-0.5 text-[13px] text-white/50">{t("ფასი ერთ გაკვეთილზე, ლექტორის მიხედვით")}</p>
                 <ul className="mt-4 grid gap-3 md:grid-cols-2">
@@ -346,7 +335,7 @@ export default async function SeminarPage({
                 </ul>
               </div>
             )}
-          </div>
+          </PricesPanel>
         )}
 
         {/* Registration */}
