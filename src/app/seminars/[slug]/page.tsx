@@ -277,14 +277,14 @@ export default async function SeminarPage({
               <h1 className="mt-2 text-2xl font-light tracking-wide md:text-4xl">{(lang === "en" && seminar.titleEn) || seminar.title}</h1>
               <div className="mt-2 text-white/60">{t(seminar.city)}{seminar.venue ? ` · ${seminar.venue}` : ""}</div>
             </div>
-            <div className="flex flex-wrap gap-3">
+            <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto sm:flex-wrap">
               {regOpen ? (
-                <a href="#register" className={submit}>{t("რეგისტრაცია")}</a>
+                <a href="#register" className={`${submit} col-span-2 text-center sm:col-span-1`}>{t("რეგისტრაცია")}</a>
               ) : (
                 <span className="rounded-lg border border-white/20 px-6 py-3 text-sm text-white/60">{t("რეგისტრაცია დახურულია")}</span>
               )}
-              {hasPrices && <a href="#prices" className="rounded-lg border border-[#c49a5b] px-7 py-3 text-sm font-bold uppercase tracking-wider text-[#c49a5b] hover:bg-[#c49a5b]/10">{t("ფასები")}</a>}
-              {dayList.length > 0 && <a href="#calendar" className="rounded-lg border border-[#c49a5b] px-7 py-3 text-sm font-bold uppercase tracking-wider text-[#c49a5b] hover:bg-[#c49a5b]/10">{t("კალენდარი")}</a>}
+              {hasPrices && <a href="#prices" className={`${dayList.length > 0 ? "" : "col-span-2"} rounded-lg border border-[#c49a5b] px-4 py-3 text-center sm:px-7 text-sm font-bold uppercase tracking-wider text-[#c49a5b] hover:bg-[#c49a5b]/10`}>{t("ფასები")}</a>}
+              {dayList.length > 0 && <a href="#calendar" className={`${hasPrices ? "" : "col-span-2"} rounded-lg border border-[#c49a5b] px-4 py-3 text-center sm:px-7 text-sm font-bold uppercase tracking-wider text-[#c49a5b] hover:bg-[#c49a5b]/10`}>{t("კალენდარი")}</a>}
             </div>
           </div>
           {seminar.description && <p className="mt-6 max-w-3xl whitespace-pre-line text-white/70">{seminar.description}</p>}
