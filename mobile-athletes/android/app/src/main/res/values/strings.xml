@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">GNDSF Athletes</string>
+    <string name="title_activity_main">GNDSF Athletes</string>
+    <string name="package_name">ge.gndsf.athletes</string>
+    <string name="custom_url_scheme">ge.gndsf.athletes</string>
+</resources>
