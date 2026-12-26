@@ -29,5 +29,8 @@
         "alert"
       ]
     }
+  },
+  "android": {
+    "appendUserAgent": "GNDSFAthletesAndroid"
   }
 }

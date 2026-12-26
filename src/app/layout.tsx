@@ -6,7 +6,7 @@ import AppTabBar from "@/components/AppTabBar";
 import PortalFlag from "@/components/PortalFlag";
 import NativePush from "@/components/NativePush";
 import NavProgress from "@/components/NavProgress";
-import AppIntro, { INTRO_BOOT_SCRIPT, INTRO_READY_SCRIPT } from "@/components/AppIntro";
+import AppIntro, { ATHLETE_INTRO_READY_SCRIPT, AthleteIntro, INTRO_BOOT_SCRIPT, INTRO_READY_SCRIPT } from "@/components/AppIntro";
 import LangSwitch from "@/components/LangSwitch";
 import { LangProvider } from "@/lib/i18n/client";
 import { getLang, getT } from "@/lib/i18n/server";
@@ -118,6 +118,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </head>
         <body style={{ fontFamily: SANS }} className="min-h-screen bg-[#f6f3f1] text-black">
           <NoImageSave />
+          <AthleteIntro />
+          <script dangerouslySetInnerHTML={{ __html: ATHLETE_INTRO_READY_SCRIPT }} />
           <LangProvider lang={lang}>
             <AppIntro />
             <script dangerouslySetInnerHTML={{ __html: INTRO_READY_SCRIPT }} />
