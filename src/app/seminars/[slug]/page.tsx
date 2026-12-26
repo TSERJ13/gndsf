@@ -117,26 +117,10 @@ async function PersonFields({ club = true, partner = false }: { club?: boolean; 
   );
 }
 
-function PriceCard({ rows, label }: { rows: { name?: string; value: string }[]; label: string }) {
-  if (!rows.length) return null;
-  return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-[#c49a5b]/30 bg-[#c49a5b]/[0.08] px-4 py-3.5">
-      <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#c49a5b]">{label}</span>
-      {rows.map((r, i) => (
-        <span key={i} className="flex items-baseline gap-2">
-          {r.name && <span className="text-sm text-white/60">{r.name}</span>}
-          <span className="text-xl font-bold tabular-nums text-[#e6c88f]">{r.value}</span>
-        </span>
-      ))}
-    </div>
-  );
-}
-
-async function ParticipantForm({ slug, role, button, price }: { slug: string; role: SeminarParticipantRole; button: string; price?: React.ReactNode }) {
+async function ParticipantForm({ slug, role, button}: { slug: string; role: SeminarParticipantRole; button: string }) {
   const t = await getT();
   return (
     <SmsForm action={registerParticipant} className="space-y-6" buttonLabel={button} buttonClass={submit}>
-      {price}
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="role" value={role} />
       <PersonFields club={role !== "JUDGE"} />
@@ -191,70 +175,40 @@ export default async function SeminarPage({
     .map((c) => ({ c, price: c.priceIndividual ?? seminar.priceIndividual }))
     .filter((x): x is { c: (typeof seminar.coaches)[number]; price: number } => x.price != null && x.price > 0);
 
-  const fromP = (v: string) => (lang === "en" ? `from ${v}` : `${v}-დან`);
   const gc = groupCurrencies(seminar);
   const money = (n: number | null | undefined, c: string) => (n != null && n > 0 ? fmtMoney(n, c) : null);
-  const priceLabel = t("მონაწილეობის ფასი");
-  const one = (n: number | null | undefined) => {
-    const v = money(n, gc.reg);
-    return { hint: v ?? undefined, card: v ? <PriceCard label={priceLabel} rows={[{ value: v }]} /> : undefined };
-  };
-  const pA = one(seminar.priceAthlete), pC = one(seminar.priceCoach), pJ = one(seminar.priceJudge);
-  const examRows = EXAM_CATEGORIES.map((c) => ({ c, v: money(c === 3 ? seminar.priceExam3 : c === 2 ? seminar.priceExam2 : seminar.priceExam1, gc.exam) }))
-    .filter((x): x is { c: 3 | 2 | 1; v: string } => !!x.v)
-    .map((x) => ({ name: `${x.c} ${t("კატეგორია")}`, value: x.v }));
-  const examVals = [...new Set(examRows.map((r) => r.value))];
-  const examHint = examVals.length === 1 ? examVals[0] : examVals.length > 1 ? fromP(examRows.map((r) => r.value).sort((a, b) => parseFloat(a) - parseFloat(b))[0]) : undefined;
+  const regPrices = [
+    { label: t("ათლეტი"), v: money(seminar.priceAthlete, gc.reg) },
+    { label: t("მწვრთნელი"), v: money(seminar.priceCoach, gc.reg) },
+    { label: t("მსაჯი"), v: money(seminar.priceJudge, gc.reg) },
+  ].filter((x): x is { label: string; v: string } => !!x.v);
+  const examPrices = EXAM_CATEGORIES.map((c) => ({ c, v: money(c === 3 ? seminar.priceExam3 : c === 2 ? seminar.priceExam2 : seminar.priceExam1, gc.exam) }))
+    .filter((x): x is { c: 3 | 2 | 1; v: string } => !!x.v);
+  const hasPrices = regPrices.length > 0 || examPrices.length > 0 || indPrices.length > 0;
 
   const tabs = [
     {
-      id: "athlete", label: t("ათლეტი"), hint: pA.hint,
-      node: <ParticipantForm slug={slug} role="ATHLETE" button={t("ათლეტის რეგისტრაცია")} price={pA.card} />,
+      id: "athlete", label: t("ათლეტი"),
+      node: <ParticipantForm slug={slug} role="ATHLETE" button={t("ათლეტის რეგისტრაცია")} />,
     },
     {
-      id: "coach", label: t("მწვრთნელი"), hint: pC.hint,
-      node: <ParticipantForm slug={slug} role="COACH" button={t("მწვრთნელის რეგისტრაცია")} price={pC.card} />,
+      id: "coach", label: t("მწვრთნელი"),
+      node: <ParticipantForm slug={slug} role="COACH" button={t("მწვრთნელის რეგისტრაცია")} />,
     },
     {
-      id: "referee", label: t("მსაჯი"), hint: pJ.hint,
-      node: <ParticipantForm slug={slug} role="SEMINAR_JUDGE" button={t("მსაჯის რეგისტრაცია")} price={pJ.card} />,
+      id: "referee", label: t("მსაჯი"),
+      node: <ParticipantForm slug={slug} role="SEMINAR_JUDGE" button={t("მსაჯის რეგისტრაცია")} />,
     },
     {
-      id: "judge", label: t("სამსაჯო გამოცდა"), hint: examHint,
-      node: <ParticipantForm slug={slug} role="JUDGE" button={t("გამოცდაზე რეგისტრაცია")} price={examRows.length ? <PriceCard label={t("გამოცდის ფასი")} rows={examRows} /> : undefined} />,
+      id: "judge", label: t("სამსაჯო გამოცდა"),
+      node: <ParticipantForm slug={slug} role="JUDGE" button={t("გამოცდაზე რეგისტრაცია")} />,
     },
     ...(indOpen
       ? [{
-          id: "individual", label: t("ინდივიდუალური"), hint: indPrices.length ? fromP(fmtMoney(Math.min(...indPrices.map((x) => x.price)), indCur)) : undefined,
+          id: "individual", label: t("ინდივიდუალური"),
           node: (
             <div className="space-y-5">
               <p className="text-sm text-white/70">{t("ინდივიდუალური გაკვეთილისთვის მოგვწერეთ WhatsApp-ზე — მიუთითეთ სახელი, გვარი, მეწყვილე და სასურველი ლექტორი. დროს და ლექტორს ჩვენ დაგიდასტურებთ.")}</p>
-              {indPrices.length > 0 && (
-                <div>
-                  <div className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-[#c49a5b]">{t("ფასები — ერთი გაკვეთილი")}</div>
-                  <ul className="divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
-                    {indPrices.map(({ c, price }) => (
-                      <li key={c.id} className="flex items-center gap-3 px-4 py-3">
-                        {c.photoUrl ? (
-                          <img src={c.photoUrl} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
-                        ) : (
-                          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-sm font-bold text-white/70">{c.name.slice(0, 1)}</span>
-                        )}
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[15px] font-semibold text-white">{c.name}</span>
-                          {(c.country || c.discipline) && (
-                            <span className="block truncate text-xs text-white/50">{[c.country ? t(c.country) : null, c.discipline === "LATIN" ? "Latin" : c.discipline === "STANDARD" ? "Standard" : null].filter(Boolean).join(" · ")}</span>
-                          )}
-                        </span>
-                        <span className="shrink-0 text-right">
-                          <span className="block text-lg font-bold tabular-nums text-[#e6c88f]">{fmtMoney(price, indCur)}</span>
-                          <span className="block text-[11px] text-white/45">{t("გაკვეთილი")}</span>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
               <div className="grid gap-3 sm:grid-cols-2">
                 {WHATSAPP.map((n) => (
                   <a
@@ -329,6 +283,7 @@ export default async function SeminarPage({
               ) : (
                 <span className="rounded-lg border border-white/20 px-6 py-3 text-sm text-white/60">{t("რეგისტრაცია დახურულია")}</span>
               )}
+              {hasPrices && <a href="#prices" className="rounded-lg border border-[#c49a5b] px-7 py-3 text-sm font-bold uppercase tracking-wider text-[#c49a5b] hover:bg-[#c49a5b]/10">{t("ფასები")}</a>}
               {dayList.length > 0 && <a href="#calendar" className="rounded-lg border border-[#c49a5b] px-7 py-3 text-sm font-bold uppercase tracking-wider text-[#c49a5b] hover:bg-[#c49a5b]/10">{t("კალენდარი")}</a>}
             </div>
           </div>
@@ -338,6 +293,61 @@ export default async function SeminarPage({
             {seminar.contactPhone && <span>{t("დაგვიკავშირდით:")}{" "}{seminar.contactPhone}</span>}
           </div>
         </div>
+
+        {/* Prices */}
+        {hasPrices && (
+          <div id="prices" className="scroll-mt-24 border-t border-white/10 px-5 py-10 md:px-10">
+            <h2 className="text-xs font-bold uppercase tracking-[0.25em] text-[#c49a5b]">{t("ფასები")}</h2>
+            {(regPrices.length > 0 || examPrices.length > 0) && (
+              <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+                {regPrices.map((p) => (
+                  <div key={p.label} className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-4">
+                    <div className="text-[13px] font-semibold text-white/60">{p.label}</div>
+                    <div className="mt-1 text-2xl font-bold tabular-nums text-[#e6c88f]">{p.v}</div>
+                    <div className="text-[11px] text-white/40">{t("მონაწილეობა")}</div>
+                  </div>
+                ))}
+                {examPrices.length > 0 && (
+                  <div className={`rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-4 ${regPrices.length % 2 === 0 ? "col-span-2 md:col-span-1" : ""}`}>
+                    <div className="text-[13px] font-semibold text-white/60">{t("სამსაჯო გამოცდა")}</div>
+                    <div className="mt-1.5 space-y-1">
+                      {examPrices.map((e) => (
+                        <div key={e.c} className="flex items-baseline justify-between gap-2">
+                          <span className="text-[13px] text-white/55">{e.c} {t("კატეგორია")}</span>
+                          <span className="text-lg font-bold tabular-nums text-[#e6c88f]">{e.v}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+            {indPrices.length > 0 && (
+              <div className="mt-8">
+                <h3 className="text-[15px] font-bold text-white">{t("ინდივიდუალური გაკვეთილი")}</h3>
+                <p className="mt-0.5 text-[13px] text-white/50">{t("ფასი ერთ გაკვეთილზე, ლექტორის მიხედვით")}</p>
+                <ul className="mt-4 grid gap-3 md:grid-cols-2">
+                  {indPrices.map(({ c, price }) => (
+                    <li key={c.id} className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-3 pr-4">
+                      {c.photoUrl ? (
+                        <img src={c.photoUrl} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
+                      ) : (
+                        <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-white/10 text-xl font-bold text-white/60">{c.name.slice(0, 1)}</span>
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[15px] font-semibold leading-snug text-white">{(lang === "en" && c.nameEn) || c.name}</span>
+                        {(c.country || c.discipline) && (
+                          <span className="mt-0.5 block text-xs text-white/50">{[c.country ? t(c.country) : null, c.discipline === "LATIN" ? "Latin" : c.discipline === "STANDARD" ? "Standard" : null].filter(Boolean).join(" · ")}</span>
+                        )}
+                      </span>
+                      <span className="shrink-0 text-2xl font-bold tabular-nums text-[#e6c88f]">{fmtMoney(price, indCur)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Registration */}
         <div id="register" className="scroll-mt-24 border-t border-white/10 px-5 py-10 md:px-10">

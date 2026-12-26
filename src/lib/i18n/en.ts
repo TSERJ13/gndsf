@@ -2004,4 +2004,7 @@ export const EN: Record<string, string> = {
   "ფასები — ერთი გაკვეთილი": "Prices — one lesson",
   "მონაწილეობის ფასი": "Participation fee",
   "გამოცდის ფასი": "Exam fee",
+  "ფასი ერთ გაკვეთილზე, ლექტორის მიხედვით": "Price per lesson, by lecturer",
+  "ფოტო სხვა ლექტორისგან": "Photo from another lecturer",
+  "ფოტოს მოხსნა": "Remove photo",
 };

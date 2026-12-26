@@ -161,6 +161,25 @@ export async function updatePrices(formData: FormData) {
   redirect(`/portal/seminars/${id}?tab=prices&ok=saved`);
 }
 
+// Lecturer photo: copy another lecturer's photo (e.g. a couple sharing one picture) or set a link.
+export async function setCoachPhoto(formData: FormData) {
+  const user = await requireCapability("SEMINAR_MANAGE");
+  const id = str(formData, "id");
+  const from = str(formData, "from");
+  const c = await db.seminarCoach.findUnique({ where: { id } });
+  if (!c) redirect("/portal/seminars");
+  let photoUrl: string | null = c.photoUrl;
+  if (from === "__none") photoUrl = null;
+  else if (from) {
+    const src = await db.seminarCoach.findFirst({ where: { id: from, seminarId: c.seminarId }, select: { photoUrl: true } });
+    if (src?.photoUrl) photoUrl = src.photoUrl;
+  }
+  await db.seminarCoach.update({ where: { id }, data: { photoUrl } });
+  await audit(user.id, "SEMINAR_COACH_PHOTO", c.seminarId, c.name);
+  refresh(c.seminarId);
+  redirect(`/portal/seminars/${c.seminarId}?tab=manage&ok=saved#coaches`);
+}
+
 export async function deleteCoach(formData: FormData) {
   const user = await requireCapability("SEMINAR_MANAGE");
   const id = str(formData, "id");
