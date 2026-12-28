@@ -47,7 +47,7 @@ async function tournamentPoints(db: Tx) {
     select: {
       athleteId: true, partnerId: true, place: true,
       competition: { select: { startDate: true } },
-      category: { select: { id: true, name: true, group: true, dances: true, format: true, day: true } },
+      category: { select: { id: true, name: true, group: true, dances: true, format: true, day: true, rated: true } },
     },
   });
   const field = new Map<string, number>();

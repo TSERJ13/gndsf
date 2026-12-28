@@ -117,6 +117,23 @@ body {
 .skeleton { background: linear-gradient(100deg, #f1f1f1 30%, #fafafa 50%, #f1f1f1 70%); background-size: 200% 100%; animation: skeleton-shimmer 1.4s linear infinite; }
 @keyframes skeleton-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
+/* ── GNDSF Athletes on Android: same launch picture as iOS (see AthleteIntro in AppIntro.tsx) ── */
+#athlete-intro { display: none; }
+html.show-aintro #athlete-intro {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  background: #fff;
+  transition: opacity 0.7s ease-in-out;
+  animation: introOut 0.5s ease 8s forwards; /* safety net if the ready-script never ran */
+}
+/* the iOS splash is a 2732 px square filled to the screen height: the picture is 26.6% of the height */
+#athlete-intro img { height: 26.6vh; width: auto; }
+html.show-aintro.aintro-out #athlete-intro { opacity: 0; }
+
 /* ── Mobile app intro (only shown inside the Capacitor app, see AppIntro.tsx) ── */
 #app-intro { display: none; }
 html.show-intro #app-intro {

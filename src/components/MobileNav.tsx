@@ -16,7 +16,7 @@ const ICONS: Record<string, string> = {
   "/rankings": "M4 20v-7h5v7M9.5 20V5h5v15M15 20v-10h5v10M2 20h20",
   "/calendar": "M4 6h16v15H4V6Zm0 5h16M8 3v5m8-5v5",
   "/competitions": "M8 4h8v6a4 4 0 0 1-8 0V4Zm0 2H4v1a4 4 0 0 0 4 4m8-5h4v1a4 4 0 0 1-4 4m-4 3v4m-4 3h8",
-  "/documents": "M6 3h8l5 5v13H6V3Zm8 0v5h5M9 13h6M9 17h6",
+  "/rules": "M6 3h8l5 5v13H6V3Zm8 0v5h5M9 13h6M9 17h6",
   "/videos": "M3 6h13v12H3V6Zm13 4 5-3v10l-5-3",
 };
 // Shown as a short list under the main section tiles.

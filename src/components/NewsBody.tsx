@@ -6,6 +6,7 @@
 //   [[results]]
 //   I | Name – Name | City; club; coaches
 //   [[/results]]
+// A line that is only a YouTube link (youtu.be/… or youtube.com/watch?v=…) becomes an embedded video.
 // Everything else is shown as plain paragraphs, as before.
 const QUOTE = /\[\[quote([^\]]*)\]\]([\s\S]*?)\[\[\/quote\]\]|\[\[results\]\]([\s\S]*?)\[\[\/results\]\]/g;
 const MEDAL = ["bg-gradient-to-br from-[#f6d36b] to-[#d9a520] text-white", "bg-gradient-to-br from-[#d9dde3] to-[#9aa3af] text-white", "bg-gradient-to-br from-[#e0a373] to-[#b0652f] text-white"];
@@ -28,12 +29,64 @@ function Results({ raw }: { raw: string }) {
 }
 const attr = (s: string, k: string) => new RegExp(`${k}="([^"]*)"`).exec(s)?.[1] ?? "";
 
+const YT_LINE = /^\s*https?:\/\/(?:www\.|m\.)?(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|live\/|embed\/))([A-Za-z0-9_-]{11})\S*\s*$/;
+
+/** The id of the first video that sits on a line of its own, or null. */
+export function firstVideoId(text: string): string | null {
+  for (const line of text.split("\n")) {
+    const m = YT_LINE.exec(line);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+/** The text without the first line that is only a video link (that video is shown above the article instead). */
+export function withoutFirstVideo(text: string): string {
+  const lines = text.split("\n");
+  const i = lines.findIndex((l) => YT_LINE.test(l));
+  if (i >= 0) lines.splice(i, 1);
+  return lines.join("\n");
+}
+
+export function VideoEmbed({ id }: { id: string }) {
+  return (
+    <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-black shadow-sm">
+      <iframe
+        src={`https://www.youtube-nocookie.com/embed/${id}?rel=0`}
+        title="YouTube"
+        loading="lazy"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        allowFullScreen
+        className="absolute inset-0 h-full w-full border-0"
+      />
+    </div>
+  );
+}
+
+function Paragraphs({ text, k }: { text: string; k: string }) {
+  const out: React.ReactNode[] = [];
+  let buf: string[] = [];
+  const flush = (i: number) => {
+    const t = buf.join("\n").trim();
+    if (t) out.push(<div key={`${k}p${i}`} className="whitespace-pre-line leading-relaxed">{t}</div>);
+    buf = [];
+  };
+  text.split("\n").forEach((line, i) => {
+    const m = YT_LINE.exec(line);
+    if (!m) return void buf.push(line);
+    flush(i);
+    out.push(<VideoEmbed key={`${k}v${i}`} id={m[1]} />);
+  });
+  flush(-1);
+  return <>{out}</>;
+}
+
 export default function NewsBody({ text }: { text: string }) {
   const parts: React.ReactNode[] = [];
   let last = 0;
   for (const m of text.matchAll(QUOTE)) {
     const before = text.slice(last, m.index).trim();
-    if (before) parts.push(<div key={`t${last}`} className="whitespace-pre-line leading-relaxed">{before}</div>);
+    if (before) parts.push(<Paragraphs key={`t${last}`} k={`t${last}`} text={before} />);
     if (m[3] !== undefined) {
       parts.push(<Results key={`r${m.index}`} raw={m[3]} />);
       last = m.index! + m[0].length;
@@ -59,6 +112,6 @@ export default function NewsBody({ text }: { text: string }) {
     last = m.index! + m[0].length;
   }
   const rest = text.slice(last).trim();
-  if (rest) parts.push(<div key="end" className="whitespace-pre-line leading-relaxed">{rest}</div>);
+  if (rest) parts.push(<Paragraphs key="end" k="end" text={rest} />);
   return <div className="space-y-6">{parts}</div>;
 }

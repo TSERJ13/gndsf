@@ -8,6 +8,7 @@ import { pushPassUpdates } from "@/lib/applePass";
 import { matchParticipants, pageTitle, parsePage, splitPaste, titleScore, type MatchedRow } from "@/lib/topturnierBulk";
 import type { TopturnierParticipant } from "@/lib/topturnierParse";
 import { bestMatch } from "@/lib/nameMatch";
+import { defaultRated } from "@/lib/compPoints";
 import { toLatin } from "@/lib/translit";
 
 export type BulkItem = {
@@ -17,6 +18,8 @@ export type BulkItem = {
   parts: TopturnierParticipant[];
   rows: MatchedRow[];
   missing: string[];
+  /** counts for the rating (new categories: suggested from the title; existing: their setting) */
+  rated: boolean;
 };
 export type BulkPreview = { items: BulkItem[]; cats: { id: string; label: string }[]; error?: string };
 
@@ -94,7 +97,7 @@ async function loadCats(compId: string) {
     where: { competitionId: compId, registrations: { some: {} } },
     orderBy: [{ number: "asc" }],
     select: {
-      id: true, number: true, name: true, group: true,
+      id: true, number: true, name: true, group: true, rated: true,
       registrations: { select: { id: true, startNumber: true, guestName: true, athlete: true, partner: true } },
     },
   });
@@ -147,6 +150,7 @@ export async function previewBulkResults(compId: string, formData: FormData): Pr
       parts: parsed.participants,
       rows: ok ? best!.m.rows : [],
       missing: ok ? best!.m.missing : [],
+      rated: ok ? cats.find((c) => c.id === best!.id)!.rated : defaultRated(title),
     });
   }
   return { items, cats: catList, error: pages.length && !items.length ? "none" : undefined };
@@ -164,7 +168,7 @@ export async function rematchBulkItem(compId: string, catId: string, parts: Topt
 const DANCE_CODES = new Set(["W", "T", "V", "VW", "F", "Q", "SF", "S", "CHA", "R", "PD", "J"]);
 
 /** A category made from a TopTurnier page title, with an entry per participant (athletes matched by name, others as guests). */
-async function createFromPage(compId: string, title: string, parts: TopturnierParticipant[]) {
+async function createFromPage(compId: string, title: string, parts: TopturnierParticipant[], rated: boolean) {
   const comp = await db.competition.findUniqueOrThrow({ where: { id: compId }, select: { startDate: true } });
   const last = await db.compCategory.findFirst({ where: { competitionId: compId }, orderBy: { number: "desc" }, select: { number: true } });
   // "28/Nov/2026 - 24 - OPEN S 5-dance Adult 2007+ S Cha R Pd J Latin -" → "S 5-dance Adult 2007+ S Cha R Pd J Latin"
@@ -175,31 +179,67 @@ async function createFromPage(compId: string, title: string, parts: TopturnierPa
   const solo = /^S\s/.test(name) || /solo/i.test(name) || parts.every((p) => !/\s[/&]\s|\s-\s/.test(p.name));
   const group = /latin|\blat\b/i.test(name) && /st\s*\+\s*l|standard.*latin|10-?dance/i.test(name) ? "St+Lat" : /latin|\blat\b|\blt\b/i.test(name) ? "Latin" : /standard|\bst\b/i.test(name) ? "Standard" : "";
   const cat = await db.compCategory.create({
-    data: { competitionId: compId, number: (last?.number ?? 0) + 1, name, group, format: solo ? "SOLO" : "COUPLE", dances, day: comp.startDate },
+    data: { competitionId: compId, number: (last?.number ?? 0) + 1, name, group, format: solo ? "SOLO" : "COUPLE", dances, day: comp.startDate, rated },
   });
   const athletes = await db.athlete.findMany({
     where: { status: "APPROVED" },
     select: { id: true, firstName: true, lastName: true, firstNameEn: true, lastNameEn: true, clubMemberships: { where: { endDate: null }, select: { clubId: true }, take: 1 } },
   });
+  const byId = new Map(athletes.map((a) => [a.id, a]));
   const cands = athletes.map((a) => ({
     entryId: a.id,
     labels: [`${a.firstName} ${a.lastName}`, `${a.lastName} ${a.firstName}`, `${a.firstNameEn ?? toLatin(a.firstName)} ${a.lastNameEn ?? toLatin(a.lastName)}`, `${toLatin(a.firstName)} ${toLatin(a.lastName)}`],
   }));
+  // exact name (Georgian or Latin, either order)
+  // (all of them: two athletes can share a name)
+  const exactIds = (name: string) => cands.filter((c) => bestMatch(toLatin(name), [c], 0.99)).map((c) => c.entryId);
+  // same surname and the first name starts the same way ("ელენე" ~ "ელენიკო") — used only for a known couple's partner
+  const lat = (x: string) => toLatin(x).toLowerCase().trim();
+  const close = (name: string, a: { firstName: string; lastName: string; firstNameEn: string | null; lastNameEn: string | null }) => {
+    const w = lat(name).split(/\s+/);
+    if (w.length < 2) return false;
+    const lasts = [lat(a.lastName), (a.lastNameEn ?? "").toLowerCase()].filter(Boolean);
+    const firsts = [lat(a.firstName), (a.firstNameEn ?? "").toLowerCase()].filter(Boolean);
+    const [f1, l1] = lasts.includes(w[w.length - 1]) ? [w[0], w[w.length - 1]] : [w[w.length - 1], w[0]];
+    return lasts.includes(l1) && firsts.some((f) => f.slice(0, 3) === f1.slice(0, 3));
+  };
+  const pairs = solo ? [] : await db.partnership.findMany({ where: { endDate: null }, select: { leaderId: true, followerId: true } });
+
   const used = new Set<string>();
   let matched = 0;
   for (const p of parts) {
-    const m = solo ? bestMatch(toLatin(p.name), cands.filter((c) => !used.has(c.entryId)), 0.99) : null;
-    const a = m ? athletes.find((x) => x.id === m.entryId) : undefined;
+    let athleteId: string | null = null, partnerId: string | null = null;
+    if (solo) {
+      const m = bestMatch(toLatin(p.name), cands.filter((c) => !used.has(c.entryId)), 0.99);
+      athleteId = m?.entryId ?? null;
+    } else {
+      // "ლუკა ახვლედიანი / ანა გიუაშვილი": one partner exact, the other exact or close, and they are a couple
+      const [n1, n2] = p.name.split(/\s+[/&]\s+/);
+      if (n1 && n2) {
+        const e1 = exactIds(n1), e2 = exactIds(n2);
+        const pair = pairs.find((q) => {
+          const ids = [q.leaderId, q.followerId];
+          const fits = (ex: string[], n: string, id: string) => ex.includes(id) || close(n, byId.get(id)!);
+          // one partner by exact name, the other by exact or close name
+          return ids.some((id, k) => e1.includes(id) && fits(e2, n2, ids[1 - k])) || ids.some((id, k) => e2.includes(id) && fits(e1, n1, ids[1 - k]));
+        });
+        if (pair && byId.has(pair.leaderId) && byId.has(pair.followerId) && !used.has(pair.leaderId)) {
+          athleteId = pair.leaderId;
+          partnerId = pair.followerId;
+        }
+      }
+    }
+    const a = athleteId ? byId.get(athleteId) : undefined;
     if (a) { used.add(a.id); matched++; }
-    const [guestClub] = (p.country ?? "").split(" / ");
     await db.compRegistration.create({
       data: {
         competitionId: compId,
         categoryId: cat.id,
         athleteId: a?.id ?? null,
+        partnerId,
         clubId: a?.clubMemberships[0]?.clubId ?? null,
         guestName: a ? null : p.name,
-        guestClub: a ? null : p.country || guestClub || null,
+        guestClub: a ? null : p.country || null,
         startNumber: p.startNumber,
         place: p.placement,
         placeTo: p.placementTie ? p.placementTie[1] : null,
@@ -210,12 +250,12 @@ async function createFromPage(compId: string, title: string, parts: TopturnierPa
   return { catId: cat.id, saved: parts.length, matched };
 }
 
-export async function applyBulkResults(compId: string, items: { catId: string; rows: MatchedRow[]; title?: string; parts?: TopturnierParticipant[] }[], publish: boolean) {
+export async function applyBulkResults(compId: string, items: { catId: string; rows: MatchedRow[]; title?: string; parts?: TopturnierParticipant[]; rated?: boolean }[], publish: boolean) {
   await requireCompAccess(compId);
   const created: string[] = [];
   let createdSaved = 0;
   for (const it of items.filter((i) => i.catId === NEW_CAT && i.parts?.length && i.title)) {
-    const r = await createFromPage(compId, it.title!, it.parts!);
+    const r = await createFromPage(compId, it.title!, it.parts!, it.rated !== false);
     created.push(r.catId);
     createdSaved += r.saved;
     if (publish) await db.compCategory.update({ where: { id: r.catId }, data: { resultsPublished: true } });
@@ -234,7 +274,7 @@ export async function applyBulkResults(compId: string, items: { catId: string; r
           data: { place: r.place, placeTo: r.placeTo, round: r.round },
         }),
       ),
-      ...(publish ? [db.compCategory.update({ where: { id: it.catId }, data: { resultsPublished: true } })] : []),
+      db.compCategory.update({ where: { id: it.catId }, data: { ...(publish ? { resultsPublished: true } : {}), ...(it.rated !== undefined ? { rated: it.rated } : {}) } }),
     ]);
     saved += it.rows.length;
   }

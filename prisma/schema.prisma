@@ -299,6 +299,8 @@ model CompCategory {
   startTime        String?
   gender           Gender? // null = everyone; FEMALE for "Solo Ladies"
   resultsPublished Boolean        @default(false)
+  // false = results are shown but give no rating points (e.g. beginners, B finals)
+  rated            Boolean        @default(true)
   createdAt        DateTime       @default(now())
 
   competition   Competition        @relation(fields: [competitionId], references: [id], onDelete: Cascade)

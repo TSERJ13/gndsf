@@ -18,7 +18,9 @@ import {
 import { registerParticipant } from "./actions";
 import SmsForm from "./SmsForm";
 import RegistrationTabs from "./RegistrationTabs";
+import { PricesButton, PricesDrop } from "./Prices";
 import { getT, getLang } from "@/lib/i18n/server";
+import { fmtMoney, groupCurrencies } from "@/lib/currency";
 
 export const dynamic = "force-dynamic";
 
@@ -116,7 +118,7 @@ async function PersonFields({ club = true, partner = false }: { club?: boolean; 
   );
 }
 
-async function ParticipantForm({ slug, role, button }: { slug: string; role: SeminarParticipantRole; button: string }) {
+async function ParticipantForm({ slug, role, button}: { slug: string; role: SeminarParticipantRole; button: string }) {
   const t = await getT();
   return (
     <SmsForm action={registerParticipant} className="space-y-6" buttonLabel={button} buttonClass={submit}>
@@ -168,6 +170,29 @@ export default async function SeminarPage({
   const deadlinePassed = !!seminar.registrationDeadline && seminar.registrationDeadline.getTime() < Date.now();
   const regOpen = seminar.registrationOpen && !deadlinePassed;
   const indOpen = seminar.individualOpen && !deadlinePassed;
+
+  const indCur = groupCurrencies(seminar).individual;
+  const indPrices = seminar.coaches
+    .map((c) => ({ c, price: c.priceIndividual ?? seminar.priceIndividual }))
+    .filter((x): x is { c: (typeof seminar.coaches)[number]; price: number } => x.price != null && x.price > 0);
+
+  // A dance couple often shares one picture: a lecturer without a photo uses
+  // the photo of the lecturer listed next to them with the same country and discipline.
+  const partnerPhoto = (c: (typeof seminar.coaches)[number]) => {
+    const i = seminar.coaches.findIndex((x) => x.id === c.id);
+    const near = [seminar.coaches[i - 1], seminar.coaches[i + 1]].find((x) => x?.photoUrl && x.country === c.country && x.discipline === c.discipline);
+    return near?.photoUrl ?? null;
+  };
+  const gc = groupCurrencies(seminar);
+  const money = (n: number | null | undefined, c: string) => (n != null && n > 0 ? fmtMoney(n, c) : null);
+  const regPrices = [
+    { label: t("ათლეტი"), v: money(seminar.priceAthlete, gc.reg) },
+    { label: t("მწვრთნელი"), v: money(seminar.priceCoach, gc.reg) },
+    { label: t("მსაჯი"), v: money(seminar.priceJudge, gc.reg) },
+  ].filter((x): x is { label: string; v: string } => !!x.v);
+  const examPrices = EXAM_CATEGORIES.map((c) => ({ c, v: money(c === 3 ? seminar.priceExam3 : c === 2 ? seminar.priceExam2 : seminar.priceExam1, gc.exam) }))
+    .filter((x): x is { c: 3 | 2 | 1; v: string } => !!x.v);
+  const hasPrices = regPrices.length > 0 || examPrices.length > 0 || indPrices.length > 0;
 
   const tabs = [
     {
@@ -260,15 +285,31 @@ export default async function SeminarPage({
               <h1 className="mt-2 text-2xl font-light tracking-wide md:text-4xl">{(lang === "en" && seminar.titleEn) || seminar.title}</h1>
               <div className="mt-2 text-white/60">{t(seminar.city)}{seminar.venue ? ` · ${seminar.venue}` : ""}</div>
             </div>
-            <div className="flex flex-wrap gap-3">
+            <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto sm:flex-wrap">
               {regOpen ? (
-                <a href="#register" className={submit}>{t("რეგისტრაცია")}</a>
+                <a href="#register" className={`${submit} col-span-2 text-center sm:col-span-1`}>{t("რეგისტრაცია")}</a>
               ) : (
                 <span className="rounded-lg border border-white/20 px-6 py-3 text-sm text-white/60">{t("რეგისტრაცია დახურულია")}</span>
               )}
-              {dayList.length > 0 && <a href="#calendar" className="rounded-lg border border-[#c49a5b] px-7 py-3 text-sm font-bold uppercase tracking-wider text-[#c49a5b] hover:bg-[#c49a5b]/10">{t("კალენდარი")}</a>}
+              {hasPrices && <PricesButton label={t("ფასები")} className={`${dayList.length > 0 ? "" : "col-span-2"} rounded-lg border border-[#c49a5b] px-4 py-3 text-center sm:px-7 text-sm font-bold uppercase tracking-wider text-[#c49a5b] hover:bg-[#c49a5b]/10`} />}
+              {dayList.length > 0 && <a href="#calendar" className={`${hasPrices ? "" : "col-span-2"} rounded-lg border border-[#c49a5b] px-4 py-3 text-center sm:px-7 text-sm font-bold uppercase tracking-wider text-[#c49a5b] hover:bg-[#c49a5b]/10`}>{t("კალენდარი")}</a>}
             </div>
           </div>
+          {hasPrices && (
+            <PricesDrop
+              seminar={[...regPrices.map((p) => ({ k: p.label, name: p.label, v: p.v })), ...(examPrices.length > 1 && examPrices.every((e) => e.v === examPrices[0].v)
+                ? [{ k: "exam", name: t("სამსაჯო გამოცდა"), v: examPrices[0].v }]
+                : examPrices.map((e) => ({ k: `e${e.c}`, name: `${t("სამსაჯო გამოცდა")} · ${e.c} ${t("კატეგორია")}`, v: e.v })))]}
+              lessons={indPrices.map(({ c, price }) => ({
+                id: c.id,
+                name: (lang === "en" && c.nameEn) || c.name,
+                sub: [c.country ? t(c.country) : null, c.discipline === "LATIN" ? "Latin" : c.discipline === "STANDARD" ? "Standard" : null].filter(Boolean).join(" · "),
+                photo: c.photoUrl ?? partnerPhoto(c),
+                v: fmtMoney(price, indCur),
+              }))}
+              labels={{ seminar: t("სემინარი"), individual: t("ინდივიდუალური"), perLesson: t("ფასი ერთ გაკვეთილზე, ლექტორის მიხედვით") }}
+            />
+          )}
           {seminar.description && <p className="mt-6 max-w-3xl whitespace-pre-line text-white/70">{seminar.description}</p>}
           <div className="mt-4 flex flex-wrap gap-x-8 gap-y-1 text-sm text-white/55">
             {seminar.registrationDeadline && <span>{t("რეგისტრაციის ბოლო ვადა:")}{" "}{fmtDateTime(seminar.registrationDeadline)}</span>}

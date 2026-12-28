@@ -37,8 +37,26 @@ Xcode-ში:
 5. **App Review Information**: სატესტო ანგარიში უნდა იყოს **სპორტსმენის** (ათლეტის) ანგარიში. შენიშვნა:
    „Personal app for registered athletes of the Georgian National DanceSport Federation: digital licence card (QR + barcode), ranking points, competition results and calendar. Account deletion: Profile → Delete account."
 
-## Android
-`npx cap add android` — ამ ეტაპზე push-ისთვის საჭიროა ცალკე Firebase აპი (`google-services.json`); ჯერ iOS გავუშვათ.
+## Android (Google Play)
+`android/` საქაღალდე უკვე მზადაა (package `ge.gndsf.athletes`, ხატულები, შეტყობინების ხატულა, ხელმოწერა).
+ინტრო იგივეა, რაც iOS-ზე: ლოგო + ATHLETES თეთრ ფონზე, ~3 წამი, შემდეგ რბილად გადადის შესვლის გვერდზე
+(Android 12+-ის სისტემური ეკრანი სუფთა თეთრია, სურათს საიტი აჩვენებს — `AthleteIntro`, `src/components/AppIntro.tsx`).
+
+1. **Firebase (push):** console.firebase.google.com → იგივე პროექტი, რაც მთავარ აპს აქვს → Project settings → *Add app → Android* →
+   package **`ge.gndsf.athletes`** → გადმოწერე **`google-services.json`** → ჩააგდე **`mobile-athletes/android/app/`**-ში.
+   Vercel-ში ახალი ცვლადი არ არის საჭირო (`FCM_SERVICE_ACCOUNT` იგივე პროექტისაა). ამ ფაილის გარეშე push არ იმუშავებს.
+2. Mac-ზე:
+   ```
+   cd gndsf/mobile-athletes
+   npm install
+   npx cap sync android
+   npx cap open android      # Android Studio
+   ```
+3. Android Studio → **Build → Generate Signed App Bundle (AAB)** → იგივე keystore (`gndsf-upload.jks`), რაც მთავარ აპს აქვს
+   (ან ტერმინალიდან: `GNDSF_KEYSTORE=… GNDSF_KEYSTORE_PASSWORD=… ./gradlew bundleRelease`).
+4. Play Console → **Create app** → სახელი **GNDSF Athletes** → *Testing → Closed testing* → ატვირთე `.aab`.
+   ახალ აპზეც მოქმედებს წესი: 12 ტესტერი 14 დღით (პირადი დეველოპერის ანგარიში).
+5. *App content*: Privacy policy = https://gndsf.ge/privacy, Data safety — იგივე, რაც მთავარ აპზე; სატესტო **ათლეტის** ანგარიში.
 
 ## შენიშვნა განხილვისთვის (Apple 4.2 / 4.3)
 აპს აქვს საკუთარი ფუნქციები, რომლებიც მთავარ აპში არ არის: პირადი ბარათი QR-ით და შტრიხკოდით, ეკრანის ჩართულად დატოვება სკანირებისას,

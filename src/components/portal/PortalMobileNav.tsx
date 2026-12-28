@@ -22,7 +22,7 @@ const SITE = [
   { href: "/news", label: "სიახლეები", Icon: Newspaper },
   { href: "/clubs", label: "კლუბები", Icon: Building2 },
   { href: "/seminars", label: "სემინარები", Icon: GraduationCap },
-  { href: "/documents", label: "დოკუმენტები", Icon: FileText },
+  { href: "/rules", label: "წესები", Icon: FileText },
 ];
 
 export default function PortalMobileNav({ nav, userRole, addHref }: { nav: NavItem[]; userRole?: string; addHref?: string }) {
