@@ -515,6 +515,8 @@ export const EN: Record<string, string> = {
   "ვადა:": "Deadline:",
   "რეგისტრაციას აკეთებს კლუბი": "entries are made by clubs",
   "ინდივიდუალური გაკვეთილისთვის მოგვწერეთ WhatsApp-ზე — მიუთითეთ სახელი, გვარი, მეწყვილე და სასურველი ლექტორი. დროს და ლექტორს ჩვენ დაგიდასტურებთ.": "For an individual lesson, message us on WhatsApp with your name, surname, partner and preferred lecturer. We will confirm the time and the lecturer.",
+  "ინდივიდუალურის დასაჯავშნად მოგვწერეთ WhatsApp-ზე": "To book an individual lesson, message us on WhatsApp",
+  "მიუთითეთ სახელი, გვარი, მეწყვილე და სასურველი ლექტორი — დროს ჩვენ დაგიდასტურებთ.": "Include your name, surname, partner and preferred lecturer — we will confirm the time.",
   "კატეგორიები და ფასები": "Categories & fees",
   "დაზუსტდება": "to be announced",
   "დღე დარჩა": "days left",
