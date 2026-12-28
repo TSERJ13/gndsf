@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!a) return { title: (await getT())("სიახლე") };
   const title: string = en && a.titleEn ? a.titleEn : a.title;
   const text: string = en && a.bodyEn ? a.bodyEn : a.body;
-  const plain = text.replace(/\[\[\/?quote[^\]]*\]\]/g, "");
+  const plain = text.replace(/\[\[\/?(?:quote|results)[^\]]*\]\]/g, "");
   const desc: string = en && a.bodyEn ? plain.slice(0, 160) : a.excerpt ?? plain.slice(0, 160);
   return {
     title,
