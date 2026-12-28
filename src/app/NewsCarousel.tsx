@@ -10,6 +10,7 @@ export type CarouselNews = {
   title: string;
   excerpt: string | null;
   coverUrl: string | null;
+  hasVideo?: boolean;
   date: string;
 };
 
@@ -95,6 +96,12 @@ export default function NewsCarousel({ items }: { items: CarouselNews[] }) {
                         {n.excerpt && (
                           <span className="rounded-full bg-[#f4f4f4] px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#555]">
                             {n.excerpt.substring(0, 10)}
+                          </span>
+                        )}
+                        {n.hasVideo && (
+                          <span className="flex items-center gap-1.5 rounded-full bg-[#8B1E0F] px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-white">
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z" /></svg>
+                            video
                           </span>
                         )}
                       </div>

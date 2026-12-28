@@ -6,6 +6,7 @@ import Image from "next/image";
 import { db } from "@/lib/db";
 import { fmtDate } from "@/lib/labels";
 import NewsCarousel from "./NewsCarousel";
+import { firstVideoId } from "@/components/NewsBody";
 import CongressBanner from "./CongressBanner";
 import GeorgiaCupBanner from "./GeorgiaCupBanner";
 import { GC_END } from "@/lib/live";
@@ -73,6 +74,7 @@ export default async function Home() {
             title: t.lang === "en" && n.titleEn ? n.titleEn : n.title,
             excerpt: t.lang === "en" ? null : n.excerpt,
             coverUrl: n.coverUrl,
+            hasVideo: !!firstVideoId(n.body) || !!(n.bodyEn && firstVideoId(n.bodyEn)),
             date: n.publishedAt
               ? `${String(n.publishedAt.getDate()).padStart(2, "0")}/${String(n.publishedAt.getMonth() + 1).padStart(2, "0")}/${n.publishedAt.getFullYear()}`
               : "",

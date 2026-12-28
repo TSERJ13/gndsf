@@ -9,6 +9,38 @@ const attr = (s: string, k: string) => new RegExp(`${k}="([^"]*)"`).exec(s)?.[1]
 
 const YT_LINE = /^\s*https?:\/\/(?:www\.|m\.)?(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|live\/|embed\/))([A-Za-z0-9_-]{11})\S*\s*$/;
 
+/** The id of the first video that sits on a line of its own, or null. */
+export function firstVideoId(text: string): string | null {
+  for (const line of text.split("\n")) {
+    const m = YT_LINE.exec(line);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+/** The text without the first line that is only a video link (that video is shown above the article instead). */
+export function withoutFirstVideo(text: string): string {
+  const lines = text.split("\n");
+  const i = lines.findIndex((l) => YT_LINE.test(l));
+  if (i >= 0) lines.splice(i, 1);
+  return lines.join("\n");
+}
+
+export function VideoEmbed({ id }: { id: string }) {
+  return (
+    <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-black shadow-sm">
+      <iframe
+        src={`https://www.youtube-nocookie.com/embed/${id}?rel=0`}
+        title="YouTube"
+        loading="lazy"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        allowFullScreen
+        className="absolute inset-0 h-full w-full border-0"
+      />
+    </div>
+  );
+}
+
 function Paragraphs({ text, k }: { text: string; k: string }) {
   const out: React.ReactNode[] = [];
   let buf: string[] = [];
@@ -21,18 +53,7 @@ function Paragraphs({ text, k }: { text: string; k: string }) {
     const m = YT_LINE.exec(line);
     if (!m) return void buf.push(line);
     flush(i);
-    out.push(
-      <div key={`${k}v${i}`} className="relative aspect-video w-full overflow-hidden rounded-2xl bg-black shadow-sm">
-        <iframe
-          src={`https://www.youtube-nocookie.com/embed/${m[1]}?rel=0`}
-          title="YouTube"
-          loading="lazy"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowFullScreen
-          className="absolute inset-0 h-full w-full border-0"
-        />
-      </div>,
-    );
+    out.push(<VideoEmbed key={`${k}v${i}`} id={m[1]} />);
   });
   flush(-1);
   return <>{out}</>;
