@@ -99,19 +99,19 @@ export default function NewsCarousel({ items }: { items: CarouselNews[] }) {
                   </div>
                   <div className="flex flex-1 flex-col p-6 md:p-8">
                     <h2 className="mb-6 line-clamp-3 text-[22px] font-light leading-tight text-black md:text-[26px]">{n.title}</h2>
-                    <div className="mt-auto flex items-center justify-between pt-4">
-                      <span className="tnum text-[15px] font-bold text-black">{n.date}</span>
-                      <div className="flex flex-wrap justify-end gap-2">
-                        <span className="rounded-full bg-[#f4f4f4] px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#555]">news</span>
+                    <div className="mt-auto flex items-center justify-between gap-3 pt-4">
+                      <span className="tnum shrink-0 text-[15px] font-bold text-black">{n.date}</span>
+                      <div className="flex min-w-0 flex-nowrap justify-end gap-1.5 md:gap-2">
+                        <span className="shrink-0 rounded-full bg-[#f4f4f4] px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#555] md:px-4 md:tracking-wider">news</span>
                         {n.excerpt && (
-                          <span className="rounded-full bg-[#f4f4f4] px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#555]">
+                          <span className="min-w-0 truncate rounded-full bg-[#f4f4f4] px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#555] md:px-4 md:tracking-wider">
                             {pillText(n.excerpt)}
                           </span>
                         )}
                         {n.hasVideo && (
-                          <span className="flex items-center gap-1.5 rounded-full bg-[#f4f4f4] px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#555]">
+                          <span aria-label="video" className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#f4f4f4] px-[11px] py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#555] md:px-4 md:tracking-wider">
                             <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z" /></svg>
-                            video
+                            <span className="hidden md:inline">video</span>
                           </span>
                         )}
                       </div>
