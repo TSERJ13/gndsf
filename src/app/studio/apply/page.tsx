@@ -5,7 +5,8 @@ import { getT } from "@/lib/i18n/server";
 
 export async function generateMetadata() {
   const t = await getT();
-  return { title: t("სტუდიის რეგისტრაცია") };
+  // shared privately: keep it out of search engines
+  return { title: t("სტუდიის რეგისტრაცია"), robots: { index: false, follow: false } };
 }
 
 // Short form: only what the federation needs to decide. English name and

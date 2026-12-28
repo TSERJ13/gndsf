@@ -98,3 +98,20 @@ export async function togglePublished(formData: FormData) {
   revalidatePath(`/competitions/${cat.competitionId}`);
   redirect(back(cat.competitionId, cat.id, "&ok=pub"));
 }
+
+export async function toggleRated(formData: FormData) {
+  const cat = await categoryFor(str(formData.get("catId")));
+  const c = await db.compCategory.findUniqueOrThrow({ where: { id: cat.id }, select: { rated: true } });
+  await db.compCategory.update({ where: { id: cat.id }, data: { rated: !c.rated } });
+  await refreshRankings();
+  revalidatePath(`/competitions/${cat.competitionId}`);
+  redirect(back(cat.competitionId, cat.id, "&ok=rated"));
+}
+
+export async function recalcRating(formData: FormData) {
+  const compId = str(formData.get("compId"));
+  await requireCompAccess(compId);
+  await refreshRankings();
+  revalidatePath(`/competitions/${compId}`);
+  redirect(`/portal/competitions/${compId}/results?ok=recalc`);
+}

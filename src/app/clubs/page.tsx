@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { STUDIO_APPLY_OPEN } from "@/lib/flags";
+import { STUDIO_APPLY_LINKS } from "@/lib/flags";
 import Link from "next/link";
 import { getLang, getT } from "@/lib/i18n/server";
 import FadeImg from "@/components/FadeImg";
@@ -41,7 +41,7 @@ export default async function ClubsPage({ searchParams }: { searchParams: Promis
         <h1 className="text-3xl md:text-4xl lg:text-[40px] font-light uppercase text-black tracking-wide">
           {t("რეგისტრირებული კლუბები")}
         </h1>
-        {STUDIO_APPLY_OPEN && <Link
+        {STUDIO_APPLY_LINKS && <Link
           href="/studio/apply"
           className="btn-red self-start rounded-full px-6 py-2.5 text-[14px] font-bold text-white shadow-sm transition-colors"
         >

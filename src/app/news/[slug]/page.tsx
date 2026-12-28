@@ -1,5 +1,5 @@
 import { getT } from "@/lib/i18n/server";
-import NewsBody from "@/components/NewsBody";
+import NewsBody, { VideoEmbed, firstVideoId, withoutFirstVideo } from "@/components/NewsBody";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { fmtDate as fmtDateBase } from "@/lib/labels";
@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!a) return { title: (await getT())("სიახლე") };
   const title: string = en && a.titleEn ? a.titleEn : a.title;
   const text: string = en && a.bodyEn ? a.bodyEn : a.body;
-  const plain = text.replace(/\[\[\/?quote[^\]]*\]\]/g, "");
+  const plain = text.replace(/\[\[\/?(?:quote|results)[^\]]*\]\]/g, "");
   const desc: string = en && a.bodyEn ? plain.slice(0, 160) : a.excerpt ?? plain.slice(0, 160);
   return {
     title,
@@ -52,12 +52,19 @@ export default async function NewsArticle({ params }: { params: Promise<{ slug: 
   if (!article || !article.publishedAt) notFound();
   const en = t.lang === "en";
   const title: string = en && article.titleEn ? article.titleEn : article.title;
-  const body: string = en && article.bodyEn ? article.bodyEn : article.body;
+  const fullBody: string = en && article.bodyEn ? article.bodyEn : article.body;
+  // An article with a video shows that video at the top in place of the cover photo.
+  const videoId = firstVideoId(fullBody);
+  const body = videoId ? withoutFirstVideo(fullBody) : fullBody;
   return (
     <article className="mx-auto max-w-3xl px-4 pb-20 pt-12">
       <div className="text-[12px] font-bold uppercase tracking-widest text-[#B83A14]">{fmtDate(article.publishedAt)}</div>
       <h1 className="mt-2 text-[21px] font-bold leading-snug md:text-[26px]">{title}</h1>
-      {article.coverUrl && (
+      {videoId ? (
+        <div className="mt-5">
+          <VideoEmbed id={videoId} />
+        </div>
+      ) : article.coverUrl && (
         // eslint-disable-next-line @next/next/no-img-element
         <div className="relative mt-5 aspect-[16/9] w-full overflow-hidden bg-gray-50">
           <img src={article.coverUrl} alt={title} className="absolute inset-0 h-full w-full object-cover object-[50%_62%]" />

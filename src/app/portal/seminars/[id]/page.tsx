@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 import { matchesAll } from "@/lib/textMatch";
 import ConfirmButton from "@/components/portal/ConfirmButton";
 import Link from "next/link";
@@ -32,6 +33,7 @@ import {
 import {
   addCoach,
   deleteCoach,
+  setCoachPhoto,
   deleteSeminar,
   deleteRegistration,
   deleteRequest,
@@ -822,12 +824,22 @@ export default async function AdminSeminar({
           <ul className="h-fit divide-y divide-neutral-100 rounded-2xl border border-neutral-200 bg-white shadow-sm">
             {s.coaches.length === 0 && <li className="px-4 py-4 text-sm text-neutral-500">{t("ლექტორები ჯერ არ არის.")}</li>}
             {s.coaches.map((c) => (
-              <li key={c.id} className="flex items-center justify-between gap-3 px-4 py-3">
-                <div>
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  {c.photoUrl ? <img src={c.photoUrl} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" /> : <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-xs text-neutral-400">{t("ფოტო")}</span>}
+                  <div className="min-w-0">
                   <div className="font-medium">{c.name}</div>
                   <div className="text-xs text-neutral-500">{[c.nameEn, c.country, c.discipline ? DISCIPLINE_GE[c.discipline] : null].filter(Boolean).join(" · ")}</div>
+                  </div>
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-3">
+                  {s.coaches.some((o) => o.id !== c.id && o.photoUrl) && (
+                    <form action={setCoachPhoto} className="flex items-center gap-2">
+                      <input type="hidden" name="id" value={c.id} />
+                      <span className="w-44"><FormSelect name="from" defaultValue="" placeholder={t("ფოტო სხვა ლექტორისგან")} options={[{ value: "", label: t("ფოტო სხვა ლექტორისგან") }, ...s.coaches.filter((o) => o.id !== c.id && o.photoUrl).map((o) => ({ value: o.id, label: o.name })), ...(c.photoUrl ? [{ value: "__none", label: t("ფოტოს მოხსნა") }] : [])]} /></span>
+                      <button className="text-xs font-semibold text-[#8B1E0F] underline">{t("შენახვა")}</button>
+                    </form>
+                  )}
                   <form action={deleteCoach}><input type="hidden" name="id" value={c.id} /><button className="text-xs text-red-700 underline">{t("წაშლა")}</button></form>
                 </div>
               </li>

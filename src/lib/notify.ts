@@ -15,9 +15,14 @@ async function send(
   attachments?: { filename: string; content: Buffer }[],
 ): Promise<boolean> {
   const list = (Array.isArray(to) ? to : [to]).filter((x): x is string => !!x && x.includes("@"));
-  if (!list.length || !mailConfigured()) return false;
+  if (!list.length) return false;
+  if (!mailConfigured()) {
+    console.warn(`notify skipped (mail not configured: set RESEND_API_KEY): ${subject}`);
+    return false;
+  }
   try {
     await sendMail({ to: list, subject, text: renderEmailText(content), html: renderEmailHtml(content), attachments });
+    console.log(`notify sent: ${subject} → ${list.length} recipient(s)`);
     return true;
   } catch (e) {
     console.error(`notify failed (${subject}):`, e);

@@ -10,6 +10,7 @@ export type CarouselNews = {
   title: string;
   excerpt: string | null;
   coverUrl: string | null;
+  hasVideo?: boolean;
   date: string;
 };
 
@@ -34,6 +35,16 @@ function FadeImg({ src, alt, eager }: { src: string; alt: string; eager: boolean
       className={`h-full w-full object-cover object-[50%_62%] transition-[opacity,transform] duration-700 group-hover:scale-105 ${ready ? "opacity-100" : "opacity-0"}`}
     />
   );
+}
+
+// The small tag next to "news": the start of the short announcement, cut only between words
+// so it never ends in half a word ("19 და 20 დ").
+function pillText(s: string, max = 12) {
+  const t = s.trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max + 1);
+  const sp = cut.lastIndexOf(" ");
+  return (sp > 0 ? cut.slice(0, sp) : t.slice(0, max)).replace(/[\s,.;:–-]+$/, "");
 }
 
 export default function NewsCarousel({ items }: { items: CarouselNews[] }) {
@@ -88,13 +99,19 @@ export default function NewsCarousel({ items }: { items: CarouselNews[] }) {
                   </div>
                   <div className="flex flex-1 flex-col p-6 md:p-8">
                     <h2 className="mb-6 line-clamp-3 text-[22px] font-light leading-tight text-black md:text-[26px]">{n.title}</h2>
-                    <div className="mt-auto flex items-center justify-between pt-4">
-                      <span className="tnum text-[15px] font-bold text-black">{n.date}</span>
-                      <div className="flex gap-2">
-                        <span className="rounded-full bg-[#f4f4f4] px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#555]">news</span>
+                    <div className="mt-auto flex items-center justify-between gap-3 pt-4">
+                      <span className="tnum shrink-0 text-[15px] font-bold text-black">{n.date}</span>
+                      <div className="flex min-w-0 flex-nowrap justify-end gap-1.5 md:gap-2">
+                        <span className="shrink-0 rounded-full bg-[#f4f4f4] px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#555] md:px-4 md:tracking-wider">news</span>
                         {n.excerpt && (
-                          <span className="rounded-full bg-[#f4f4f4] px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#555]">
-                            {n.excerpt.substring(0, 10)}
+                          <span className="min-w-0 truncate rounded-full bg-[#f4f4f4] px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#555] md:px-4 md:tracking-wider">
+                            {pillText(n.excerpt)}
+                          </span>
+                        )}
+                        {n.hasVideo && (
+                          <span aria-label="video" className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#f4f4f4] px-[11px] py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#555] md:px-4 md:tracking-wider">
+                            <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z" /></svg>
+                            <span className="hidden md:inline">video</span>
                           </span>
                         )}
                       </div>

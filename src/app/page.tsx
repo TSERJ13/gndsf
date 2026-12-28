@@ -1,11 +1,12 @@
 import { eventKind } from "@/lib/eventColors";
-import { STUDIO_APPLY_OPEN } from "@/lib/flags";
+import { STUDIO_APPLY_LINKS } from "@/lib/flags";
 import { getEventColors } from "@/lib/eventColorsDb";
 import Link from "next/link";
 import Image from "next/image";
 import { db } from "@/lib/db";
 import { fmtDate } from "@/lib/labels";
 import NewsCarousel from "./NewsCarousel";
+import { firstVideoId } from "@/components/NewsBody";
 import CongressBanner from "./CongressBanner";
 import GeorgiaCupBanner from "./GeorgiaCupBanner";
 import { GC_END } from "@/lib/live";
@@ -73,6 +74,7 @@ export default async function Home() {
             title: t.lang === "en" && n.titleEn ? n.titleEn : n.title,
             excerpt: t.lang === "en" ? null : n.excerpt,
             coverUrl: n.coverUrl,
+            hasVideo: !!firstVideoId(n.body) || !!(n.bodyEn && firstVideoId(n.bodyEn)),
             date: n.publishedAt
               ? `${String(n.publishedAt.getDate()).padStart(2, "0")}/${String(n.publishedAt.getMonth() + 1).padStart(2, "0")}/${n.publishedAt.getFullYear()}`
               : "",
@@ -145,7 +147,7 @@ export default async function Home() {
       </section>
 
       {/* ══ Premium Join Section ══ */}
-      {STUDIO_APPLY_OPEN && (
+      {STUDIO_APPLY_LINKS && (
       <section className="bg-white py-24">
         <div className="mx-auto max-w-[1000px] px-6 text-center motion-fade-up">
           <Image src="/brand/logo.png" alt="" width={64} height={64} className="mx-auto mb-8 grayscale opacity-80" />
