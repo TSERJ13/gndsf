@@ -6,6 +6,7 @@ import AppTabBar from "@/components/AppTabBar";
 import PortalFlag from "@/components/PortalFlag";
 import NativePush from "@/components/NativePush";
 import NavProgress from "@/components/NavProgress";
+import { ANALYTICS_SCRIPT } from "@/lib/analytics";
 import AppIntro, { ATHLETE_INTRO_READY_SCRIPT, AthleteIntro, INTRO_BOOT_SCRIPT, INTRO_READY_SCRIPT } from "@/components/AppIntro";
 import LangSwitch from "@/components/LangSwitch";
 import { LangProvider } from "@/lib/i18n/client";
@@ -101,6 +102,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   if ((await headers()).get("x-bare-shell") === "1") {
     return (
       <html lang={lang} suppressHydrationWarning>
+        <head>
+          <script dangerouslySetInnerHTML={{ __html: ANALYTICS_SCRIPT }} />
+        </head>
         <body style={{ fontFamily: SANS }} className="safe-mask min-h-screen bg-[#f6f5f3] pt-[env(safe-area-inset-top)] text-neutral-900">
           <NoImageSave />
           <LangProvider lang={lang}>{children}</LangProvider>
@@ -115,6 +119,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <html lang={lang} suppressHydrationWarning>
         <head>
           <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT_SCRIPT }} />
+          <script dangerouslySetInnerHTML={{ __html: ANALYTICS_SCRIPT }} />
         </head>
         <body style={{ fontFamily: SANS }} className="min-h-screen bg-[#f6f3f1] text-black">
           <NoImageSave />
@@ -139,6 +144,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={lang} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT_SCRIPT }} />
+          <script dangerouslySetInnerHTML={{ __html: ANALYTICS_SCRIPT }} />
       </head>
       <body style={{ fontFamily: SANS }} data-portal={portal ? "1" : undefined} data-portal-club={portal && userRole === "CLUB_MANAGER" ? "1" : undefined} suppressHydrationWarning className="min-h-screen flex flex-col bg-white text-black pt-[calc(100px+env(safe-area-inset-top))] lg:pt-[calc(190px+env(safe-area-inset-top))]">
           <NoImageSave />
