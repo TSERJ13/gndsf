@@ -8,7 +8,7 @@ import { cityEn, toLatin } from "@/lib/translit";
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
   const t = await getT();
-  return { title: t("კლუბები") };
+  return { title: t("კლუბები"), description: t("სპორტული ცეკვების კლუბები საქართველოში: ქალაქები, კონტაქტები და ათლეტები.") };
 }
 
 export default async function ClubsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {

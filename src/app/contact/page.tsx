@@ -2,7 +2,7 @@ import { getT } from "@/lib/i18n/server";
 
 export async function generateMetadata() {
   const t = await getT();
-  return { title: t("კონტაქტი") };
+  return { title: t("კონტაქტი"), description: t("საქართველოს სპორტული ცეკვების ეროვნული ფედერაციის კონტაქტი: მისამართი, ტელეფონი და ელფოსტა.") };
 }
 
 const PHONE = "+995599915818";
