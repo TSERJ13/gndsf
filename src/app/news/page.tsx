@@ -7,7 +7,7 @@ import { getT } from "@/lib/i18n/server";
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
   const t = await getT();
-  return { title: t("სიახლეები") };
+  return { title: t("სიახლეები"), description: t("საქართველოს სპორტული ცეკვების ფედერაციის სიახლეები: შეჯიბრებები, შედეგები, სემინარები და განცხადებები.") };
 }
 
 export default async function NewsPage() {

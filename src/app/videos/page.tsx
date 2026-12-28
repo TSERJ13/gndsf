@@ -9,7 +9,7 @@ import VideoPopupCard from "@/components/video/VideoPopupCard";
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
   const t = await getT();
-  return { title: t("ვიდეო არქივი") };
+  return { title: t("ვიდეო არქივი"), description: t("სპორტული ცეკვების შეჯიბრებებისა და ღონისძიებების ვიდეოჩანაწერები.") };
 }
 
 // Recordings of tournaments and events (YouTube), newest first.

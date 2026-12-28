@@ -7,7 +7,7 @@ import { getT } from "@/lib/i18n/server";
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
   const t = await getT();
-  return { title: t("შედეგები") };
+  return { title: t("შედეგები"), description: t("სპორტული ცეკვების შეჯიბრებების ოფიციალური შედეგები საქართველოში.") };
 }
 
 const TYPE_LABELS: Record<string, string> = {

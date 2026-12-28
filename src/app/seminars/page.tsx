@@ -7,7 +7,7 @@ import { getT, getLang } from "@/lib/i18n/server";
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
   const t = await getT();
-  return { title: t("სემინარები და მასტერკლასები") };
+  return { title: t("სემინარები და მასტერკლასები"), description: t("სპორტული ცეკვების სემინარები, კონგრესები და მასტერკლასები მწვრთნელებისთვის, ათლეტებისა და მსაჯებისთვის.") };
 }
 
 export default async function SeminarsPage() {

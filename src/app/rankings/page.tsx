@@ -9,7 +9,7 @@ import RankingBoard, { type RankRow } from "./RankingBoard";
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
   const t = await getT();
-  return { title: t("ეროვნული რეიტინგი") };
+  return { title: t("ეროვნული რეიტინგი"), description: t("სპორტული ცეკვების ეროვნული რეიტინგი ასაკობრივი კატეგორიებისა და დისციპლინების მიხედვით: სტანდარტი და ლათინო.") };
 }
 
 type Search = { cat?: string; disc?: string; fmt?: string };

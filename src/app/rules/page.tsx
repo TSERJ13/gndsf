@@ -6,7 +6,7 @@ import { ChevronRight, Download, FileText, ListChecks, Shirt } from "lucide-reac
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
   const t = await getT();
-  return { title: t("წესები და რეგულაციები") };
+  return { title: t("წესები და რეგულაციები"), description: t("სპორტული ცეკვების წესები და რეგულაციები: ჩაცმის წესები, WDSF სილაბუსი და ფედერაციის დოკუმენტები.") };
 }
 
 export default async function DocumentsPage() {

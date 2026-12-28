@@ -10,7 +10,7 @@ import { athleteIdsMatching } from "@/lib/nameSearch";
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
   const t = await getT();
-  return { title: t("ათლეტები") };
+  return { title: t("ათლეტები"), description: t("საქართველოს სპორტული ცეკვების ფედერაციის რეგისტრირებული ათლეტები და წყვილები: კატეგორიები, კლუბები და რეიტინგი.") };
 }
 
 type Search = { q?: string; cat?: string; tab?: string };

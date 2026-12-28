@@ -7,7 +7,7 @@ import { getEventColors } from "@/lib/eventColorsDb";
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
   const t = await getT();
-  return { title: t("კალენდარი") };
+  return { title: t("კალენდარი"), description: t("სპორტული ცეკვების შეჯიბრებებისა და ღონისძიებების კალენდარი საქართველოში.") };
 }
 
 const MONTHS = [

@@ -57,6 +57,15 @@ export async function generateMetadata(): Promise<Metadata> {
     apple: "/apple-touch-icon.png",
   },
   manifest: "/site.webmanifest",
+  // "./" resolves to each page's own path, so every page gets a canonical URL on www.gndsf.ge
+  alternates: { canonical: "./" },
+  openGraph: {
+    type: "website",
+    siteName: "GNDSF.GE",
+    locale: t.lang === "en" ? "en_US" : "ka_GE",
+    images: [{ url: "/og/default.jpg", width: 1200, height: 630, alt: "GNDSF" }],
+  },
+  twitter: { card: "summary_large_image" },
   };
 }
 
@@ -79,6 +88,30 @@ const MAIN_NAV = [
 ];
 
 const NAV_FLAT = [...TOP_NAV, ...MAIN_NAV];
+
+// Structured data for Google: the federation (logo, social profiles) and the site search box.
+const SITE_JSON_LD = JSON.stringify([
+  {
+    "@context": "https://schema.org",
+    "@type": "SportsOrganization",
+    name: "საქართველოს სპორტული ცეკვების ეროვნული ფედერაცია",
+    alternateName: ["GNDSF", "Georgian National DanceSport Federation"],
+    url: "https://www.gndsf.ge",
+    logo: "https://www.gndsf.ge/brand/gndsf-logo.jpg",
+    sport: "DanceSport",
+    email: "contact@gndsf.ge",
+    address: { "@type": "PostalAddress", addressLocality: "Tbilisi", addressCountry: "GE" },
+    sameAs: ["https://www.instagram.com/gndsf_dancesport/", "https://www.facebook.com/GNDSF/", "https://www.youtube.com/@gndsf"],
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "GNDSF",
+    url: "https://www.gndsf.ge",
+    inLanguage: ["ka", "en"],
+    potentialAction: { "@type": "SearchAction", target: "https://www.gndsf.ge/search?q={search_term_string}", "query-input": "required name=search_term_string" },
+  },
+]).replace(/</g, "\\u003c");
 
 import { auth } from "@/auth";
 import NoImageSave from "@/components/NoImageSave";
@@ -145,6 +178,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT_SCRIPT }} />
           <script dangerouslySetInnerHTML={{ __html: ANALYTICS_SCRIPT }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: SITE_JSON_LD }} />
       </head>
       <body style={{ fontFamily: SANS }} data-portal={portal ? "1" : undefined} data-portal-club={portal && userRole === "CLUB_MANAGER" ? "1" : undefined} suppressHydrationWarning className="min-h-screen flex flex-col bg-white text-black pt-[calc(100px+env(safe-area-inset-top))] lg:pt-[calc(190px+env(safe-area-inset-top))]">
           <NoImageSave />
